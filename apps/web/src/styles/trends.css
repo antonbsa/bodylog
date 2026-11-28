@@ -1,13 +1,4 @@
 /* Tendências: metric chips, unit and period controls, summary, chart and weekly table. The accent marks only the weekly line and dots. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 .small {
   font-size: 13px;
 }
