@@ -1,4 +1,4 @@
-/* Tendências: metric selector, period control, summary, chart and weekly table. The accent marks only the weekly line and dots. */
+/* Tendências: metric chips, unit and period controls, summary, chart and weekly table. The accent marks only the weekly line and dots. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -12,32 +12,28 @@
   font-size: 13px;
 }
 
-.selwrap {
-  position: relative;
+.metric-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.selwrap select {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 100%;
-  height: 52px;
-  padding: 0 44px 0 16px;
+.metric-chips button {
+  min-height: 44px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  color: var(--fg);
+  color: var(--fg-2);
   font-family: inherit;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 500;
 }
 
-.selwrap .ic {
-  position: absolute;
-  top: 15px;
-  right: 14px;
-  color: var(--fg-2);
-  pointer-events: none;
+.metric-chips button[aria-checked="true"] {
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .seg {
@@ -67,8 +63,13 @@
   box-shadow: var(--shadow);
 }
 
+.seg.period,
+.seg.unit {
+  margin: 12px 0 0;
+}
+
 .seg.period {
-  margin: 12px 0;
+  margin-bottom: 12px;
 }
 
 .sum {

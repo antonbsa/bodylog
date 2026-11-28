@@ -54,6 +54,30 @@ const points = [
   point("2026-11-13", { weightKg: 72.2 }),
 ]
 
+// Weight, fat and muscle overlap on every day, so the kg series has points.
+const bodyPoints = [
+  point("2026-11-03", {
+    bodyFatPercentage: 20,
+    musclePercentage: 40,
+    weightKg: 80,
+  }),
+  point("2026-11-05", {
+    bodyFatPercentage: 20,
+    musclePercentage: 40,
+    weightKg: 80,
+  }),
+  point("2026-11-10", {
+    bodyFatPercentage: 19,
+    musclePercentage: 42,
+    weightKg: 78,
+  }),
+  point("2026-11-12", {
+    bodyFatPercentage: 19,
+    musclePercentage: 42,
+    weightKg: 78,
+  }),
+]
+
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
     body: JSON.stringify(body),
@@ -89,6 +113,12 @@ async function mockTrends(
 }
 
 const summary = (page: Page) => page.getByLabel("Resumo do período")
+const metricChip = (page: Page, name: string) =>
+  page.getByRole("radio", { name, exact: true })
+const unitChip = (page: Page, name: string) =>
+  page
+    .getByRole("radiogroup", { name: "Unidade" })
+    .getByRole("radio", { name, exact: true })
 const period = (page: Page, name: string) =>
   page.getByRole("radio", { name, exact: true })
 
@@ -99,7 +129,7 @@ test("shows the weight average and first-vs-last-week chip for 30 days", async (
   await page.goto("/tendencias")
 
   await expect(page.getByRole("heading", { name: "Tendências" })).toBeVisible()
-  await expect(page.getByLabel("Métrica")).toHaveValue("weightKg")
+  await expect(metricChip(page, "Peso")).toHaveAttribute("aria-checked", "true")
   await expect(period(page, "30d")).toHaveAttribute("aria-checked", "true")
   await expect(summary(page)).toContainText("73,6kg")
   await expect(summary(page)).toContainText("Caiu 2,3 kg")
@@ -143,20 +173,109 @@ test("switching the metric updates the average and chip", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/tendencias")
 
-  await page.getByLabel("Métrica").selectOption("restingMetabolismKcal")
-  await expect(summary(page)).toContainText("1.667kcal")
-  await expect(summary(page)).toContainText("Subiu 50 kcal")
+  await metricChip(page, "Cintura").click()
+  await expect(metricChip(page, "Cintura")).toHaveAttribute(
+    "aria-checked",
+    "true",
+  )
+  await expect(page.getByText(/tem registros desde 10\/11/)).toBeVisible()
 
-  await page.getByLabel("Métrica").selectOption("bodyFatPercentage")
+  await metricChip(page, "Gordura").click()
   await expect(summary(page)).toContainText("18,2%")
   await expect(summary(page)).toContainText("Sem comparação")
+})
+
+test("offers exactly the six metrics", async ({ page }) => {
+  await mockTrends(page)
+  await page.goto("/tendencias")
+
+  await expect(
+    page.getByRole("radiogroup", { name: "Métrica" }).getByRole("radio"),
+  ).toHaveText(["Peso", "Gordura", "Músculo", "Cintura", "Sono", "Disposição"])
+})
+
+test("shows fat in % or kg and keeps the unit across fat and muscle", async ({
+  page,
+}) => {
+  await mockTrends(page, [], { points: bodyPoints })
+  await page.goto("/tendencias")
+
+  await metricChip(page, "Gordura").click()
+  await expect(unitChip(page, "%")).toHaveAttribute("aria-checked", "true")
+  await expect(summary(page)).toContainText("19,5%")
+  await expect(summary(page)).toContainText("Caiu 1,0 p.p.")
+
+  await unitChip(page, "kg").click()
+  await expect(unitChip(page, "kg")).toHaveAttribute("aria-checked", "true")
+  await expect(summary(page)).toContainText("15,4kg")
+  await expect(summary(page)).toContainText("Caiu 1,2 kg")
+  await expect(page.getByTestId("trend-chart")).toHaveAttribute(
+    "aria-label",
+    "Gráfico de Gordura, média 15,4 kg",
+  )
+
+  await metricChip(page, "Músculo").click()
+  await expect(unitChip(page, "kg")).toHaveAttribute("aria-checked", "true")
+  await expect(summary(page)).toContainText("32,4kg")
+  await expect(summary(page)).toContainText("Subiu 0,8 kg")
+
+  await unitChip(page, "%").click()
+  await expect(summary(page)).toContainText("41,0%")
+})
+
+test("hides the unit control unless fat or muscle is selected", async ({
+  page,
+}) => {
+  await mockTrends(page, [], { points: bodyPoints })
+  await page.goto("/tendencias")
+
+  const unit = page.getByRole("radiogroup", { name: "Unidade" })
+
+  await expect(unit).toHaveCount(0)
+
+  for (const name of ["Gordura", "Músculo"]) {
+    await metricChip(page, name).click()
+    await expect(unit).toBeVisible()
+  }
+
+  for (const name of ["Peso", "Cintura", "Sono", "Disposição"]) {
+    await metricChip(page, name).click()
+    await expect(unit).toHaveCount(0)
+  }
+})
+
+test("fits all six metric chips at 320px without horizontal scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 700, width: 320 })
+  await mockTrends(page)
+  await page.goto("/tendencias")
+
+  for (const name of [
+    "Peso",
+    "Gordura",
+    "Músculo",
+    "Cintura",
+    "Sono",
+    "Disposição",
+  ]) {
+    await expect(metricChip(page, name)).toBeVisible()
+  }
+
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
 })
 
 test("notes a history shorter than the period", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/tendencias")
 
-  await page.getByLabel("Métrica").selectOption("bodyFatPercentage")
+  await metricChip(page, "Gordura").click()
   await expect(
     page.getByText(
       "Gordura só tem registros desde 10/11; períodos maiores mostram o mesmo trecho.",
@@ -168,7 +287,7 @@ test("explains when a period has too few points", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/tendencias")
 
-  await page.getByLabel("Métrica").selectOption("waistCm")
+  await metricChip(page, "Cintura").click()
   await expect(
     page.getByText("Ainda não há dados suficientes para este período."),
   ).toBeVisible()
@@ -177,7 +296,7 @@ test("explains when a period has too few points", async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByTestId("trend-chart")).toHaveCount(0)
 
-  await page.getByLabel("Métrica").selectOption("sleepHours")
+  await metricChip(page, "Sono").click()
   await expect(
     page.getByText("Ainda não há dados suficientes para este período."),
   ).toBeVisible()

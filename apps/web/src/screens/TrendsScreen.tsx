@@ -1,4 +1,3 @@
-import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
@@ -18,11 +17,14 @@ import {
   TREND_PERIODS,
   getMetricPoints,
   getPeriodAverage,
+  getTrendMetric,
   getTrendWindow,
   getWeeklyAverages,
   getWindowChip,
+  hasUnitChoice,
   type TrendMetricKey,
   type TrendPeriod,
+  type TrendUnit,
 } from "../utils/trends"
 import { PageTitle } from "./components/PageTitle"
 import { ChipIcon } from "./components/WeekCard"
@@ -32,6 +34,7 @@ const MISSING = "—"
 
 export function TrendsScreen() {
   const [metricKey, setMetricKey] = useState<TrendMetricKey>("weightKg")
+  const [unit, setUnit] = useState<TrendUnit>("%")
   const [period, setPeriod] = useState<TrendPeriod>("30")
   const query = useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
 
@@ -39,10 +42,9 @@ export function TrendsScreen() {
     query.refetch()
   })
 
-  const metric =
-    TREND_METRICS.find((item) => item.key === metricKey) ?? TREND_METRICS[0]
+  const metric = getTrendMetric(metricKey, unit)
   const points = query.data?.points
-  const metricPoints = points ? getMetricPoints(points, metric.key) : []
+  const metricPoints = points ? getMetricPoints(points, metric.key, unit) : []
   const window = getTrendWindow(metricPoints, period, getTodayIsoDate())
   const hasEnough = window.points.length >= MIN_TREND_POINTS
   const weeks = hasEnough ? getWeeklyAverages(window.points, window.start) : []
@@ -52,25 +54,35 @@ export function TrendsScreen() {
     <>
       <PageTitle>Tendências</PageTitle>
 
-      <div className="selwrap">
-        <label className="sr-only" htmlFor="trend-metric">
-          Métrica
-        </label>
-        <select
-          id="trend-metric"
-          onChange={(event) =>
-            setMetricKey(event.target.value as TrendMetricKey)
-          }
-          value={metricKey}
-        >
-          {TREND_METRICS.map((item) => (
-            <option key={item.key} value={item.key}>
-              {item.label} ({item.unit})
-            </option>
-          ))}
-        </select>
-        <CaretDown aria-hidden className="ic" size={22} />
+      <div aria-label="Métrica" className="metric-chips" role="radiogroup">
+        {TREND_METRICS.map((item) => (
+          <button
+            aria-checked={item.key === metricKey}
+            key={item.key}
+            onClick={() => setMetricKey(item.key)}
+            role="radio"
+            type="button"
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
+
+      {hasUnitChoice(metricKey) ? (
+        <div aria-label="Unidade" className="seg unit" role="radiogroup">
+          {(["%", "kg"] as const).map((item) => (
+            <button
+              aria-checked={item === unit}
+              key={item}
+              onClick={() => setUnit(item)}
+              role="radio"
+              type="button"
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div aria-label="Período" className="seg period" role="radiogroup">
         {TREND_PERIODS.map((item) => (
@@ -153,7 +165,7 @@ export function TrendsScreen() {
           <section aria-label="Gráfico" className="card">
             <TrendChart
               end={window.end}
-              key={`${metric.key}-${period}`}
+              key={`${metric.key}-${unit}-${period}`}
               metric={metric}
               points={window.points}
               start={window.start}
