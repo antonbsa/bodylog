@@ -1,7 +1,7 @@
 ---
 status: Accepted
 area: delivery
-amended-by: ["0044"]
+amended-by: ["0044", "0050"]
 ---
 
 # 0041 — Release-gated Production Deploys with a Preview Environment
@@ -37,3 +37,7 @@ Two gates between a merge and production were considered: a GitHub Environment w
 ## Update — GitHub OAuth secrets (ADR 0044)
 
 The required secrets are now `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`; `APP_PASSWORD` and `SESSION_SECRET` are no longer used or checked.
+
+## Update — GitLab CI (ADR 0050)
+
+The workflows now run on GitLab CI: preview deploys on a push of `main` to GitLab, and production deploys when a `v*` tag is pushed instead of when a GitHub release is published.

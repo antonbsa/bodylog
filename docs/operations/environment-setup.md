@@ -56,16 +56,28 @@ Height and time zone are per user, stored on `users` and set from Ajustes and th
 
 It is not a secret, so it never goes through `wrangler secret put`.
 
-## GitHub Repository Secrets
+## GitLab CI
 
-Both deploy workflows (`deploy-preview.yaml`, `deploy-release.yaml`) need two repository secrets and no variables:
+Checks, deploys and the backup run on GitLab CI from `.gitlab-ci.yml` (ADR 0050) in the private project `gitlab.com/antonbzsa/bodylog`, while GitHub keeps the code, issues and PRs. Once per GitLab project:
 
-```txt
-CLOUDFLARE_ACCOUNT_ID
-CLOUDFLARE_API_TOKEN
-```
+1. **Access.** Add an SSH key to the GitLab account (**Preferences → SSH Keys**) and check it with `ssh -T git@gitlab.com`.
+2. **Push to both.** In each local clone, make `origin` push to GitHub and GitLab (fetches still come from GitHub):
 
-The token needs the account permissions **Workers Scripts: Edit** and **D1: Edit**: the workflows list Worker secrets, apply D1 migrations, read the Time Travel bookmark, export production D1 for the backup and deploy both Workers.
+   ```sh
+   git remote set-url --add --push origin git@github.com:antonbsa/bodylog.git
+   git remote set-url --add --push origin git@gitlab.com:antonbzsa/bodylog.git
+   git push origin origin/main:main
+   ```
+
+   `git remote get-url --push --all origin` lists both URLs. The first command is needed: once a push URL is set, git stops pushing to the fetch URL.
+
+3. **Protected refs.** In **Settings → Repository → Protected branches**, `main` is protected by default; under **Protected tags**, protect `v*`. Only protected refs read protected variables, so branch pipelines never see the deploy secrets.
+4. **Variables.** In **Settings → CI/CD → Variables**, add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, both **Protected** and **Masked**. The backup adds the ones in [Backup storage](#backup-storage).
+5. **Backup schedule.** In **Build → Pipeline schedules**, create one on `main` with cron `17 6 * * *` in UTC. Its **Run** button starts a backup by hand.
+
+The token needs the account permissions **Workers Scripts: Edit** and **D1: Edit**: the pipeline lists Worker secrets, applies D1 migrations, reads the Time Travel bookmark, exports production D1 for the backup and deploys both Workers.
+
+GitLab.com's free tier gives the namespace a monthly quota of compute minutes shared by all its projects (**Settings → Usage quotas**), and new accounts may need identity verification before shared runners take jobs. A project runner on the owner's own machine (**Settings → CI/CD → Runners**) runs without that quota.
 
 ## Setting Up Preview
 
@@ -79,7 +91,7 @@ Put the printed `database_id` in `[[env.preview.d1_databases]]` in `apps/api/wra
 
 ## Backup Storage
 
-Production D1 is exported every day to a private Backblaze B2 bucket outside Cloudflare ([backup and restore](backup-and-restore.md)). Besides the Cloudflare secrets above and the B2 key secrets in [Secrets](secrets.md#backup-secrets), the backup workflow reads three repository variables:
+Production D1 is exported every day to a private Backblaze B2 bucket outside Cloudflare ([backup and restore](backup-and-restore.md)). Besides the Cloudflare variables above and the B2 key in [Secrets](secrets.md#backup-secrets), the `backup-d1` job reads three plain (unmasked, protected) CI/CD variables:
 
 ```txt
 B2_BUCKET     the bucket name

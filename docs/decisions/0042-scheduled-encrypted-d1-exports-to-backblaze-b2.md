@@ -1,6 +1,7 @@
 ---
 status: Accepted
 area: delivery
+amended-by: ["0050"]
 ---
 
 # 0042 — Scheduled Encrypted D1 Exports to Backblaze B2
@@ -37,3 +38,7 @@ Mechanism:
 - Accepted risks: up to 24 hours of data loss if the database and the account are lost; a stolen `age` private key plus bucket access exposes the measurements; a leaked application key can delete the bucket's dumps, but not production data.
 - Alternatives not taken: Cloudflare R2 (same account as the database, so it doesn't survive losing the account); unencrypted dumps; relying on CSV export alone.
 - The workflow needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, the `B2_KEY_ID` and `B2_APPLICATION_KEY` secrets, and the `B2_BUCKET`, `B2_ENDPOINT` and `B2_REGION` variables; it stays disabled until they exist.
+
+## Update — GitLab CI (ADR 0050)
+
+The daily export runs as a GitLab pipeline schedule, and its credentials are GitLab CI/CD variables.

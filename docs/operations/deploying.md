@@ -1,13 +1,16 @@
 # Deploying
 
-BodyLog runs as one Cloudflare Worker per environment, each serving the built web app and the API (`0040-serve-the-web-app-from-the-api-worker.md`): `bodylog-preview` for every merge to `main`, and `bodylog` at `https://bodylog.antonbsa.dev` for each published release (`0041-release-gated-production-deploys-with-a-preview-environment.md`). Standing up the Cloudflare side is in [Environment setup](environment-setup.md); the secrets each environment needs are in [Secrets](secrets.md).
+BodyLog runs as one Cloudflare Worker per environment, each serving the built web app and the API (`0040-serve-the-web-app-from-the-api-worker.md`): `bodylog-preview` for every push of `main`, and `bodylog` at `https://bodylog.antonbsa.dev` for each release tag (`0041-release-gated-production-deploys-with-a-preview-environment.md`). Both run on GitLab CI from `.gitlab-ci.yml` while GitHub Actions is unavailable to the repo (`0050-ci-and-deploys-on-gitlab-ci.md`); GitLab setup is in [Environment setup](environment-setup.md#gitlab-ci). Standing up the Cloudflare side is in [Environment setup](environment-setup.md); the secrets each environment needs are in [Secrets](secrets.md).
 
 ## Automatic Deploys
 
-- **Preview.** `.github/workflows/deploy-preview.yaml` runs on every push to `main`. It asks the GitHub API whether the commit came from a merged PR: if so, the `Code quality` and `Automated tests` checks already ran on that PR and are skipped; a direct push runs them first. Then it checks the preview secrets (`npm run check-secrets:preview`), applies pending D1 migrations to `bodylog-preview` and runs `npm run deploy:preview`.
-- **Production.** `.github/workflows/deploy-release.yaml` runs when a GitHub release is published. It always re-runs both checks against the tagged commit, checks out the tag, checks the production secrets (`npm run check-secrets:production`), records a D1 Time Travel bookmark in the job summary, applies pending migrations to `bodylog-prod` and runs `npm run deploy`.
+GitLab only sees what is pushed to it, so every push goes through `origin`, which pushes to GitHub and GitLab at once.
 
-Both use the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secrets. A failed check, missing secret or failed migration stops the job before the deploy. Deploys of one environment queue (`concurrency: deploy-preview` / `deploy-production`) and are never cancelled mid-run.
+- **Checks.** Every branch push runs the `quality` job (lint, format, typecheck, build, `check-docs`) and the `tests` job (`test:unit`, `test:e2e`, `test:e2e:api`). GitHub PR pages don't show them: check the branch's pipeline on GitLab before merging.
+- **Preview.** After merging a PR on GitHub, push `main` to GitLab from a local clone: `git fetch origin && git push origin origin/main:main`. The `deploy-preview` job checks the preview secrets (`npm run check-secrets:preview`), applies pending D1 migrations to `bodylog-preview` and runs `npm run deploy:preview`. A merge commit from a GitHub PR (`Merge pull request #…`) skips the checks its branch already passed; any other push of `main` runs them first.
+- **Production.** Pushing a `vMAJOR.MINOR.PATCH` tag runs both checks against the tagged commit, then the `deploy-production` job checks the production secrets (`npm run check-secrets:production`), prints a D1 Time Travel bookmark in the job log, applies pending migrations to `bodylog-prod` and runs `npm run deploy`.
+
+Both deploy jobs read the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` CI/CD variables. A failed check, missing secret or failed migration stops the pipeline before the deploy. Deploys of one environment queue on a resource group (`deploy-preview` / `deploy-production`) and are never cancelled mid-run.
 
 ## Cutting a Release
 
@@ -15,17 +18,17 @@ Releases are tagged `vMAJOR.MINOR.PATCH`, starting at `v0.2.0`; the tag is the v
 
 1. Check that the `main` commit to ship deployed to preview and works there.
 2. Pick the next version: patch for fixes only, minor for new behavior or a migration.
-3. Draft the release on that commit, with notes generated from the merged PRs:
+3. Tag that commit and push the tag; the push starts the production deploy:
 
    ```sh
-   gh release create v0.2.0 --target <commit-sha> --generate-notes --draft
+   git tag v0.2.0 <commit-sha> && git push origin v0.2.0
    ```
 
-4. Review the draft on GitHub (the notes follow the categories in `.github/release.yml`; PRs labeled `skip-changelog` are left out), call out any migration in the notes, then publish it. Publishing starts the production deploy.
+4. Optionally, publish a GitHub release on the tag for notes generated from the merged PRs (`gh release create v0.2.0 --generate-notes --draft`, then review and publish it on GitHub). The notes follow the categories in `.github/release.yml`; PRs labeled `skip-changelog` are left out. Call out any migration in them.
 
 ## Undoing a Bad Migration
 
-Before applying migrations, the production deploy writes the output of `wrangler d1 time-travel info DB --env production` to its job summary under "D1 bookmark before migrations". To roll the database back to that point, from `apps/api`:
+Before applying migrations, the production deploy prints the output of `wrangler d1 time-travel info DB --env production` in its job log under "D1 bookmark before migrations". To roll the database back to that point, from `apps/api`:
 
 ```sh
 npx wrangler d1 time-travel restore DB --env production --bookmark=<bookmark>
@@ -55,7 +58,7 @@ The dry run lists the static assets and the `DB` binding.
 
 ## Applying a Migration
 
-Migrations are versioned under `infra/migrations/` (named `<YYYYMMDDHHMMSS>_<snake_case_name>.sql`, ADR 0045), and the deploy workflows apply pending ones: preview on merge, production on release. To apply them to production by hand:
+Migrations are versioned under `infra/migrations/` (named `<YYYYMMDDHHMMSS>_<snake_case_name>.sql`, ADR 0045), and the deploy jobs apply pending ones: preview on a push of `main`, production on a release tag. To apply them to production by hand:
 
 ```sh
 npm run db:migrate:remote

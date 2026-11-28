@@ -27,9 +27,9 @@ function program(tokens) {
   return tokens.slice(i)
 }
 
-// Release: publishing a GitHub release is the production deploy (ADR 0041), so agents only ever create drafts.
+// Release: shipping production is the owner's call (AGENTS.md "Workflow"), so agents only ever draft GitHub releases.
 const RELEASE_DENY =
-  'Publishing a GitHub release deploys production and stays a human action (AGENTS.md "Workflow"). Create it with `--draft`.'
+  'Publishing a GitHub release stays a human action (AGENTS.md "Workflow"). Create it with `--draft`.'
 if (
   /\bgh\s+release\s+create\b/.test(command) &&
   !/--draft\b(?!=false)/.test(command)
@@ -48,6 +48,22 @@ if (
   /draft\W+false/.test(command)
 ) {
   decide("deny", RELEASE_DENY)
+}
+
+// Pushing a `v*` tag is the production deploy on GitLab CI (ADR 0050); `--tags`/`--follow-tags` may carry one.
+const TAG_PUSH_DENY =
+  'Pushing a release tag deploys production and stays a human action (AGENTS.md "Workflow"). Push the branch alone and leave the tag to the owner.'
+for (const raw of segments(command)) {
+  const [bin, ...args] = program(raw)
+  const sub = args.filter(
+    (arg, i) => !arg.startsWith("-") && !["-C", "-c"].includes(args[i - 1]),
+  )
+  const pushesReleaseTag =
+    bin?.split("/").pop() === "git" &&
+    sub[0] === "push" &&
+    (args.some((arg) => ["--tags", "--follow-tags", "--mirror"].includes(arg)) ||
+      sub.slice(1).some((ref) => /(^|[:/])v\d+\.\d+\.\d+$/.test(ref)))
+  if (pushesReleaseTag) decide("deny", TAG_PUSH_DENY)
 }
 
 // Root .env.local / .env.production hold real values that exist nowhere else (AGENTS.md "Env Vars"). Only the command text is checked.

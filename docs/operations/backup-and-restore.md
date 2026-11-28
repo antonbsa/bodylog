@@ -15,27 +15,27 @@ The restore rewrites the database in place and prints the bookmark from just bef
 
 ## Daily Off-Site Copy
 
-`.github/workflows/backup-d1.yaml` runs every day at 06:17 UTC (03:17 in São Paulo) and by manual dispatch from the Actions tab. It:
+The `backup-d1` job in `.gitlab-ci.yml` runs from a GitLab pipeline schedule every day at 06:17 UTC (03:17 in São Paulo), and by the schedule's **Run** button. It:
 
-1. fails early if a required secret or variable is missing, or if `infra/backups/age-recipient.txt` has no `age1...` public key;
+1. fails early if a required CI/CD variable is missing, or if `infra/backups/age-recipient.txt` has no `age1...` public key;
 2. exports production with `wrangler d1 export DB --remote --env production`;
 3. imports the dump into a throwaway local D1 and fails if `measurements` or `d1_migrations` is empty;
 4. encrypts it with `age` to the public key in `infra/backups/age-recipient.txt`;
-5. uploads `bodylog-prod-<UTC timestamp>.sql.age` to the B2 bucket and writes the object key and size to the job summary.
+5. uploads `bodylog-prod-<UTC timestamp>.sql.age` to the B2 bucket and prints the object key and size in the job log.
 
-A failed run emails through GitHub's workflow-failure notification. Runs never overlap. The bucket keeps each dump for 30 days. The dump holds every measurement in plain SQL once decrypted: never commit a decrypted dump or leave one on disk after a restore.
+A failed run emails through GitLab's pipeline-failure notification. Runs never overlap. The bucket keeps each dump for 30 days. The dump holds every measurement in plain SQL once decrypted: never commit a decrypted dump or leave one on disk after a restore.
 
 ### One-Time Backup Setup
 
-Until every step below is done, keep the workflow disabled (`gh workflow disable backup-d1.yaml`) so the daily run doesn't fail and email every day.
+Until every step below is done, leave the pipeline schedule inactive so the daily run doesn't fail and email every day.
 
 1. **Encryption key.** Run `age-keygen -o bodylog-backup-key.txt`. Replace the comment in `infra/backups/age-recipient.txt` with the `age1...` public key it prints, and commit that change. Store the whole key file (it holds the `AGE-SECRET-KEY-1...` private key) in the password manager, then delete the local copy. Without it, no dump can be decrypted.
 2. **Bucket.** In the Backblaze web console, open **B2 Cloud Storage → Buckets → Create a Bucket**. Give it a globally unique name (for example `bodylog-d1-backups-<random suffix>`), set **Files in Bucket** to **Private**, enable **Default Encryption**, leave **Object Lock** disabled, and create it. The bucket card shows its **Endpoint**, for example `s3.us-west-004.backblazeb2.com`.
 3. **Retention.** On the bucket card, open **Lifecycle Settings**, choose **Use custom lifecycle rules**, and add one rule with an empty **File Name Prefix**, **Days Till Hide** `30` and **Days Till Delete** `1`. Each dump has its own name, so this hides it 30 days after upload and deletes it a day later.
-4. **Application key.** Open **Application Keys → Add a New Application Key**. Name it `bodylog-backup-github`, set **Allow access to Bucket(s)** to the backup bucket only, **Type of Access** to **Read and Write**, and leave the file name prefix and duration empty. Copy the `keyID` and `applicationKey` right away: the console shows the application key only once.
+4. **Application key.** Open **Application Keys → Add a New Application Key**. Name it `bodylog-backup-ci`, set **Allow access to Bucket(s)** to the backup bucket only, **Type of Access** to **Read and Write**, and leave the file name prefix and duration empty. Copy the `keyID` and `applicationKey` right away: the console shows the application key only once.
 5. **Daily caps.** Open **Caps & Alerts** and set the daily caps for storage, download bandwidth, Class B and Class C transactions to `$0`, so usage stays within the free allowance and an overrun returns `403` instead of billing. Add an alert email if you want a warning before a cap is hit.
-6. **GitHub.** In the repository's **Settings → Secrets and variables → Actions**, add the secrets `B2_KEY_ID` (the `keyID`) and `B2_APPLICATION_KEY` (the `applicationKey`), and on the **Variables** tab add `B2_BUCKET` (the bucket name), `B2_ENDPOINT` (the endpoint with `https://`, for example `https://s3.us-west-004.backblazeb2.com`) and `B2_REGION` (the region part of the endpoint, for example `us-west-004`). The existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets are reused; the token needs D1 edit permission on the account.
-7. **First run.** Run `gh workflow enable backup-d1.yaml`, dispatch the workflow once from the Actions tab, check that the job summary names the uploaded object and that it appears in the bucket, then rehearse a restore (below).
+6. **GitLab.** In the project's **Settings → CI/CD → Variables**, add `B2_KEY_ID` (the `keyID`) and `B2_APPLICATION_KEY` (the `applicationKey`) as protected and masked, and as protected plain variables `B2_BUCKET` (the bucket name), `B2_ENDPOINT` (the endpoint with `https://`, for example `https://s3.us-west-004.backblazeb2.com`) and `B2_REGION` (the region part of the endpoint, for example `us-west-004`). The existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` variables are reused; the token needs D1 edit permission on the account.
+7. **First run.** Activate the pipeline schedule ([Environment setup](environment-setup.md#gitlab-ci)), press its **Run** button once, check that the job log names the uploaded object and that it appears in the bucket, then rehearse a restore (below).
 
 ## Restore From an Off-Site Dump
 
