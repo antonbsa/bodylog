@@ -216,9 +216,10 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .hrow .note { color: var(--fg-3); display: grid; place-items: center; }
 
 /* ---------- Tendências ---------- */
-.selwrap { position: relative; }
-.selwrap select { appearance: none; -webkit-appearance: none; width: 100%; height: 52px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); padding: 0 44px 0 16px; font-size: 17px; font-weight: 500; }
-.selwrap .ic { position: absolute; right: 14px; top: 14px; pointer-events: none; color: var(--fg-2); }
+.metric-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.metric-chips button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); color: var(--fg-2); font-size: 15px; font-weight: 500; }
+.metric-chips button[aria-checked="true"] { background: var(--fg); color: var(--bg); }
+.seg.unit { margin: 12px 0 0; }
 .seg.period { margin: 12px 0; }
 .sum { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .sum .k { display: block; font-size: 13px; color: var(--fg-2); margin-bottom: 4px; }
@@ -666,21 +667,28 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   }
 
   /* ---------- Tendências ---------- */
-  var trend = { metric: "weight", period: "30" };
+  var trend = { metric: "weight", unit: "%", period: "30" };
+  var TREND_KEYS = ["weight", "fat", "muscle", "waist", "sleep", "disp"];
+  /** Fat and muscle in kg are weight x % / 100 per record; days missing either are left out. */
+  function trendMetric() {
+    var m = metric(trend.metric);
+    if (trend.unit !== "kg" || (m.k !== "fat" && m.k !== "muscle")) return m;
+    return { k: m.k, label: m.label, unit: "kg", dec: 1, du: "kg", get: function (r) { return r.weight != null && m.get(r) != null ? Math.round(r.weight * m.get(r)) / 100 : null; } };
+  }
   var PERIODS = [["14", "14d"], ["30", "30d"], ["90", "90d"], ["365", "1 ano"], ["all", "Tudo"]];
   function renderTrends() {
-    var opts = METRICS.map(function (m) { return '<option value="' + m.k + '"' + (m.k === trend.metric ? " selected" : "") + ">" + m.label + " (" + m.unit + ")</option>"; }).join("");
+    var chips = TREND_KEYS.map(function (k) { return '<button type="button" role="radio" data-tmetric="' + k + '" aria-checked="' + (k === trend.metric) + '">' + metric(k).label + "</button>"; }).join("");
+    var units = trend.metric === "fat" || trend.metric === "muscle" ? '<div class="seg unit" role="radiogroup" aria-label="Unidade">' + ["%", "kg"].map(function (u) { return '<button type="button" role="radio" data-tunit="' + u + '" aria-checked="' + (u === trend.unit) + '">' + u + "</button>"; }).join("") + "</div>" : "";
     var per = PERIODS.map(function (p) { return '<button type="button" role="radio" id="period-' + p[0] + '" data-period="' + p[0] + '" aria-checked="' + (p[0] === trend.period) + '">' + p[1] + "</button>"; }).join("");
     screen.innerHTML = '<main class="main gut" id="main"><h1 class="title" tabindex="-1">Tendências</h1>' +
-      '<div class="selwrap"><label for="trend-metric" class="sr-only">Métrica</label><select id="trend-metric">' + opts + "</select>" + ic("down", 22) + "</div>" +
+      '<div class="metric-chips" role="radiogroup" aria-label="Métrica">' + chips + "</div>" + units +
       '<div class="seg period" role="radiogroup" aria-label="Período">' + per + '</div><div id="trend-body"></div></main>';
-    $("#trend-metric").addEventListener("change", function (e) { trend.metric = e.target.value; drawTrend(); });
     drawTrend();
   }
   function niceStep(raw) { var p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
 
   function drawTrend() {
-    var m = metric(trend.metric), body = $("#trend-body");
+    var m = trendMetric(), body = $("#trend-body");
     if (!body) return;
     $$("[data-period]").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.period === trend.period)); });
     var all = sortedDates().map(function (d) { return { d: d, v: m.get(records[d]) }; }).filter(function (p) { return p.v != null; });
@@ -1082,6 +1090,8 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     }
     if ((el = t.closest("[data-theme-value]"))) { state.theme = el.dataset.themeValue; applyLook(); return; }
     if ((el = t.closest("[data-accent-value]"))) { state.accent = el.dataset.accentValue; applyLook(); return; }
+    if ((el = t.closest("[data-tmetric]"))) { trend.metric = el.dataset.tmetric; renderTrends(); return; }
+    if ((el = t.closest("[data-tunit]"))) { trend.unit = el.dataset.tunit; renderTrends(); return; }
     if ((el = t.closest("[data-period]"))) { trend.period = el.dataset.period; drawTrend(); return; }
     if ((el = t.closest("[data-row-date]"))) { state.pendingDate = el.dataset.rowDate; go("#registro-editar"); return; }
     if ((el = t.closest("[data-act]"))) {
