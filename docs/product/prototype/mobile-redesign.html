@@ -201,6 +201,15 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .hgrid { display: grid; grid-template-columns: 74px 1fr 1fr 1fr 18px; align-items: center; gap: 4px; }
 .hcols { font-size: 12px; color: var(--fg-2); padding: 0 16px 8px; }
 .hcols span:nth-child(n+2) { text-align: right; }
+.hhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hhead .title { flex: none; }
+.seg.compact { padding: 2px; }
+.seg.compact button { flex: none; padding: 0 4px; font-size: 12px; }
+.hsub { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.85fr); gap: 4px; min-width: 0; }
+.hsub > span { text-align: right; }
+.hsub .n { font-size: 13px; }
+.hrow.detailed { padding-top: 6px; padding-bottom: 6px; min-height: 64px; }
+.havg.detailed { padding-top: 6px; padding-bottom: 6px; }
 .week-title { display: flex; justify-content: space-between; align-items: baseline; margin: 24px 4px 8px; font-size: 14px; font-weight: 600; }
 .week-title .num { font-weight: 500; color: var(--fg-2); }
 .hlist { padding: 4px 0; }
@@ -475,19 +484,20 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   }
 
   /* ---------- App state ---------- */
-  var state = { theme: "system", accent: "vivid", route: "", pendingDate: null, lastMain: "#inicio", loginErrShown: false };
+  var state = { theme: "system", accent: "vivid", histView: "simple", route: "", pendingDate: null, lastMain: "#inicio", loginErrShown: false };
   var root = document.documentElement;
   try {
     var saved = JSON.parse(localStorage.getItem("bodylog-proto") || "{}");
     if (["system", "light", "dark"].indexOf(saved.theme) >= 0) state.theme = saved.theme;
     if (["lime", "blue", "amber", "vivid"].indexOf(saved.accent) >= 0) state.accent = saved.accent;
+    if (saved.histView === "detailed") state.histView = "detailed";
   } catch (e) { /* storage unavailable */ }
   function applyLook() {
     if (state.theme === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", state.theme);
     root.setAttribute("data-accent", state.accent);
     $$("[data-theme-value]").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.themeValue === state.theme)); });
     $$("[data-accent-value]").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.accentValue === state.accent)); });
-    try { localStorage.setItem("bodylog-proto", JSON.stringify({ theme: state.theme, accent: state.accent })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem("bodylog-proto", JSON.stringify({ theme: state.theme, accent: state.accent, histView: state.histView })); } catch (e) { /* ignore */ }
   }
 
   var screen = $("#screen"), tabbar = $("#tabbar"), appEl = $("#app");
@@ -650,19 +660,28 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     sortedDates().forEach(function (d) { var w = weekStart(d); if (w >= first) (weeks[w] = weeks[w] || []).push(records[d]); });
     var html = Object.keys(weeks).sort().reverse().map(function (w) {
       var list = weeks[w].slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-      function avgCell(k, unit) { var a = avgOf(list, function (r) { return r[k]; }); return '<span class="n num">' + (a == null ? "—" : fmt(a, 1) + "<small>" + unit + "</small>") + "</span>"; }
+      var detailed = state.histView === "detailed";
+      function fmtPt(n, dec) { return Number(n).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+      function avgCell(k, unit, dec) { var a = avgOf(list, function (r) { return r[k]; }); return '<span class="n num">' + (a == null ? "—" : fmtPt(a, dec == null ? 1 : dec) + "<small>" + unit + "</small>") + "</span>"; }
+      function dayCell(v, dec, unit) { return '<span class="n num">' + (v != null ? fmtPt(v, dec) + "<small>" + unit + "</small>" : "—") + "</span>"; }
       // Weekly averages share the row grid so they line up with the daily columns instead of crowding the header
-      var avgRow = '<div class="havg hgrid"><span class="d">Média</span>' + avgCell("weight", "kg") + avgCell("fat", "%") + avgCell("muscle", "%") + "<span></span></div>";
+      var avgRow = '<div class="havg hgrid' + (detailed ? " detailed" : "") + '"><span class="d">Média</span>' + avgCell("weight", "kg") + avgCell("fat", "%") + avgCell("muscle", "%") + "<span></span>" +
+        (detailed ? '<span class="hsub">' + avgCell("metabolism", "kcal", 0) + avgCell("waist", "cm") + avgCell("sleep", "h") + avgCell("disp", "/5") + "</span>" : "") + "</div>";
       var rows = list.map(function (r) {
-        return '<button type="button" class="hrow hgrid" id="hrow-' + r.date + '" data-row-date="' + r.date + '" aria-label="Editar medida de ' + rowDate(r.date) + '">' +
+        return '<button type="button" class="hrow hgrid' + (detailed ? " detailed" : "") + '" id="hrow-' + r.date + '" data-row-date="' + r.date + '" aria-label="Editar medida de ' + rowDate(r.date) + '">' +
           '<span class="d num">' + rowDate(r.date) + '</span><span class="n num">' + fmt(r.weight, 1) + "<small>kg</small></span>" +
           '<span class="n num">' + (r.fat != null ? fmt(r.fat, 1) + "<small>%</small>" : "—") + '</span><span class="n num">' + (r.muscle != null ? fmt(r.muscle, 1) + "<small>%</small>" : "—") + "</span>" +
-          '<span class="note">' + (r.notes ? ic("note", 16) + '<span class="sr-only">com nota</span>' : "") + "</span></button>";
+          '<span class="note">' + (r.notes ? ic("note", 16) + '<span class="sr-only">com nota</span>' : "") + "</span>" +
+          (detailed ? '<span class="hsub">' + dayCell(r.metabolism, 0, "kcal") + dayCell(r.waist, 1, "cm") + dayCell(r.sleep, 1, "h") + dayCell(r.disp, 0, "/5") + "</span>" : "") + "</button>";
       }).join("");
       return '<div class="week-title"><span>' + weekLabel(w) + '</span><span class="num">' + list.length + '/7</span></div><div class="card hlist">' + avgRow + rows + "</div>";
     }).join("");
-    screen.innerHTML = '<main class="main gut" id="main"><h1 class="title" tabindex="-1">Histórico</h1>' +
-      '<div class="hcols hgrid" aria-hidden="true"><span></span><span>Peso</span><span>Gordura</span><span>Músculo</span><span></span></div>' + html + "</main>";
+    screen.innerHTML = '<main class="main gut" id="main"><div class="hhead"><h1 class="title" tabindex="-1">Histórico</h1>' +
+      '<div class="seg compact" role="radiogroup" aria-label="Visualização">' + [["simple", "Simples"], ["detailed", "Detalhado"]].map(function (v) {
+        return '<button type="button" role="radio" data-hist-view="' + v[0] + '" aria-checked="' + (state.histView === v[0]) + '">' + v[1] + "</button>";
+      }).join("") + "</div></div>" +
+      '<div class="hcols hgrid" aria-hidden="true"><span></span><span>Peso</span><span>Gordura</span><span>Músculo</span><span></span>' +
+      (state.histView === "detailed" ? '<span class="hsub"><span>Metab.</span><span>Cintura</span><span>Sono</span><span>Disp.</span></span>' : "") + "</div>" + html + "</main>";
   }
 
   /* ---------- Tendências ---------- */
@@ -1082,6 +1101,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     }
     if ((el = t.closest("[data-theme-value]"))) { state.theme = el.dataset.themeValue; applyLook(); return; }
     if ((el = t.closest("[data-accent-value]"))) { state.accent = el.dataset.accentValue; applyLook(); return; }
+    if ((el = t.closest("[data-hist-view]"))) { state.histView = el.dataset.histView; applyLook(); renderHistory(); $('[data-hist-view="' + state.histView + '"]', screen).focus(); return; }
     if ((el = t.closest("[data-period]"))) { trend.period = el.dataset.period; drawTrend(); return; }
     if ((el = t.closest("[data-row-date]"))) { state.pendingDate = el.dataset.rowDate; go("#registro-editar"); return; }
     if ((el = t.closest("[data-act]"))) {

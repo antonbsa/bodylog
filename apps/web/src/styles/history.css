@@ -17,6 +17,28 @@
   text-align: right;
 }
 
+/* Title and view switch share a row; the title never wraps or shrinks. */
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-head .page-title {
+  flex: none;
+}
+
+.seg.compact {
+  padding: 2px;
+}
+
+.seg.compact button {
+  flex: none;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
 .week-title {
   display: flex;
   align-items: baseline;
@@ -44,6 +66,36 @@
 /* "Média" block (66) plus five 52px rows plus the 4px bottom padding. */
 .hlist-reserved {
   min-height: 330px;
+}
+
+/* Detailed rows and the "Média" block add a second line: metabolism, waist, sleep, disposition. */
+.hsub {
+  display: grid;
+  grid-column: 1 / -1;
+  /* Weighted by content width so "1.850 kcal" still fits at 320px. */
+  grid-template-columns:
+    minmax(0, 1.35fr) minmax(0, 1.2fr) minmax(0, 1fr)
+    minmax(0, 0.85fr);
+  gap: 4px;
+  min-width: 0;
+}
+
+.hsub > span {
+  text-align: right;
+}
+
+.hsub .n {
+  font-size: 13px;
+}
+
+.hrow.detailed {
+  padding-block: 6px;
+  min-height: 64px;
+}
+
+/* Detailed: taller "Média" block (two head lines and two value lines) plus five 64px rows. */
+.hlist-reserved.detailed {
+  min-height: 428px;
 }
 
 .hrow {

@@ -52,10 +52,12 @@ The weekly block has no metabolism or derived values: metabolism shows only in t
 
 ### Histórico
 
+- Title row: "Histórico" on the left and a compact "Simples / Detalhado" segmented control on the right, on the same row down to 320 px. Simples is the default; the choice is kept per device in `localStorage` (`bodylog-history-view`) and applies to every week card. An unknown stored value or blocked storage reads as Simples.
 - Weeks listed newest first, each in its own card with a title row: the period and the count of recorded days, for example "9–15 nov · 4/7". Weeks start on Monday.
 - Column headings above the list: Peso, Gordura, Músculo.
 - The first row of a card is a "Média" row on a tinted background with the week's average weight (kg), body fat (%) and muscle (%), aligned to the daily columns.
 - Then one row per recorded day, newest first: date with weekday ("seg 09/11"), weight, fat, muscle, and a small note icon (with a screen-reader label) when the record has notes. A missing value is an em dash.
+- Detalhado keeps that first line and adds a second line to every day row and to the "Média" block, in four columns: metabolism (kcal, no decimals), waist (cm), sleep (h) and disposition (/5, whole on a day, one decimal in "Média"). The column headings get the same second line: "Metab.", "Cintura", "Sono", "Disp." Seven columns don't fit on one line at 320 px, which is why the second line exists. The loading placeholder follows the chosen view.
 - Tapping a row opens that date in the registration screen in edit mode. No inline actions.
 - Paging: only weeks with records are listed, 8 weeks per page. A "Carregar mais" button below the last card appends the next 8 older weeks and disappears on the last page; it stays in place and shows "Carregando…" while loading. Weeks are paged whole, so each average matches the one in Início.
 - Empty: a card with "Nenhuma medida ainda." and a "Registrar hoje" button that opens the registration screen for today.

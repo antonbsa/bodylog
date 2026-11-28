@@ -10,6 +10,10 @@ type Averages = Partial<{
   bodyFatPercentage: number | null
   musclePercentage: number | null
   weightKg: number | null
+  restingMetabolismKcal: number | null
+  waistCm: number | null
+  sleepHours: number | null
+  disposition: number | null
 }>
 
 function createMeasurement(date: string, overrides: object = {}) {
@@ -278,4 +282,170 @@ test("a failed load shows the error with retry and keeps the height", async ({
 
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("9–15 nov")
   await expect(page.getByRole("alert")).toHaveCount(0)
+})
+
+const VIEW_STORAGE_KEY = "bodylog-history-view"
+const fullWeek = createWeek(
+  "2026-11-09",
+  "2026-11-15",
+  [
+    createMeasurement("2026-11-11", {
+      bodyFatPercentage: 18.6,
+      disposition: 4,
+      musclePercentage: 41.4,
+      restingMetabolismKcal: 1850,
+      sleepHours: 7.5,
+      waistCm: 82.4,
+      weightKg: 72.4,
+    }),
+    createMeasurement("2026-11-09", { weightKg: 73 }),
+  ],
+  {
+    bodyFatPercentage: 18.6,
+    disposition: 4,
+    musclePercentage: 41.4,
+    restingMetabolismKcal: 1850.4,
+    sleepHours: 7.5,
+    waistCm: 82.4,
+    weightKg: 72.7,
+  },
+)
+
+test("the detailed view shows the seven fields in day rows and in Média", async ({
+  page,
+}) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+
+  await page.goto("/historico")
+
+  const simple = page.getByRole("radio", { name: "Simples" })
+  const detailed = page.getByRole("radio", { name: "Detalhado" })
+
+  await expect(simple).toHaveAttribute("aria-checked", "true")
+  await expect(page.locator(".hsub")).toHaveCount(0)
+
+  await detailed.click()
+
+  await expect(detailed).toHaveAttribute("aria-checked", "true")
+  await expect(page.locator(".hcols")).toHaveText(
+    "PesoGorduraMúsculoMetab.CinturaSonoDisp.",
+  )
+  await expect(page.locator(".havg-values")).toHaveText(
+    "Média72,7kg18,6%41,4%1.850kcal82,4cm7,5h4,0/5",
+  )
+  await expect(page.locator(".hrow")).toHaveText([
+    "qua 11/1172,4kg18,6%41,4%1.850kcal82,4cm7,5h4/5",
+    "seg 09/1173,0kg——————",
+  ])
+
+  await simple.click()
+
+  await expect(page.locator(".hsub")).toHaveCount(0)
+  await expect(page.locator(".hrow").first()).toHaveText(
+    "qua 11/1172,4kg18,6%41,4%",
+  )
+})
+
+test("the chosen view survives a reload", async ({ page }) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+
+  await page.goto("/historico")
+  await page.getByRole("radio", { name: "Detalhado" }).click()
+  await page.reload()
+
+  await expect(page.getByRole("radio", { name: "Detalhado" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  )
+  await expect(page.locator(".hsub")).toHaveCount(4)
+})
+
+test("an unknown stored view falls back to simple", async ({ page }) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, "compact"),
+    VIEW_STORAGE_KEY,
+  )
+
+  await page.goto("/historico")
+
+  await expect(page.getByRole("radio", { name: "Simples" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  )
+})
+
+test("the view switch works when storage is blocked", async ({ page }) => {
+  const errors: string[] = []
+
+  page.on("pageerror", (error) => errors.push(error.message))
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+  await page.addInitScript(() => {
+    const blocked = () => {
+      throw new Error("storage blocked")
+    }
+
+    Storage.prototype.getItem = blocked
+    Storage.prototype.setItem = blocked
+    Storage.prototype.removeItem = blocked
+  })
+  await page.goto("/historico")
+
+  await expect(page.getByRole("radio", { name: "Simples" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  )
+  await page.getByRole("radio", { name: "Detalhado" }).click()
+  await expect(page.getByRole("radio", { name: "Detalhado" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  )
+  await expect(page.locator(".hsub")).toHaveCount(4)
+  expect(errors).toEqual([])
+})
+
+test("Carregar mais works in the detailed view", async ({ page }) => {
+  await mockHistory(page, [
+    { nextBefore: "2026-11-02", weeks: [fullWeek] },
+    { nextBefore: null, weeks: [olderWeek] },
+  ])
+
+  await page.goto("/historico")
+  await page.getByRole("radio", { name: "Detalhado" }).click()
+  await page.getByRole("button", { name: "Carregar mais" }).click()
+
+  await expect(weekCards(page)).toHaveCount(2)
+  await expect(weekCards(page).nth(1).locator(".hrow")).toHaveText(
+    "qua 04/1174,2kg——————",
+  )
+  await expect(page.getByRole("button", { name: "Carregar mais" })).toHaveCount(
+    0,
+  )
+})
+
+test("the view switch shares the title row and fits at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 700, width: 320 })
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+
+  await page.goto("/historico")
+
+  const title = await page
+    .getByRole("heading", { name: "Histórico" })
+    .boundingBox()
+  const control = await page
+    .getByRole("radiogroup", { name: "Visualização" })
+    .boundingBox()
+
+  expect(title).not.toBeNull()
+  expect(control).not.toBeNull()
+  expect(control!.x + control!.width).toBeLessThanOrEqual(320)
+  expect(control!.x).toBeGreaterThanOrEqual(title!.x + title!.width)
+  expect(
+    Math.abs(control!.y + control!.height / 2 - (title!.y + title!.height / 2)),
+  ).toBeLessThan(8)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
 })

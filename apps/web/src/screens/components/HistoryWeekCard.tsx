@@ -2,20 +2,29 @@ import { Note } from "@phosphor-icons/react/dist/csr/Note"
 
 import { WEEKLY_TARGET_DAYS } from "../../utils/dashboard-summary"
 import { formatRowDate, formatWeekRange } from "../../utils/date-format"
-import { formatOneDecimal } from "../../utils/number-format"
+import type { HistoryView } from "../../utils/history-view"
+import { formatFixed } from "../../utils/number-format"
 import type { HistoryWeek } from "../../../../../types/history"
 
 const MISSING = "—"
 const NOTE_ICON_SIZE = 16
 
-function Cell({ unit, value }: { unit: string; value: number | null }) {
+function Cell({
+  decimals = 1,
+  unit,
+  value,
+}: {
+  decimals?: number
+  unit: string
+  value: number | null
+}) {
   return (
     <span className="n num">
       {value === null ? (
         MISSING
       ) : (
         <>
-          {formatOneDecimal(value)}
+          {formatFixed(value, decimals)}
           <small>{unit}</small>
         </>
       )}
@@ -23,14 +32,44 @@ function Cell({ unit, value }: { unit: string; value: number | null }) {
   )
 }
 
+type ExtraValues = Pick<
+  HistoryWeek["summary"]["averages"],
+  "disposition" | "restingMetabolismKcal" | "sleepHours" | "waistCm"
+>
+
+/** Second line of the detailed view; a day shows disposition as a whole number, an average with one decimal. */
+function ExtraCells({
+  dispositionDecimals,
+  values,
+}: {
+  dispositionDecimals: number
+  values: ExtraValues
+}) {
+  return (
+    <span className="hsub">
+      <Cell decimals={0} unit="kcal" value={values.restingMetabolismKcal} />
+      <Cell unit="cm" value={values.waistCm} />
+      <Cell unit="h" value={values.sleepHours} />
+      <Cell
+        decimals={dispositionDecimals}
+        unit="/5"
+        value={values.disposition}
+      />
+    </span>
+  )
+}
+
 /** Pinned "Média" block; it carries the column headings so they stay next to their values while scrolling. */
 export function WeekAverages({
   averages,
+  view,
 }: {
-  averages: Pick<
-    HistoryWeek["summary"]["averages"],
-    "bodyFatPercentage" | "musclePercentage" | "weightKg"
-  >
+  averages: ExtraValues &
+    Pick<
+      HistoryWeek["summary"]["averages"],
+      "bodyFatPercentage" | "musclePercentage" | "weightKg"
+    >
+  view: HistoryView
 }) {
   return (
     <div className="havg-sticky">
@@ -41,6 +80,14 @@ export function WeekAverages({
           <span>Gordura</span>
           <span>Músculo</span>
           <span />
+          {view === "detailed" ? (
+            <span className="hsub">
+              <span>Metab.</span>
+              <span>Cintura</span>
+              <span>Sono</span>
+              <span>Disp.</span>
+            </span>
+          ) : null}
         </div>
         <div className="havg-values hgrid">
           <span className="d">Média</span>
@@ -48,6 +95,9 @@ export function WeekAverages({
           <Cell unit="%" value={averages.bodyFatPercentage} />
           <Cell unit="%" value={averages.musclePercentage} />
           <span />
+          {view === "detailed" ? (
+            <ExtraCells dispositionDecimals={1} values={averages} />
+          ) : null}
         </div>
       </div>
     </div>
@@ -56,9 +106,11 @@ export function WeekAverages({
 
 export function HistoryWeekCard({
   onOpenDate,
+  view,
   week,
 }: {
   onOpenDate: (date: string) => void
+  view: HistoryView
   week: HistoryWeek
 }) {
   const { averages, measurementCount, weekEndDate, weekStartDate } =
@@ -77,10 +129,12 @@ export function HistoryWeekCard({
         </span>
       </div>
       <div className="card hlist">
-        <WeekAverages averages={averages} />
+        <WeekAverages averages={averages} view={view} />
         {week.measurements.map((measurement) => (
           <button
-            className="hrow hgrid"
+            className={
+              view === "detailed" ? "hrow hgrid detailed" : "hrow hgrid"
+            }
             key={measurement.id}
             onClick={() => onOpenDate(measurement.date)}
             type="button"
@@ -97,6 +151,9 @@ export function HistoryWeekCard({
                 </>
               ) : null}
             </span>
+            {view === "detailed" ? (
+              <ExtraCells dispositionDecimals={0} values={measurement} />
+            ) : null}
           </button>
         ))}
       </div>
