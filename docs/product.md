@@ -183,7 +183,7 @@ The system must display recorded measurements.
 - Each week card shows its period, its count of recorded days and a "Média" row with the week's average weight, body fat and muscle.
 - Each day row shows the date with weekday, weight, body fat percentage and muscle percentage, with an em dash for a missing value.
 - A day row shows a note icon when the record has notes.
-- Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; they appear in the registration screen in edit mode and in Tendências.
+- Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; BMI appears only in the registration screen in edit mode, and body fat and muscle mass appear there and in Tendências (as kg).
 - The list is usable on mobile.
 
 ---
