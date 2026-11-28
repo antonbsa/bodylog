@@ -449,3 +449,70 @@ test("the view switch shares the title row and fits at 320px", async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320)
 })
+
+test("the detailed view fits at 320px with the widest realistic values", async ({
+  page,
+}) => {
+  const wideWeek = createWeek(
+    "2026-11-09",
+    "2026-11-15",
+    [
+      createMeasurement("2026-11-11", {
+        bodyFatPercentage: 28.6,
+        disposition: 5,
+        musclePercentage: 41.4,
+        restingMetabolismKcal: 1850,
+        sleepHours: 10.5,
+        waistCm: 102.5,
+        weightKg: 82.4,
+      }),
+    ],
+    {
+      bodyFatPercentage: 28.6,
+      disposition: 4.5,
+      musclePercentage: 41.4,
+      restingMetabolismKcal: 1850,
+      sleepHours: 10.5,
+      waistCm: 102.5,
+      weightKg: 82.4,
+    },
+  )
+
+  await page.setViewportSize({ height: 700, width: 320 })
+  await mockHistory(page, [{ nextBefore: null, weeks: [wideWeek] }])
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, "detailed"),
+    VIEW_STORAGE_KEY,
+  )
+
+  await page.goto("/historico")
+
+  await expect(page.locator(".havg-values")).toContainText("4,5/5")
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
+
+  // Per cell: how far its box or its text pokes past the container's right edge, and whether it wrapped.
+  for (const containerSelector of [".havg", ".hrow"]) {
+    const cells = await page.evaluate((selector) => {
+      const container = document
+        .querySelector(selector)!
+        .getBoundingClientRect()
+
+      return [...document.querySelectorAll(`${selector} .hsub .n`)].map(
+        (cell) => ({
+          boxExcess: cell.getBoundingClientRect().right - container.right,
+          height: cell.getBoundingClientRect().height,
+          textExcess: cell.scrollWidth - cell.clientWidth,
+        }),
+      )
+    }, containerSelector)
+
+    expect(cells).toHaveLength(4)
+    for (const cell of cells) {
+      expect(cell.boxExcess).toBeLessThanOrEqual(0)
+      expect(cell.textExcess).toBeLessThanOrEqual(0)
+      expect(cell.height).toBeLessThanOrEqual(24)
+    }
+  }
+})
