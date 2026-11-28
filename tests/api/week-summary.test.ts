@@ -77,6 +77,37 @@ describe("WeekSummary", () => {
     })
   })
 
+  it("averages resting metabolism ignoring missing values and rounding to 2 decimals", () => {
+    const summary = WeekSummary.forRange(
+      [
+        measurement({
+          date: "2026-06-08",
+          weightKg: 70,
+          restingMetabolismKcal: 1500,
+        }),
+        measurement({
+          date: "2026-06-09",
+          weightKg: 70,
+          restingMetabolismKcal: 1501,
+        }),
+        measurement({
+          date: "2026-06-10",
+          weightKg: 70,
+          restingMetabolismKcal: 1501,
+        }),
+        measurement({ date: "2026-06-11", weightKg: 70 }),
+      ],
+      getWeekRange("2026-06-10"),
+      {
+        currentDate: "2026-06-11",
+        heightCm: HEIGHT_CM,
+        isCurrentWeek: true,
+      },
+    )
+
+    expect(summary.averages.restingMetabolismKcal).toBe(1500.67)
+  })
+
   it("returns null for new metrics nobody recorded, never zero", () => {
     const summary = WeekSummary.forRange(
       [measurement({ date: "2026-06-08", weightKg: 70 })],
