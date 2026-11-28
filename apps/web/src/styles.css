@@ -249,6 +249,12 @@ input:disabled {
   color: var(--accent-fg);
 }
 
+.tab-add--edit {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+}
+
 .login-shell {
   display: grid;
   align-items: center;

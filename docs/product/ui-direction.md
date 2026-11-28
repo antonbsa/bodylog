@@ -25,7 +25,7 @@ Bottom tab bar: Início, Histórico, a central add button, Tendências, Ajustes 
 - Each tab is an icon (Phosphor) above a 12px label. The active tab uses the accent color and `aria-current="page"`.
 - In the tab layout, switching tabs and opening or closing the registration screen replace the history entry instead of pushing, because the iOS edge-swipe gesture follows browser history and native tab apps do not stack tabs. Cancelar returns to the origin tab (kept in location state), save and delete go to Início, and a future desktop layout without the bottom bar may use normal history.
 - Only the tab content area rubber-bands at its edges on iOS; the page itself does not, so the tab bar never moves. The registration screen scrolls the page, so it has no rubber-band.
-- The central button is a 52px accent circle on the same plane as the bar, without a label, `aria-label="Registrar medida"`. It opens today's registration. No floating action button and no gear menu.
+- The central button is a 52px circle on the same plane as the bar, without a label. It opens today's registration and signals the mode it opens: with no record for today it is an accent circle with a plus, `aria-label="Registrar medida"`; once today has a record it is a neutral circle (surface fill, `--line` border) with a pencil, `aria-label="Editar medida de hoje"`. While the lookup is pending or failed it shows the plus. No floating action button and no gear menu.
 - The bar is hidden on Login and on the registration screen.
 - Each main screen starts with a large bold page title that takes focus on navigation.
 
@@ -155,7 +155,7 @@ Dark uses neutral grays (no blue tint) and cards have no border or shadow, separ
 
 ### Accent
 
-The default accent is "Azul vivo": `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and central add button, the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is exposed as `--accent`, `--accent-fg` and `--accent-tint` so it changes in one place. The prototype's other accents (lime, muted blue, amber, switchable only from its prototype panel) were evaluation candidates and are not a product option.
+The default accent is "Azul vivo": `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is exposed as `--accent`, `--accent-fg` and `--accent-tint` so it changes in one place. The prototype's other accents (lime, muted blue, amber, switchable only from its prototype panel) were evaluation candidates and are not a product option.
 
 ### Typography
 

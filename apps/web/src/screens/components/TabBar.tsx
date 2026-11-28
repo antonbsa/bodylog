@@ -3,9 +3,12 @@ import { ChartLineUp } from "@phosphor-icons/react/dist/csr/ChartLineUp"
 import { GearSix } from "@phosphor-icons/react/dist/csr/GearSix"
 import { House } from "@phosphor-icons/react/dist/csr/House"
 import { List } from "@phosphor-icons/react/dist/csr/List"
+import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
+import { useQuery } from "@tanstack/react-query"
 import { NavLink, useLocation } from "react-router"
 
+import { lookupQuery } from "../../hooks/useRegistrationData"
 import { useTabNavigate } from "../../hooks/useTabNavigate"
 import { getTodayIsoDate } from "../../utils/date-format"
 
@@ -44,6 +47,9 @@ export function TabBar() {
   const { replace } = useTabNavigate()
   const { pathname } = useLocation()
   const barRef = useRef<HTMLDivElement>(null)
+  const today = getTodayIsoDate()
+  // Pending and failed lookups fall back to the create state.
+  const hasTodayRecord = Boolean(useQuery(lookupQuery(today)).data?.item)
 
   // Publishes the bar height (safe area included) so toasts can sit above it.
   useLayoutEffect(() => {
@@ -73,13 +79,19 @@ export function TabBar() {
         <Tab end icon={House} label="Início" to="/" />
         <Tab icon={List} label="Histórico" to="/historico" />
         <NavLink
-          aria-label="Registrar medida"
-          className="tab-add"
+          aria-label={
+            hasTodayRecord ? "Editar medida de hoje" : "Registrar medida"
+          }
+          className={hasTodayRecord ? "tab-add tab-add--edit" : "tab-add"}
           replace={replace}
           state={{ from: pathname }}
-          to={`/registro?data=${getTodayIsoDate()}`}
+          to={`/registro?data=${today}`}
         >
-          <Plus aria-hidden="true" size={26} weight="bold" />
+          {hasTodayRecord ? (
+            <PencilSimple aria-hidden="true" size={26} weight="bold" />
+          ) : (
+            <Plus aria-hidden="true" size={26} weight="bold" />
+          )}
         </NavLink>
         <Tab icon={ChartLineUp} label="Tendências" to="/tendencias" />
         <Tab icon={GearSix} label="Ajustes" to="/ajustes" />
