@@ -17,8 +17,21 @@
   animation: date-sheet-in 220ms ease-out;
 }
 
+/* Slide down on close. The attribute selector outranks the open animation, and opacity 1 undoes Radix hiding closed content, which would hide the slide. */
+.rt-DialogContent.date-sheet[data-state="closed"],
+.rt-DialogContent.import-sheet[data-state="closed"] {
+  opacity: 1;
+  animation: date-sheet-out 150ms ease-in forwards;
+}
+
 @keyframes date-sheet-in {
   from {
+    transform: translate(-50%, 100%);
+  }
+}
+
+@keyframes date-sheet-out {
+  to {
     transform: translate(-50%, 100%);
   }
 }
@@ -26,7 +39,9 @@
 @media (prefers-reduced-motion: reduce) {
   .rt-DialogContent.date-sheet,
   .rt-DialogContent.import-sheet,
-  .rt-DialogContent.metric-sheet {
+  .rt-DialogContent.metric-sheet,
+  .rt-DialogContent.date-sheet[data-state="closed"],
+  .rt-DialogContent.import-sheet[data-state="closed"] {
     animation: none;
   }
 }
