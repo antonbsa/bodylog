@@ -66,7 +66,7 @@ Checks, deploys and the backup run on GitLab CI from `.gitlab-ci.yml` (ADR 0050)
    ```sh
    git remote set-url --add --push origin git@github.com:antonbsa/bodylog.git
    git remote set-url --add --push origin git@gitlab.com:antonbzsa/bodylog.git
-   git push origin origin/main:main
+   git push origin origin/main:refs/heads/main
    ```
 
    `git remote get-url --push --all origin` lists both URLs. The first command is needed: once a push URL is set, git stops pushing to the fetch URL.
