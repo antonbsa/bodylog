@@ -34,6 +34,8 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: dorny/paths-filter@v3
         with:
+          # The default `some` ORs the patterns, so `**` matches everything and the `!` exclusions never apply.
+          predicate-quantifier: every
           filters: |
             code:
               - '**'
