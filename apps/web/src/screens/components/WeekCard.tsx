@@ -17,7 +17,7 @@ import type { WeeklyDashboard } from "../../../../../types/dashboard"
 const MISSING = "—"
 const CHIP_ICON_SIZE = 14
 
-// Letters shown while loading so the dots row keeps its size.
+// Letters shown while loading or after a failed load, so the dots row keeps its size.
 const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
 export function ChipIcon({

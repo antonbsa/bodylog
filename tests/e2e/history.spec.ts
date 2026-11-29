@@ -649,9 +649,12 @@ test("the detailed loading placeholder uses table-shaped skeleton rows", async (
   await expect(region).toHaveAttribute("aria-busy", "true")
   await expect(region.locator(".hrow.htable")).toHaveCount(5)
   await expect(region).not.toContainText("—")
-  await expect(
-    region.locator(".hrow.htable").first().locator(".skeleton"),
-  ).toHaveCount(8)
+  const blocks = region.locator(".hrow.htable").first().locator(".skeleton")
+
+  await expect(blocks).toHaveCount(8)
+
+  // The date block fits the 34px first column instead of spilling into the next one.
+  expect((await blocks.nth(0).boundingBox())?.width).toBeLessThanOrEqual(34)
 
   release()
   await expect(page.locator(".skeleton")).toHaveCount(0)
