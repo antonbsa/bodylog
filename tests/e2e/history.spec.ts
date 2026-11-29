@@ -293,6 +293,7 @@ const fullWeek = createWeek(
       bodyFatPercentage: 18.6,
       disposition: 4,
       musclePercentage: 41.4,
+      notes: "Dormi mal",
       restingMetabolismKcal: 1850,
       sleepHours: 7.5,
       waistCm: 82.4,
@@ -311,38 +312,56 @@ const fullWeek = createWeek(
   },
 )
 
-test("the detailed view shows the seven fields in day rows and in Média", async ({
+const viewSwitch = (page: Page) =>
+  page.getByRole("switch", { name: "Visualização detalhada" })
+
+test("one tap anywhere on the switch toggles the view", async ({ page }) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+
+  await page.goto("/historico")
+
+  const toggle = viewSwitch(page)
+
+  await expect(toggle).toHaveAttribute("aria-checked", "false")
+  await expect(page.locator(".htable")).toHaveCount(0)
+
+  await toggle.getByText("Simples").click()
+  await expect(toggle).toHaveAttribute("aria-checked", "true")
+  await expect(page.locator(".htable")).toHaveCount(4)
+
+  await toggle.getByText("Simples").click()
+  await expect(toggle).toHaveAttribute("aria-checked", "false")
+
+  await toggle.getByText("Detalhado").click()
+  await expect(toggle).toHaveAttribute("aria-checked", "true")
+
+  await toggle.getByText("Detalhado").click()
+  await expect(toggle).toHaveAttribute("aria-checked", "false")
+  await expect(page.locator(".hrow").first()).toHaveText(
+    "qua 11/1172,4kg18,6%41,4%Com anotação",
+  )
+})
+
+test("the detailed view is one table line per day with the seven fields", async ({
   page,
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
 
   await page.goto("/historico")
+  await viewSwitch(page).click()
 
-  const simple = page.getByRole("radio", { name: "Simples" })
-  const detailed = page.getByRole("radio", { name: "Detalhado" })
-
-  await expect(simple).toHaveAttribute("aria-checked", "true")
-  await expect(page.locator(".hsub")).toHaveCount(0)
-
-  await detailed.click()
-
-  await expect(detailed).toHaveAttribute("aria-checked", "true")
   await expect(page.locator(".hcols")).toHaveText(
-    "PesoGorduraMúsculoMetab.CinturaSonoDisp.",
+    "PesokgGord.%Músc.%Cint.cmMetab.kcalSonohDisp.1–5",
   )
   await expect(page.locator(".havg-values")).toHaveText(
-    "Média72,7kg18,6%41,4%1.850kcal82,4cm7,5h4,0/5",
+    "Média72,718,641,482,41.8507,54,0",
   )
   await expect(page.locator(".hrow")).toHaveText([
-    "qua 11/1172,4kg18,6%41,4%1.850kcal82,4cm7,5h4/5",
-    "seg 09/1173,0kg——————",
+    "11/11quaCom anotação72,418,641,482,41.8507,54",
+    "09/11seg73,0——————",
   ])
-
-  await simple.click()
-
-  await expect(page.locator(".hsub")).toHaveCount(0)
-  await expect(page.locator(".hrow").first()).toHaveText(
-    "qua 11/1172,4kg18,6%41,4%",
+  await expect(page.locator(".hrow").first().locator(".note-dot")).toHaveCount(
+    1,
   )
 })
 
@@ -350,14 +369,11 @@ test("the chosen view survives a reload", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
 
   await page.goto("/historico")
-  await page.getByRole("radio", { name: "Detalhado" }).click()
+  await viewSwitch(page).click()
   await page.reload()
 
-  await expect(page.getByRole("radio", { name: "Detalhado" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  )
-  await expect(page.locator(".hsub")).toHaveCount(4)
+  await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(page.locator(".hrow.htable")).toHaveCount(2)
 })
 
 test("an unknown stored view falls back to simple", async ({ page }) => {
@@ -369,10 +385,7 @@ test("an unknown stored view falls back to simple", async ({ page }) => {
 
   await page.goto("/historico")
 
-  await expect(page.getByRole("radio", { name: "Simples" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  )
+  await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "false")
 })
 
 test("the view switch works when storage is blocked", async ({ page }) => {
@@ -391,16 +404,10 @@ test("the view switch works when storage is blocked", async ({ page }) => {
   })
   await page.goto("/historico")
 
-  await expect(page.getByRole("radio", { name: "Simples" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  )
-  await page.getByRole("radio", { name: "Detalhado" }).click()
-  await expect(page.getByRole("radio", { name: "Detalhado" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  )
-  await expect(page.locator(".hsub")).toHaveCount(4)
+  await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "false")
+  await viewSwitch(page).click()
+  await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(page.locator(".hrow.htable")).toHaveCount(2)
   expect(errors).toEqual([])
 })
 
@@ -411,12 +418,12 @@ test("Carregar mais works in the detailed view", async ({ page }) => {
   ])
 
   await page.goto("/historico")
-  await page.getByRole("radio", { name: "Detalhado" }).click()
+  await viewSwitch(page).click()
   await page.getByRole("button", { name: "Carregar mais" }).click()
 
   await expect(weekCards(page)).toHaveCount(2)
   await expect(weekCards(page).nth(1).locator(".hrow")).toHaveText(
-    "qua 04/1174,2kg——————",
+    "04/11qua74,2——————",
   )
   await expect(page.getByRole("button", { name: "Carregar mais" })).toHaveCount(
     0,
@@ -434,14 +441,13 @@ test("the view switch shares the title row and fits at 320px", async ({
   const title = await page
     .getByRole("heading", { name: "Histórico" })
     .boundingBox()
-  const control = await page
-    .getByRole("radiogroup", { name: "Visualização" })
-    .boundingBox()
+  const control = await viewSwitch(page).boundingBox()
 
   expect(title).not.toBeNull()
   expect(control).not.toBeNull()
   expect(control!.x + control!.width).toBeLessThanOrEqual(320)
   expect(control!.x).toBeGreaterThanOrEqual(title!.x + title!.width)
+  expect(control!.height).toBeGreaterThanOrEqual(44)
   expect(
     Math.abs(control!.y + control!.height / 2 - (title!.y + title!.height / 2)),
   ).toBeLessThan(8)
@@ -450,36 +456,102 @@ test("the view switch shares the title row and fits at 320px", async ({
   ).toBeLessThanOrEqual(320)
 })
 
-test("the detailed view fits at 320px with the widest realistic values", async ({
-  page,
-}) => {
-  const wideWeek = createWeek(
-    "2026-11-09",
-    "2026-11-15",
-    [
-      createMeasurement("2026-11-11", {
-        bodyFatPercentage: 28.6,
-        disposition: 5,
-        musclePercentage: 41.4,
-        restingMetabolismKcal: 1850,
-        sleepHours: 10.5,
-        waistCm: 102.5,
-        weightKg: 82.4,
-      }),
-    ],
-    {
+const wideWeek = createWeek(
+  "2026-11-09",
+  "2026-11-15",
+  [
+    createMeasurement("2026-11-11", {
       bodyFatPercentage: 28.6,
-      disposition: 4.5,
+      disposition: 5,
       musclePercentage: 41.4,
+      notes: "Anotação",
       restingMetabolismKcal: 1850,
       sleepHours: 10.5,
       waistCm: 102.5,
-      weightKg: 82.4,
-    },
-  )
+      weightKg: 102.6,
+    }),
+  ],
+  {
+    bodyFatPercentage: 28.6,
+    disposition: 4.5,
+    musclePercentage: 41.4,
+    restingMetabolismKcal: 1850,
+    sleepHours: 10.5,
+    waistCm: 102.5,
+    weightKg: 102.6,
+  },
+)
 
-  await page.setViewportSize({ height: 700, width: 320 })
+async function openWideDetailedWeek(page: Page, width: number) {
+  await page.setViewportSize({ height: 700, width })
   await mockHistory(page, [{ nextBefore: null, weeks: [wideWeek] }])
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, "detailed"),
+    VIEW_STORAGE_KEY,
+  )
+  await page.goto("/historico")
+  await expect(page.locator(".havg-values")).toContainText("4,5")
+}
+
+test("the detailed table fits at 320px with the widest realistic values", async ({
+  page,
+}) => {
+  await openWideDetailedWeek(page, 320)
+
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
+
+  // Per row: cells whose text overflows or wraps, and neighbours that overlap.
+  for (const rowSelector of [".havg-values", ".hcols", ".hrow"]) {
+    const problems = await page.evaluate((selector) => {
+      const row = document.querySelector(selector) as HTMLElement
+      const cells = [...row.children] as HTMLElement[]
+      const rowProblems =
+        row.scrollWidth > row.clientWidth ? ["row wider than its box"] : []
+
+      return rowProblems.concat(
+        cells.flatMap((cell, index) => {
+          const box = cell.getBoundingClientRect()
+          const next = cells[index + 1]?.getBoundingClientRect()
+          const found: string[] = []
+
+          if (cell.scrollWidth > cell.clientWidth)
+            found.push(`overflow ${index}`)
+          if (box.height > 36) found.push(`wrapped ${index}`)
+          if (next && box.right > next.left) found.push(`overlap ${index}`)
+
+          return found
+        }),
+      )
+    }, rowSelector)
+
+    expect(problems, rowSelector).toEqual([])
+  }
+})
+
+test("the Média columns line up with the day columns", async ({ page }) => {
+  await openWideDetailedWeek(page, 320)
+
+  const offsets = await page.evaluate(() => {
+    const rights = (selector: string) =>
+      [...document.querySelector(selector)!.children].map(
+        (cell) => cell.getBoundingClientRect().right,
+      )
+    const average = rights(".havg-values")
+    const day = rights(".hrow")
+
+    return average.map((right, index) => right - day[index])
+  })
+
+  expect(offsets).toHaveLength(8)
+  for (const offset of offsets) {
+    expect(Math.abs(offset)).toBeLessThanOrEqual(1)
+  }
+})
+
+test("the loading placeholder follows the detailed table", async ({ page }) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [newestWeek] }], [500])
   await page.addInitScript(
     (key) => localStorage.setItem(key, "detailed"),
     VIEW_STORAGE_KEY,
@@ -487,32 +559,7 @@ test("the detailed view fits at 320px with the widest realistic values", async (
 
   await page.goto("/historico")
 
-  await expect(page.locator(".havg-values")).toContainText("4,5/5")
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(320)
-
-  // Per cell: how far its box or its text pokes past the container's right edge, and whether it wrapped.
-  for (const containerSelector of [".havg", ".hrow"]) {
-    const cells = await page.evaluate((selector) => {
-      const container = document
-        .querySelector(selector)!
-        .getBoundingClientRect()
-
-      return [...document.querySelectorAll(`${selector} .hsub .n`)].map(
-        (cell) => ({
-          boxExcess: cell.getBoundingClientRect().right - container.right,
-          height: cell.getBoundingClientRect().height,
-          textExcess: cell.scrollWidth - cell.clientWidth,
-        }),
-      )
-    }, containerSelector)
-
-    expect(cells).toHaveLength(4)
-    for (const cell of cells) {
-      expect(cell.boxExcess).toBeLessThanOrEqual(0)
-      expect(cell.textExcess).toBeLessThanOrEqual(0)
-      expect(cell.height).toBeLessThanOrEqual(24)
-    }
-  }
+  await expect(page.getByRole("alert")).toBeVisible()
+  await page.getByRole("button", { name: "Tentar de novo" }).click()
+  await expect(page.locator(".hrow.htable")).toHaveCount(2)
 })

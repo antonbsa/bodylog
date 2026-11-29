@@ -1,6 +1,10 @@
 import { useState } from "react"
 
-import { HistoryWeekCard, WeekAverages } from "./components/HistoryWeekCard"
+import {
+  DETAILED_COLUMNS,
+  HistoryWeekCard,
+  WeekAverages,
+} from "./components/HistoryWeekCard"
 import { PageTitle } from "./components/PageTitle"
 import { useHistoryWeeks } from "../hooks/useHistoryWeeks"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
@@ -25,11 +29,6 @@ const NO_AVERAGES = {
   waistCm: null,
 }
 
-const HISTORY_VIEWS: Array<{ label: string; value: HistoryView }> = [
-  { label: "Simples", value: "simple" },
-  { label: "Detalhado", value: "detailed" },
-]
-
 /** Stands in for a week card while loading or after a failed load, so the screen keeps its height. */
 function PlaceholderWeek({
   error,
@@ -46,7 +45,13 @@ function PlaceholderWeek({
         <span>{MISSING}</span>
         <span className="num">{MISSING}</span>
       </div>
-      <div className={`card hlist hlist-reserved ${view}`}>
+      <div
+        className={
+          view === "detailed"
+            ? "card hlist hlist-reserved detailed"
+            : "card hlist hlist-reserved"
+        }
+      >
         {error !== null ? (
           <div className="home-error history-error" role="alert">
             <p>{error}</p>
@@ -57,29 +62,28 @@ function PlaceholderWeek({
         ) : (
           <>
             <WeekAverages averages={NO_AVERAGES} view={view} />
-            {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
-              <div
-                className={
-                  view === "detailed" ? "hrow hgrid detailed" : "hrow hgrid"
-                }
-                key={index}
-              >
-                <span className="d num">{MISSING}</span>
-                <span className="n num">{MISSING}</span>
-                <span className="n num">{MISSING}</span>
-                <span className="n num">{MISSING}</span>
-                <span />
-                {view === "detailed" ? (
-                  <span className="hsub">
-                    {Array.from({ length: 4 }, (_, cell) => (
-                      <span className="n num" key={cell}>
+            {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) =>
+              view === "detailed" ? (
+                <div className="hrow htable" key={index}>
+                  {Array.from(
+                    { length: DETAILED_COLUMNS.length + 1 },
+                    (_, cell) => (
+                      <span className={cell === 0 ? "d" : "gap"} key={cell}>
                         {MISSING}
                       </span>
-                    ))}
-                  </span>
-                ) : null}
-              </div>
-            ))}
+                    ),
+                  )}
+                </div>
+              ) : (
+                <div className="hrow hgrid" key={index}>
+                  <span className="d num">{MISSING}</span>
+                  <span className="n num">{MISSING}</span>
+                  <span className="n num">{MISSING}</span>
+                  <span className="n num">{MISSING}</span>
+                  <span />
+                </div>
+              ),
+            )}
           </>
         )}
       </div>
@@ -109,23 +113,21 @@ export function HistoryScreen() {
     <>
       <div className="history-head">
         <PageTitle>Histórico</PageTitle>
-        <div
-          aria-label="Visualização"
-          className="seg compact"
-          role="radiogroup"
+        <button
+          aria-checked={view === "detailed"}
+          aria-label="Visualização detalhada"
+          className="view-switch"
+          onClick={() =>
+            chooseView(view === "detailed" ? "simple" : "detailed")
+          }
+          role="switch"
+          type="button"
         >
-          {HISTORY_VIEWS.map((item) => (
-            <button
-              aria-checked={item.value === view}
-              key={item.value}
-              onClick={() => chooseView(item.value)}
-              role="radio"
-              type="button"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+          <span className={view === "simple" ? "on" : undefined}>Simples</span>
+          <span className={view === "detailed" ? "on" : undefined}>
+            Detalhado
+          </span>
+        </button>
       </div>
 
       {isEmpty ? (

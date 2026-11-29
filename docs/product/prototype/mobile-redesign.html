@@ -203,13 +203,24 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .hcols span:nth-child(n+2) { text-align: right; }
 .hhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hhead .title { flex: none; }
-.seg.compact { padding: 2px; }
-.seg.compact button { flex: none; padding: 0 4px; font-size: 12px; }
-.hsub { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.85fr); gap: 4px; min-width: 0; }
-.hsub > span { text-align: right; }
-.hsub .n { font-size: 13px; }
-.hrow.detailed { padding-top: 6px; padding-bottom: 6px; min-height: 64px; }
-.havg.detailed { padding-top: 6px; padding-bottom: 6px; }
+.view-switch { display: flex; gap: 2px; padding: 2px; border: 0; border-radius: 12px; background: var(--seg-bg); color: var(--fg-2); font-family: inherit; font-size: 12px; font-weight: 500; }
+.view-switch span { display: grid; place-items: center; min-height: 40px; padding: 0 4px; border-radius: 10px; }
+.view-switch .on { background: var(--seg-on); color: var(--fg); box-shadow: var(--shadow); }
+/* Detailed: one line per day, a date column plus seven metric columns; units only in the heads; sans numbers (Geist Mono doesn't fit "1.850" at 320px). */
+.hlist.detailed { --cell: clamp(12px, 3.75vw, 13.5px); font-variant-numeric: tabular-nums; }
+.dgrid { display: grid; grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr); column-gap: 3px; align-items: center; }
+.dgrid > span { text-align: right; white-space: nowrap; }
+.dcols { padding: 8px 8px 6px; font-size: 10px; line-height: 1.2; font-weight: 500; color: var(--fg-2); }
+.dcols small { display: block; font-size: 10px; font-weight: 400; color: var(--fg-3); }
+.dgrid.havg { min-height: 36px; margin: 0 6px; padding: 0 2px; font-size: var(--cell); }
+.dgrid.havg .d { font-size: 11px; }
+.dgrid.hrow { min-height: 44px; padding: 0 8px; font-size: var(--cell); }
+.dgrid .d { position: relative; text-align: left; font-size: 12px; font-weight: 500; line-height: 1.15; }
+.dgrid.hrow .d { color: var(--fg); }
+.dgrid .d small { display: block; font-size: 10.5px; font-weight: 400; color: var(--fg-2); }
+.dgrid .dot { display: inline-block; width: 5px; height: 5px; margin-left: 3px; border-radius: 50%; background: var(--fg-3); }
+.dgrid .gap { color: var(--fg-3); }
+.dgrid.hrow > span:nth-child(2) { font-weight: 600; }
 .week-title { display: flex; justify-content: space-between; align-items: baseline; margin: 24px 4px 8px; font-size: 14px; font-weight: 600; }
 .week-title .num { font-weight: 500; color: var(--fg-2); }
 .hlist { padding: 4px 0; }
@@ -662,26 +673,33 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
       var list = weeks[w].slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       var detailed = state.histView === "detailed";
       function fmtPt(n, dec) { return Number(n).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
-      function avgCell(k, unit, dec) { var a = avgOf(list, function (r) { return r[k]; }); return '<span class="n num">' + (a == null ? "—" : fmtPt(a, dec == null ? 1 : dec) + "<small>" + unit + "</small>") + "</span>"; }
-      function dayCell(v, dec, unit) { return '<span class="n num">' + (v != null ? fmtPt(v, dec) + "<small>" + unit + "</small>" : "—") + "</span>"; }
+      function avgCell(k, unit, dec) { var a = avgOf(list, function (r) { return r[k]; }); return '<span class="n num">' + (a == null ? "—" : fmt(a, dec == null ? 1 : dec) + "<small>" + unit + "</small>") + "</span>"; }
+      var DCOLS = [["Peso", "kg", "weight", 1, 1], ["Gord.", "%", "fat", 1, 1], ["Músc.", "%", "muscle", 1, 1], ["Cint.", "cm", "waist", 1, 1], ["Metab.", "kcal", "metabolism", 0, 0], ["Sono", "h", "sleep", 1, 1], ["Disp.", "1–5", "disp", 0, 1]];
+      function dval(v, dec) { return v == null ? '<span class="gap">—</span>' : "<span>" + fmtPt(v, dec) + "</span>"; }
+      if (detailed) {
+        var dHead = '<div class="dgrid dcols" aria-hidden="true"><span></span>' + DCOLS.map(function (c) { return "<span>" + c[0] + "<small>" + c[1] + "</small></span>"; }).join("") + "</div>";
+        var dAvg = '<div class="dgrid havg"><span class="d">Média</span>' + DCOLS.map(function (c) { return dval(avgOf(list, function (r) { return r[c[2]]; }), c[4]); }).join("") + "</div>";
+        var dRows = list.map(function (r) {
+          return '<button type="button" class="dgrid hrow" id="hrow-' + r.date + '" data-row-date="' + r.date + '" aria-label="Editar medida de ' + rowDate(r.date) + '">' +
+            '<span class="d">' + ddmm(r.date) + "<small>" + rowDate(r.date).split(" ")[0] + (r.notes ? '<i class="dot"></i><span class="sr-only">com nota</span>' : "") + "</small></span>" +
+            DCOLS.map(function (c) { return dval(r[c[2]], c[3]); }).join("") + "</button>";
+        }).join("");
+        return '<div class="week-title"><span>' + weekLabel(w) + '</span><span class="num">' + list.length + '/7</span></div><div class="card hlist detailed">' + dHead + dAvg + dRows + "</div>";
+      }
       // Weekly averages share the row grid so they line up with the daily columns instead of crowding the header
-      var avgRow = '<div class="havg hgrid' + (detailed ? " detailed" : "") + '"><span class="d">Média</span>' + avgCell("weight", "kg") + avgCell("fat", "%") + avgCell("muscle", "%") + "<span></span>" +
-        (detailed ? '<span class="hsub">' + avgCell("metabolism", "kcal", 0) + avgCell("waist", "cm") + avgCell("sleep", "h") + avgCell("disp", "/5") + "</span>" : "") + "</div>";
+      var avgRow = '<div class="havg hgrid"><span class="d">Média</span>' + avgCell("weight", "kg") + avgCell("fat", "%") + avgCell("muscle", "%") + "<span></span></div>";
       var rows = list.map(function (r) {
-        return '<button type="button" class="hrow hgrid' + (detailed ? " detailed" : "") + '" id="hrow-' + r.date + '" data-row-date="' + r.date + '" aria-label="Editar medida de ' + rowDate(r.date) + '">' +
+        return '<button type="button" class="hrow hgrid" id="hrow-' + r.date + '" data-row-date="' + r.date + '" aria-label="Editar medida de ' + rowDate(r.date) + '">' +
           '<span class="d num">' + rowDate(r.date) + '</span><span class="n num">' + fmt(r.weight, 1) + "<small>kg</small></span>" +
           '<span class="n num">' + (r.fat != null ? fmt(r.fat, 1) + "<small>%</small>" : "—") + '</span><span class="n num">' + (r.muscle != null ? fmt(r.muscle, 1) + "<small>%</small>" : "—") + "</span>" +
-          '<span class="note">' + (r.notes ? ic("note", 16) + '<span class="sr-only">com nota</span>' : "") + "</span>" +
-          (detailed ? '<span class="hsub">' + dayCell(r.metabolism, 0, "kcal") + dayCell(r.waist, 1, "cm") + dayCell(r.sleep, 1, "h") + dayCell(r.disp, 0, "/5") + "</span>" : "") + "</button>";
+          '<span class="note">' + (r.notes ? ic("note", 16) + '<span class="sr-only">com nota</span>' : "") + "</span></button>";
       }).join("");
       return '<div class="week-title"><span>' + weekLabel(w) + '</span><span class="num">' + list.length + '/7</span></div><div class="card hlist">' + avgRow + rows + "</div>";
     }).join("");
     screen.innerHTML = '<main class="main gut" id="main"><div class="hhead"><h1 class="title" tabindex="-1">Histórico</h1>' +
-      '<div class="seg compact" role="radiogroup" aria-label="Visualização">' + [["simple", "Simples"], ["detailed", "Detalhado"]].map(function (v) {
-        return '<button type="button" role="radio" data-hist-view="' + v[0] + '" aria-checked="' + (state.histView === v[0]) + '">' + v[1] + "</button>";
-      }).join("") + "</div></div>" +
-      '<div class="hcols hgrid" aria-hidden="true"><span></span><span>Peso</span><span>Gordura</span><span>Músculo</span><span></span>' +
-      (state.histView === "detailed" ? '<span class="hsub"><span>Metab.</span><span>Cintura</span><span>Sono</span><span>Disp.</span></span>' : "") + "</div>" + html + "</main>";
+      '<button type="button" class="view-switch" role="switch" data-hist-toggle aria-checked="' + (state.histView === "detailed") + '" aria-label="Visualização detalhada">' +
+      '<span' + (state.histView === "simple" ? ' class="on"' : "") + ">Simples</span><span" + (state.histView === "detailed" ? ' class="on"' : "") + ">Detalhado</span></button></div>" +
+      (state.histView === "detailed" ? "" : '<div class="hcols hgrid" aria-hidden="true"><span></span><span>Peso</span><span>Gordura</span><span>Músculo</span><span></span></div>') + html + "</main>";
   }
 
   /* ---------- Tendências ---------- */
@@ -1101,7 +1119,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     }
     if ((el = t.closest("[data-theme-value]"))) { state.theme = el.dataset.themeValue; applyLook(); return; }
     if ((el = t.closest("[data-accent-value]"))) { state.accent = el.dataset.accentValue; applyLook(); return; }
-    if ((el = t.closest("[data-hist-view]"))) { state.histView = el.dataset.histView; applyLook(); renderHistory(); $('[data-hist-view="' + state.histView + '"]', screen).focus(); return; }
+    if ((el = t.closest("[data-hist-toggle]"))) { state.histView = state.histView === "detailed" ? "simple" : "detailed"; applyLook(); renderHistory(); $("[data-hist-toggle]", screen).focus(); return; }
     if ((el = t.closest("[data-period]"))) { trend.period = el.dataset.period; drawTrend(); return; }
     if ((el = t.closest("[data-row-date]"))) { state.pendingDate = el.dataset.rowDate; go("#registro-editar"); return; }
     if ((el = t.closest("[data-act]"))) {
