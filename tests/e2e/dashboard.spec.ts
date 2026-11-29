@@ -443,3 +443,79 @@ test("returning to the foreground refreshes Início and the history", async ({
   await expect(page.getByRole("button", { name: /sex 12\/06/ })).toBeVisible()
   expect(historyRequests).toBeGreaterThan(requestsBeforeResume)
 })
+
+/** Holds the Início requests until `release()`; registered after `mockHome` so `fallback()` reaches its mocks. */
+async function gateHome(page: Page) {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  for (const url of [
+    "**/api/measurements/by-date/*",
+    "**/api/dashboard/weekly",
+  ]) {
+    await page.route(url, async (route) => {
+      await gate
+      await route.fallback()
+    })
+  }
+
+  return release
+}
+
+test("the cards show skeletons instead of dashes while loading, without shifting", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    current: currentWeek([TODAY]),
+    measurements: [createMeasurement(TODAY, { sleepHours: null })],
+  })
+
+  const release = await gateHome(page)
+
+  await page.goto("/")
+
+  for (const card of [todayCard(page), weekCard(page)]) {
+    await expect(card).toHaveAttribute("aria-busy", "true")
+    await expect(card).not.toContainText("—")
+    await expect(card.locator(".skeleton").first()).toBeVisible()
+
+    for (const skeleton of await card.locator(".skeleton").all()) {
+      await expect(skeleton).toHaveAttribute("aria-hidden", "true")
+    }
+  }
+
+  const todayHeight = (await todayCard(page).boundingBox())?.height ?? 0
+  const weekHeight = (await weekCard(page).boundingBox())?.height ?? 0
+
+  release()
+  await expect(todayCard(page).locator(".big")).toHaveText("72,6")
+  await expect(weekCard(page).locator(".mrow .num").first()).toBeVisible()
+  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
+  await expect(todayCard(page).locator(".mini").nth(4)).toHaveText("Sono—")
+
+  const loadedToday = (await todayCard(page).boundingBox())?.height ?? 0
+  const loadedWeek = (await weekCard(page).boundingBox())?.height ?? 0
+
+  expect(Math.abs(loadedToday - todayHeight)).toBeLessThan(3)
+  expect(Math.abs(loadedWeek - weekHeight)).toBeLessThan(3)
+})
+
+test("the Início skeletons are static with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await mockHome(page)
+
+  const release = await gateHome(page)
+
+  await page.goto("/")
+
+  const block = todayCard(page).locator(".skeleton").first()
+
+  await expect(block).toBeVisible()
+  await expect(block).toHaveCSS("animation-name", "none")
+  release()
+})
