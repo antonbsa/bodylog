@@ -25,12 +25,11 @@ import {
   type TrendPeriod,
   type TrendUnit,
 } from "../utils/trends"
+import { Skeleton } from "../components/Skeleton"
 import { PageTitle } from "./components/PageTitle"
 import { ChipIcon } from "./components/WeekCard"
 import { TrendChart } from "./components/TrendChart"
 import { TrendMetricSheet } from "./components/TrendMetricSheet"
-
-const MISSING = "—"
 
 export function TrendsScreen() {
   const [metricKey, setMetricKey] = useState<TrendMetricKey>("weightKg")
@@ -109,7 +108,10 @@ export function TrendsScreen() {
               </button>
             </div>
           ) : (
-            <span className="num">{MISSING}</span>
+            <>
+              <Skeleton className="trend-skeleton-sum" />
+              <Skeleton className="trend-skeleton-chart" />
+            </>
           )}
         </section>
       ) : !hasEnough ? (

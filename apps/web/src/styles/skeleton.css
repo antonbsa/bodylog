@@ -1,0 +1,20 @@
+/* Loading placeholder: a gentle opacity pulse on a surface-2 block. */
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: var(--surface-2);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* The global reduced-motion rule only shortens durations, which would freeze the pulse mid-cycle. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
