@@ -30,7 +30,7 @@ export type OAuthProvider = {
 
 /** The callback page sets the cookie on a 200 and redirects client-side: WebKit drops a Set-Cookie on a redirect ending a cross-site chain. */
 function signedInPage(): string {
-  // Mirrors the web app's "Carregando..." auth check (colors from apps/web/src/styles/tokens.css) so the hand-off doesn't flash.
+  // Mirrors the web app's "Carregando…" auth check (colors from apps/web/src/styles/tokens.css) so the hand-off doesn't flash.
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -50,7 +50,7 @@ a{color:var(--accent);opacity:0;animation:show 0s 3s forwards}
 @keyframes show{to{opacity:1}}
 </style>
 </head>
-<body><p>Carregando...</p><a href="/">Continuar para o BodyLog</a></body>
+<body><p>Carregando…</p><a href="/">Continuar para o BodyLog</a></body>
 </html>`
 }
 
