@@ -216,9 +216,16 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .hrow .note { color: var(--fg-3); display: grid; place-items: center; }
 
 /* ---------- Tendências ---------- */
-.metric-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.metric-chips button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); color: var(--fg-2); font-size: 15px; font-weight: 500; }
-.metric-chips button[aria-checked="true"] { background: var(--fg); color: var(--bg); }
+.metric-pick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 14px 0 16px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); color: var(--fg); font-size: 17px; font-weight: 600; text-align: left; }
+.metric-pick .lbl { flex: 1; }
+.metric-pick .ic { color: var(--fg-2); }
+.mlist { margin: 14px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.mlist button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--fg); font-size: 16px; font-weight: 500; text-align: left; }
+.mlist button[aria-checked="true"] { background: var(--surface-2); }
+.mlist .lbl { flex: 1; }
+.mlist .val { color: var(--fg-2); font-size: 14px; }
+.mlist .ck { width: 20px; color: var(--fg); }
+.mlist-caption { margin: 8px 12px 0; font-size: 13px; color: var(--fg-2); text-align: right; }
 .seg.unit { margin: 12px 0 0; }
 .seg.period { margin: 12px 0; }
 .sum { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
@@ -299,6 +306,11 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
 .dlg-actions { display: flex; flex-direction: column; gap: 8px; }
 .dlg-actions .btn { min-height: 48px; }
 .sheet { position: fixed; z-index: 101; left: 50%; bottom: 0; transform: translateX(-50%); width: min(430px, 100%); max-height: 86%; overflow-y: auto; background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.sheet.slide { animation: sheet-in 200ms ease-out; }
+.sheet.slide.closing { animation: sheet-out 150ms ease-in forwards; }
+.scrim.closing { opacity: 0; transition: opacity 150ms ease-in; }
+@keyframes sheet-in { from { transform: translate(-50%, 100%); } }
+@keyframes sheet-out { to { transform: translate(-50%, 100%); } }
 .sheet h2 { font-size: 19px; }
 .sheet .grp { margin: 18px 0 8px; font-size: 12px; font-weight: 600; color: var(--fg-2); letter-spacing: 0.04em; }
 .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -379,7 +391,8 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     up: "M12 19V5M6 11l6-6 6 6",
     dn: "M12 5v14M6 13l6 6 6-6",
     eq: "M6 12h12",
-    minus: "M6 12h12"
+    minus: "M6 12h12",
+    check: "M5 12.5l4.5 4.5L19 7"
   };
   function ic(name, size, w) {
     return '<svg class="ic" width="' + (size || 24) + '" height="' + (size || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.6) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + ICONS[name] + '"/></svg>';
@@ -509,6 +522,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   var layer = null;
   function openLayer(html, o) {
     closeLayer(true);
+    clearTimeout(closeTimer);
     var host = $("#layer-root"), opener = document.activeElement;
     host.innerHTML = html;
     appEl.setAttribute("inert", ""); $("#proto-fab").setAttribute("inert", "");
@@ -516,10 +530,17 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     var first = $(o.focus, host) || $("button", host);
     if (first) first.focus();
   }
+  var closeTimer = null;
   function closeLayer(silent) {
     if (!layer) return;
     var l = layer; layer = null;
-    l.host.innerHTML = "";
+    clearTimeout(closeTimer);
+    // Sliding sheets animate out and then clear; reduced motion and silent closes clear at once.
+    var slide = $(".sheet.slide", l.host);
+    if (slide && !silent && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      slide.classList.add("closing"); $(".scrim", l.host).classList.add("closing");
+      closeTimer = setTimeout(function () { l.host.innerHTML = ""; }, 150);
+    } else l.host.innerHTML = "";
     appEl.removeAttribute("inert"); $("#proto-fab").removeAttribute("inert");
     if (!silent && l.opener && document.contains(l.opener)) l.opener.focus();
   }
@@ -675,13 +696,27 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     if (trend.unit !== "kg" || (m.k !== "fat" && m.k !== "muscle")) return m;
     return { k: m.k, label: m.label, unit: "kg", dec: 1, du: "kg", get: function (r) { return r.weight != null && m.get(r) != null ? Math.round(r.weight * m.get(r)) / 100 : null; } };
   }
+  function metricFor(k) { var s = trend.metric; trend.metric = k; var m = trendMetric(); trend.metric = s; return m; }
+  function lastValue(m) {
+    var ds = Object.keys(records).sort().reverse();
+    for (var i = 0; i < ds.length; i++) { var v = m.get(records[ds[i]]); if (v != null) return v; }
+    return null;
+  }
+  function openMetricSheet() {
+    var rows = TREND_KEYS.map(function (k) {
+      var m = metricFor(k), v = lastValue(m), on = k === trend.metric;
+      return '<button type="button" role="radio" data-pick="' + k + '" aria-checked="' + on + '"><span class="ck">' + (on ? ic("check", 20, 2) : "") + '</span><span class="lbl">' + m.label + '</span><span class="val num">' + (v == null ? "—" : fmt(v, m.dec) + " " + m.unit) + "</span></button>";
+    }).join("");
+    openLayer('<div class="scrim" data-scrim></div><div class="sheet slide" role="dialog" aria-modal="true" aria-labelledby="pick-title"><h2 id="pick-title">Métrica</h2>' +
+      '<div class="mlist" role="radiogroup" aria-label="Métrica">' + rows + "</div>" +
+      '<p class="mlist-caption">Último registro</p></div>', { focus: '[data-pick][aria-checked="true"]' });
+  }
   var PERIODS = [["14", "14d"], ["30", "30d"], ["90", "90d"], ["365", "1 ano"], ["all", "Tudo"]];
   function renderTrends() {
-    var chips = TREND_KEYS.map(function (k) { return '<button type="button" role="radio" data-tmetric="' + k + '" aria-checked="' + (k === trend.metric) + '">' + metric(k).label + "</button>"; }).join("");
     var units = trend.metric === "fat" || trend.metric === "muscle" ? '<div class="seg unit" role="radiogroup" aria-label="Unidade">' + ["%", "kg"].map(function (u) { return '<button type="button" role="radio" data-tunit="' + u + '" aria-checked="' + (u === trend.unit) + '">' + u + "</button>"; }).join("") + "</div>" : "";
     var per = PERIODS.map(function (p) { return '<button type="button" role="radio" id="period-' + p[0] + '" data-period="' + p[0] + '" aria-checked="' + (p[0] === trend.period) + '">' + p[1] + "</button>"; }).join("");
     screen.innerHTML = '<main class="main gut" id="main"><h1 class="title" tabindex="-1">Tendências</h1>' +
-      '<div class="metric-chips" role="radiogroup" aria-label="Métrica">' + chips + "</div>" + units +
+      '<button type="button" class="metric-pick" data-act="pick-metric" aria-haspopup="dialog"><span class="lbl">' + trendMetric().label + "</span>" + ic("down", 22, 2) + "</button>" + units +
       '<div class="seg period" role="radiogroup" aria-label="Período">' + per + '</div><div id="trend-body"></div></main>';
     drawTrend();
   }
@@ -1090,13 +1125,14 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     }
     if ((el = t.closest("[data-theme-value]"))) { state.theme = el.dataset.themeValue; applyLook(); return; }
     if ((el = t.closest("[data-accent-value]"))) { state.accent = el.dataset.accentValue; applyLook(); return; }
-    if ((el = t.closest("[data-tmetric]"))) { trend.metric = el.dataset.tmetric; renderTrends(); return; }
+    if ((el = t.closest("[data-pick]"))) { trend.metric = el.dataset.pick; closeLayer(); renderTrends(); return; }
     if ((el = t.closest("[data-tunit]"))) { trend.unit = el.dataset.tunit; renderTrends(); return; }
     if ((el = t.closest("[data-period]"))) { trend.period = el.dataset.period; drawTrend(); return; }
     if ((el = t.closest("[data-row-date]"))) { state.pendingDate = el.dataset.rowDate; go("#registro-editar"); return; }
     if ((el = t.closest("[data-act]"))) {
       var a = el.dataset.act;
-      if (a === "today-register") { state.pendingDate = TODAY; go("#registro"); }
+      if (a === "pick-metric") openMetricSheet();
+      else if (a === "today-register") { state.pendingDate = TODAY; go("#registro"); }
       else if (a === "edit-today") { state.pendingDate = TODAY; go("#registro"); }
       else if (a === "export") toast("CSV exportado");
       else if (a === "copy-agent") toast("Instruções copiadas");
