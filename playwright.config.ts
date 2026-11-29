@@ -3,8 +3,11 @@
 import { defineConfig, devices } from "@playwright/test"
 
 // Use a dedicated E2E port so Playwright does not reuse a stale manual Vite server on 5173.
-const webPort = 5174
+// E2E_PORT lets parallel worktrees each run their own server.
+const webPort = Number(process.env.E2E_PORT || 5174)
 const webBaseUrl = `http://localhost:${webPort}`
+// Agents capture stdout, so `list` would put a line per test into their context.
+const localReporter = process.stdout.isTTY ? "list" : "dot"
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -14,7 +17,9 @@ export default defineConfig({
   // Private-repo runners have 2 vCPU, where Playwright's default (half the cores) runs a single worker.
   workers: process.env.CI ? 2 : undefined,
   // CI uploads the HTML report as an artifact when E2E fails.
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }]]
+    : localReporter,
   webServer: {
     // Each test opens a cold browser context, which loads ~86 unbundled modules from `vite serve` but 3 files from the build.
     command: `npm --workspace @bodylog/web exec -- vite build && npm --workspace @bodylog/web exec -- vite preview --host localhost --port ${webPort} --strictPort`,

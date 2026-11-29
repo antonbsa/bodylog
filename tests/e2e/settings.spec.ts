@@ -9,6 +9,11 @@ import {
 const CSV_HEADER =
   "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal"
 
+/** The origin the app runs on, which follows `E2E_PORT`; call after `page.goto`. */
+function webOrigin(page: Page) {
+  return new URL(page.url()).origin
+}
+
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
     body: JSON.stringify(body),
@@ -553,7 +558,7 @@ test("Copiar instruções para agente copies the prompt with the origin's format
 
   await expect(toast(page)).toHaveText("Instruções copiadas")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "Quero importar meu histórico de medidas no BodyLog. Siga as instruções em http://localhost:5174/import-format.md para converter a planilha que vou te enviar em um arquivo CSV. Extraia só os dados do formato e não invente valores. Não pergunte nada durante a conversão: o que não se encaixar fica de fora. Me devolva o arquivo para eu importar em Ajustes, junto com a lista do que foi ignorado.",
+    `Quero importar meu histórico de medidas no BodyLog. Siga as instruções em ${webOrigin(page)}/import-format.md para converter a planilha que vou te enviar em um arquivo CSV. Extraia só os dados do formato e não invente valores. Não pergunte nada durante a conversão: o que não se encaixar fica de fora. Me devolva o arquivo para eu importar em Ajustes, junto com a lista do que foi ignorado.`,
   )
 })
 
@@ -613,16 +618,14 @@ test("Agentes de IA shows the MCP URL and copies it", async ({
 
   const section = aiAgentsSection(page)
 
-  await expect(section.getByLabel("URL do servidor MCP")).toHaveValue(
-    "http://localhost:5174/mcp",
-  )
+  const mcpUrl = `${webOrigin(page)}/mcp`
+
+  await expect(section.getByLabel("URL do servidor MCP")).toHaveValue(mcpUrl)
 
   await section.getByRole("button", { name: "Copiar URL" }).click()
 
   await expect(section.getByRole("status")).toHaveText("URL copiada.")
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "http://localhost:5174/mcp",
-  )
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(mcpUrl)
   // The confirmation fades after a few seconds.
   await expect(section.getByRole("status")).toBeEmpty()
 })
@@ -659,14 +662,14 @@ test("Como conectar shows the steps per client and copies the Claude Code comman
     .click()
 
   const guide = page.getByRole("dialog", { name: "Como conectar" })
-  const command =
-    'claude mcp add --transport http bodylog http://localhost:5174/mcp --header "Authorization: Bearer <token>"'
+  const mcpUrl = `${webOrigin(page)}/mcp`
+  const command = `claude mcp add --transport http bodylog ${mcpUrl} --header "Authorization: Bearer <token>"`
 
   await expect(guide.getByRole("radio", { name: "Claude.ai" })).toHaveAttribute(
     "aria-checked",
     "true",
   )
-  await expect(guide).toContainText("Em URL, use http://localhost:5174/mcp.")
+  await expect(guide).toContainText(`Em URL, use ${mcpUrl}.`)
   await expect(guide).toContainText("Team e Enterprise")
 
   await guide.getByRole("radio", { name: "Claude Code" }).click()
