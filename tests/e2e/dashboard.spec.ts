@@ -179,7 +179,7 @@ test("without today's record the card shows the empty state and opens today's re
   await todayCard(page).getByRole("button", { name: "Registrar hoje" }).click()
 
   await expect(page).toHaveURL(`/registro?data=${TODAY}`)
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 })
 
 test("without any record the empty state omits the last record line", async ({
@@ -232,7 +232,7 @@ test("with today's record the card shows its values and Editar opens edit mode",
   await card.getByRole("button", { name: "Editar" }).click()
 
   await expect(page).toHaveURL(`/registro?data=${TODAY}`)
-  await expect(page.getByText("Editando medida de 12/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 })
 
 test("week dots show recorded, missing and future days and mark today", async ({

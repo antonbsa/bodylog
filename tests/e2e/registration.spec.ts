@@ -264,7 +264,7 @@ test("creates a measurement for today and returns to Início", async ({
   await page.getByRole("link", { name: "Registrar medida" }).click()
 
   await expect(page).toHaveURL(`/registro?data=${getToday()}`)
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await expect(page.getByText("Calculados")).toHaveCount(0)
   await expect(
     page.getByRole("button", { name: "Excluir medida" }),
@@ -376,7 +376,7 @@ test("loads a past date for editing with calculated values and previous hints", 
 
   await page.goto(`/registro?data=${EXISTING_DATE}`)
 
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "Atualizar" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Salvar" })).toHaveCount(0)
   await expect(field(page, "Peso")).toHaveValue("72,0")
@@ -660,12 +660,12 @@ test("changing the date with changes asks first, without changes loads the date"
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await mockApi(page, { records: [existingMeasurement] })
   await page.goto(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 
   // Without changes the previous day loads immediately.
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page).toHaveURL(`/registro?data=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await expect(field(page, "Peso")).toHaveValue("")
 
   // With changes the dialog asks, and keeping the edit leaves the date alone.
@@ -684,7 +684,7 @@ test("changing the date with changes asks first, without changes loads the date"
   await page.getByRole("button", { name: "Próximo dia" }).click()
   await dialog.getByRole("button", { name: "Descartar" }).click()
   await expect(page).toHaveURL(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await expect(field(page, "Peso")).toHaveValue("72,0")
 
   // The date picker goes through the same check.
@@ -716,13 +716,13 @@ test("moving to the previous day shows its prefetched values without loading", a
   ])
 
   await page.goto(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await prefetched
   await slowDownLookups(page)
 
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page).toHaveURL(`/registro?data=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Editando medida de 09/06")).toBeVisible({
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible({
     timeout: 500,
   })
   await expect(field(page, "Peso")).toHaveValue("72,6")
@@ -734,22 +734,64 @@ test("returning to a visited day shows its values immediately", async ({
 }) => {
   await mockApi(page, { records: [existingMeasurement] })
   await page.goto(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page).toHaveURL("/registro?data=2026-06-08")
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await slowDownLookups(page)
 
   await page.getByRole("button", { name: "Próximo dia" }).click()
   await page.getByRole("button", { name: "Próximo dia" }).click()
   await expect(page).toHaveURL(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible({
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible({
     timeout: 500,
   })
   await expect(field(page, "Peso")).toHaveValue("72,0")
   await expect(page.getByText("Carregando…")).toHaveCount(0)
+})
+
+test("the mode badge sits in the header and follows the loading and edit states", async ({
+  page,
+}) => {
+  await mockApi(page, { lookupDelayMs: 600, records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const header = page.locator("header")
+
+  await expect(header.getByText("Carregando…")).toBeVisible()
+  await expect(header.getByText("Editando", { exact: true })).toBeVisible()
+  await expect(header.getByRole("button", { name: "Cancelar" })).toBeVisible()
+
+  await page.getByRole("button", { name: "Dia anterior" }).click()
+  await expect(header.getByText("Nova medida", { exact: true })).toBeVisible()
+})
+
+test("a failed lookup shows the error without a badge and retries", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [existingMeasurement] })
+
+  const fail = (route: Route) =>
+    json(route, { message: "Falha no servidor." }, 500)
+
+  await page.route("**/api/measurements/by-date/*", fail)
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await expect(page.getByRole("alert")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Tentar novamente" }),
+  ).toBeVisible()
+  await expect(page.locator("header").getByRole("status")).toHaveCount(0)
+
+  await page.unroute("**/api/measurements/by-date/*", fail)
+  await page.getByRole("button", { name: "Tentar novamente" }).click()
+
+  await expect(
+    page.locator("header").getByText("Editando", { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
 })
 
 test("the next-day arrow is disabled today and future dates fall back to today", async ({
@@ -762,7 +804,7 @@ test("the next-day arrow is disabled today and future dates fall back to today",
   await expect(
     page.getByRole("button", { name: /^Data da medida/ }),
   ).toBeVisible()
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page.getByRole("button", { name: "Próximo dia" })).toBeEnabled()
@@ -880,7 +922,7 @@ test("choosing a day in the date sheet closes it and loads that date", async ({
     0,
   )
   await expect(page).toHaveURL(`/registro?data=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Editando medida de 09/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 })
 
 test("choosing a day in the date sheet with unsaved changes asks to discard", async ({

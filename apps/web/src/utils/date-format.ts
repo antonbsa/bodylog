@@ -102,7 +102,7 @@ export function formatWeekRange(startDate: string, endDate: string): string {
     : `${start.getUTCDate()} ${startMonth} – ${end.getUTCDate()} ${endMonth}`
 }
 
-/** "DD/MM" for dialogs and the mode badge. */
+/** "DD/MM" for dialogs, toasts and row labels. */
 export function formatDayMonth(value: string): string {
   const [, month, day] = value.split("-")
 
