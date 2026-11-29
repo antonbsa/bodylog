@@ -102,7 +102,7 @@ export function ApiTokenList() {
 
       <ConfirmationDialog
         confirmLabel="Revogar"
-        confirmingLabel="Revogando..."
+        confirmingLabel="Revogando…"
         description={`Clientes que usam "${pendingRevoke?.name ?? ""}" perdem o acesso na hora. Esta ação não pode ser desfeita.`}
         isConfirming={isRevoking}
         onConfirm={handleConfirmRevoke}

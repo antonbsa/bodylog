@@ -426,6 +426,63 @@ test("logout asks for confirmation and returns to the login screen", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
 
+async function openSlowLogoutDialog(page: Page) {
+  await mockApi(page)
+
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/auth/logout", async (route) => {
+    await gate
+    await json(route, { ok: true })
+  })
+  await page.goto("/ajustes")
+  await page.getByRole("button", { name: "Sair" }).click()
+
+  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
+  await dialog.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  )
+
+  const before = await confirm.boundingBox()
+
+  await confirm.click()
+
+  return {
+    before,
+    confirm: dialog.getByRole("button", { name: "Saindo…" }),
+    release,
+  }
+}
+
+test("a confirming dialog button shows a hidden spinner before the busy text", async ({
+  page,
+}) => {
+  const { before, confirm, release } = await openSlowLogoutDialog(page)
+  const spinner = confirm.locator(".rt-Spinner")
+
+  await expect(confirm).toBeDisabled()
+  await expect(spinner).toBeVisible()
+  await expect(spinner).toHaveAttribute("aria-hidden", "true")
+  expect(await confirm.boundingBox()).toEqual(before)
+  release()
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+})
+
+test("the busy spinner is static with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+
+  const { confirm, release } = await openSlowLogoutDialog(page)
+  const leaf = confirm.locator(".rt-SpinnerLeaf").first()
+
+  await expect(leaf).toBeAttached()
+  await expect(leaf).toHaveCSS("animation-name", "none")
+  release()
+})
+
 test("a toast sits above the tab bar without shifting the layout", async ({
   page,
 }) => {

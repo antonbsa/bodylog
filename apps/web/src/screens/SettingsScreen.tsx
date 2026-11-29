@@ -285,7 +285,7 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
       <ConfirmationDialog
         confirmLabel="Sair"
         confirmVariant="danger"
-        confirmingLabel="Saindo..."
+        confirmingLabel="Saindo…"
         description="Deseja encerrar a sessão atual?"
         isConfirming={isLoggingOut}
         onConfirm={handleConfirmLogout}

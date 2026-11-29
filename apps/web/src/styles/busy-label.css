@@ -1,0 +1,25 @@
+/* Busy label: idle and busy text share one grid cell, so a button keeps the wider width. */
+.busy-label {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+}
+
+.busy-label__idle,
+.busy-label__busy {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.busy-label__busy .rt-Spinner {
+  width: 1em;
+  height: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy-label .rt-SpinnerLeaf {
+    animation: none;
+  }
+}

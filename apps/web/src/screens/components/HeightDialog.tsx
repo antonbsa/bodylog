@@ -77,8 +77,15 @@ function HeightForm({
             Cancelar
           </Button>
         </Dialog.Close>
-        <Button disabled={isSaving} fullWidth type="submit" variant="primary">
-          {isSaving ? "Salvando..." : "Salvar"}
+        <Button
+          busy={isSaving}
+          busyLabel="Salvando…"
+          disabled={isSaving}
+          fullWidth
+          type="submit"
+          variant="primary"
+        >
+          Salvar
         </Button>
       </Flex>
     </form>

@@ -5,6 +5,7 @@ import {
   HistoryWeekCard,
   WeekAverages,
 } from "./components/HistoryWeekCard"
+import { BusyLabel } from "../components/Button"
 import { PageTitle } from "./components/PageTitle"
 import { useHistoryWeeks } from "../hooks/useHistoryWeeks"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
@@ -172,7 +173,9 @@ export function HistoryScreen() {
                 onClick={loadMore}
                 type="button"
               >
-                {state.isLoadingMore ? "Carregando…" : "Carregar mais"}
+                <BusyLabel busy={state.isLoadingMore} busyLabel="Carregando…">
+                  Carregar mais
+                </BusyLabel>
               </button>
             </div>
           ) : null}

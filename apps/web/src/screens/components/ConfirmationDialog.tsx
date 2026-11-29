@@ -65,6 +65,8 @@ export function ConfirmationDialog({
           </AlertDialog.Cancel>
           <AlertDialog.Action>
             <Button
+              busy={isConfirming}
+              busyLabel={confirmingLabel}
               disabled={isConfirming}
               fullWidth
               onClick={(event) => {
@@ -74,7 +76,7 @@ export function ConfirmationDialog({
               type="button"
               variant={confirmVariant}
             >
-              {isConfirming && confirmingLabel ? confirmingLabel : confirmLabel}
+              {confirmLabel}
             </Button>
           </AlertDialog.Action>
         </Flex>
