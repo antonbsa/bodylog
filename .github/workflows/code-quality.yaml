@@ -2,6 +2,8 @@ name: Code quality
 
 on:
   pull_request:
+    # Jobs skip draft PRs; ready_for_review starts them, which the default types omit.
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
   # On main this runs only inside Deploy preview (direct pushes) and Deploy release, where it gates the deploy.
@@ -18,6 +20,7 @@ concurrency:
 jobs:
   lint:
     name: Lint and format
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -41,6 +44,7 @@ jobs:
 
   typecheck:
     name: Typecheck
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -61,6 +65,7 @@ jobs:
 
   build:
     name: Web build
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -81,6 +86,7 @@ jobs:
 
   docs:
     name: Docs Link Check
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

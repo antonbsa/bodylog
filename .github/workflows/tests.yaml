@@ -2,6 +2,8 @@ name: Automated tests
 
 on:
   pull_request:
+    # Jobs skip draft PRs; ready_for_review starts them, which the default types omit.
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
     paths-ignore:
@@ -24,6 +26,7 @@ concurrency:
 jobs:
   api:
     name: API tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -44,6 +47,7 @@ jobs:
 
   e2e:
     name: E2E tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -88,6 +92,7 @@ jobs:
 
   e2e-api:
     name: Real-API E2E tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
