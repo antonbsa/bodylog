@@ -884,6 +884,24 @@ async function openDateSheet(page: Page) {
   ).toBeVisible()
 }
 
+test("the date button names its action and the caret opens the calendar", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
+  await mockApi(page, { records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const dateButton = page.getByRole("button", {
+    name: "Data da medida, qua, 10 jun, abrir calendário",
+  })
+
+  await expect(dateButton).toBeVisible()
+  await dateButton.locator("svg").click()
+  await expect(
+    page.getByRole("dialog", { name: "Escolher data" }),
+  ).toBeVisible()
+})
+
 test("the date sheet marks recorded days and disables future ones", async ({
   page,
 }) => {

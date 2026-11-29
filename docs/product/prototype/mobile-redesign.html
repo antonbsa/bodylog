@@ -288,6 +288,7 @@ details.tbl th { font-weight: 500; color: var(--fg-2); }
 .arrow { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); color: var(--fg); display: grid; place-items: center; box-shadow: var(--shadow); }
 .arrow:disabled { opacity: 0.3; }
 .datewrap { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.datecaret { display: inline-flex; margin-left: 6px; }
 .datewrap:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .datewrap input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; }
 .badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-tint); color: var(--fg); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
@@ -920,7 +921,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     screen.innerHTML =
       '<header class="reg-head gut"><div class="reg-head-row"><button type="button" id="reg-cancel" class="reg-cancel" data-act="cancel">Cancelar</button><span class="badge" id="reg-badge"></span></div>' +
       '<div class="datebar"><button type="button" class="arrow" id="reg-prev" data-act="prev-day" aria-label="Dia anterior">' + ic("left", 22, 2) + "</button>" +
-      '<div class="datewrap"><span id="reg-date-label" aria-hidden="true"></span><input type="date" id="reg-date" aria-label="Data da medida" max="' + TODAY + '"></div>' +
+      '<div class="datewrap"><span id="reg-date-label" aria-hidden="true"></span><span class="datecaret" aria-hidden="true">' + ic("down", 16, 2.5) + '</span><input type="date" id="reg-date" aria-label="Data da medida" max="' + TODAY + '"></div>' +
       '<button type="button" class="arrow" id="reg-next" data-act="next-day" aria-label="Próximo dia">' + ic("right", 22, 2) + "</button></div></header>" +
       '<div class="main gut" id="reg-scroll"><form id="reg-form" novalidate onsubmit="return false">' +
       '<h2 class="sec-title">Balança</h2><div class="card reg-card">' + fieldRow("weight") + fieldRow("fat") + fieldRow("muscle") + fieldRow("metabolism") + "</div>" +
