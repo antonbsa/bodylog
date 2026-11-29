@@ -180,7 +180,14 @@ async function mockApi(
     const request = route.request()
 
     if (request.method() === "DELETE") {
-      state.deletedIds.push(request.url().split("/").pop() ?? "")
+      const id = request.url().split("/").pop() ?? ""
+
+      state.deletedIds.push(id)
+      const index = records.findIndex((item) => item.id === id)
+
+      if (index >= 0) {
+        records.splice(index, 1)
+      }
 
       return json(route, { ok: true })
     }
@@ -257,7 +264,7 @@ test("creates a measurement for today and returns to Início", async ({
   await page.getByRole("link", { name: "Registrar medida" }).click()
 
   await expect(page).toHaveURL(`/registro?data=${getToday()}`)
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await expect(page.getByText("Calculados")).toHaveCount(0)
   await expect(
     page.getByRole("button", { name: "Excluir medida" }),
@@ -311,7 +318,7 @@ test("Início shows the saved record right after saving, without the empty state
 
   await expect(page).toHaveURL("/")
   // A one-shot read: web-first assertions would retry until the refetch lands and hide the stale frame.
-  const todayCard = await page.getByLabel("Hoje").innerText()
+  const todayCard = await page.getByLabel("Hoje", { exact: true }).innerText()
 
   expect(todayCard).toContain("72,4")
   expect(todayCard).not.toContain("Sem medida hoje")
@@ -337,6 +344,8 @@ test("masks typing, deleting and pasting in numeric fields", async ({
   await expect(weight).toHaveValue("72,4")
   await weight.press("Backspace")
   await expect(weight).toHaveValue("7,2")
+  // Leaving the field first, so filling it again doesn't advance focus.
+  await page.getByLabel("Notas").focus()
   await weight.pressSequentially("99999")
   await expect(weight).toHaveValue("729,9")
 
@@ -351,7 +360,9 @@ test("masks typing, deleting and pasting in numeric fields", async ({
 
   const metabolism = field(page, "Metabolismo")
 
-  await metabolism.pressSequentially("17005")
+  await metabolism.pressSequentially("1700")
+  await expect(metabolism).toHaveValue("1700")
+  await metabolism.pressSequentially("5")
   await expect(metabolism).toHaveValue("1700")
 
   const sleep = field(page, "Sono")
@@ -369,7 +380,7 @@ test("loads a past date for editing with calculated values and previous hints", 
 
   await page.goto(`/registro?data=${EXISTING_DATE}`)
 
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "Atualizar" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Salvar" })).toHaveCount(0)
   await expect(field(page, "Peso")).toHaveValue("72,0")
@@ -561,7 +572,7 @@ test("shows a field error only after changing the field and leaving it", async (
   await expect(page.getByText("Informe o peso.")).toHaveCount(0)
   await expect(field(page, "Peso")).not.toHaveAttribute("aria-invalid")
 
-  await field(page, "Peso").pressSequentially("3500")
+  await field(page, "Peso").pressSequentially("199")
   await expect(rangeError).toHaveCount(0)
   await field(page, "Sono").focus()
   await expect(rangeError).toBeVisible()
@@ -653,12 +664,12 @@ test("changing the date with changes asks first, without changes loads the date"
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await mockApi(page, { records: [existingMeasurement] })
   await page.goto(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 
   // Without changes the previous day loads immediately.
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page).toHaveURL(`/registro?data=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await expect(field(page, "Peso")).toHaveValue("")
 
   // With changes the dialog asks, and keeping the edit leaves the date alone.
@@ -677,7 +688,7 @@ test("changing the date with changes asks first, without changes loads the date"
   await page.getByRole("button", { name: "Próximo dia" }).click()
   await dialog.getByRole("button", { name: "Descartar" }).click()
   await expect(page).toHaveURL(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await expect(field(page, "Peso")).toHaveValue("72,0")
 
   // The date picker goes through the same check.
@@ -709,13 +720,13 @@ test("moving to the previous day shows its prefetched values without loading", a
   ])
 
   await page.goto(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await prefetched
   await slowDownLookups(page)
 
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page).toHaveURL(`/registro?data=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Editando medida de 09/06")).toBeVisible({
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible({
     timeout: 500,
   })
   await expect(field(page, "Peso")).toHaveValue("72,6")
@@ -727,22 +738,72 @@ test("returning to a visited day shows its values immediately", async ({
 }) => {
   await mockApi(page, { records: [existingMeasurement] })
   await page.goto(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page).toHaveURL("/registro?data=2026-06-08")
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await slowDownLookups(page)
 
   await page.getByRole("button", { name: "Próximo dia" }).click()
   await page.getByRole("button", { name: "Próximo dia" }).click()
   await expect(page).toHaveURL(`/registro?data=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando medida de 10/06")).toBeVisible({
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible({
     timeout: 500,
   })
   await expect(field(page, "Peso")).toHaveValue("72,0")
   await expect(page.getByText("Carregando…")).toHaveCount(0)
+})
+
+test("the mode badge sits in the header and follows the loading and edit states", async ({
+  page,
+}) => {
+  await mockApi(page, { lookupDelayMs: 600, records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const header = page.locator("header")
+
+  await expect(header.getByText("Carregando…")).toBeVisible()
+  const loadingHeight = (await header.boundingBox())?.height
+
+  await expect(header.getByText("Editando", { exact: true })).toBeVisible()
+  await expect(header.getByRole("button", { name: "Cancelar" })).toBeVisible()
+  const editHeight = (await header.boundingBox())?.height
+
+  await page.getByRole("button", { name: "Dia anterior" }).click()
+  await expect(header.getByText("Nova medida", { exact: true })).toBeVisible()
+  const createHeight = (await header.boundingBox())?.height
+
+  expect(loadingHeight).toBeGreaterThan(0)
+  expect(editHeight).toBe(loadingHeight)
+  expect(createHeight).toBe(loadingHeight)
+})
+
+test("a failed lookup shows the error without a badge and retries", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [existingMeasurement] })
+
+  const fail = (route: Route) =>
+    json(route, { message: "Falha no servidor." }, 500)
+
+  await page.route("**/api/measurements/by-date/*", fail)
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await expect(page.getByRole("alert")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Tentar novamente" }),
+  ).toBeVisible()
+  await expect(page.locator("header").getByRole("status")).toHaveCount(0)
+
+  await page.unroute("**/api/measurements/by-date/*", fail)
+  await page.getByRole("button", { name: "Tentar novamente" }).click()
+
+  await expect(
+    page.locator("header").getByText("Editando", { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
 })
 
 test("the next-day arrow is disabled today and future dates fall back to today", async ({
@@ -755,7 +816,7 @@ test("the next-day arrow is disabled today and future dates fall back to today",
   await expect(
     page.getByRole("button", { name: /^Data da medida/ }),
   ).toBeVisible()
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(page.getByRole("button", { name: "Próximo dia" })).toBeEnabled()
@@ -835,6 +896,142 @@ async function openDateSheet(page: Page) {
   ).toBeVisible()
 }
 
+test("focus advances through the fields as each one reaches its digit cap", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Peso").pressSequentially("753")
+  await expect(field(page, "Peso")).toBeFocused()
+
+  await field(page, "Peso").pressSequentially("1")
+  await expect(field(page, "Gordura")).toBeFocused()
+  await page.keyboard.type("253")
+  await expect(field(page, "Gordura")).toHaveValue("25,3")
+  await expect(field(page, "Músculo")).toBeFocused()
+})
+
+test("focus advances from an empty form through the whole chain", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Peso").focus()
+  await page.keyboard.type("1024")
+  await expect(field(page, "Gordura")).toBeFocused()
+  await page.keyboard.type("253")
+  await expect(field(page, "Músculo")).toBeFocused()
+  await page.keyboard.type("401")
+  await expect(field(page, "Metabolismo")).toBeFocused()
+  await page.keyboard.type("1700")
+  await expect(field(page, "Cintura")).toBeFocused()
+  await page.keyboard.type("8455")
+  await expect(field(page, "Sono")).toBeFocused()
+  await page.keyboard.type("750")
+  await expect(field(page, "Sono")).toBeFocused()
+  await expect(field(page, "Sono")).toHaveValue("75,0")
+})
+
+test("body fat accepts at most three digits", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Gordura").pressSequentially("148")
+  await expect(field(page, "Gordura")).toHaveValue("14,8")
+  await expect(field(page, "Músculo")).toBeFocused()
+
+  await field(page, "Gordura").pressSequentially("9")
+  await expect(field(page, "Gordura")).toHaveValue("14,8")
+})
+
+test("Atualizar stays disabled until a field differs from the stored record", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const update = page.getByRole("button", { name: "Atualizar" })
+
+  await expect(field(page, "Peso")).toHaveValue("72,0")
+  await expect(update).toBeDisabled()
+
+  // Retyping the stored 80,5 (3 digits, below the cap) restores the digits without advancing focus.
+  await clearField(page, "Cintura")
+  await expect(update).toBeEnabled()
+  await field(page, "Cintura").pressSequentially("805")
+  await expect(update).toBeDisabled()
+
+  await page.getByRole("radio", { name: "5" }).click()
+  await expect(update).toBeEnabled()
+  await page.getByRole("radio", { name: "4" }).click()
+  await expect(update).toBeDisabled()
+
+  await page.getByLabel("Notas").fill("Em jejum.")
+  await expect(update).toBeEnabled()
+  await page.getByLabel("Notas").fill("Em jejum")
+  await expect(update).toBeDisabled()
+})
+
+test("Salvar on a new day stays enabled and asks for the weight", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  const save = page.getByRole("button", { name: "Salvar" })
+
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(page.getByText("Informe o peso.")).toBeVisible()
+})
+
+test("typing into a stored full field changes nothing and keeps focus", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await field(page, "Metabolismo").pressSequentially("5")
+  await expect(field(page, "Metabolismo")).toHaveValue("1700")
+  await expect(field(page, "Metabolismo")).toBeFocused()
+})
+
+test("returning to a filled field and retyping it never moves focus", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Gordura").pressSequentially("148")
+  await expect(field(page, "Músculo")).toBeFocused()
+
+  await field(page, "Gordura").focus()
+  await page.keyboard.press("Backspace")
+  await page.keyboard.type("9")
+  await expect(field(page, "Gordura")).toHaveValue("14,9")
+  await expect(field(page, "Gordura")).toBeFocused()
+})
+
+test("the date button names its action and the caret opens the calendar", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
+  await mockApi(page, { records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const dateButton = page.getByRole("button", {
+    name: "Data da medida, qua, 10 jun, abrir calendário",
+  })
+
+  await expect(dateButton).toBeVisible()
+  await dateButton.locator("svg").click()
+  await expect(
+    page.getByRole("dialog", { name: "Escolher data" }),
+  ).toBeVisible()
+})
+
 test("the date sheet marks recorded days and disables future ones", async ({
   page,
 }) => {
@@ -873,7 +1070,7 @@ test("choosing a day in the date sheet closes it and loads that date", async ({
     0,
   )
   await expect(page).toHaveURL(`/registro?data=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Editando medida de 09/06")).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 })
 
 test("choosing a day in the date sheet with unsaved changes asks to discard", async ({
@@ -895,4 +1092,77 @@ test("choosing a day in the date sheet with unsaved changes asks to discard", as
   await expect(page).toHaveURL(`/registro?data=${EXISTING_DATE}`)
   await dialog.getByRole("button", { name: "Descartar" }).click()
   await expect(page).toHaveURL(`/registro?data=${PREVIOUS_DATE}`)
+})
+
+const centralButton = (page: Page) =>
+  page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("link")
+    .nth(2)
+
+test("the central button edits today's record when it exists", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [createMeasurement({ date: getToday() })] })
+  await page.goto("/")
+
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Editar medida de hoje",
+  )
+  await expect(centralButton(page)).toHaveAttribute(
+    "href",
+    `/registro?data=${getToday()}`,
+  )
+})
+
+test("the central button registers while today's lookup is pending", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    lookupDelayMs: 500,
+    records: [createMeasurement({ date: getToday() })],
+  })
+  await page.goto("/")
+
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Registrar medida",
+  )
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Editar medida de hoje",
+  )
+})
+
+test("the central button follows creating and deleting today's record", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [previousMeasurement] })
+  await page.goto("/")
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Registrar medida",
+  )
+
+  await centralButton(page).click()
+  await field(page, "Peso").pressSequentially("724")
+  await page.getByRole("button", { name: "Salvar" }).click()
+  await expect(page).toHaveURL("/")
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Editar medida de hoje",
+  )
+
+  await centralButton(page).click()
+  await page.getByRole("button", { name: "Excluir medida" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Excluir" })
+    .click()
+  await expect(page).toHaveURL("/")
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Registrar medida",
+  )
 })

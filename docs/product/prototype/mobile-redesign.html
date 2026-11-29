@@ -139,6 +139,7 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 /* ---------- Buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 600; background: var(--accent); color: var(--accent-fg); }
 .btn.block { width: 100%; }
+.btn:disabled { opacity: 0.68; cursor: not-allowed; }
 .btn.ghost { background: var(--surface-2); color: var(--fg); min-height: 44px; font-size: 15px; font-weight: 500; padding: 0 16px; }
 .btn.danger { background: var(--surface-2); color: var(--danger); }
 .btn.link { background: transparent; color: var(--fg); min-height: 44px; padding: 0 8px; font-size: 16px; font-weight: 500; }
@@ -158,6 +159,7 @@ h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; border: 0; background: transparent; color: var(--fg-2); font-size: 12px; font-weight: 500; text-decoration: none; border-radius: 12px; }
 .tab[aria-current="page"] { color: var(--accent); }
 .tab-add { justify-self: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; }
+.tab-add--edit { border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
 
 /* ---------- Toast ---------- */
 .toast { position: absolute; left: 50%; bottom: 88px; transform: translate(-50%, 8px); max-width: calc(100% - 32px); background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-size: 15px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 30; white-space: nowrap; }
@@ -281,14 +283,17 @@ details.tbl th { font-weight: 500; color: var(--fg-2); }
 
 /* ---------- Registro ---------- */
 .reg-head { flex: none; padding-top: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.reg-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .reg-cancel { min-height: 44px; padding: 0 8px 0 0; border: 0; background: transparent; font-size: 17px; font-weight: 500; }
 .datebar { display: flex; align-items: center; justify-content: space-between; }
 .arrow { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); color: var(--fg); display: grid; place-items: center; box-shadow: var(--shadow); }
 .arrow:disabled { opacity: 0.3; }
 .datewrap { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.datecaret { display: inline-flex; margin-left: 6px; }
 .datewrap:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .datewrap input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; }
-.badge { display: inline-block; background: var(--accent-tint); color: var(--fg); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-tint); color: var(--fg); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
+.badge--edit { border-color: var(--line); background: var(--surface); }
 .sec-title { margin: 24px 4px 8px; font-size: 13px; font-weight: 600; color: var(--fg-2); letter-spacing: 0.02em; }
 .reg-card { padding: 4px 16px; }
 .field { padding: 10px 0 0; }
@@ -400,6 +405,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     house: "M4 10.5 12 4l8 6.5V20H15v-6H9v6H4z",
     list: "M4 7h16M4 12h16M4 17h16",
     plus: "M12 5v14M5 12h14",
+    pencil: "M15 5l4 4L8.5 19.5 4 20l.5-4.5zM13 7l4 4",
     chart: "M3 3v18h18M7 14l4-4 3 3 5-6",
     gear: "M10.3 3.5h3.4l.5 2.2 1.6.9 2.1-.8 1.7 2.9-1.6 1.6v1.8l1.6 1.6-1.7 2.9-2.1-.8-1.6.9-.5 2.2h-3.4l-.5-2.2-1.6-.9-2.1.8-1.7-2.9 1.6-1.6v-1.8L4.9 9.7l1.7-2.9 2.1.8 1.6-.9zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
     left: "M15 5l-7 7 7 7",
@@ -600,7 +606,10 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
       ["ajustes", "Ajustes", "gear", "#ajustes"]
     ];
     tabbar.innerHTML = tabs.map(function (t) {
-      if (!t) return '<button type="button" id="tab-add" class="tab-add" aria-label="Registrar medida" data-act="today-register">' + ic("plus", 26, 2) + "</button>";
+      if (!t) {
+        var edit = !!records[TODAY];
+        return '<button type="button" id="tab-add" class="tab-add' + (edit ? " tab-add--edit" : "") + '" aria-label="' + (edit ? "Editar medida de hoje" : "Registrar medida") + '" data-act="today-register">' + ic(edit ? "pencil" : "plus", 26, 2) + "</button>";
+      }
       var on = t[0] === active;
       return '<a class="tab" id="tab-' + t[0] + '" href="' + t[3] + '"' + (on ? ' aria-current="page"' : "") + ">" + ic(t[2], 24, on ? 2 : 1.6) + "<span>" + t[1] + "</span></a>";
     }).join("");
@@ -863,8 +872,8 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   /* ---------- Registro ---------- */
   var FIELDS = {
     weight: { label: "Peso", unit: "kg", dec: 1, min: 20, max: 300, digits: 4, required: true },
-    fat: { label: "Gordura", unit: "%", dec: 1, min: 1, max: 80, digits: 4 },
-    muscle: { label: "Músculo", unit: "%", dec: 1, min: 1, max: 80, digits: 4 },
+    fat: { label: "Gordura", unit: "%", dec: 1, min: 1, max: 80, digits: 3 },
+    muscle: { label: "Músculo", unit: "%", dec: 1, min: 1, max: 80, digits: 3 },
     metabolism: { label: "Metabolismo", unit: "kcal", dec: 0, min: 500, max: 5000, digits: 4 },
     waist: { label: "Cintura", unit: "cm", dec: 1, min: 30, max: 250, digits: 4 },
     sleep: { label: "Sono", unit: "h", dec: 1, min: 0, max: 24, digits: 3 }
@@ -888,6 +897,12 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   }
   function snapshot() { return JSON.stringify([reg.digits, reg.disp, reg.notes]); }
   function isDirty() { return snapshot() !== reg.initial; }
+  // Editing a record: "Atualizar", disabled until something changes; a new day keeps "Salvar" enabled
+  function refreshSave() {
+    var exists = !!records[reg.date], b = $("#reg-save");
+    b.textContent = exists ? "Atualizar" : "Salvar";
+    b.disabled = exists && !isDirty();
+  }
 
   function fieldRow(k) {
     var f = FIELDS[k], ph = f.dec ? "0,0" : "0";
@@ -911,12 +926,11 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     state.pendingDate = null;
     var dseg = [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" role="radio" id="disp-' + n + '" data-disp="' + n + '" aria-checked="false">' + n + "</button>"; }).join("");
     screen.innerHTML =
-      '<header class="reg-head gut"><button type="button" id="reg-cancel" class="reg-cancel" data-act="cancel">Cancelar</button>' +
+      '<header class="reg-head gut"><div class="reg-head-row"><button type="button" id="reg-cancel" class="reg-cancel" data-act="cancel">Cancelar</button><span class="badge" id="reg-badge"></span></div>' +
       '<div class="datebar"><button type="button" class="arrow" id="reg-prev" data-act="prev-day" aria-label="Dia anterior">' + ic("left", 22, 2) + "</button>" +
-      '<div class="datewrap"><span id="reg-date-label" aria-hidden="true"></span><input type="date" id="reg-date" aria-label="Data da medida" max="' + TODAY + '"></div>' +
+      '<div class="datewrap"><span id="reg-date-label" aria-hidden="true"></span><span class="datecaret" aria-hidden="true">' + ic("down", 16, 2.5) + '</span><input type="date" id="reg-date" aria-label="Data da medida" max="' + TODAY + '"></div>' +
       '<button type="button" class="arrow" id="reg-next" data-act="next-day" aria-label="Próximo dia">' + ic("right", 22, 2) + "</button></div></header>" +
       '<div class="main gut" id="reg-scroll"><form id="reg-form" novalidate onsubmit="return false">' +
-      '<span class="badge" id="reg-badge"></span>' +
       '<h2 class="sec-title">Balança</h2><div class="card reg-card">' + fieldRow("weight") + fieldRow("fat") + fieldRow("muscle") + fieldRow("metabolism") + "</div>" +
       '<div id="derived-slot"></div>' +
       '<h2 class="sec-title">Medidas</h2><div class="card reg-card">' + fieldRow("waist") + "</div>" +
@@ -966,9 +980,10 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     $("#reg-date").value = reg.date;
     $("#reg-date-label").textContent = dayLabel(reg.date);
     $("#reg-next").disabled = reg.date >= TODAY;
-    $("#reg-badge").textContent = exists ? "Editando medida de " + ddmm(reg.date) : "Nova medida";
+    $("#reg-badge").className = exists ? "badge badge--edit" : "badge";
+    $("#reg-badge").innerHTML = exists ? ic("pencil", 14, 2) + "Editando" : ic("plus", 14, 2) + "Nova medida";
     $("#del-wrap").hidden = !exists;
-    renderErrors(); renderDerived();
+    renderErrors(); renderDerived(); refreshSave();
   }
   function renderErrors() {
     ORDER.forEach(function (k) {
@@ -996,7 +1011,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   function setDigits(k, d) {
     reg.digits[k] = d;
     $("#f-" + k).value = display(d, FIELDS[k].dec);
-    renderErrors(); renderDerived();
+    renderErrors(); renderDerived(); refreshSave();
   }
   function caretEnd(el) { var n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* ignore */ } }
 
@@ -1050,7 +1065,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   // Form events (delegated on the screen, which is rebuilt per route)
   screen.addEventListener("input", function (e) {
     var el = e.target;
-    if (el.id === "f-notes") { reg.notes = el.value; return; }
+    if (el.id === "f-notes") { reg.notes = el.value; refreshSave(); return; }
     if (el.id === "reg-date") { if (el.value && el.value <= TODAY && el.value !== reg.date) { changeDate(el.value); } else { el.value = reg.date; } return; }
     var k = el.dataset && el.dataset.field;
     if (!k || !reg) return;
@@ -1064,6 +1079,9 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     }
     setDigits(k, d);
     caretEnd(el);
+    // Full on its first edit (before the field is left): focus moves on, inside the input event
+    var next = ORDER[ORDER.indexOf(k) + 1];
+    if (next && !reg.touched[k] && d.length >= f.digits) $("#f-" + next).focus();
   });
   // A delete over a selection clears the whole field instead of dropping one digit
   screen.addEventListener("beforeinput", function (e) {
@@ -1095,7 +1113,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     var dateInp = e.target.closest && e.target.closest("#reg-date");
     if (dateInp && dateInp.showPicker) { try { dateInp.showPicker(); } catch (err) { /* native tap handles it */ } }
     var b = e.target.closest && e.target.closest("[data-disp]");
-    if (b && reg) { var n = +b.dataset.disp; reg.disp = reg.disp === n ? null : n; refreshDisp(); }
+    if (b && reg) { var n = +b.dataset.disp; reg.disp = reg.disp === n ? null : n; refreshDisp(); refreshSave(); }
   });
   function refreshDisp() { $$("[data-disp]").forEach(function (b) { b.setAttribute("aria-checked", String(reg.disp === +b.dataset.disp)); }); }
 

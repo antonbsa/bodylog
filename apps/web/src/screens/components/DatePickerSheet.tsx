@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { Dialog } from "@radix-ui/themes"
@@ -32,11 +33,12 @@ export function DatePickerSheet({
       <Dialog.Trigger>
         <button
           aria-haspopup="dialog"
-          aria-label={`Data da medida, ${formatDayLabel(date)}`}
+          aria-label={`Data da medida, ${formatDayLabel(date)}, abrir calendário`}
           className="datewrap"
           type="button"
         >
           {formatDayLabel(date)}
+          <CaretDown aria-hidden="true" size={16} weight="bold" />
         </button>
       </Dialog.Trigger>
       <Dialog.Content aria-describedby={undefined} className="date-sheet">

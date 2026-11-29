@@ -17,6 +17,7 @@ export default [
   {
     ignores: [
       ".agents/**",
+      ".e2e-state/**",
       "**/dist/**",
       "coverage/**",
       "node_modules/**",

@@ -44,6 +44,13 @@ html.reg-page .app-root {
   background: var(--bg);
 }
 
+.reg-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .reg-cancel {
   min-height: 44px;
   padding: 0 8px 0 0;
@@ -80,6 +87,7 @@ html.reg-page .app-root {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;
@@ -117,13 +125,21 @@ html.reg-page .app-root {
 }
 
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 12px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--accent-tint);
   color: var(--fg);
   font-size: 13px;
   font-weight: 500;
+}
+
+.badge--edit {
+  border-color: var(--line);
+  background: var(--surface);
 }
 
 .sec-title {

@@ -15,7 +15,7 @@ test("creates today's measurement and reopens it for editing", async ({
 
   await registerLink.click()
   await expect(page).toHaveURL(`/registro?data=${today}`)
-  await expect(page.getByText("Nova medida")).toBeVisible()
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 
   await page.getByLabel("Peso", { exact: true }).pressSequentially("724")
   await page.getByLabel("Gordura", { exact: true }).pressSequentially("148")
@@ -29,9 +29,7 @@ test("creates today's measurement and reopens it for editing", async ({
 
   await page.goto(`/registro?data=${today}`)
 
-  await expect(
-    page.getByText(`Editando medida de ${day}/${month}`),
-  ).toBeVisible()
+  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await expect(page.getByLabel("Peso", { exact: true })).toHaveValue("72,4")
   await expect(page.getByLabel("Gordura", { exact: true })).toHaveValue("14,8")
   await expect(page.getByLabel("Notas")).toHaveValue("Sem café")

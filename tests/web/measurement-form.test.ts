@@ -6,6 +6,8 @@ import {
   deriveFromForm,
   formFromMeasurement,
   isSameForm,
+  nextFieldToFocus,
+  NUMERIC_FIELDS,
   stepSleepDigits,
   validateField,
   validateForm,
@@ -186,5 +188,45 @@ describe("sleep stepper", () => {
     expect(stepSleepDigits("240", 1, null)).toBe("240")
     expect(stepSleepDigits("0", -1, null)).toBe("0")
     expect(stepSleepDigits("5", -1, null)).toBe("0")
+  })
+})
+
+describe("nextFieldToFocus", () => {
+  it("moves to the next field when the first edit fills the cap", () => {
+    expect(nextFieldToFocus("weightKg", "", "1024", true)).toBe(
+      "bodyFatPercentage",
+    )
+    expect(nextFieldToFocus("bodyFatPercentage", "", "253", true)).toBe(
+      "musclePercentage",
+    )
+    expect(nextFieldToFocus("musclePercentage", "", "401", true)).toBe(
+      "restingMetabolismKcal",
+    )
+    expect(nextFieldToFocus("restingMetabolismKcal", "", "1700", true)).toBe(
+      "waistCm",
+    )
+    expect(nextFieldToFocus("waistCm", "", "8455", true)).toBe("sleepHours")
+  })
+
+  it("stays put below the cap", () => {
+    expect(nextFieldToFocus("weightKg", "", "753", true)).toBeNull()
+    expect(nextFieldToFocus("bodyFatPercentage", "", "25", true)).toBeNull()
+  })
+
+  it("stays put when the digits did not change", () => {
+    expect(nextFieldToFocus("weightKg", "1024", "1024", true)).toBeNull()
+  })
+
+  it("stays put after the first edit", () => {
+    expect(nextFieldToFocus("weightKg", "", "1024", false)).toBeNull()
+  })
+
+  it("ends the chain at sleep", () => {
+    expect(nextFieldToFocus("sleepHours", "", "750", true)).toBeNull()
+  })
+
+  it("caps body fat and muscle at three digits", () => {
+    expect(NUMERIC_FIELDS.bodyFatPercentage.maxDigits).toBe(3)
+    expect(NUMERIC_FIELDS.musclePercentage.maxDigits).toBe(3)
   })
 })

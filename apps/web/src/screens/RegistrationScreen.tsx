@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react"
 import { useLocation, useSearchParams } from "react-router"
 import { useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
+import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
 import { formatApiErrorMessage } from "../../../../infra/errors"
 import { deleteMeasurement, saveMeasurementByDate } from "../api/measurements"
@@ -29,6 +31,7 @@ import {
   deriveFromForm,
   formFromMeasurement,
   isSameForm,
+  nextFieldToFocus,
   stepSleepDigits,
   validateForm,
   type FormValues,
@@ -145,6 +148,7 @@ export function RegistrationScreen() {
   const isDirty = data !== null && !isSameForm(form, baseline)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
+  const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = validateForm(form)
   const previous = data?.previous ?? null
@@ -163,6 +167,13 @@ export function RegistrationScreen() {
       ...current,
       digits: { ...current.digits, [key]: digits },
     }))
+
+    // Focus moves inside the input event so the iOS keyboard stays open; the blur then marks `key` touched.
+    const next = nextFieldToFocus(key, form.digits[key], digits, !touched[key])
+
+    if (next) {
+      inputRefs.current[next]?.focus()
+    }
   }
 
   function leave() {
@@ -214,7 +225,7 @@ export function RegistrationScreen() {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (isBusy) {
+    if (isBusy || isUnchangedEdit) {
       return
     }
 
@@ -272,24 +283,37 @@ export function RegistrationScreen() {
     }
   }
 
-  const badgeText = isLoading
-    ? "Carregando…"
-    : isEditing
-      ? `Editando medida de ${formatDayMonth(date)}`
-      : "Nova medida"
+  const badge = isLoading ? (
+    <span className="badge badge--edit" role="status">
+      Carregando…
+    </span>
+  ) : loadError ? null : isEditing ? (
+    <span className="badge badge--edit" role="status">
+      <PencilSimple aria-hidden="true" size={14} weight="bold" />
+      Editando
+    </span>
+  ) : (
+    <span className="badge" role="status">
+      <Plus aria-hidden="true" size={14} weight="bold" />
+      Nova medida
+    </span>
+  )
 
   return (
     <div className="reg-screen">
       <header className="reg-head gut">
         <h1 className="visually-hidden">Registrar medida</h1>
-        <button
-          className="reg-cancel"
-          disabled={isSubmitting || isDeleting}
-          onClick={() => afterDiscardCheck(leave)}
-          type="button"
-        >
-          Cancelar
-        </button>
+        <div className="reg-head-row">
+          <button
+            className="reg-cancel"
+            disabled={isSubmitting || isDeleting}
+            onClick={() => afterDiscardCheck(leave)}
+            type="button"
+          >
+            Cancelar
+          </button>
+          {badge}
+        </div>
         <RegistrationDateBar
           date={date}
           onDateChange={changeDate}
@@ -300,22 +324,16 @@ export function RegistrationScreen() {
       <main className="reg-main gut">
         <form id="registration-form" noValidate onSubmit={handleSubmit}>
           <fieldset className="reg-fieldset" disabled={isBusy}>
-            <div className="reg-status">
-              {loadError ? (
-                <>
-                  <p className="reg-error" role="alert">
-                    {loadError}
-                  </p>
-                  <button className="reg-link" onClick={reload} type="button">
-                    Tentar novamente
-                  </button>
-                </>
-              ) : (
-                <span className="badge" role="status">
-                  {badgeText}
-                </span>
-              )}
-            </div>
+            {loadError ? (
+              <div className="reg-status">
+                <p className="reg-error" role="alert">
+                  {loadError}
+                </p>
+                <button className="reg-link" onClick={reload} type="button">
+                  Tentar novamente
+                </button>
+              </div>
+            ) : null}
 
             <h2 className="sec-title">Balança</h2>
             <div className="card reg-card">
@@ -427,7 +445,7 @@ export function RegistrationScreen() {
       <footer className="reg-foot gut" ref={footerRef}>
         <button
           className="reg-save"
-          disabled={isBusy || data === null}
+          disabled={isBusy || data === null || isUnchangedEdit}
           form="registration-form"
           type="submit"
         >
