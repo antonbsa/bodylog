@@ -1,5 +1,6 @@
 import { Note } from "@phosphor-icons/react/dist/csr/Note"
 
+import { Skeleton } from "../../components/Skeleton"
 import { WEEKLY_TARGET_DAYS } from "../../utils/dashboard-summary"
 import { formatRowDate, formatWeekRange } from "../../utils/date-format"
 import type { HistoryView } from "../../utils/history-view"
@@ -110,12 +111,12 @@ function DetailedValue({
   )
 }
 
-/** Pinned "Média" block; it carries the column headings so they stay next to their values while scrolling. */
+/** Pinned "Média" block; it carries the column headings so they stay next to their values while scrolling. `averages` null means loading: values become skeletons. */
 export function WeekAverages({
   averages,
   view,
 }: {
-  averages: DetailedValues
+  averages: DetailedValues | null
   view: HistoryView
 }) {
   if (view === "detailed") {
@@ -133,13 +134,17 @@ export function WeekAverages({
           </div>
           <div className="havg-values htable">
             <span className="d">Média</span>
-            {DETAILED_COLUMNS.map((column) => (
-              <DetailedValue
-                decimals={column.averageDecimals}
-                key={column.key}
-                value={averages[column.key]}
-              />
-            ))}
+            {DETAILED_COLUMNS.map((column) =>
+              averages ? (
+                <DetailedValue
+                  decimals={column.averageDecimals}
+                  key={column.key}
+                  value={averages[column.key]}
+                />
+              ) : (
+                <Skeleton className="skel-hcell" key={column.key} />
+              ),
+            )}
           </div>
         </div>
       </div>
@@ -158,9 +163,19 @@ export function WeekAverages({
         </div>
         <div className="havg-values hgrid">
           <span className="d">Média</span>
-          <Cell unit="kg" value={averages.weightKg} />
-          <Cell unit="%" value={averages.bodyFatPercentage} />
-          <Cell unit="%" value={averages.musclePercentage} />
+          {averages ? (
+            <>
+              <Cell unit="kg" value={averages.weightKg} />
+              <Cell unit="%" value={averages.bodyFatPercentage} />
+              <Cell unit="%" value={averages.musclePercentage} />
+            </>
+          ) : (
+            <>
+              <Skeleton className="skel-hcell" />
+              <Skeleton className="skel-hcell" />
+              <Skeleton className="skel-hcell" />
+            </>
+          )}
           <span />
         </div>
       </div>

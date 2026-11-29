@@ -279,3 +279,30 @@
   font-size: 14px;
   text-align: center;
 }
+
+/* Loading skeletons; they take the place of the dashes and keep the row heights. */
+.skel-week-range {
+  width: 140px;
+  height: 16px;
+}
+
+.skel-week-count {
+  width: 56px;
+  height: 16px;
+}
+
+.skel-hdate {
+  width: 48px;
+  height: 16px;
+}
+
+.skel-hcell {
+  justify-self: end;
+  width: min(44px, 100%);
+  height: 16px;
+}
+
+/* The "Média" block is surface-2, the same as a skeleton, so its blocks use the card surface. */
+.havg .skeleton {
+  background: var(--surface);
+}

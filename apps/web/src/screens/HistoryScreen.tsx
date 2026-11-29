@@ -6,6 +6,7 @@ import {
   WeekAverages,
 } from "./components/HistoryWeekCard"
 import { BusyLabel } from "../components/Button"
+import { Skeleton } from "../components/Skeleton"
 import { PageTitle } from "./components/PageTitle"
 import { useHistoryWeeks } from "../hooks/useHistoryWeeks"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
@@ -17,18 +18,8 @@ import {
   type HistoryView,
 } from "../utils/history-view"
 
-const MISSING = "—"
 // Placeholder rows besides "Média"; a typical week card has about this many records.
 const PLACEHOLDER_ROWS = 5
-const NO_AVERAGES = {
-  bodyFatPercentage: null,
-  musclePercentage: null,
-  weightKg: null,
-  disposition: null,
-  restingMetabolismKcal: null,
-  sleepHours: null,
-  waistCm: null,
-}
 
 /** Stands in for a week card while loading or after a failed load, so the screen keeps its height. */
 function PlaceholderWeek({
@@ -43,8 +34,17 @@ function PlaceholderWeek({
   return (
     <section aria-busy={error === null} aria-label="Semana">
       <div className="week-title">
-        <span>{MISSING}</span>
-        <span className="num">{MISSING}</span>
+        {error === null ? (
+          <>
+            <Skeleton className="skel-week-range" />
+            <Skeleton className="skel-week-count" />
+          </>
+        ) : (
+          <>
+            <span>—</span>
+            <span className="num">—</span>
+          </>
+        )}
       </div>
       <div
         className={
@@ -62,25 +62,21 @@ function PlaceholderWeek({
           </div>
         ) : (
           <>
-            <WeekAverages averages={NO_AVERAGES} view={view} />
+            <WeekAverages averages={null} view={view} />
             {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) =>
               view === "detailed" ? (
                 <div className="hrow htable" key={index}>
-                  {Array.from(
-                    { length: DETAILED_COLUMNS.length + 1 },
-                    (_, cell) => (
-                      <span className={cell === 0 ? "d" : "gap"} key={cell}>
-                        {MISSING}
-                      </span>
-                    ),
-                  )}
+                  <Skeleton className="skel-hdate" />
+                  {DETAILED_COLUMNS.map((column) => (
+                    <Skeleton className="skel-hcell" key={column.key} />
+                  ))}
                 </div>
               ) : (
                 <div className="hrow hgrid" key={index}>
-                  <span className="d num">{MISSING}</span>
-                  <span className="n num">{MISSING}</span>
-                  <span className="n num">{MISSING}</span>
-                  <span className="n num">{MISSING}</span>
+                  <Skeleton className="skel-hdate" />
+                  <Skeleton className="skel-hcell" />
+                  <Skeleton className="skel-hcell" />
+                  <Skeleton className="skel-hcell" />
                   <span />
                 </div>
               ),
