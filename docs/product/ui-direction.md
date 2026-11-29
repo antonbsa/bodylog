@@ -82,12 +82,12 @@ Full-screen route (for example `/registro?data=YYYY-MM-DD`), outside the tab lay
 
 #### Input patterns
 
-- Numeric fields use a right-to-left digit mask with a fixed decimal: digits fill from the right and the comma is inserted automatically, so typing `724` shows `72,4`. One decimal for weight, fat, muscle, waist and sleep; none for metabolism. Leading zeros are dropped and input is capped at 4 digits (3 for sleep). Typed digits always append regardless of the caret position, delete removes the last digit, delete over a selection clears the field, and pasting a number such as `72,4` or `72.4` fills the field. The caret stays at the end.
+- Numeric fields use a right-to-left digit mask with a fixed decimal: digits fill from the right and the comma is inserted automatically, so typing `724` shows `72,4`. One decimal for weight, fat, muscle, waist and sleep; none for metabolism. Leading zeros are dropped and input is capped at 4 digits (3 for fat, muscle and sleep). Typed digits always append regardless of the caret position, delete removes the last digit, delete over a selection clears the field, and pasting a number such as `72,4` or `72.4` fills the field. The caret stays at the end.
 - Every numeric input uses `inputMode="numeric"` (digits-only keypad), left-aligned labels with the value right-aligned in Geist Mono, and the unit beside the field.
 - Each numeric field shows the previous record's value as a discreet hint ("anterior: 72,6"), never prefilled. For disposição the hint is the previous value as well.
 - Sleep has − and ＋ stepper buttons in 0.5 h steps around an editable digits-only input, bounded to 0–24 h. Pressing the buttons does not take focus from a focused input, so the iOS keyboard stays open; they remain focusable buttons for keyboard and screen-reader use. The field starts empty; the first tap on either button fills the previous recorded value (7,0 when there is none) and later taps step from the current value.
 - Disposição is five segmented buttons, 1 to 5, with captions only at the ends: "Indisposto" (1) and "Disposto" (5). Tapping the selected value clears it.
-- Field advance on iPhone relies on the keyboard accessory arrows; the digits-only keypad has no "Next" key.
+- Focus advances on its own: when a field reaches its digit cap on its first edit (before it is left), focus moves to the next one in the order weight, fat, muscle, metabolism, waist, sleep. Returning to a field, or retyping it after leaving, never advances, and sleep ends the chain. The move happens inside the input event so the iOS keyboard stays open; the keyboard accessory arrows remain the way to move manually, since the digits-only keypad has no "Next" key.
 - Notes are trimmed on save.
 
 #### Validation

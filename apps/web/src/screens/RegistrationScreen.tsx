@@ -31,6 +31,7 @@ import {
   deriveFromForm,
   formFromMeasurement,
   isSameForm,
+  nextFieldToFocus,
   stepSleepDigits,
   validateForm,
   type FormValues,
@@ -165,6 +166,13 @@ export function RegistrationScreen() {
       ...current,
       digits: { ...current.digits, [key]: digits },
     }))
+
+    // Focus moves inside the input event so the iOS keyboard stays open; the blur then marks `key` touched.
+    const next = nextFieldToFocus(key, form.digits[key], digits, !touched[key])
+
+    if (next) {
+      inputRefs.current[next]?.focus()
+    }
   }
 
   function leave() {

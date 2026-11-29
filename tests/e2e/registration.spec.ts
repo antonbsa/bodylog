@@ -344,6 +344,8 @@ test("masks typing, deleting and pasting in numeric fields", async ({
   await expect(weight).toHaveValue("72,4")
   await weight.press("Backspace")
   await expect(weight).toHaveValue("7,2")
+  // Leaving the field first, so filling it again doesn't advance focus.
+  await page.getByLabel("Notas").focus()
   await weight.pressSequentially("99999")
   await expect(weight).toHaveValue("729,9")
 
@@ -358,7 +360,9 @@ test("masks typing, deleting and pasting in numeric fields", async ({
 
   const metabolism = field(page, "Metabolismo")
 
-  await metabolism.pressSequentially("17005")
+  await metabolism.pressSequentially("1700")
+  await expect(metabolism).toHaveValue("1700")
+  await metabolism.pressSequentially("5")
   await expect(metabolism).toHaveValue("1700")
 
   const sleep = field(page, "Sono")
@@ -568,7 +572,7 @@ test("shows a field error only after changing the field and leaving it", async (
   await expect(page.getByText("Informe o peso.")).toHaveCount(0)
   await expect(field(page, "Peso")).not.toHaveAttribute("aria-invalid")
 
-  await field(page, "Peso").pressSequentially("3500")
+  await field(page, "Peso").pressSequentially("199")
   await expect(rangeError).toHaveCount(0)
   await field(page, "Sono").focus()
   await expect(rangeError).toBeVisible()
@@ -883,6 +887,83 @@ async function openDateSheet(page: Page) {
     page.getByRole("dialog", { name: "Escolher data" }),
   ).toBeVisible()
 }
+
+test("focus advances through the fields as each one reaches its digit cap", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Peso").pressSequentially("753")
+  await expect(field(page, "Peso")).toBeFocused()
+
+  await field(page, "Peso").pressSequentially("1")
+  await expect(field(page, "Gordura")).toBeFocused()
+  await page.keyboard.type("253")
+  await expect(field(page, "Gordura")).toHaveValue("25,3")
+  await expect(field(page, "Músculo")).toBeFocused()
+})
+
+test("focus advances from an empty form through the whole chain", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Peso").focus()
+  await page.keyboard.type("1024")
+  await expect(field(page, "Gordura")).toBeFocused()
+  await page.keyboard.type("253")
+  await expect(field(page, "Músculo")).toBeFocused()
+  await page.keyboard.type("401")
+  await expect(field(page, "Metabolismo")).toBeFocused()
+  await page.keyboard.type("1700")
+  await expect(field(page, "Cintura")).toBeFocused()
+  await page.keyboard.type("8455")
+  await expect(field(page, "Sono")).toBeFocused()
+  await page.keyboard.type("750")
+  await expect(field(page, "Sono")).toBeFocused()
+  await expect(field(page, "Sono")).toHaveValue("75,0")
+})
+
+test("body fat accepts at most three digits", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Gordura").pressSequentially("148")
+  await expect(field(page, "Gordura")).toHaveValue("14,8")
+  await expect(field(page, "Músculo")).toBeFocused()
+
+  await field(page, "Gordura").pressSequentially("9")
+  await expect(field(page, "Gordura")).toHaveValue("14,8")
+})
+
+test("typing into a stored full field changes nothing and keeps focus", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await field(page, "Metabolismo").pressSequentially("5")
+  await expect(field(page, "Metabolismo")).toHaveValue("1700")
+  await expect(field(page, "Metabolismo")).toBeFocused()
+})
+
+test("returning to a filled field and retyping it never moves focus", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Gordura").pressSequentially("148")
+  await expect(field(page, "Músculo")).toBeFocused()
+
+  await field(page, "Gordura").focus()
+  await page.keyboard.press("Backspace")
+  await page.keyboard.type("9")
+  await expect(field(page, "Gordura")).toHaveValue("14,9")
+  await expect(field(page, "Gordura")).toBeFocused()
+})
 
 test("the date button names its action and the caret opens the calendar", async ({
   page,

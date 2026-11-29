@@ -871,8 +871,8 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   /* ---------- Registro ---------- */
   var FIELDS = {
     weight: { label: "Peso", unit: "kg", dec: 1, min: 20, max: 300, digits: 4, required: true },
-    fat: { label: "Gordura", unit: "%", dec: 1, min: 1, max: 80, digits: 4 },
-    muscle: { label: "Músculo", unit: "%", dec: 1, min: 1, max: 80, digits: 4 },
+    fat: { label: "Gordura", unit: "%", dec: 1, min: 1, max: 80, digits: 3 },
+    muscle: { label: "Músculo", unit: "%", dec: 1, min: 1, max: 80, digits: 3 },
     metabolism: { label: "Metabolismo", unit: "kcal", dec: 0, min: 500, max: 5000, digits: 4 },
     waist: { label: "Cintura", unit: "cm", dec: 1, min: 30, max: 250, digits: 4 },
     sleep: { label: "Sono", unit: "h", dec: 1, min: 0, max: 24, digits: 3 }
@@ -1072,6 +1072,9 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     }
     setDigits(k, d);
     caretEnd(el);
+    // Full on its first edit (before the field is left): focus moves on, inside the input event
+    var next = ORDER[ORDER.indexOf(k) + 1];
+    if (next && !reg.touched[k] && d.length >= f.digits) $("#f-" + next).focus();
   });
   // A delete over a selection clears the whole field instead of dropping one digit
   screen.addEventListener("beforeinput", function (e) {

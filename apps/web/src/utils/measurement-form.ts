@@ -38,13 +38,13 @@ export const NUMERIC_FIELDS: Record<NumericFieldKey, NumericFieldConfig> = {
   bodyFatPercentage: {
     decimals: 1,
     label: "Gordura",
-    maxDigits: 4,
+    maxDigits: 3,
     unit: "%",
   },
   musclePercentage: {
     decimals: 1,
     label: "Músculo",
-    maxDigits: 4,
+    maxDigits: 3,
     unit: "%",
   },
   restingMetabolismKcal: {
@@ -56,6 +56,27 @@ export const NUMERIC_FIELDS: Record<NumericFieldKey, NumericFieldConfig> = {
   sleepHours: { decimals: 1, label: "Sono", maxDigits: 3, unit: "h" },
   waistCm: { decimals: 1, label: "Cintura", maxDigits: 4, unit: "cm" },
   weightKg: { decimals: 1, label: "Peso", maxDigits: 4, unit: "kg" },
+}
+
+/**
+ * The field to focus once `key` is full on its first edit; null otherwise and after the last field.
+ * Unchanged digits never advance: the input reports a digit rejected at the cap as a change.
+ */
+export function nextFieldToFocus(
+  key: NumericFieldKey,
+  previousDigits: string,
+  digits: string,
+  isFirstEdit: boolean,
+): NumericFieldKey | null {
+  if (
+    !isFirstEdit ||
+    digits === previousDigits ||
+    digits.length < NUMERIC_FIELDS[key].maxDigits
+  ) {
+    return null
+  }
+
+  return NUMERIC_FIELD_ORDER[NUMERIC_FIELD_ORDER.indexOf(key) + 1] ?? null
 }
 
 export type FormValues = {
