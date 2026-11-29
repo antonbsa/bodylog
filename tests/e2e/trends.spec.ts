@@ -193,6 +193,18 @@ test("switching the metric updates the average and chip", async ({ page }) => {
   await expect(summary(page)).toContainText("Sem comparação")
 })
 
+test("tapping the scrim closes the sheet without changing the metric", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.goto("/tendencias")
+  await openPicker(page)
+  await page.mouse.click(195, 20)
+
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(picker(page)).toHaveAccessibleName("Métrica: Peso")
+})
+
 test("lists the six metrics with their last recorded value", async ({
   page,
 }) => {

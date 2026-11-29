@@ -29,8 +29,9 @@
   color: var(--fg-2);
 }
 
-/* Slide-down on close; the shared sheet base in calendar.css owns position, look and the slide-up. The extra attribute selector outranks its animation. */
+/* Slide-down on close; the shared base in calendar.css owns the rest. The attribute selector outranks its animation, and opacity 1 undoes Radix hiding closed content, which would hide the slide. */
 .rt-DialogContent.metric-sheet[data-state="closed"] {
+  opacity: 1;
   animation: metric-sheet-out 150ms ease-in forwards;
 }
 
