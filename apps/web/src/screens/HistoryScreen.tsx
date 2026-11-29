@@ -1,9 +1,20 @@
-import { HistoryWeekCard, WeekAverages } from "./components/HistoryWeekCard"
+import { useState } from "react"
+
+import {
+  DETAILED_COLUMNS,
+  HistoryWeekCard,
+  WeekAverages,
+} from "./components/HistoryWeekCard"
 import { PageTitle } from "./components/PageTitle"
 import { useHistoryWeeks } from "../hooks/useHistoryWeeks"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
 import { useTabNavigate } from "../hooks/useTabNavigate"
 import { getTodayIsoDate } from "../utils/date-format"
+import {
+  getHistoryView,
+  saveHistoryView,
+  type HistoryView,
+} from "../utils/history-view"
 
 const MISSING = "—"
 // Placeholder rows besides "Média"; a typical week card has about this many records.
@@ -12,15 +23,21 @@ const NO_AVERAGES = {
   bodyFatPercentage: null,
   musclePercentage: null,
   weightKg: null,
+  disposition: null,
+  restingMetabolismKcal: null,
+  sleepHours: null,
+  waistCm: null,
 }
 
 /** Stands in for a week card while loading or after a failed load, so the screen keeps its height. */
 function PlaceholderWeek({
   error,
   onRetry,
+  view,
 }: {
   error: string | null
   onRetry: () => void
+  view: HistoryView
 }) {
   return (
     <section aria-busy={error === null} aria-label="Semana">
@@ -28,7 +45,13 @@ function PlaceholderWeek({
         <span>{MISSING}</span>
         <span className="num">{MISSING}</span>
       </div>
-      <div className="card hlist hlist-reserved">
+      <div
+        className={
+          view === "detailed"
+            ? "card hlist hlist-reserved detailed"
+            : "card hlist hlist-reserved"
+        }
+      >
         {error !== null ? (
           <div className="home-error history-error" role="alert">
             <p>{error}</p>
@@ -38,16 +61,29 @@ function PlaceholderWeek({
           </div>
         ) : (
           <>
-            <WeekAverages averages={NO_AVERAGES} />
-            {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
-              <div className="hrow hgrid" key={index}>
-                <span className="d num">{MISSING}</span>
-                <span className="n num">{MISSING}</span>
-                <span className="n num">{MISSING}</span>
-                <span className="n num">{MISSING}</span>
-                <span />
-              </div>
-            ))}
+            <WeekAverages averages={NO_AVERAGES} view={view} />
+            {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) =>
+              view === "detailed" ? (
+                <div className="hrow htable" key={index}>
+                  {Array.from(
+                    { length: DETAILED_COLUMNS.length + 1 },
+                    (_, cell) => (
+                      <span className={cell === 0 ? "d" : "gap"} key={cell}>
+                        {MISSING}
+                      </span>
+                    ),
+                  )}
+                </div>
+              ) : (
+                <div className="hrow hgrid" key={index}>
+                  <span className="d num">{MISSING}</span>
+                  <span className="n num">{MISSING}</span>
+                  <span className="n num">{MISSING}</span>
+                  <span className="n num">{MISSING}</span>
+                  <span />
+                </div>
+              ),
+            )}
           </>
         )}
       </div>
@@ -58,6 +94,7 @@ function PlaceholderWeek({
 export function HistoryScreen() {
   const { loadMore, reload, state } = useHistoryWeeks()
   const { navigate } = useTabNavigate()
+  const [view, setView] = useState(getHistoryView)
 
   useRefreshOnResume(reload)
 
@@ -65,11 +102,33 @@ export function HistoryScreen() {
     navigate(`/registro?data=${date}`, { from: "/historico" })
   }
 
+  function chooseView(next: HistoryView) {
+    setView(next)
+    saveHistoryView(next)
+  }
+
   const isEmpty = state.status === "loaded" && state.weeks.length === 0
 
   return (
     <>
-      <PageTitle>Histórico</PageTitle>
+      <div className="history-head">
+        <PageTitle>Histórico</PageTitle>
+        <button
+          aria-checked={view === "detailed"}
+          aria-label="Visualização detalhada"
+          className="view-switch"
+          onClick={() =>
+            chooseView(view === "detailed" ? "simple" : "detailed")
+          }
+          role="switch"
+          type="button"
+        >
+          <span className={view === "simple" ? "on" : undefined}>Simples</span>
+          <span className={view === "detailed" ? "on" : undefined}>
+            Detalhado
+          </span>
+        </button>
+      </div>
 
       {isEmpty ? (
         <section aria-label="Histórico vazio" className="card">
@@ -89,11 +148,16 @@ export function HistoryScreen() {
               <HistoryWeekCard
                 key={week.summary.weekStartDate}
                 onOpenDate={openDate}
+                view={view}
                 week={week}
               />
             ))
           ) : (
-            <PlaceholderWeek error={state.message} onRetry={reload} />
+            <PlaceholderWeek
+              error={state.message}
+              onRetry={reload}
+              view={view}
+            />
           )}
           {state.hasMore ? (
             <div className="load-more">

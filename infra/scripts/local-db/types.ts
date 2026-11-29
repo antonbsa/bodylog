@@ -7,6 +7,9 @@ export type SeedMeasurement = {
   bodyFatPercentage: number | null
   musclePercentage: number | null
   restingMetabolismKcal: number | null
+  waistCm: number | null
+  sleepHours: number | null
+  disposition: number | null
 }
 
 export type ExistingMeasurement = {

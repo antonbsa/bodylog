@@ -34,6 +34,9 @@ function buildSeedRow(measurement: SeedMeasurement): string {
     ${sqlNullableNumber(measurement.bodyFatPercentage)},
     ${sqlNullableNumber(measurement.musclePercentage)},
     ${sqlNullableNumber(measurement.restingMetabolismKcal)},
+    ${sqlNullableNumber(measurement.waistCm)},
+    ${sqlNullableNumber(measurement.sleepHours)},
+    ${sqlNullableNumber(measurement.disposition)},
     ${sqlString(timestamp)},
     ${sqlString(timestamp)}
   )`

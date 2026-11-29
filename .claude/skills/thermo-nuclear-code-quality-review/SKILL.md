@@ -1,1 +1,0 @@
-../../../.codex/skills/thermo-nuclear-code-quality-review/SKILL.md
