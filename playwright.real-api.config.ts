@@ -2,8 +2,10 @@
 
 import { defineConfig, devices } from "@playwright/test"
 
-const port = 8788
+// E2E_API_PORT lets parallel worktrees each run their own Worker.
+const port = Number(process.env.E2E_API_PORT || 8788)
 const baseURL = `http://localhost:${port}`
+const localReporter = process.stdout.isTTY ? "list" : "dot"
 const wrangler = "npx wrangler --config apps/api/wrangler.toml"
 const stateDir = ".e2e-state"
 
@@ -20,7 +22,7 @@ export default defineConfig({
         ["list"],
         ["html", { open: "never", outputFolder: "playwright-report/real-api" }],
       ]
-    : "list",
+    : localReporter,
   webServer: {
     command: [
       `rm -rf ${stateDir}`,
