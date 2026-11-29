@@ -17,6 +17,46 @@
   text-align: right;
 }
 
+/* Title and view switch share a row; the title never wraps or shrinks. */
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-head .page-title {
+  flex: none;
+}
+
+/* One tap anywhere on the switch toggles the view; it keeps the look of .seg. */
+.view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--seg-bg);
+  color: var(--fg-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.view-switch span {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  border-radius: 10px;
+}
+
+.view-switch .on {
+  background: var(--seg-on);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+
 .week-title {
   display: flex;
   align-items: baseline;
@@ -44,6 +84,109 @@
 /* "Média" block (66) plus five 52px rows plus the 4px bottom padding. */
 .hlist-reserved {
   min-height: 330px;
+}
+
+/*
+ * Detailed view: a date column plus seven metric columns on one line per day.
+ * Numbers use the sans font (not mono): Geist Mono at 12px doesn't fit "1.850" at 320px.
+ */
+.hlist.detailed {
+  --cell: clamp(12px, 3.75vw, 13.5px);
+}
+
+.htable {
+  display: grid;
+  grid-template-columns:
+    34px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.15fr)
+    minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+  column-gap: 3px;
+  align-items: center;
+}
+
+.htable > span {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hrow.htable {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: var(--cell);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky 6px plus 2px here equals the 8px of the day rows, so the columns line up. */
+.hlist.detailed .havg-sticky {
+  padding: 6px 6px 4px;
+}
+
+.havg.detailed {
+  padding: 0 2px;
+  font-size: var(--cell);
+  font-variant-numeric: tabular-nums;
+}
+
+.havg.detailed .hcols {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.hcols small {
+  display: block;
+  color: var(--fg-3);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.htable .d {
+  position: relative;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.hrow.htable .d {
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.havg.detailed .d {
+  font-size: 11px;
+}
+
+.havg.detailed .havg-values {
+  min-height: 36px;
+}
+
+.htable .d small {
+  display: block;
+  color: var(--fg-2);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+
+.note-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--fg-3);
+}
+
+.htable .gap {
+  color: var(--fg-3);
+}
+
+.hrow.htable > span:nth-child(2) {
+  font-weight: 600;
+}
+
+/* Detailed: "Média" block with two-line heads (about 92) plus five 44px rows plus the 4px bottom padding. */
+.hlist-reserved.detailed {
+  min-height: 308px;
 }
 
 .hrow {

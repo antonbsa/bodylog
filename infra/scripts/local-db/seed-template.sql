@@ -20,6 +20,9 @@ INSERT INTO measurements (
   body_fat_percentage,
   muscle_percentage,
   resting_metabolism_kcal,
+  waist_cm,
+  sleep_hours,
+  disposition,
   created_at,
   updated_at
 )
@@ -30,5 +33,8 @@ ON CONFLICT(user_id, date) DO UPDATE SET
   body_fat_percentage = excluded.body_fat_percentage,
   muscle_percentage = excluded.muscle_percentage,
   resting_metabolism_kcal = excluded.resting_metabolism_kcal,
+  waist_cm = excluded.waist_cm,
+  sleep_hours = excluded.sleep_hours,
+  disposition = excluded.disposition,
   updated_at = excluded.updated_at
 WHERE measurements.id LIKE 'dev-seed:%';

@@ -40,4 +40,6 @@ The seed attaches every measurement to the dev user that `POST /api/auth/dev-log
 - the current partial week through the selected `today` date;
 - one current-week record with missing optional values.
 
+The seeded records carry every numeric field (weight, body fat, muscle, resting metabolism, waist, sleep and disposition); the missing-values record lacks body fat, metabolism, waist, sleep and disposition.
+
 Dates are generated in TypeScript because weekly grouping and current-week comparison depend on the current date. The SQL shape stays readable in `seed-template.sql`.

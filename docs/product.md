@@ -182,6 +182,8 @@ The system must display recorded measurements.
 - Histórico groups recorded days into week cards, newest week first, and within a card lists days newest first.
 - Each week card shows its period, its count of recorded days and a "Média" row with the week's average weight, body fat and muscle.
 - Each day row shows the date with weekday, weight, body fat percentage and muscle percentage, with an em dash for a missing value.
+- A "Simples / Detalhado" switch next to the title toggles the view for every card with one tap anywhere on it. Simples is the default and shows the fields above; Detalhado is a compact table with one line per day and seven columns (weight, body fat, muscle, waist, resting metabolism, sleep, disposition), the same columns in the "Média" row, an em dash for a missing value, and no horizontal scroll from 320 px.
+- The chosen view is kept on the device, and a storage failure falls back to Simples without an error.
 - A day row shows a note icon when the record has notes.
 - Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; they appear in the registration screen in edit mode and in Tendências.
 - The list is usable on mobile.

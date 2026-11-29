@@ -80,4 +80,46 @@ describe("local seed SQL", () => {
         .get(),
     ).toEqual({ weight_kg: 55 })
   })
+
+  it("fills waist, sleep and disposition, leaving them empty on the missing-values record", () => {
+    const { sqlite } = createSqliteD1()
+    const select =
+      "SELECT waist_cm, sleep_hours, disposition FROM measurements WHERE date = ?"
+
+    sqlite.exec(seedSql)
+
+    const regular = sqlite.prepare(select).get("2026-06-10") as {
+      waist_cm: number | null
+      sleep_hours: number | null
+      disposition: number | null
+    }
+    expect(regular.waist_cm).not.toBeNull()
+    expect(regular.sleep_hours).not.toBeNull()
+    expect(Number.isInteger(regular.disposition)).toBe(true)
+    expect(regular.disposition).toBeGreaterThanOrEqual(1)
+    expect(regular.disposition).toBeLessThanOrEqual(5)
+    expect(sqlite.prepare(select).get("2026-06-09")).toEqual({
+      waist_cm: null,
+      sleep_hours: null,
+      disposition: null,
+    })
+  })
+
+  it("fills the new columns on seed rows that already exist without them", () => {
+    const { sqlite } = createSqliteD1()
+
+    sqlite.exec(seedSql)
+    sqlite.exec(
+      "UPDATE measurements SET waist_cm = NULL, sleep_hours = NULL, disposition = NULL",
+    )
+    sqlite.exec(seedSql)
+
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM measurements WHERE waist_cm IS NULL",
+        )
+        .get(),
+    ).toEqual({ count: 1 })
+  })
 })
