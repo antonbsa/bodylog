@@ -25,8 +25,8 @@ npx playwright test tests/e2e/registration.spec.ts -g "for editing"
 ## E2E server reuse
 
 - Symptom: e2e results don't match your code (a fix seems to have no effect, or another branch's UI shows up). Why it slips: `playwright.config.ts` sets `reuseExistingServer: true`, so a server already on the configured port (default 5174, set by `E2E_PORT`), possibly from another worktree or serving an older build, is used instead of building and starting yours.
-- Verify before trusting a run: `lsof -i :$E2E_PORT` (or the port you set) shows nothing, or shows a process started from your worktree. A server held by another session is contention: leave it running and tell the owner instead of killing it.
-- The real-API tier sets `reuseExistingServer: false`, so a run fails fast when the API port (default 8788, set by `E2E_API_PORT`) is taken instead of testing against another run's D1; `lsof -i :$E2E_API_PORT` shows who holds it.
+- Verify before trusting a run: `lsof -i :${E2E_PORT:-5174}` (substitute the port you set) shows nothing, or shows a process started from your worktree. A server held by another session is contention: leave it running and tell the owner instead of killing it.
+- The real-API tier sets `reuseExistingServer: false`, so a run fails fast when the API port (default 8788, set by `E2E_API_PORT`) is taken instead of testing against another run's D1; `lsof -i :${E2E_API_PORT:-8788}` shows who holds it.
 - Parallel worktrees each take their own ports: `E2E_PORT=5190 npm run test:e2e` and `E2E_API_PORT=8791 npm run test:e2e:api`. Unset, they use 5174 and 8788. The specs take the origin from the page, so no spec needs editing for a new port.
 
 ## UI screenshots

@@ -80,7 +80,7 @@ Relative links and heading anchors in `README.md`, `GLOSSARY.md`, `docs/**` and 
 ## Tests
 
 - Every behavior change ships with automated tests; a task that can't have them yet documents why and is validated by hand.
-- Test files live under root `tests/` (never in `src/`); tiers and how to run them are in [tests/AGENTS.md](tests/AGENTS.md). Agents run filtered tests while iterating and full e2e suites once per orchestration, on their own ports ([tests/AGENTS.md](tests/AGENTS.md) "Iterate with filters").
+- Test files live under root `tests/` (never in `src/`); tiers and how to run them are in [tests/AGENTS.md](tests/AGENTS.md). Agents run filtered tests while iterating and full e2e suites once per orchestration, on their own ports ([tests/AGENTS.md](tests/AGENTS.md) "Iterate with filters" and "E2E server reuse").
 - CI runs lint, format, typecheck, build (`code-quality.yaml`), `test:unit`, `test:e2e` and `test:e2e:api` (`tests.yaml`) on every PR that isn't a draft (they start when it's marked ready for review); on `main` they run inside `deploy-preview.yaml` (direct pushes only, since a merged PR already ran them) and `deploy-release.yaml`, gating each deploy.
 
 ## Tooling
