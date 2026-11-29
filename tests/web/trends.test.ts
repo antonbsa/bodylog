@@ -4,6 +4,7 @@ import { getVariationChip } from "../../apps/web/src/utils/dashboard-summary"
 import {
   MIN_TREND_POINTS,
   TREND_METRICS,
+  getLastValue,
   getMetricPoints,
   getPeriodAverage,
   getTrendMetric,
@@ -128,6 +129,29 @@ describe("kg series", () => {
       direction: "down",
       text: "Caiu 1,2 kg",
     })
+  })
+})
+
+describe("getLastValue", () => {
+  const points = [
+    point("2026-11-01", { bodyFatPercentage: 20, weightKg: 80 }),
+    point("2026-11-02", { bodyFatPercentage: 25, weightKg: null }),
+    point("2026-11-03", { bodyFatPercentage: null, weightKg: 79 }),
+  ]
+
+  it("is the most recent day that has the metric", () => {
+    expect(getLastValue(points, "weightKg", "%")).toBe(79)
+    expect(getLastValue(points, "bodyFatPercentage", "%")).toBe(25)
+  })
+
+  it("uses the last day that has both weight and percentage in kg", () => {
+    expect(getLastValue(points, "bodyFatPercentage", "kg")).toBe(16)
+  })
+
+  it("is null without data", () => {
+    expect(getLastValue(points, "waistCm", "%")).toBeNull()
+    expect(getLastValue(points, "musclePercentage", "kg")).toBeNull()
+    expect(getLastValue([], "weightKg", "%")).toBeNull()
   })
 })
 

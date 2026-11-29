@@ -159,6 +159,15 @@ export function getMetricPoints(
   })
 }
 
+/** The metric's most recent recorded value in the unit; null without data. */
+export function getLastValue(
+  points: TrendPoint[],
+  metric: TrendMetricKey,
+  unit: TrendUnit,
+): number | null {
+  return getMetricPoints(points, metric, unit).at(-1)?.value ?? null
+}
+
 /** Window ending today; clipped to the first record when the history is shorter than the period. */
 export function getTrendWindow(
   metricPoints: MetricPoint[],

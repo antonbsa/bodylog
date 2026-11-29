@@ -1,30 +1,103 @@
-/* Tendências: metric chips, unit and period controls, summary, chart and weekly table. The accent marks only the weekly line and dots. */
+/* Tendências: metric picker, unit and period controls, summary, chart and weekly table. The accent marks only the weekly line and dots. */
 .small {
   font-size: 13px;
 }
 
-.metric-chips {
+.metric-pick {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.metric-chips button {
-  min-height: 44px;
-  padding: 0 16px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px 0 16px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  color: var(--fg-2);
+  color: var(--fg);
   font-family: inherit;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
 }
 
-.metric-chips button[aria-checked="true"] {
-  background: var(--fg);
-  color: var(--bg);
+.metric-pick .lbl {
+  flex: 1;
+}
+
+.metric-pick .ic {
+  color: var(--fg-2);
+}
+
+/* Slide-down on close; the shared sheet base in calendar.css owns position, look and the slide-up. The extra attribute selector outranks its animation. */
+.rt-DialogContent.metric-sheet[data-state="closed"] {
+  animation: metric-sheet-out 150ms ease-in forwards;
+}
+
+@keyframes metric-sheet-out {
+  to {
+    transform: translate(-50%, 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-DialogContent.metric-sheet[data-state="closed"] {
+    animation: none;
+  }
+}
+
+.metric-sheet-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.mlist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 14px 0 0;
+}
+
+.mlist button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.mlist button[aria-checked="true"] {
+  background: var(--surface-2);
+}
+
+.mlist .lbl {
+  flex: 1;
+}
+
+.mlist .val {
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+.mlist .ck {
+  width: 20px;
+  color: var(--fg);
+}
+
+.mlist-caption {
+  margin: 8px 12px 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  text-align: right;
 }
 
 .seg {

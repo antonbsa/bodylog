@@ -13,7 +13,6 @@ import {
 import { formatFixed } from "../utils/number-format"
 import {
   MIN_TREND_POINTS,
-  TREND_METRICS,
   TREND_PERIODS,
   getMetricPoints,
   getPeriodAverage,
@@ -29,6 +28,7 @@ import {
 import { PageTitle } from "./components/PageTitle"
 import { ChipIcon } from "./components/WeekCard"
 import { TrendChart } from "./components/TrendChart"
+import { TrendMetricSheet } from "./components/TrendMetricSheet"
 
 const MISSING = "—"
 
@@ -54,19 +54,12 @@ export function TrendsScreen() {
     <>
       <PageTitle>Tendências</PageTitle>
 
-      <div aria-label="Métrica" className="metric-chips" role="radiogroup">
-        {TREND_METRICS.map((item) => (
-          <button
-            aria-checked={item.key === metricKey}
-            key={item.key}
-            onClick={() => setMetricKey(item.key)}
-            role="radio"
-            type="button"
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <TrendMetricSheet
+        metricKey={metricKey}
+        onSelect={setMetricKey}
+        points={points}
+        unit={unit}
+      />
 
       {hasUnitChoice(metricKey) ? (
         <div aria-label="Unidade" className="seg unit" role="radiogroup">
