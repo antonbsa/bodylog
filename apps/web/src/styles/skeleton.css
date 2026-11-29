@@ -1,8 +1,8 @@
-/* Loading placeholder: a gentle opacity pulse on a surface-2 block. */
+/* Loading placeholder: a gentle opacity pulse on a seg-bg block. */
 .skeleton {
   display: block;
   border-radius: 8px;
-  background: var(--surface-2);
+  background: var(--seg-bg);
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 

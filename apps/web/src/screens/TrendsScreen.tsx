@@ -94,7 +94,11 @@ export function TrendsScreen() {
         <section
           aria-busy={!query.isError}
           aria-label="Tendência"
-          className="card trend-reserved"
+          className={
+            query.isError
+              ? "card trend-reserved"
+              : "card trend-reserved trend-loading"
+          }
         >
           {query.isError ? (
             <div className="home-error trend-error" role="alert">

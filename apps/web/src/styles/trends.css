@@ -257,9 +257,15 @@
   margin-bottom: 16px;
 }
 
-/* Same height as .chart-wrap. */
+/* The chart block grows to fill the reserved card, and is never shorter than .chart-wrap. */
+.trend-loading {
+  display: flex;
+  flex-direction: column;
+}
+
 .trend-skeleton-chart {
-  height: 240px;
+  flex: 1;
+  min-height: 240px;
 }
 
 .trend-error {
