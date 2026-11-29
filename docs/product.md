@@ -332,6 +332,7 @@ The system must present the interface using the documented UI direction.
 
 - All visible labels and interface copy are in `pt-BR`.
 - The UI supports light and dark themes, following the system with a manual override (ADR 0034).
+- Ajustes lets the user start the date picker calendar on Monday (default) or Sunday; the choice is kept on the device and does not change how weeks are calculated.
 - Values use `pt-BR` display formatting.
 - Empty summary values display `-`.
 - The history screen displays a "Nenhuma medida ainda." message with a "Registrar hoje" action when no records exist.

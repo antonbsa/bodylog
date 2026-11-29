@@ -26,6 +26,10 @@ import {
   subscribeToTheme,
   type ThemePreference,
 } from "../theme"
+import {
+  getCalendarWeekStart,
+  saveCalendarWeekStart,
+} from "../utils/calendar-week-start"
 import { formatImportResultMessage } from "../utils/csv-import-summary"
 import { formatHeight } from "../utils/height"
 
@@ -49,6 +53,8 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
     subscribeToTheme,
     getThemePreference,
   )
+  const [calendarWeekStart, setCalendarWeekStart] =
+    useState(getCalendarWeekStart)
   const [isExporting, setIsExporting] = useState(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
@@ -192,6 +198,21 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
             ))}
           </div>
         </div>
+        <button
+          aria-checked={calendarWeekStart === "sunday"}
+          className="set-row"
+          onClick={() => {
+            const next = calendarWeekStart === "sunday" ? "monday" : "sunday"
+
+            saveCalendarWeekStart(next)
+            setCalendarWeekStart(next)
+          }}
+          role="switch"
+          type="button"
+        >
+          <span className="set-label">Calendário começa no domingo</span>
+          <span aria-hidden="true" className="switch" />
+        </button>
         <button
           className="set-row"
           disabled={user === null}

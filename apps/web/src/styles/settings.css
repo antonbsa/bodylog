@@ -66,6 +66,39 @@
   white-space: nowrap;
 }
 
+/* Track and thumb are drawn here; the row is the switch, so one tap anywhere toggles it. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  border-radius: 999px;
+  background: var(--seg-bg);
+  transition: background-color 0.15s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--seg-on);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+
+.set-row[aria-checked="true"] .switch {
+  background: var(--accent);
+}
+
+.set-row[aria-checked="true"] .switch::after {
+  background: var(--accent-fg);
+  transform: translateX(20px);
+}
+
 /* Import row: the button keeps the row's tap area and the info button opens the format help. */
 .set-split {
   display: flex;
