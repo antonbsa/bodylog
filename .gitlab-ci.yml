@@ -50,6 +50,33 @@ quality:
 tests:
   extends: .checks
   timeout: 25m
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_MESSAGE =~ /^Merge pull request #\d+/'
+      when: never
+    # `changes` can't negate, so branches run tests by allowlist of code paths; a new code path must be added here.
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      changes:
+        paths:
+          - apps/**/*
+          - domain/**/*
+          - types/**/*
+          - infra/**/*
+          - tests/**/*
+          - package.json
+          - package-lock.json
+          - .npmrc
+          - .nvmrc
+          - .env.development
+          - tsconfig*.json
+          - vitest.config.ts
+          - playwright*.config.ts
+          - .gitlab-ci.yml
+        compare_to: refs/heads/main
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      when: never
+    - when: on_success
   cache:
     - key:
         prefix: npm

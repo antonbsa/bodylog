@@ -6,7 +6,7 @@ BodyLog runs as one Cloudflare Worker per environment, each serving the built we
 
 GitLab only sees what is pushed to it, so every push goes through `origin`, which pushes to GitHub and GitLab at once.
 
-- **Checks.** Every branch push runs the `quality` job (lint, format, typecheck, build, `check-docs`) and the `tests` job (`test:unit`, `test:e2e`, `test:e2e:api`). GitHub PR pages don't show them: check the branch's pipeline on GitLab before merging.
+- **Checks.** Every branch push runs the `quality` job (lint, format, typecheck, build, `check-docs`) and the `tests` job (`test:unit`, `test:e2e`, `test:e2e:api`), the latter only when the branch changes code against `main` (docs-only branches skip it). GitHub PR pages don't show them: check the branch's pipeline on GitLab before merging.
 - **Preview.** After merging a PR on GitHub, push `main` to GitLab from a local clone: `git fetch origin && git push origin origin/main:main`. The `deploy-preview` job checks the preview secrets (`npm run check-secrets:preview`), applies pending D1 migrations to `bodylog-preview` and runs `npm run deploy:preview`. A merge commit from a GitHub PR (`Merge pull request #…`) skips the checks its branch already passed; any other push of `main` runs them first.
 - **Production.** Pushing a `vMAJOR.MINOR.PATCH` tag runs both checks against the tagged commit, then the `deploy-production` job checks the production secrets (`npm run check-secrets:production`), prints a D1 Time Travel bookmark in the job log, applies pending migrations to `bodylog-prod` and runs `npm run deploy`.
 

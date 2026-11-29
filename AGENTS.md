@@ -81,7 +81,7 @@ Relative links and heading anchors in `README.md`, `GLOSSARY.md`, `docs/**` and 
 
 - Every behavior change ships with automated tests; a task that can't have them yet documents why and is validated by hand.
 - Test files live under root `tests/` (never in `src/`); tiers and how to run them are in [tests/AGENTS.md](tests/AGENTS.md).
-- GitLab CI runs lint, format, typecheck, build and `check-docs` (`quality` job) and `test:unit`, `test:e2e` and `test:e2e:api` (`tests` job) on every branch push, before a direct push of `main` deploys preview and before a release tag deploys production. GitHub PRs show no checks: read the branch's pipeline on GitLab before merging.
+- GitLab CI runs lint, format, typecheck, build and `check-docs` (`quality` job) and `test:unit`, `test:e2e` and `test:e2e:api` (`tests` job) on every branch push (`tests` only when the branch changes code), before a direct push of `main` deploys preview and before a release tag deploys production. GitHub PRs show no checks: read the branch's pipeline on GitLab before merging. Symptom: a branch that changes code outside the `tests` allowlist merges without tests. Why it slips: GitLab `rules:changes` can't negate, so `tests` is opt-in by path in `.gitlab-ci.yml` and silently skipped otherwise. Verify: the branch's pipeline lists a `tests` job.
 
 ## Tooling
 
