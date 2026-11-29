@@ -31,7 +31,7 @@ default:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     # A merged PR's branch already passed these on its own pipeline, so the merge commit goes straight to the preview deploy.
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_MESSAGE =~ /^Merge pull request #\d+/
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_MESSAGE =~ /^Merge pull request #\d+/'
       when: never
     - when: on_success
 
