@@ -1,4 +1,4 @@
-/* Busy label: idle and busy text share one grid cell, so a button keeps the wider width. */
+/* Busy label: idle and busy text share one grid cell, so a button keeps the wider width. Loading text: an inline spinner before a message. */
 .busy-label {
   display: inline-grid;
   justify-items: center;
@@ -13,13 +13,21 @@
   gap: 0.5em;
 }
 
-.busy-label__busy .rt-Spinner {
+.loading-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.busy-label__busy .rt-Spinner,
+.loading-text .rt-Spinner {
   width: 1em;
   height: 1em;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .busy-label .rt-SpinnerLeaf {
+  .busy-label .rt-SpinnerLeaf,
+  .loading-text .rt-SpinnerLeaf {
     animation: none;
   }
 }

@@ -790,6 +790,11 @@ test("the mode badge sits in the header and follows the loading and edit states"
   const header = page.locator("header")
 
   await expect(header.getByText("Carregando…")).toBeVisible()
+  await expect(header.locator(".rt-Spinner")).toBeVisible()
+  await expect(header.locator(".rt-Spinner")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  )
   const loadingHeight = (await header.boundingBox())?.height
 
   await expect(header.getByText("Editando", { exact: true })).toBeVisible()

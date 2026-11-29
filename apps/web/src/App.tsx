@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import { getSessionUser, logout, updateProfile } from "./api/auth"
 import { queryKeys } from "./api/queryKeys"
+import { LoadingText } from "./components/LoadingText"
 import { HistoryScreen } from "./screens/HistoryScreen"
 import { HomeScreen } from "./screens/HomeScreen"
 import { LoginScreen } from "./screens/LoginScreen"
@@ -77,7 +78,9 @@ export function App() {
         element={
           authState === "checking" ? (
             <main className="app-shell auth-check">
-              <p>Carregando...</p>
+              <p>
+                <LoadingText>Carregando…</LoadingText>
+              </p>
             </main>
           ) : authState === "authenticated" ? (
             <Outlet />

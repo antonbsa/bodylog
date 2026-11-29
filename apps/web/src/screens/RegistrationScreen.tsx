@@ -15,6 +15,7 @@ import { useKeyboardOpenFlag } from "../hooks/useKeyboardOpenFlag"
 import { useToast } from "../hooks/useToast"
 import { readOrigin, useTabNavigate } from "../hooks/useTabNavigate"
 import { BusyLabel } from "../components/Button"
+import { LoadingText } from "../components/LoadingText"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
 import { DispositionField } from "./components/DispositionField"
 import { NumberField } from "./components/NumberField"
@@ -286,7 +287,7 @@ export function RegistrationScreen() {
 
   const badge = isLoading ? (
     <span className="badge badge--edit" role="status">
-      Carregando…
+      <LoadingText>Carregando…</LoadingText>
     </span>
   ) : loadError ? null : isEditing ? (
     <span className="badge badge--edit" role="status">
