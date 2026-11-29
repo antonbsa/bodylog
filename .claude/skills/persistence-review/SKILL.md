@@ -1,1 +1,0 @@
-../../../.codex/skills/persistence-review/SKILL.md
