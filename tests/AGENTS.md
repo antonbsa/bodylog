@@ -19,14 +19,14 @@ npx vitest run --config vitest.config.ts tests/api/measurement-api.test.ts -t "m
 npx playwright test tests/e2e/registration.spec.ts -g "for editing"
 ```
 
-- Output is compact when stdout isn't a TTY (agents' shells): Playwright uses its `dot` reporter, and a failure still prints its error at the end, so read the tail of the output rather than piping it through `cat`.
+- Output is compact when stdout isn't a TTY (agents' shells, or piped through `cat`): Playwright uses its `dot` reporter, and a failure still prints its error details at the end.
 - Delegation: a subagent runs only the filtered files or names for what it touched; the orchestrator runs each affected full suite (`test:e2e`, `test:e2e:api`) once before review. Symptom: an orchestrated run repeats the full e2e suites after every step. Why it slips: each full run passes, so nothing flags the repetition, and its output stays in the context of every later turn. Verify: the subagent's commands name a file or `-g` filter, and each full suite appears once in the orchestrator's log.
 
 ## E2E server reuse
 
-- Symptom: e2e results don't match your code (a fix seems to have no effect, or another branch's UI shows up). Why it slips: `playwright.config.ts` sets `reuseExistingServer: true`, so a server already on port 5174, possibly from another worktree or serving an older build, is used instead of building and starting yours.
-- Verify before trusting a run: `lsof -i :5174` shows nothing, or shows a process started from your worktree. A server held by another session is contention: leave it running and tell the owner instead of killing it.
-- The real-API tier sets `reuseExistingServer: false`, so a run fails fast when port 8788 is taken instead of testing against another run's D1; `lsof -i :8788` shows who holds it.
+- Symptom: e2e results don't match your code (a fix seems to have no effect, or another branch's UI shows up). Why it slips: `playwright.config.ts` sets `reuseExistingServer: true`, so a server already on the configured port (default 5174, set by `E2E_PORT`), possibly from another worktree or serving an older build, is used instead of building and starting yours.
+- Verify before trusting a run: `lsof -i :$E2E_PORT` (or the port you set) shows nothing, or shows a process started from your worktree. A server held by another session is contention: leave it running and tell the owner instead of killing it.
+- The real-API tier sets `reuseExistingServer: false`, so a run fails fast when the API port (default 8788, set by `E2E_API_PORT`) is taken instead of testing against another run's D1; `lsof -i :$E2E_API_PORT` shows who holds it.
 - Parallel worktrees each take their own ports: `E2E_PORT=5190 npm run test:e2e` and `E2E_API_PORT=8791 npm run test:e2e:api`. Unset, they use 5174 and 8788. The specs take the origin from the page, so no spec needs editing for a new port.
 
 ## UI screenshots
