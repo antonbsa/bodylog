@@ -6,6 +6,7 @@ import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
 import type { ApiTokenSummary } from "../../../../../types/api-tokens"
 import { listApiTokens, revokeApiToken } from "../../api/api-tokens"
 import { queryKeys } from "../../api/queryKeys"
+import { LoadingText } from "../../components/LoadingText"
 import { useToast } from "../../hooks/useToast"
 import { formatApiTokenDetails } from "../../utils/api-tokens"
 import { ConfirmationDialog } from "./ConfirmationDialog"
@@ -48,7 +49,11 @@ export function ApiTokenList() {
 
   return (
     <>
-      {tokensQuery.isPending && <p className="tokens-note">Carregando...</p>}
+      {tokensQuery.isPending && (
+        <p className="tokens-note">
+          <LoadingText>Carregando…</LoadingText>
+        </p>
+      )}
       {tokensQuery.isError && (
         <p className="form-error" role="alert">
           {formatApiErrorMessage(tokensQuery.error)}
@@ -102,7 +107,7 @@ export function ApiTokenList() {
 
       <ConfirmationDialog
         confirmLabel="Revogar"
-        confirmingLabel="Revogando..."
+        confirmingLabel="Revogando…"
         description={`Clientes que usam "${pendingRevoke?.name ?? ""}" perdem o acesso na hora. Esta ação não pode ser desfeita.`}
         isConfirming={isRevoking}
         onConfirm={handleConfirmRevoke}

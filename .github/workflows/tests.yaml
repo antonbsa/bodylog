@@ -6,12 +6,6 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "specs/**"
-      - ".claude/**"
-      - ".gitignore"
   # On main this runs only inside Deploy preview (direct pushes) and Deploy release, where it gates the deploy.
   workflow_call:
 
@@ -24,9 +18,35 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Docs-only PRs skip the test jobs here instead of via workflow `paths-ignore`: a workflow that never starts leaves the required checks pending forever, while a skipped job counts as passed.
+  changes:
+    name: Detect code changes
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Only PRs are filtered; every other event (deploys on main) always tests.
+      code: ${{ steps.filter.outputs.code || 'true' }}
+    steps:
+      - id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!specs/**'
+              - '!.claude/**'
+              - '!.gitignore'
+
   api:
     name: API tests
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,7 +67,8 @@ jobs:
 
   e2e:
     name: E2E tests
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -92,7 +113,8 @@ jobs:
 
   e2e-api:
     name: Real-API E2E tests
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

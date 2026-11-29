@@ -77,12 +77,14 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
           {import.meta.env.DEV ? (
             <Button
+              busy={isSubmitting}
+              busyLabel="Entrando…"
               disabled={isSubmitting}
               onClick={handleDevLogin}
               type="button"
               variant="secondary"
             >
-              {isSubmitting ? "Entrando..." : "Entrar como dev"}
+              Entrar como dev
             </Button>
           ) : null}
         </div>

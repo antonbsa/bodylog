@@ -76,6 +76,7 @@ async function mockApi(
     failPut?: boolean
     heightCm?: number | null
     lookupDelayMs?: number
+    putDelayMs?: number
     records?: StoredMeasurement[]
   } = {},
 ): Promise<ApiState> {
@@ -159,6 +160,10 @@ async function mockApi(
     }
 
     state.puts.push({ body: request.postDataJSON(), date })
+
+    if (options.putDelayMs) {
+      await new Promise((resolve) => setTimeout(resolve, options.putDelayMs))
+    }
 
     if (options.failPut) {
       return json(route, { message: "Falha ao salvar." }, 500)
@@ -322,6 +327,28 @@ test("Início shows the saved record right after saving, without the empty state
 
   expect(todayCard).toContain("72,4")
   expect(todayCard).not.toContain("Sem medida hoje")
+})
+
+test("saving shows a spinner and keeps the footer button width", async ({
+  page,
+}) => {
+  await mockApi(page, { putDelayMs: 800 })
+  await page.goto("/registro?data=2026-06-10")
+  await field(page, "Peso").pressSequentially("724")
+
+  const save = page.getByRole("button", { name: "Salvar" })
+  const labelWidth = (await save.locator(".busy-label").boundingBox())?.width
+
+  await save.click()
+
+  const saving = page.getByRole("button", { name: "Salvando…" })
+  const spinner = saving.locator(".rt-Spinner")
+
+  await expect(spinner).toBeVisible()
+  await expect(spinner).toHaveAttribute("aria-hidden", "true")
+  expect((await saving.locator(".busy-label").boundingBox())?.width).toBe(
+    labelWidth,
+  )
 })
 
 test("the footer button reads Salvar when creating", async ({ page }) => {
@@ -765,6 +792,11 @@ test("the mode badge sits in the header and follows the loading and edit states"
   const header = page.locator("header")
 
   await expect(header.getByText("Carregando…")).toBeVisible()
+  await expect(header.locator(".rt-Spinner")).toBeVisible()
+  await expect(header.locator(".rt-Spinner")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  )
   const loadingHeight = (await header.boundingBox())?.height
 
   await expect(header.getByText("Editando", { exact: true })).toBeVisible()

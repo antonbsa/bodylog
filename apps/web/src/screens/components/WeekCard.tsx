@@ -2,6 +2,7 @@ import { ArrowDown } from "@phosphor-icons/react/dist/csr/ArrowDown"
 import { ArrowUp } from "@phosphor-icons/react/dist/csr/ArrowUp"
 import { Equals } from "@phosphor-icons/react/dist/csr/Equals"
 
+import { Skeleton } from "../../components/Skeleton"
 import {
   WEEKLY_METRICS,
   WEEKLY_TARGET_DAYS,
@@ -16,12 +17,8 @@ import type { WeeklyDashboard } from "../../../../../types/dashboard"
 const MISSING = "—"
 const CHIP_ICON_SIZE = 14
 
-// Shown while loading so the dots row keeps its size.
-const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"].map((letter) => ({
-  isToday: false,
-  letter,
-  status: "missing" as const,
-}))
+// Letters shown while loading or after a failed load, so the dots row keeps its size.
+const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
 export function ChipIcon({
   direction,
@@ -63,7 +60,9 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
             <div>
               <span className="mrow-label">{metric.label}</span>
               <span className="mrow-value">
-                {average === null ? (
+                {dashboard === null ? (
+                  <Skeleton className="skel-mrow-value" />
+                ) : average === null ? (
                   <span className="num">{MISSING}</span>
                 ) : (
                   <>
@@ -78,6 +77,8 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                 <ChipIcon direction={chip.direction} />
                 {chip.text}
               </span>
+            ) : dashboard === null ? (
+              <Skeleton className="skel-chip" />
             ) : null}
           </div>
         )
@@ -99,18 +100,19 @@ export function WeekCard({
 }) {
   const days = dashboard ? getWeekDays(dashboard.current, today) : null
   const count = dashboard?.current.measurementCount
+  const loading = dashboard === null && error === null
 
   return (
-    <section
-      aria-busy={dashboard === null && error === null}
-      aria-labelledby="week-title"
-      className="card"
-    >
+    <section aria-busy={loading} aria-labelledby="week-title" className="card">
       <div className="week-head">
         <h2 id="week-title">Esta semana</h2>
-        <span className="count num">
-          {count ?? MISSING}/{WEEKLY_TARGET_DAYS}
-        </span>
+        {loading ? (
+          <Skeleton className="skel-count" />
+        ) : (
+          <span className="count num">
+            {count ?? MISSING}/{WEEKLY_TARGET_DAYS}
+          </span>
+        )}
       </div>
 
       <div
@@ -122,25 +124,40 @@ export function WeekCard({
         className="days"
         role="img"
       >
-        {(days ?? PLACEHOLDER_DAYS).map((day, index) => (
-          <div
-            className={day.isToday ? "day is-today" : "day"}
-            data-status={day.status}
-            key={index}
-          >
-            <span className="day-letter">{day.letter}</span>
-            <span className="dot" />
-          </div>
-        ))}
+        {days
+          ? days.map((day, index) => (
+              <div
+                className={day.isToday ? "day is-today" : "day"}
+                data-status={day.status}
+                key={index}
+              >
+                <span className="day-letter">{day.letter}</span>
+                <span className="dot" />
+              </div>
+            ))
+          : PLACEHOLDER_DAYS.map((letter, index) => (
+              <div className="day" key={index}>
+                <span className="day-letter">{letter}</span>
+                {loading ? (
+                  <Skeleton className="skel-dot" />
+                ) : (
+                  <span className="dot" />
+                )}
+              </div>
+            ))}
       </div>
 
       <p className="vs">
-        {dashboard
-          ? `vs ${formatWeekRange(
-              dashboard.previous.weekStartDate,
-              dashboard.previous.weekEndDate,
-            )} · ${dashboard.previous.measurementCount}/${WEEKLY_TARGET_DAYS}`
-          : "vs —"}
+        {loading ? (
+          <Skeleton className="skel-vs" />
+        ) : dashboard ? (
+          `vs ${formatWeekRange(
+            dashboard.previous.weekStartDate,
+            dashboard.previous.weekEndDate,
+          )} · ${dashboard.previous.measurementCount}/${WEEKLY_TARGET_DAYS}`
+        ) : (
+          "vs —"
+        )}
       </p>
 
       {error !== null && dashboard === null ? (

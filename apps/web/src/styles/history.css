@@ -279,3 +279,33 @@
   font-size: 14px;
   text-align: center;
 }
+
+/* Loading skeletons; they take the place of the dashes and keep the row heights. */
+/* The margins add up to the 21px line of the real title, so nothing below moves. */
+.skel-week-range {
+  width: 140px;
+  height: 16px;
+  margin: 2.5px 0;
+}
+
+.skel-week-count {
+  width: 56px;
+  height: 16px;
+  margin: 2.5px 0;
+}
+
+.skel-hdate {
+  width: min(48px, 100%);
+  height: 16px;
+}
+
+.skel-hcell {
+  justify-self: end;
+  width: min(44px, 100%);
+  height: 16px;
+}
+
+/* The "Média" block is surface-2, the same as a skeleton, so its blocks use the card surface. */
+.havg .skeleton {
+  background: var(--surface);
+}

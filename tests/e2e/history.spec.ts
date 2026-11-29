@@ -563,3 +563,127 @@ test("the loading placeholder follows the detailed table", async ({ page }) => {
   await page.getByRole("button", { name: "Tentar de novo" }).click()
   await expect(page.locator(".hrow.htable")).toHaveCount(2)
 })
+
+/** Holds the history request until `release()`; registered after `mockHistory` so `fallback()` reaches its mock. */
+async function gateHistory(page: Page) {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/history/weeks*", async (route) => {
+    await gate
+    await route.fallback()
+  })
+
+  return release
+}
+
+test("the simple loading placeholder uses skeletons instead of dashes", async ({
+  page,
+}) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [newestWeek] }])
+
+  const release = await gateHistory(page)
+
+  await page.goto("/historico")
+
+  const region = page.getByRole("region", { name: "Semana" })
+  const skeletons = region.locator(".skeleton")
+
+  await expect(region).toHaveAttribute("aria-busy", "true")
+  await expect(region.locator(".hrow.hgrid")).toHaveCount(5)
+  await expect(region).not.toContainText("—")
+  await expect(region.locator(".hcols")).toHaveText("PesoGorduraMúsculo")
+  await expect(region.locator(".havg-values")).toContainText("Média")
+  expect(await skeletons.count()).toBeGreaterThan(10)
+  for (const skeleton of await skeletons.all()) {
+    await expect(skeleton).toHaveAttribute("aria-hidden", "true")
+  }
+
+  // The week has fewer rows than the placeholder, so only the "Média" block and a row keep their size.
+  const titleHeight = (await region.locator(".week-title").boundingBox())
+    ?.height
+  const averagesHeight = (await region.locator(".havg").boundingBox())?.height
+  const rowHeight = (await region.locator(".hrow").first().boundingBox())
+    ?.height
+
+  release()
+  await expect(page.getByRole("heading", { name: "9–15 nov" })).toBeVisible()
+  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
+  // A loaded null field still shows the dash.
+  await expect(page.locator(".hrow", { hasText: "seg 09/11" })).toHaveText(
+    "seg 09/1173,0kg——",
+  )
+
+  const loaded = weekCards(page).first()
+
+  // A taller title would push the whole card down when the data arrives.
+  expect(
+    Math.abs(
+      ((await page.locator(".week-title").first().boundingBox())?.height ?? 0) -
+        (titleHeight ?? 0),
+    ),
+  ).toBeLessThan(1)
+  expect(
+    Math.abs(
+      ((await loaded.locator(".havg").boundingBox())?.height ?? 0) -
+        (averagesHeight ?? 0),
+    ),
+  ).toBeLessThan(3)
+  expect(
+    Math.abs(
+      ((await loaded.locator(".hrow").first().boundingBox())?.height ?? 0) -
+        (rowHeight ?? 0),
+    ),
+  ).toBeLessThan(3)
+})
+
+test("the detailed loading placeholder uses table-shaped skeleton rows", async ({
+  page,
+}) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [newestWeek] }])
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, "detailed"),
+    VIEW_STORAGE_KEY,
+  )
+
+  const release = await gateHistory(page)
+
+  await page.goto("/historico")
+
+  const region = page.getByRole("region", { name: "Semana" })
+
+  await expect(region).toHaveAttribute("aria-busy", "true")
+  await expect(region.locator(".hrow.htable")).toHaveCount(5)
+  await expect(region).not.toContainText("—")
+  const blocks = region.locator(".hrow.htable").first().locator(".skeleton")
+
+  await expect(blocks).toHaveCount(8)
+
+  // The date block fits the 34px first column instead of spilling into the next one.
+  expect((await blocks.nth(0).boundingBox())?.width).toBeLessThanOrEqual(34)
+
+  release()
+  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
+})
+
+test("the history skeleton is static with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await mockHistory(page, [{ nextBefore: null, weeks: [newestWeek] }])
+
+  const release = await gateHistory(page)
+
+  await page.goto("/historico")
+
+  const block = page
+    .getByRole("region", { name: "Semana" })
+    .locator(".skeleton")
+    .first()
+
+  await expect(block).toBeVisible()
+  await expect(block).toHaveCSS("animation-name", "none")
+  release()
+})

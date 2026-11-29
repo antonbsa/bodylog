@@ -130,12 +130,14 @@ export function ImportPreviewDialog({
         <Flex className="dialog-actions" direction="column" gap="2" mt="4">
           {action && (
             <Button
+              busy={isImporting}
+              busyLabel="Importando…"
               disabled={isImporting}
               fullWidth
               onClick={() => onConfirm(action.skipInvalid)}
               type="button"
             >
-              {isImporting ? "Importando..." : action.label}
+              {action.label}
             </Button>
           )}
           <Button

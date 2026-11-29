@@ -230,3 +230,41 @@
   font-size: 13px;
   white-space: nowrap;
 }
+
+/* Loading skeletons; each height matches the line box of the text it replaces so the cards keep their size. */
+.skel-big {
+  width: 120px;
+  height: 46px;
+}
+
+.skel-mini {
+  width: 52px;
+  height: 25.5px;
+}
+
+.skel-count {
+  width: 36px;
+  height: 21px;
+}
+
+.skel-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.skel-vs {
+  width: 160px;
+  height: 16px;
+}
+
+.skel-mrow-value {
+  width: 72px;
+  height: 26px;
+}
+
+.skel-chip {
+  width: 96px;
+  height: 26px;
+  border-radius: 999px;
+}

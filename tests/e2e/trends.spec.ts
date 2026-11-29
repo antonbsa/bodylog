@@ -404,6 +404,74 @@ test("keeps a retry button when loading fails", async ({ page }) => {
   await expect(summary(page)).toContainText("73,6kg")
 })
 
+/** Holds /api/trends until `release()`; registered after the mock so `fallback()` reaches it. */
+async function gateTrends(page: Page) {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/trends", async (route) => {
+    await gate
+    await route.fallback()
+  })
+
+  return release
+}
+
+const trendRegion = (page: Page) =>
+  page.getByRole("region", { name: "Tendência" })
+
+test("shows a skeleton instead of dashes while loading, without shifting", async ({
+  page,
+}) => {
+  await mockTrends(page)
+
+  const release = await gateTrends(page)
+
+  await page.goto("/tendencias")
+
+  const region = trendRegion(page)
+  const skeletons = region.locator(".skeleton")
+
+  await expect(region).toHaveAttribute("aria-busy", "true")
+  await expect(skeletons).toHaveCount(2)
+  await expect(skeletons.first()).toBeVisible()
+  await expect(skeletons.first()).toHaveAttribute("aria-hidden", "true")
+  await expect(skeletons.nth(1)).toHaveAttribute("aria-hidden", "true")
+  await expect(region).not.toContainText("—")
+
+  const loadingHeight = (await region.boundingBox())?.height ?? 0
+
+  release()
+  await expect(summary(page)).toContainText("73,6kg")
+  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
+
+  const chart = await page
+    .getByRole("region", { name: "Gráfico" })
+    .boundingBox()
+  const sum = await summary(page).boundingBox()
+  const loadedHeight = (chart?.y ?? 0) + (chart?.height ?? 0) - (sum?.y ?? 0)
+
+  expect(Math.abs(loadedHeight - loadingHeight)).toBeLessThan(3)
+})
+
+test("the loading skeleton is static with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await mockTrends(page)
+
+  const release = await gateTrends(page)
+
+  await page.goto("/tendencias")
+
+  const block = trendRegion(page).locator(".skeleton").first()
+
+  await expect(block).toBeVisible()
+  await expect(block).toHaveCSS("animation-name", "none")
+  release()
+})
+
 test("the selection follows refetched data and clears when its day disappears", async ({
   page,
 }) => {

@@ -46,7 +46,7 @@ The "BodyLog" eyebrow, the "Entrar" title, one line of intro and an "Entrar com 
    - A line with the comparison week and its count: "vs 2–8 nov · 6/7".
    - One row per metric, in this order: peso, gordura, músculo, cintura, sono, disposição. Each row shows the weekly average (partial current week) and a neutral variation chip against the previous full week.
 
-While loading, Início draws both cards with dashes and hollow dots so nothing shifts; a failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
+While the first load is pending, Início draws both cards with skeleton blocks where the values, the count, the day dots and the chips go, so nothing shifts (a loaded field with no data keeps its muted dash); a failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
 
 The weekly block has no metabolism or derived values: metabolism shows only in the Today card and the registration screen, BMI in edit mode, and fat kg and muscle kg in edit mode and Tendências (the kg unit of Gordura and Músculo).
 
@@ -61,7 +61,7 @@ The weekly block has no metabolism or derived values: metabolism shows only in t
 - Tapping a row opens that date in the registration screen in edit mode. No inline actions.
 - Paging: only weeks with records are listed, 8 weeks per page. A "Carregar mais" button below the last card appends the next 8 older weeks and disappears on the last page; it stays in place and shows "Carregando…" while loading. Weeks are paged whole, so each average matches the one in Início.
 - Empty: a card with "Nenhuma medida ainda." and a "Registrar hoje" button that opens the registration screen for today.
-- Loading and error: one placeholder week card with dashes keeps a real card's height; a failed load shows the message and "Tentar de novo" inside it.
+- Loading and error: while the first load is pending, one placeholder week card with skeleton blocks (following the chosen view) keeps a real card's height; a loaded field with no data keeps its muted dash; a failed load shows the message and "Tentar de novo" inside it.
 
 ### Registro
 
@@ -112,6 +112,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 - One line chart (hand-drawn SVG, about 240px tall): daily points in a muted neutral tone, the weekly average as an accent line with weekly dots, light grid lines and Geist Mono axis labels. No "ideal" bands. Touching or dragging over the chart moves a marker and shows that day's value and its week average in a line above the chart; the legend names "Dia" and "Média semanal".
 - When fewer than 3 points exist in the period the card shows "Ainda não há dados suficientes para este período." and, when the metric has data, the date it starts. When the metric's history is shorter than the period, the chart starts at the first record and a note says so.
 - A collapsed "Ver médias semanais como tabela" section lists week, average and days as an accessible table alternative.
+- While the first load is pending, the summary and the chart are skeleton blocks in the space they will take; a failed load shows the message and "Tentar de novo" in that space.
 
 ### Ajustes
 
@@ -190,6 +191,7 @@ Inside a dialog, feedback is an inline `role="status"` line in the dialog instea
 - Confirmation: discard and delete dialogs, see Registro.
 - Feedback: toasts.
 - Loading, submitting and request-error states are not drawn in the prototype and are defined in the implementation tasks, following the same patterns: reserved space, no layout shift, errors in text and not color alone.
+- Skeletons mark content areas on the first load: a gentle opacity pulse, static under reduced motion, hidden from screen readers while the region is `aria-busy`; spinners are for actions and short messages.
 
 ## Open points
 

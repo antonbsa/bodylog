@@ -247,9 +247,25 @@
   text-align: center;
 }
 
-/* Summary card (about 90) plus chart card (about 340) so loading and error keep the screen height. */
+/* Summary card (98), gap (12) and chart card (330) so loading and error keep the screen height. */
 .trend-reserved {
-  min-height: 430px;
+  min-height: 440px;
+}
+
+.trend-skeleton-sum {
+  height: 56px;
+  margin-bottom: 16px;
+}
+
+/* The chart block grows to fill the reserved card, and is never shorter than .chart-wrap. */
+.trend-loading {
+  display: flex;
+  flex-direction: column;
+}
+
+.trend-skeleton-chart {
+  flex: 1;
+  min-height: 240px;
 }
 
 .trend-error {

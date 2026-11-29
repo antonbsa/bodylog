@@ -1,5 +1,6 @@
 import { useLocation } from "react-router"
 
+import { Skeleton } from "../../components/Skeleton"
 import { useRefreshOnResume } from "../../hooks/useRefreshOnResume"
 import { useTabNavigate } from "../../hooks/useTabNavigate"
 import { useTodayRecord } from "../../hooks/useTodayRecord"
@@ -12,11 +13,13 @@ const MISSING = "—"
 function MiniValue({
   decimals,
   label,
+  loading,
   unit,
   value,
 }: {
   decimals: 0 | 1
   label: string
+  loading: boolean
   unit: string
   value: number | null
 }) {
@@ -24,7 +27,9 @@ function MiniValue({
     <div className="mini">
       <span className="mini-label">{label}</span>
       <span className="mini-value num">
-        {value === null ? (
+        {loading ? (
+          <Skeleton className="skel-mini" />
+        ) : value === null ? (
           MISSING
         ) : (
           <>
@@ -39,47 +44,66 @@ function MiniValue({
   )
 }
 
-function TodayGrid({ measurement }: { measurement: Measurement | null }) {
+/** `loading` shows skeletons; a loaded measurement with null fields keeps the dashes. */
+function TodayGrid({
+  loading,
+  measurement,
+}: {
+  loading: boolean
+  measurement: Measurement | null
+}) {
   return (
     <>
       <div className="today-value">
-        <span className="big num">
-          {measurement ? formatOneDecimal(measurement.weightKg) : MISSING}
-        </span>
-        <span className="unit">kg</span>
+        {loading ? (
+          <Skeleton className="skel-big" />
+        ) : (
+          <>
+            <span className="big num">
+              {measurement ? formatOneDecimal(measurement.weightKg) : MISSING}
+            </span>
+            <span className="unit">kg</span>
+          </>
+        )}
       </div>
       <div className="mini-grid">
         <MiniValue
+          loading={loading}
           decimals={1}
           label="Gordura"
           unit="%"
           value={measurement?.bodyFatPercentage ?? null}
         />
         <MiniValue
+          loading={loading}
           decimals={1}
           label="Músculo"
           unit="%"
           value={measurement?.musclePercentage ?? null}
         />
         <MiniValue
+          loading={loading}
           decimals={0}
           label="Metabolismo"
           unit="kcal"
           value={measurement?.restingMetabolismKcal ?? null}
         />
         <MiniValue
+          loading={loading}
           decimals={1}
           label="Cintura"
           unit="cm"
           value={measurement?.waistCm ?? null}
         />
         <MiniValue
+          loading={loading}
           decimals={1}
           label="Sono"
           unit="h"
           value={measurement?.sleepHours ?? null}
         />
         <MiniValue
+          loading={loading}
           decimals={0}
           label="Disposição"
           unit="/5"
@@ -104,7 +128,7 @@ export function TodayCard({ today }: { today: string }) {
   const title = `Hoje · ${formatDayLabel(today)}`
 
   if (error !== null || isLoading) {
-    // Same grid as a filled day (values as dashes) so the card keeps its height.
+    // Same grid as a filled day (values as skeletons) so the card keeps its height.
     return (
       <section aria-busy={isLoading} aria-label="Hoje" className="card">
         <div className="today-top">
@@ -118,7 +142,7 @@ export function TodayCard({ today }: { today: string }) {
             </button>
           </div>
         ) : (
-          <TodayGrid measurement={null} />
+          <TodayGrid loading measurement={null} />
         )}
       </section>
     )
@@ -151,7 +175,7 @@ export function TodayCard({ today }: { today: string }) {
           Editar
         </button>
       </div>
-      <TodayGrid measurement={measurement} />
+      <TodayGrid loading={false} measurement={measurement} />
     </section>
   )
 }

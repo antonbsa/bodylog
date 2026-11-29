@@ -178,11 +178,13 @@ export function CreateApiTokenDialog({
             </div>
             <Flex className="dialog-actions" direction="column" gap="2" mt="4">
               <Button
+                busy={isCreating}
+                busyLabel="Criando…"
                 disabled={isCreating || isDuplicateName}
                 fullWidth
                 type="submit"
               >
-                {isCreating ? "Criando..." : "Criar token"}
+                Criar token
               </Button>
               <Dialog.Close>
                 <Button
