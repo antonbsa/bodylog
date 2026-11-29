@@ -128,6 +128,45 @@ test("the theme selector reflects the choice when storage is blocked", async ({
   await expect(option("Sistema")).toHaveAttribute("aria-checked", "false")
 })
 
+test("the calendar week start choice changes the date picker's first column and persists", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/measurements/by-date/*", (route) =>
+    json(route, { message: "Medida não encontrada." }, 404),
+  )
+
+  const firstWeekday = async () =>
+    (await page.locator(".cal-weekday").first().textContent())?.trim()
+
+  await page.goto("/registro?data=2026-06-10")
+  await page.getByRole("button", { name: /^Data da medida/ }).click()
+  await expect(
+    page.getByRole("dialog", { name: "Escolher data" }),
+  ).toBeVisible()
+  expect(await firstWeekday()).toMatch(/^seg/i)
+  await page.keyboard.press("Escape")
+
+  await page.goto("/ajustes")
+  const option = (name: string) => page.getByRole("radio", { name })
+
+  await expect(option("Segunda")).toHaveAttribute("aria-checked", "true")
+  await option("Domingo").click()
+  await expect(option("Domingo")).toHaveAttribute("aria-checked", "true")
+
+  await page.goto("/registro?data=2026-06-10")
+  await page.getByRole("button", { name: /^Data da medida/ }).click()
+  await expect(
+    page.getByRole("dialog", { name: "Escolher data" }),
+  ).toBeVisible()
+  expect(await firstWeekday()).toMatch(/^dom/i)
+  await page.keyboard.press("Escape")
+
+  await page.goto("/ajustes")
+  await expect(option("Domingo")).toHaveAttribute("aria-checked", "true")
+  await expect(option("Segunda")).toHaveAttribute("aria-checked", "false")
+})
+
 test("the settings card has no Radix callouts or in-flow status", async ({
   page,
 }) => {

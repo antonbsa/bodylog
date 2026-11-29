@@ -7,6 +7,7 @@ import { DayPicker, labelDayButton } from "react-day-picker"
 import { ptBR } from "react-day-picker/locale/pt-BR"
 
 import { useRecordedDays } from "../../hooks/useRecordedDays"
+import { getCalendarWeekStart } from "../../utils/calendar-week-start"
 import {
   formatDayLabel,
   getMonthRange,
@@ -68,6 +69,8 @@ function Calendar({
   const [month, setMonth] = useState(() => parseIsoDate(date))
   const recorded = useRecordedDays(getMonthRange(month).from)
   const todayDate = parseIsoDate(today)
+  // Only the grid's first column follows this; weekly calculations stay Monday to Sunday.
+  const weekStart = getCalendarWeekStart()
 
   return (
     <DayPicker
@@ -122,7 +125,7 @@ function Calendar({
         }
       }}
       selected={parseIsoDate(date)}
-      weekStartsOn={1}
+      weekStartsOn={weekStart === "sunday" ? 0 : 1}
     />
   )
 }

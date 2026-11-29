@@ -26,6 +26,11 @@ import {
   subscribeToTheme,
   type ThemePreference,
 } from "../theme"
+import {
+  type CalendarWeekStart,
+  getCalendarWeekStart,
+  saveCalendarWeekStart,
+} from "../utils/calendar-week-start"
 import { formatImportResultMessage } from "../utils/csv-import-summary"
 import { formatHeight } from "../utils/height"
 
@@ -33,6 +38,14 @@ const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
   { label: "Sistema", value: "system" },
   { label: "Claro", value: "light" },
   { label: "Escuro", value: "dark" },
+]
+
+const CALENDAR_WEEK_START_OPTIONS: Array<{
+  label: string
+  value: CalendarWeekStart
+}> = [
+  { label: "Segunda", value: "monday" },
+  { label: "Domingo", value: "sunday" },
 ]
 
 type SettingsScreenProps = {
@@ -49,6 +62,8 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
     subscribeToTheme,
     getThemePreference,
   )
+  const [calendarWeekStart, setCalendarWeekStart] =
+    useState(getCalendarWeekStart)
   const [isExporting, setIsExporting] = useState(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
@@ -184,6 +199,31 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
                 aria-checked={option.value === themePreference}
                 key={option.value}
                 onClick={() => setThemePreference(option.value)}
+                role="radio"
+                type="button"
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="set-block">
+          <span className="k" id="calendar-week-start-label">
+            Início da semana no calendário
+          </span>
+          <div
+            aria-labelledby="calendar-week-start-label"
+            className="seg"
+            role="radiogroup"
+          >
+            {CALENDAR_WEEK_START_OPTIONS.map((option) => (
+              <button
+                aria-checked={option.value === calendarWeekStart}
+                key={option.value}
+                onClick={() => {
+                  saveCalendarWeekStart(option.value)
+                  setCalendarWeekStart(option.value)
+                }}
                 role="radio"
                 type="button"
               >
