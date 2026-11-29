@@ -148,6 +148,7 @@ export function RegistrationScreen() {
   const isDirty = data !== null && !isSameForm(form, baseline)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
+  const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = validateForm(form)
   const previous = data?.previous ?? null
@@ -224,7 +225,7 @@ export function RegistrationScreen() {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (isBusy || (isEditing && !isDirty)) {
+    if (isBusy || isUnchangedEdit) {
       return
     }
 
@@ -444,7 +445,7 @@ export function RegistrationScreen() {
       <footer className="reg-foot gut" ref={footerRef}>
         <button
           className="reg-save"
-          disabled={isBusy || data === null || (isEditing && !isDirty)}
+          disabled={isBusy || data === null || isUnchangedEdit}
           form="registration-form"
           type="submit"
         >

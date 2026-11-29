@@ -765,11 +765,19 @@ test("the mode badge sits in the header and follows the loading and edit states"
   const header = page.locator("header")
 
   await expect(header.getByText("Carregando…")).toBeVisible()
+  const loadingHeight = (await header.boundingBox())?.height
+
   await expect(header.getByText("Editando", { exact: true })).toBeVisible()
   await expect(header.getByRole("button", { name: "Cancelar" })).toBeVisible()
+  const editHeight = (await header.boundingBox())?.height
 
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await expect(header.getByText("Nova medida", { exact: true })).toBeVisible()
+  const createHeight = (await header.boundingBox())?.height
+
+  expect(loadingHeight).toBeGreaterThan(0)
+  expect(editHeight).toBe(loadingHeight)
+  expect(createHeight).toBe(loadingHeight)
 })
 
 test("a failed lookup shows the error without a badge and retries", async ({
