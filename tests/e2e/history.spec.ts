@@ -602,6 +602,8 @@ test("the simple loading placeholder uses skeletons instead of dashes", async ({
   }
 
   // The week has fewer rows than the placeholder, so only the "Média" block and a row keep their size.
+  const titleHeight = (await region.locator(".week-title").boundingBox())
+    ?.height
   const averagesHeight = (await region.locator(".havg").boundingBox())?.height
   const rowHeight = (await region.locator(".hrow").first().boundingBox())
     ?.height
@@ -617,6 +619,13 @@ test("the simple loading placeholder uses skeletons instead of dashes", async ({
 
   const loaded = weekCards(page).first()
 
+  // A taller title would push the whole card down when the data arrives.
+  expect(
+    Math.abs(
+      ((await page.locator(".week-title").first().boundingBox())?.height ?? 0) -
+        (titleHeight ?? 0),
+    ),
+  ).toBeLessThan(1)
   expect(
     Math.abs(
       ((await loaded.locator(".havg").boundingBox())?.height ?? 0) -

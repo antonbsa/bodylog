@@ -281,14 +281,17 @@
 }
 
 /* Loading skeletons; they take the place of the dashes and keep the row heights. */
+/* The margins add up to the 21px line of the real title, so nothing below moves. */
 .skel-week-range {
   width: 140px;
   height: 16px;
+  margin: 2.5px 0;
 }
 
 .skel-week-count {
   width: 56px;
   height: 16px;
+  margin: 2.5px 0;
 }
 
 .skel-hdate {
