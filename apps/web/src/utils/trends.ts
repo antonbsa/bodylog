@@ -1,8 +1,20 @@
 import { getVariationChip, type VariationChip } from "./dashboard-summary"
 import { shiftIsoDate } from "./date-format"
+import { calculateDerivedValues } from "../../../../domain/measurement"
 import type { TrendPoint } from "../../../../types/trends"
 
-export type TrendMetricKey = Exclude<keyof TrendPoint, "date">
+export type TrendMetricKey = Exclude<
+  keyof TrendPoint,
+  "bmi" | "date" | "restingMetabolismKcal"
+>
+
+/** Unit for body fat and muscle: share of the weight, or the mass it adds up to. */
+export type TrendUnit = "%" | "kg"
+
+/** Metrics that can be shown in kg as well as in %. */
+export function hasUnitChoice(key: TrendMetricKey): boolean {
+  return key === "bodyFatPercentage" || key === "musclePercentage"
+}
 
 export type TrendMetric = {
   /** Unit of the comparison chip. */
@@ -45,21 +57,20 @@ export const TREND_METRICS: TrendMetric[] = [
     label: "Disposição",
     unit: "/5",
   },
-  {
-    changeUnit: "kcal",
-    decimals: 0,
-    key: "restingMetabolismKcal",
-    label: "Metabolismo",
-    unit: "kcal",
-  },
-  {
-    changeUnit: "kg/m²",
-    decimals: 1,
-    key: "bmi",
-    label: "IMC",
-    unit: "kg/m²",
-  },
 ]
+
+/** The metric as shown for the unit; kg only applies to body fat and muscle. */
+export function getTrendMetric(
+  key: TrendMetricKey,
+  unit: TrendUnit,
+): TrendMetric {
+  const metric =
+    TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]
+
+  return unit === "kg" && hasUnitChoice(key)
+    ? { ...metric, changeUnit: "kg", unit: "kg" }
+    : metric
+}
 
 export type TrendPeriod = "14" | "30" | "90" | "365" | "all"
 
@@ -114,16 +125,47 @@ function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
-/** Points that have a value for the metric, oldest first as received. */
+/** Points that have a value for the metric, oldest first as received; in kg, days without weight or the percentage are left out. */
 export function getMetricPoints(
   points: TrendPoint[],
   metric: TrendMetricKey,
+  unit: TrendUnit = "%",
 ): MetricPoint[] {
+  if (unit === "kg" && hasUnitChoice(metric)) {
+    return points.flatMap((point) => {
+      if (point.weightKg === null) {
+        return []
+      }
+
+      const derived = calculateDerivedValues(
+        {
+          bodyFatPercentage: point.bodyFatPercentage,
+          musclePercentage: point.musclePercentage,
+          weightKg: point.weightKg,
+        },
+        null,
+      )
+      const value =
+        metric === "bodyFatPercentage" ? derived.bodyFatKg : derived.muscleKg
+
+      return value === null ? [] : [{ date: point.date, value }]
+    })
+  }
+
   return points.flatMap((point) => {
     const value = point[metric]
 
     return value === null ? [] : [{ date: point.date, value }]
   })
+}
+
+/** The metric's most recent recorded value in the unit; null without data. */
+export function getLastValue(
+  points: TrendPoint[],
+  metric: TrendMetricKey,
+  unit: TrendUnit,
+): number | null {
+  return getMetricPoints(points, metric, unit).at(-1)?.value ?? null
 }
 
 /** Window ending today; clipped to the first record when the history is shorter than the period. */

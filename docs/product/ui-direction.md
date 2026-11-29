@@ -48,7 +48,7 @@ The "BodyLog" eyebrow, the "Entrar" title, one line of intro and an "Entrar com 
 
 While loading, Início draws both cards with dashes and hollow dots so nothing shifts; a failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
 
-The weekly block has no metabolism or derived values: metabolism shows only in the Today card, the registration screen and Tendências, and BMI, fat kg and muscle kg in edit mode and Tendências (BMI).
+The weekly block has no metabolism or derived values: metabolism shows only in the Today card and the registration screen, BMI in edit mode, and fat kg and muscle kg in edit mode and Tendências (the kg unit of Gordura and Músculo).
 
 ### Histórico
 
@@ -105,7 +105,9 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 
 (`0030-allow-charts-in-trends.md`)
 
-- A metric selector (peso, gordura, músculo, cintura, sono, disposição, metabolismo, IMC) and a segmented period control: 14d, 30d, 90d, 1 ano, Tudo.
+- A full-width button showing the current metric (Peso, Gordura, Músculo, Cintura, Sono or Disposição) with a caret, and a segmented period control: 14d, 30d, 90d, 1 ano, Tudo. Metabolism and BMI are not Tendências metrics.
+- The button opens a bottom sheet titled "Métrica" that lists the six metrics as rows: a check on the current one, the label, and the metric's last recorded value with its unit on the right ("—" when it has none; Gordura and Músculo show it in the current unit). A right-aligned "Último registro" caption sits below the list. Picking a row selects the metric and closes the sheet; Escape and the scrim close it without a change. The sheet slides up on open and down on close, with no motion under reduced motion; at 320px the button and all six rows are fully visible.
+- With Gordura or Músculo selected, a "% / kg" segmented control sits on the screen below the picker button; it is hidden for the other metrics and the chosen unit stays when switching between Gordura and Músculo. In kg each day is weight × % / 100, and days missing the weight or the percentage are left out; the summary chip then shows the change in kg instead of p.p.
 - A summary card with the average over the period and a neutral chip comparing the first and last week of the period ("Sem comparação" with fewer than two weeks).
 - One line chart (hand-drawn SVG, about 240px tall): daily points in a muted neutral tone, the weekly average as an accent line with weekly dots, light grid lines and Geist Mono axis labels. No "ideal" bands. Touching or dragging over the chart moves a marker and shows that day's value and its week average in a line above the chart; the legend names "Dia" and "Média semanal".
 - When fewer than 3 points exist in the period the card shows "Ainda não há dados suficientes para este período." and, when the metric has data, the date it starts. When the metric's history is shorter than the period, the chart starts at the first record and a note says so.
@@ -124,7 +126,7 @@ Grouped cards, in this order. Status feedback uses toasts (for example "CSV expo
 
 (`0031-use-neutral-variation-color.md`)
 
-A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p.p.", "Estável" (an equals icon), or "Sem comparação" when either week has no value. "Estável" means the change rounds to zero at the displayed precision (one decimal), with no per-metric thresholds; the magnitude is the difference of the rounded averages. Units: kg, p.p. for body fat and muscle percentages, cm, h and pts for disposição. The chip is gray on every metric; it never uses green or red, and the accent is never used for variations or data values.
+A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p.p.", "Estável" (an equals icon), or "Sem comparação" when either week has no value. "Estável" means the change rounds to zero at the displayed precision (one decimal), with no per-metric thresholds; the magnitude is the difference of the rounded averages. Units: kg (also for body fat and muscle shown in kg), p.p. for body fat and muscle percentages, cm, h and pts for disposição. The chip is gray on every metric; it never uses green or red, and the accent is never used for variations or data values.
 
 ## Visual system
 

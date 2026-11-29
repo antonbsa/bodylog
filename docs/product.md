@@ -185,7 +185,7 @@ The system must display recorded measurements.
 - A "Simples / Detalhado" switch next to the title toggles the view for every card with one tap anywhere on it. Simples is the default and shows the fields above; Detalhado is a compact table with one line per day and seven columns (weight, body fat, muscle, waist, resting metabolism, sleep, disposition), the same columns in the "Média" row, an em dash for a missing value, and no horizontal scroll from 320 px.
 - The chosen view is kept on the device, and a storage failure falls back to Simples without an error.
 - A day row shows a note icon when the record has notes.
-- Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; they appear in the registration screen in edit mode and in Tendências.
+- Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; BMI appears only in the registration screen in edit mode, and body fat and muscle mass appear there and in Tendências (as kg).
 - The list is usable on mobile.
 
 ---
@@ -199,6 +199,7 @@ The system must calculate derived body metrics from the stored values.
 - BMI is calculated from weight and the height the user sets in Ajustes; while no height is set, BMI shows "—" and Ajustes says the height is missing.
 - Body fat mass is calculated when weight and body fat percentage are available.
 - Muscle mass is calculated when weight and muscle percentage are available.
+- Tendências shows body fat and muscle in % or kg, the kg per record calculated from weight and the percentage.
 - Derived values are not required to be stored in the database.
 
 #### Formulas

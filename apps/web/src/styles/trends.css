@@ -1,27 +1,15 @@
-/* Tendências: metric selector, period control, summary, chart and weekly table. The accent marks only the weekly line and dots. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
+/* Tendências: metric picker, unit and period controls, summary, chart and weekly table. The accent marks only the weekly line and dots. */
 .small {
   font-size: 13px;
 }
 
-.selwrap {
-  position: relative;
-}
-
-.selwrap select {
-  appearance: none;
-  -webkit-appearance: none;
+.metric-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  height: 52px;
-  padding: 0 44px 0 16px;
+  min-height: 52px;
+  padding: 0 14px 0 16px;
   border: 0;
   border-radius: 16px;
   background: var(--surface);
@@ -29,15 +17,88 @@
   color: var(--fg);
   font-family: inherit;
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
+  text-align: left;
 }
 
-.selwrap .ic {
-  position: absolute;
-  top: 15px;
-  right: 14px;
+.metric-pick .lbl {
+  flex: 1;
+}
+
+.metric-pick .ic {
   color: var(--fg-2);
-  pointer-events: none;
+}
+
+/* Slide-down on close; the shared base in calendar.css owns the rest. The attribute selector outranks its animation, and opacity 1 undoes Radix hiding closed content, which would hide the slide. */
+.rt-DialogContent.metric-sheet[data-state="closed"] {
+  opacity: 1;
+  animation: metric-sheet-out 150ms ease-in forwards;
+}
+
+@keyframes metric-sheet-out {
+  to {
+    transform: translate(-50%, 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-DialogContent.metric-sheet[data-state="closed"] {
+    animation: none;
+  }
+}
+
+.metric-sheet-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.mlist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 14px 0 0;
+}
+
+.mlist button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.mlist button[aria-checked="true"] {
+  background: var(--surface-2);
+}
+
+.mlist .lbl {
+  flex: 1;
+}
+
+.mlist .val {
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+.mlist .ck {
+  width: 20px;
+  color: var(--fg);
+}
+
+.mlist-caption {
+  margin: 8px 12px 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  text-align: right;
 }
 
 .seg {
@@ -67,8 +128,13 @@
   box-shadow: var(--shadow);
 }
 
+.seg.period,
+.seg.unit {
+  margin: 12px 0 0;
+}
+
 .seg.period {
-  margin: 12px 0;
+  margin-bottom: 12px;
 }
 
 .sum {

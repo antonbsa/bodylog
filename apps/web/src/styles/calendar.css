@@ -1,6 +1,7 @@
-/* Bottom sheets (the calendar and the import detail list) in a Radix Dialog, colors from tokens only. */
+/* Bottom sheets (the calendar, the import detail list and the Tendências metric picker) in a Radix Dialog, colors from tokens only. */
 .rt-DialogContent.date-sheet,
-.rt-DialogContent.import-sheet {
+.rt-DialogContent.import-sheet,
+.rt-DialogContent.metric-sheet {
   position: fixed;
   left: 50%;
   bottom: 0;
@@ -24,7 +25,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rt-DialogContent.date-sheet,
-  .rt-DialogContent.import-sheet {
+  .rt-DialogContent.import-sheet,
+  .rt-DialogContent.metric-sheet {
     animation: none;
   }
 }

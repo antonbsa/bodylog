@@ -4,8 +4,10 @@ import { getVariationChip } from "../../apps/web/src/utils/dashboard-summary"
 import {
   MIN_TREND_POINTS,
   TREND_METRICS,
+  getLastValue,
   getMetricPoints,
   getPeriodAverage,
+  getTrendMetric,
   getTrendWindow,
   getWeekStart,
   getWeeklyAverages,
@@ -16,8 +18,7 @@ import {
 import type { TrendPoint } from "../../types/trends"
 
 const TODAY = "2026-11-13"
-const weight = TREND_METRICS[0]
-const metabolism = TREND_METRICS[6]
+const weight = getTrendMetric("weightKg", "%")
 
 function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
   return {
@@ -49,6 +50,108 @@ describe("getMetricPoints", () => {
     expect(getMetricPoints(points, "waistCm")).toEqual(
       values(["2026-11-01", 80], ["2026-11-03", 0]),
     )
+  })
+})
+
+describe("metrics and units", () => {
+  it("offers the six metrics in screen order", () => {
+    expect(TREND_METRICS.map((item) => item.label)).toEqual([
+      "Peso",
+      "Gordura",
+      "Músculo",
+      "Cintura",
+      "Sono",
+      "Disposição",
+    ])
+  })
+
+  it("shows fat and muscle in kg with a kg change, in % with p.p.", () => {
+    expect(getTrendMetric("bodyFatPercentage", "%")).toMatchObject({
+      changeUnit: "p.p.",
+      unit: "%",
+    })
+    expect(getTrendMetric("musclePercentage", "kg")).toMatchObject({
+      changeUnit: "kg",
+      decimals: 1,
+      unit: "kg",
+    })
+  })
+
+  it("ignores the kg unit for the other metrics", () => {
+    expect(getTrendMetric("waistCm", "kg")).toMatchObject({
+      changeUnit: "cm",
+      unit: "cm",
+    })
+  })
+})
+
+describe("kg series", () => {
+  const points = [
+    point("2026-11-01", { bodyFatPercentage: 20, weightKg: 80 }),
+    point("2026-11-02", { bodyFatPercentage: 25, weightKg: null }),
+    point("2026-11-03", { bodyFatPercentage: null, weightKg: 79 }),
+    point("2026-11-04", { musclePercentage: 40.5, weightKg: 70 }),
+    point("2026-11-09", { bodyFatPercentage: 19, weightKg: 78 }),
+  ]
+
+  it("is weight times percentage over 100 per day", () => {
+    expect(getMetricPoints(points, "bodyFatPercentage", "kg")).toEqual(
+      values(["2026-11-01", 16], ["2026-11-09", 14.82]),
+    )
+    expect(getMetricPoints(points, "musclePercentage", "kg")).toEqual(
+      values(["2026-11-04", 28.35]),
+    )
+  })
+
+  it("drops days missing the weight or the percentage", () => {
+    expect(
+      getMetricPoints(points, "bodyFatPercentage", "kg").map(
+        (item) => item.date,
+      ),
+    ).toEqual(["2026-11-01", "2026-11-09"])
+  })
+
+  it("keeps the percentages in %", () => {
+    expect(getMetricPoints(points, "bodyFatPercentage", "%")).toEqual(
+      values(["2026-11-01", 20], ["2026-11-02", 25], ["2026-11-09", 19]),
+    )
+  })
+
+  it("averages weeks and compares them in kg", () => {
+    const metric = getTrendMetric("bodyFatPercentage", "kg")
+    const weeks = getWeeklyAverages(
+      getMetricPoints(points, "bodyFatPercentage", "kg"),
+      "2026-11-01",
+    )
+
+    expect(weeks.map((week) => week.average)).toEqual([16, 14.82])
+    expect(getWindowChip(weeks, metric)).toEqual({
+      direction: "down",
+      text: "Caiu 1,2 kg",
+    })
+  })
+})
+
+describe("getLastValue", () => {
+  const points = [
+    point("2026-11-01", { bodyFatPercentage: 20, weightKg: 80 }),
+    point("2026-11-02", { bodyFatPercentage: 25, weightKg: null }),
+    point("2026-11-03", { bodyFatPercentage: null, weightKg: 79 }),
+  ]
+
+  it("is the most recent day that has the metric", () => {
+    expect(getLastValue(points, "weightKg", "%")).toBe(79)
+    expect(getLastValue(points, "bodyFatPercentage", "%")).toBe(25)
+  })
+
+  it("uses the last day that has both weight and percentage in kg", () => {
+    expect(getLastValue(points, "bodyFatPercentage", "kg")).toBe(16)
+  })
+
+  it("is null without data", () => {
+    expect(getLastValue(points, "waistCm", "%")).toBeNull()
+    expect(getLastValue(points, "musclePercentage", "kg")).toBeNull()
+    expect(getLastValue([], "weightKg", "%")).toBeNull()
   })
 })
 
@@ -187,11 +290,9 @@ describe("getWindowChip", () => {
     expect(getWindowChip(weeks(72.04, 72.01), weight).text).toBe("Estável")
   })
 
-  it("uses whole numbers for metabolism", () => {
-    expect(getWindowChip(weeks(1650.4, 1650.1), metabolism).text).toBe(
-      "Estável",
-    )
-    expect(getWindowChip(weeks(1650, 1712), metabolism)).toEqual({
+  it("uses whole numbers when the metric has no decimals", () => {
+    expect(getVariationChip(1650.4, 1650.1, "kcal", 0).text).toBe("Estável")
+    expect(getVariationChip(1712, 1650, "kcal", 0)).toEqual({
       direction: "up",
       text: "Subiu 62 kcal",
     })
