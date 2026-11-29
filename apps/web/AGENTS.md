@@ -21,6 +21,14 @@ Frontend conventions for the React/Vite PWA (react-router, TanStack Query, Radix
 - The project tokens own the visuals and Radix Themes keeps behavior (ADR 0026, update section): new components use plain CSS with the tokens. Use Radix Themes only where it brings accessible behavior (`Dialog`, `AlertDialog`, `TextField`), styled through the tokens.
 - The `<Theme>` in `main.tsx` follows the resolved theme and points Radix's gray and accent scales at the tokens in `styles.css`. Symptom: a Radix component looks right in one theme and clashes in the other. Why it slips: you usually check only the OS theme you're on. Verify the screen in Ajustes with both light and dark selected.
 
+## Loading states
+
+- Two patterns coexist: a skeleton for a content area's first load, a spinner for an action or a short message. Both are app-agnostic primitives in `src/components/`: `Skeleton`, `LoadingText`, and `BusyLabel` (also exposed as `Button`'s `busy` and `busyLabel` props).
+- A skeleton keeps the loaded content's size, sits inside a region with `aria-busy` while loading, and is `aria-hidden`; the muted dash stays for "loaded, no data", so a dash never means "still loading".
+- A busy label puts the idle and busy text in one grid cell, so the button keeps the wider width; the spinner is `aria-hidden`, so screen readers announce only the text.
+- Busy labels end in `…`, never `...`, in the web app and in the server-rendered hand-off page under `apps/api`.
+- The global reduced-motion rule only shortens durations, which freezes a spinner or pulse mid-cycle; each animation needs its own `animation: none` block under `prefers-reduced-motion: reduce`.
+
 ## Barrel imports
 
 - Import each Phosphor icon from `@phosphor-icons/react/dist/csr/<Icon>` and the day-picker locale from `react-day-picker/locale/pt-BR`; `no-restricted-imports` in `eslint.config.mjs` enforces both. Symptom: the first `npm run dev:lan` load on a phone sits on a blank page for ~15 s. Why it slips: Vite's dev optimizer pre-bundles everything a barrel re-exports (6.4 MB for Phosphor, 1.5 MB for the locales), while desktop loads it from localhost in under a second and the production build tree-shakes it. Verify: `npm run lint` passes, and after a dev load `ls apps/web/node_modules/.vite/deps/ | grep -E "^(@phosphor-icons_react|react-day-picker_locale)\.js$"` prints nothing.

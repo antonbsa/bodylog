@@ -29,6 +29,12 @@ npx playwright test tests/e2e/registration.spec.ts -g "for editing"
 
 The screenshot a UI issue is validated with comes from a temporary spec under `tests/e2e` that reuses that tier's mocks, at 390 px width in light and dark, saved outside the repo; delete the spec before committing. Symptom: the capture stops at the tab bar and cuts off the section you wanted. Why it slips: tab screens scroll inside an inner container under a `100dvh` root, so `fullPage: true` still captures one viewport, and the spec passes either way. Verify by opening each PNG; capture the element with `locator.screenshot()` or scroll it into view first.
 
+## Loading states
+
+- Hold the response instead of faking a delay: a `page.route` whose handler awaits a promise the test resolves, registered after the mock helper and calling `route.fallback()` once released, so the real mock still answers. Assert `aria-busy`, the blocks' `aria-hidden`, and the heights before and after, then release.
+- `page.emulateMedia({ reducedMotion: "reduce" })` plus `toHaveCSS("animation-name", "none")` covers the static state.
+- Run a new layout assertion once against the code without the fix: a width or offset check can pass while the bug is there, when the neighbouring element is aligned the other way, so a test that never went red proves nothing.
+
 ## SQLite is not D1
 
 An API test passing proves the SQL runs on Node's SQLite, not on D1; [apps/api/AGENTS.md](../apps/api/AGENTS.md) "SQL that only SQLite has run" has the real check.
