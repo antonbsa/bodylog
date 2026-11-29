@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import { buildImportAgentPrompt } from "../../../../domain/import-agent-prompt"
 import { formatApiErrorMessage } from "../../../../infra/errors"
+import { BusyLabel } from "../components/Button"
 import { PageTitle } from "./components/PageTitle"
 import { updateProfile } from "../api/auth"
 import { invalidateMeasurementData, queryKeys } from "../api/queryKeys"
@@ -221,7 +222,9 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
           onClick={handleExportCsv}
           type="button"
         >
-          {isExporting ? "Exportando..." : "Exportar CSV"}
+          <BusyLabel busy={isExporting} busyLabel="Exportando…">
+            Exportar CSV
+          </BusyLabel>
         </button>
         <div className="set-split">
           <button
@@ -230,7 +233,9 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
             onClick={() => importFileInputRef.current?.click()}
             type="button"
           >
-            {isPreviewing ? "Analisando..." : "Importar CSV"}
+            <BusyLabel busy={isPreviewing} busyLabel="Analisando…">
+              Importar CSV
+            </BusyLabel>
           </button>
           <CsvFormatDialog />
         </div>

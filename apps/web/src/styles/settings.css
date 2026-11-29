@@ -25,6 +25,10 @@
   text-align: left;
 }
 
+.set-row .busy-label {
+  justify-items: start;
+}
+
 .set-row:disabled {
   color: var(--fg-2);
 }

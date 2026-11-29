@@ -177,9 +177,12 @@ test("export shows progress text without moving the row", async ({ page }) => {
 
   await button.click()
 
-  const loading = page.getByRole("button", { name: "Exportando..." })
+  const loading = page.getByRole("button", { name: "Exportando…" })
+  const spinner = loading.locator(".rt-Spinner")
 
   await expect(loading).toBeDisabled()
+  await expect(spinner).toBeVisible()
+  await expect(spinner).toHaveAttribute("aria-hidden", "true")
   expect(await loading.boundingBox()).toEqual(before)
   release()
   await expect(toast(page)).toHaveText("CSV exportado")
