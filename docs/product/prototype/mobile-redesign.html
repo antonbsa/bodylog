@@ -896,6 +896,12 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   }
   function snapshot() { return JSON.stringify([reg.digits, reg.disp, reg.notes]); }
   function isDirty() { return snapshot() !== reg.initial; }
+  // Editing a record: "Atualizar", disabled until something changes; a new day keeps "Salvar" enabled
+  function refreshSave() {
+    var exists = !!records[reg.date], b = $("#reg-save");
+    b.textContent = exists ? "Atualizar" : "Salvar";
+    b.disabled = exists && !isDirty();
+  }
 
   function fieldRow(k) {
     var f = FIELDS[k], ph = f.dec ? "0,0" : "0";
@@ -976,7 +982,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     $("#reg-badge").className = exists ? "badge badge--edit" : "badge";
     $("#reg-badge").innerHTML = exists ? ic("pencil", 14, 2) + "Editando" : ic("plus", 14, 2) + "Nova medida";
     $("#del-wrap").hidden = !exists;
-    renderErrors(); renderDerived();
+    renderErrors(); renderDerived(); refreshSave();
   }
   function renderErrors() {
     ORDER.forEach(function (k) {
@@ -1004,7 +1010,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   function setDigits(k, d) {
     reg.digits[k] = d;
     $("#f-" + k).value = display(d, FIELDS[k].dec);
-    renderErrors(); renderDerived();
+    renderErrors(); renderDerived(); refreshSave();
   }
   function caretEnd(el) { var n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* ignore */ } }
 
@@ -1058,7 +1064,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
   // Form events (delegated on the screen, which is rebuilt per route)
   screen.addEventListener("input", function (e) {
     var el = e.target;
-    if (el.id === "f-notes") { reg.notes = el.value; return; }
+    if (el.id === "f-notes") { reg.notes = el.value; refreshSave(); return; }
     if (el.id === "reg-date") { if (el.value && el.value <= TODAY && el.value !== reg.date) { changeDate(el.value); } else { el.value = reg.date; } return; }
     var k = el.dataset && el.dataset.field;
     if (!k || !reg) return;
@@ -1106,7 +1112,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: 12px 0
     var dateInp = e.target.closest && e.target.closest("#reg-date");
     if (dateInp && dateInp.showPicker) { try { dateInp.showPicker(); } catch (err) { /* native tap handles it */ } }
     var b = e.target.closest && e.target.closest("[data-disp]");
-    if (b && reg) { var n = +b.dataset.disp; reg.disp = reg.disp === n ? null : n; refreshDisp(); }
+    if (b && reg) { var n = +b.dataset.disp; reg.disp = reg.disp === n ? null : n; refreshDisp(); refreshSave(); }
   });
   function refreshDisp() { $$("[data-disp]").forEach(function (b) { b.setAttribute("aria-checked", String(reg.disp === +b.dataset.disp)); }); }
 

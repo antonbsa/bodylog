@@ -224,7 +224,7 @@ export function RegistrationScreen() {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (isBusy) {
+    if (isBusy || (isEditing && !isDirty)) {
       return
     }
 
@@ -444,7 +444,7 @@ export function RegistrationScreen() {
       <footer className="reg-foot gut" ref={footerRef}>
         <button
           className="reg-save"
-          disabled={isBusy || data === null}
+          disabled={isBusy || data === null || (isEditing && !isDirty)}
           form="registration-form"
           type="submit"
         >

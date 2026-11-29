@@ -938,6 +938,47 @@ test("body fat accepts at most three digits", async ({ page }) => {
   await expect(field(page, "Gordura")).toHaveValue("14,8")
 })
 
+test("Atualizar stays disabled until a field differs from the stored record", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [existingMeasurement] })
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const update = page.getByRole("button", { name: "Atualizar" })
+
+  await expect(field(page, "Peso")).toHaveValue("72,0")
+  await expect(update).toBeDisabled()
+
+  // Retyping the stored 80,5 (3 digits, below the cap) restores the digits without advancing focus.
+  await clearField(page, "Cintura")
+  await expect(update).toBeEnabled()
+  await field(page, "Cintura").pressSequentially("805")
+  await expect(update).toBeDisabled()
+
+  await page.getByRole("radio", { name: "5" }).click()
+  await expect(update).toBeEnabled()
+  await page.getByRole("radio", { name: "4" }).click()
+  await expect(update).toBeDisabled()
+
+  await page.getByLabel("Notas").fill("Em jejum.")
+  await expect(update).toBeEnabled()
+  await page.getByLabel("Notas").fill("Em jejum")
+  await expect(update).toBeDisabled()
+})
+
+test("Salvar on a new day stays enabled and asks for the weight", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  const save = page.getByRole("button", { name: "Salvar" })
+
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(page.getByText("Informe o peso.")).toBeVisible()
+})
+
 test("typing into a stored full field changes nothing and keeps focus", async ({
   page,
 }) => {

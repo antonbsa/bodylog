@@ -77,7 +77,7 @@ Full-screen route (for example `/registro?data=YYYY-MM-DD`), outside the tab lay
   5. Notas: a multi-line text area with the placeholder "Opcional".
 - Only weight is required.
 - "Excluir medida" appears at the end only in edit mode (see states below).
-- Footer: a full-width submit button fixed at the bottom: "Salvar" when creating and "Atualizar" when editing an existing record ("Salvando…" and "Atualizando…" while submitting).
+- Footer: a full-width submit button fixed at the bottom: "Salvar" when creating and "Atualizar" when editing an existing record ("Salvando…" and "Atualizando…" while submitting). "Atualizar" is disabled until a field differs from the stored record and disables again when the edits are reverted; "Salvar" stays enabled, so an empty form shows the required-weight error.
 - While the iOS keyboard is open the footer is hidden (the keyboard is detected when the visual viewport is more than 100px shorter than the layout viewport); the user closes the keyboard with "OK" to reach Salvar/Atualizar. iOS PWAs cannot pin elements to the visible area while the keyboard is open without an inner-scroll container, which breaks native focus scrolling and keyboard field navigation, so for the same reason the sticky header can also scroll out of view while the keyboard is open. The page keeps bottom padding equal to the footer height, and iOS scrolls the focused field into view natively; the app adds no scroll of its own on focus.
 
 #### Input patterns
