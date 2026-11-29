@@ -27,7 +27,6 @@ import {
   type ThemePreference,
 } from "../theme"
 import {
-  type CalendarWeekStart,
   getCalendarWeekStart,
   saveCalendarWeekStart,
 } from "../utils/calendar-week-start"
@@ -38,14 +37,6 @@ const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
   { label: "Sistema", value: "system" },
   { label: "Claro", value: "light" },
   { label: "Escuro", value: "dark" },
-]
-
-const CALENDAR_WEEK_START_OPTIONS: Array<{
-  label: string
-  value: CalendarWeekStart
-}> = [
-  { label: "Segunda", value: "monday" },
-  { label: "Domingo", value: "sunday" },
 ]
 
 type SettingsScreenProps = {
@@ -207,31 +198,21 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
             ))}
           </div>
         </div>
-        <div className="set-block">
-          <span className="k" id="calendar-week-start-label">
-            Início da semana no calendário
-          </span>
-          <div
-            aria-labelledby="calendar-week-start-label"
-            className="seg"
-            role="radiogroup"
-          >
-            {CALENDAR_WEEK_START_OPTIONS.map((option) => (
-              <button
-                aria-checked={option.value === calendarWeekStart}
-                key={option.value}
-                onClick={() => {
-                  saveCalendarWeekStart(option.value)
-                  setCalendarWeekStart(option.value)
-                }}
-                role="radio"
-                type="button"
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <button
+          aria-checked={calendarWeekStart === "sunday"}
+          className="set-row"
+          onClick={() => {
+            const next = calendarWeekStart === "sunday" ? "monday" : "sunday"
+
+            saveCalendarWeekStart(next)
+            setCalendarWeekStart(next)
+          }}
+          role="switch"
+          type="button"
+        >
+          <span className="set-label">Calendário começa no domingo</span>
+          <span aria-hidden="true" className="switch" />
+        </button>
         <button
           className="set-row"
           disabled={user === null}
