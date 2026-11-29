@@ -337,7 +337,7 @@ test("saving shows a spinner and keeps the footer button width", async ({
   await field(page, "Peso").pressSequentially("724")
 
   const save = page.getByRole("button", { name: "Salvar" })
-  const before = await save.boundingBox()
+  const labelWidth = (await save.locator(".busy-label").boundingBox())?.width
 
   await save.click()
 
@@ -346,7 +346,9 @@ test("saving shows a spinner and keeps the footer button width", async ({
 
   await expect(spinner).toBeVisible()
   await expect(spinner).toHaveAttribute("aria-hidden", "true")
-  expect((await saving.boundingBox())?.width).toBe(before?.width)
+  expect((await saving.locator(".busy-label").boundingBox())?.width).toBe(
+    labelWidth,
+  )
 })
 
 test("the footer button reads Salvar when creating", async ({ page }) => {

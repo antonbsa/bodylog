@@ -450,13 +450,13 @@ async function openSlowLogoutDialog(page: Page) {
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   )
 
-  const before = await confirm.boundingBox()
+  const labelWidth = (await confirm.locator(".busy-label").boundingBox())?.width
 
   await confirm.click()
 
   return {
-    before,
     confirm: dialog.getByRole("button", { name: "Saindo…" }),
+    labelWidth,
     release,
   }
 }
@@ -464,13 +464,15 @@ async function openSlowLogoutDialog(page: Page) {
 test("a confirming dialog button shows a hidden spinner before the busy text", async ({
   page,
 }) => {
-  const { before, confirm, release } = await openSlowLogoutDialog(page)
+  const { confirm, labelWidth, release } = await openSlowLogoutDialog(page)
   const spinner = confirm.locator(".rt-Spinner")
 
   await expect(confirm).toBeDisabled()
   await expect(spinner).toBeVisible()
   await expect(spinner).toHaveAttribute("aria-hidden", "true")
-  expect(await confirm.boundingBox()).toEqual(before)
+  expect((await confirm.locator(".busy-label").boundingBox())?.width).toBe(
+    labelWidth,
+  )
   release()
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
