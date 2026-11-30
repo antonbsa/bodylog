@@ -576,14 +576,6 @@
 
 .reminder-time {
   flex: none;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--fg);
-  font-family: inherit;
-  font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
 

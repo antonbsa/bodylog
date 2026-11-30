@@ -57,7 +57,7 @@ Each deploy checks that all six secrets exist in its environment (`npm run check
 
 ## Local Development
 
-`.env.development` at the repo root is committed with placeholder GitHub and Google credentials, placeholder VAPID keys (not a real key pair, so no push is sent locally), `DEV_LOGIN_ENABLED="true"` and the non-secret vars; `wrangler dev` reads it, then `.env.local` on top, through two `--envFile` flags; a missing `.env.local` is skipped. `.env.local` and `.env.production` are gitignored and hold real values that exist nowhere else: never delete, move or overwrite them. Real local OAuth credentials are optional ([Environment setup](environment-setup.md#local-github-sign-in)).
+`.env.development` at the repo root is committed with placeholder GitHub and Google credentials, a dev-only VAPID key pair (a real P-256 pair, so a local browser can subscribe; never reuse it in a deployed environment), `DEV_LOGIN_ENABLED="true"` and the non-secret vars; `wrangler dev` reads it, then `.env.local` on top, through two `--envFile` flags; a missing `.env.local` is skipped. `.env.local` and `.env.production` are gitignored and hold real values that exist nowhere else: never delete, move or overwrite them. Real local OAuth credentials are optional ([Environment setup](environment-setup.md#local-github-sign-in)).
 
 ## CI
 

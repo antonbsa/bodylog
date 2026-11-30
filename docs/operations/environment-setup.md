@@ -48,6 +48,16 @@ For Google, add `http://localhost:5173/api/auth/google/callback` as an **Authori
 
 The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker sees the Vite origin and derives that callback even though it listens on 8787; Vite runs with `strictPort`, so the port can't drift. GitHub sign-in doesn't work from a phone via `dev:lan` (the callback stays on localhost): use **Entrar como dev** there and test GitHub sign-in on preview.
 
+## Test the Daily Reminder Locally
+
+The cron trigger exists only in production, but `wrangler dev` exposes the `scheduled()` handler over HTTP. The committed `.env.development` carries a dev-only VAPID pair, so a local browser can subscribe.
+
+1. Run `npm run dev` and sign in at `http://localhost:5173` (a browser that supports Web Push; `localhost` counts as a secure context).
+2. In Ajustes, turn on "Lembrar de registrar", grant the permission, and set the time to the current minute in the shown time zone.
+3. Make sure the date has no measurement, then fire the job: `curl "http://localhost:8787/cdn-cgi/handler/scheduled"`. Add `--test-scheduled` to the `wrangler dev` command if that answers 404.
+
+The notification appears if the time matches the minute of the call and the account has no record for its local date; tapping it opens `/registro`. The subscription points at the browser vendor's push service, so the machine needs internet access.
+
 ## Non-Secret Variables
 
 Height and time zone are per user, stored on `users` and set from Ajustes and the device (`0046-per-user-height-and-device-time-zone.md`), so the Worker has no variable for them.

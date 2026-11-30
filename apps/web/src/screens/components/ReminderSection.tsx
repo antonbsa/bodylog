@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import { TextField } from "@radix-ui/themes"
 
 import { isReminderTime } from "../../../../../domain/reminder"
 import { formatApiErrorMessage } from "../../../../../infra/errors"
@@ -86,7 +87,7 @@ export function ReminderSection() {
                 Horário
                 <span className="set-note">Fuso: {timeZone}</span>
               </span>
-              <input
+              <TextField.Root
                 className="reminder-time"
                 onChange={(event) => handleTimeChange(event.target.value)}
                 type="time"
