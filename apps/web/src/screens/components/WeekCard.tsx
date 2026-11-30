@@ -1,56 +1,25 @@
-import { ArrowDown } from "@phosphor-icons/react/dist/csr/ArrowDown"
-import { ArrowUp } from "@phosphor-icons/react/dist/csr/ArrowUp"
-import { Equals } from "@phosphor-icons/react/dist/csr/Equals"
-
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { Button } from "../../components/Button"
 import { Skeleton } from "../../components/Skeleton"
+import { VariationBadge } from "./VariationBadge"
 import {
   WEEKLY_METRICS,
   WEEKLY_TARGET_DAYS,
   getVariationChip,
   getWeekDays,
-  type VariationChip,
 } from "../../utils/dashboard-summary"
 import { formatWeekRange } from "../../utils/date-format"
 import { formatOneDecimal } from "../../utils/number-format"
 import type { WeeklyDashboard } from "../../../../../types/dashboard"
 
-/** The neutral pill shared by the weekly and Tendências variations. */
-export const chipClass =
-  "inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs whitespace-nowrap text-muted-foreground"
-
 const MISSING = "—"
-const CHIP_ICON_SIZE = 14
 const dayClass =
   "flex flex-col items-center gap-2 text-xs text-muted-foreground"
 const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
 
 // Letters shown while loading or after a failed load, so the dots row keeps its size.
 const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
-
-export function ChipIcon({
-  direction,
-}: {
-  direction: VariationChip["direction"]
-}) {
-  const props = {
-    "aria-hidden": true,
-    size: CHIP_ICON_SIZE,
-    weight: "bold",
-  } as const
-
-  if (direction === "up") {
-    return <ArrowUp {...props} />
-  }
-
-  if (direction === "down") {
-    return <ArrowDown {...props} />
-  }
-
-  return direction === "stable" ? <Equals {...props} /> : null
-}
 
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
   return (
@@ -94,10 +63,7 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
               </span>
             </div>
             {chip ? (
-              <span className={chipClass}>
-                <ChipIcon direction={chip.direction} />
-                {chip.text}
-              </span>
+              <VariationBadge chip={chip} />
             ) : dashboard === null ? (
               <Skeleton className="h-6 w-field rounded-full" />
             ) : null}

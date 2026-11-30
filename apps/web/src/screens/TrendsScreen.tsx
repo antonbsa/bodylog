@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "../components/Button"
 import { Skeleton } from "../components/Skeleton"
 import { PageTitle } from "./components/PageTitle"
-import { ChipIcon, chipClass } from "./components/WeekCard"
+import { VariationBadge } from "./components/VariationBadge"
 import { TrendChart } from "./components/TrendChart"
 import { TrendMetricSheet } from "./components/TrendMetricSheet"
 
@@ -177,10 +177,7 @@ export function TrendsScreen() {
                     <span className="mb-1 block text-xs text-muted-foreground">
                       1ª vs última semana
                     </span>
-                    <span className={chipClass}>
-                      <ChipIcon direction={chip.direction} />
-                      {chip.text}
-                    </span>
+                    <VariationBadge chip={chip} />
                   </div>
                 </div>
               </section>
