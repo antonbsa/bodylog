@@ -1,6 +1,6 @@
 # apps/web
 
-Frontend conventions for the React/Vite PWA (react-router, TanStack Query, Radix Themes, Phosphor icons). User-visible text is Brazilian Portuguese.
+Frontend conventions for the React/Vite PWA (react-router, TanStack Query, Tailwind CSS and shadcn/ui, Phosphor icons). User-visible text is Brazilian Portuguese.
 
 ## Component placement
 
@@ -16,10 +16,11 @@ Frontend conventions for the React/Vite PWA (react-router, TanStack Query, Radix
 - Symptom: after saving, deleting or importing, a screen keeps showing the old data until a reload. Why it slips: every screen renders correctly on its own and the e2e mocks return fresh data per request. Verify: a new query key starts with the `"measurements"` prefix (or is added to `invalidateMeasurementData`), and the write path awaits `invalidateMeasurementData(queryClient)`.
 - Wire shapes come from root `types/`; `src/types.ts` only extends them for web-only views.
 
-## Radix Themes
+## Design system
 
-- The project tokens own the visuals and Radix Themes keeps behavior (ADR 0026, update section): new components use plain CSS with the tokens. Use Radix Themes only where it brings accessible behavior (`Dialog`, `AlertDialog`, `TextField`), styled through the tokens.
-- The `<Theme>` in `main.tsx` follows the resolved theme and points Radix's gray and accent scales at the tokens in `styles.css`. Symptom: a Radix component looks right in one theme and clashes in the other. Why it slips: you usually check only the OS theme you're on. Verify the screen in Ajustes with both light and dark selected.
+- Tailwind CSS 4 and shadcn/ui on Radix primitives (ADR 0051); the scale, touch sizes and dialog rules are in [ui-direction](../../docs/product/ui-direction.md#design-system). New UI uses shadcn components and scale values.
+- Screens migrate one at a time. Until the last migration removes it, Radix Themes remains on the screens not yet migrated, with their per-screen CSS.
+- While Radix Themes is mounted, the `<Theme>` in `main.tsx` follows the resolved theme and points Radix's gray and accent scales at the tokens in `styles.css`. Symptom: a Radix component looks right in one theme and clashes in the other. Why it slips: you usually check only the OS theme you're on. Verify the screen in Ajustes with both light and dark selected.
 
 ## Loading states
 

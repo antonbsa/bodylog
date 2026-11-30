@@ -4,7 +4,7 @@ BodyLog is a personal, mobile-first tracker for daily bioimpedance records and w
 
 ## Project Map
 
-- Monorepo: `apps/api` (Hono on Cloudflare Workers + D1, also serving the built web app), `apps/web` (React/Vite PWA with Radix Themes), `infra` (D1 migrations, local-db scripts, shared error classes), `tests/{api,web,e2e}`, plus root `domain/` and `types/` shared by both apps.
+- Monorepo: `apps/api` (Hono on Cloudflare Workers + D1, also serving the built web app), `apps/web` (React/Vite PWA with Tailwind and shadcn/ui, ADR 0051), `infra` (D1 migrations, local-db scripts, shared error classes), `tests/{api,web,e2e}`, plus root `domain/` and `types/` shared by both apps.
 - Package-specific rules live in nested files, loaded when you work there: [apps/api/AGENTS.md](apps/api/AGENTS.md), [apps/web/AGENTS.md](apps/web/AGENTS.md), [infra/AGENTS.md](infra/AGENTS.md), [tests/AGENTS.md](tests/AGENTS.md).
 - Docs are indexed by reader moment in [docs/README.md](docs/README.md); terms are in [GLOSSARY.md](GLOSSARY.md).
 - Product: [product](docs/product.md) (goal, flows, requirements, scope); [future ideas](docs/product/future-ideas.md) are context only, never work to implement unasked. UI work also reads [ui-direction](docs/product/ui-direction.md) and the visual reference [mobile-redesign.html](docs/product/prototype/mobile-redesign.html).

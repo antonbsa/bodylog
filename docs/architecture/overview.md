@@ -48,7 +48,7 @@ The root package owns shared scripts for installation, typechecking, tests, D1 c
 - TypeScript
 - react-router (declarative mode)
 - Phosphor icons
-- Radix Themes for behavior and not-yet-redone components (`0026-use-radix-ui-components.md`)
+- Tailwind CSS 4 and shadcn/ui on Radix primitives (`0051-adopt-tailwind-and-shadcn-ui-design-system.md`); screens migrate one at a time, so Radix Themes remains only as the legacy layer on screens not yet migrated, until the last migration removes it
 - PWA basics
 
 ### Responsibilities
@@ -78,7 +78,7 @@ The tab screens share a full-height flex layout: a scrolling content area above 
 
 Deep links rely on the Worker's static assets serving `index.html` for unknown paths outside `run_worker_first` (`not_found_handling = "single-page-application"` in `apps/api/wrangler.toml`).
 
-Colors are CSS custom properties in `apps/web/src/styles/tokens.css`. The theme preference (`system`, `light` or `dark`) is stored in `localStorage` and applied as `data-theme` on `<html>` by an inline script in `apps/web/index.html`, with `apps/web/src/theme.ts` as the module that reads and writes it. `system` leaves `data-theme` unset so the `prefers-color-scheme` media query decides. Geist and Geist Mono are self-hosted from `apps/web/public/fonts`.
+Colors are CSS custom properties in `apps/web/src/styles/tokens.css`, which is the Tailwind `@theme` source. The theme preference (`system`, `light` or `dark`) is stored in `localStorage` and applied as `data-theme` on `<html>` by an inline script in `apps/web/index.html`, with `apps/web/src/theme.ts` as the module that reads and writes it. `system` leaves `data-theme` unset so the `prefers-color-scheme` media query decides. The target font is Manrope, bundled through `@fontsource-variable/manrope`; until the migration removes them, Geist and Geist Mono are still self-hosted from `apps/web/public/fonts`.
 
 ## Backend
 
