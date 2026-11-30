@@ -171,6 +171,77 @@ The `GET /api/auth/session` body with the updated user.
 }
 ```
 
+## Push
+
+Routes behind the Web Push reminder ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). They need the session cookie and touch only the caller's rows.
+
+### GET /api/push/vapid-public-key
+
+Returns the key the browser passes to `pushManager.subscribe` as `applicationServerKey`.
+
+#### Response 200
+
+```json
+{ "publicKey": "base64url string" }
+```
+
+### POST /api/push-subscriptions
+
+Stores this device's subscription so the reminder reaches it. An endpoint is one device: posting it again refreshes its keys, and an endpoint stored under another account moves to the caller.
+
+#### Request
+
+The `PushSubscription.toJSON()` shape; extra fields such as `expirationTime` are ignored.
+
+```json
+{
+  "endpoint": "https://push.example.com/send/abc",
+  "keys": { "p256dh": "string", "auth": "string" }
+}
+```
+
+#### Rules
+
+- `endpoint` is an https URL, and `keys.p256dh` and `keys.auth` are non-empty strings.
+- An invalid body stores nothing.
+
+#### Response 200
+
+```json
+{ "ok": true }
+```
+
+#### Response 400
+
+```json
+{
+  "action": "Ative o lembrete de novo e tente outra vez.",
+  "message": "Inscrição de notificações inválida.",
+  "name": "ValidationError",
+  "statusCode": 400
+}
+```
+
+### DELETE /api/push-subscriptions
+
+Removes this device's subscription, which turns its reminder off. An endpoint the caller doesn't hold changes nothing and still answers 200, so signing out never fails on a stale row.
+
+#### Request
+
+```json
+{ "endpoint": "https://push.example.com/send/abc" }
+```
+
+#### Response 200
+
+```json
+{ "ok": true }
+```
+
+#### Response 400
+
+The same `ValidationError` as `POST` when `endpoint` is missing or isn't an https URL.
+
 ## Measurements
 
 ### GET /api/measurements

@@ -30,6 +30,19 @@ export function getGitHubClient(
   }
 }
 
+export function getVapidKeys(
+  env: Pick<AppBindings, "VAPID_PRIVATE_KEY" | "VAPID_PUBLIC_KEY">,
+): { privateKey: string; publicKey: string } {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
+    throw new Error("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be configured")
+  }
+
+  return {
+    privateKey: env.VAPID_PRIVATE_KEY,
+    publicKey: env.VAPID_PUBLIC_KEY,
+  }
+}
+
 export function isDevLoginEnabled(
   env: Pick<AppBindings, "DEV_LOGIN_ENABLED">,
 ): boolean {

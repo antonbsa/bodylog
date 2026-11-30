@@ -6,6 +6,10 @@ export type AppBindings = {
   GITHUB_CLIENT_SECRET: string
   GOOGLE_CLIENT_ID: string
   GOOGLE_CLIENT_SECRET: string
+  /** VAPID application server key (base64url, uncompressed P-256 point) browsers subscribe with. */
+  VAPID_PUBLIC_KEY: string
+  /** The matching private scalar `d` (base64url) the sender signs its VAPID JWT with. */
+  VAPID_PRIVATE_KEY: string
 }
 
 export type CreateMeasurementInput = {

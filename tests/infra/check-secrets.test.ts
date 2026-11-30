@@ -58,6 +58,8 @@ const REQUIRED = [
   "GITHUB_CLIENT_SECRET",
   "GOOGLE_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
+  "VAPID_PUBLIC_KEY",
+  "VAPID_PRIVATE_KEY",
 ]
 
 describe("check-secrets", () => {
@@ -86,7 +88,7 @@ describe("check-secrets", () => {
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(
-      "Missing required secret(s) for --env production: GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET",
+      "Missing required secret(s) for --env production: GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY",
     )
   })
 
@@ -103,6 +105,18 @@ describe("check-secrets", () => {
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain("GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET")
+  })
+
+  it("fails a deploy without the VAPID secrets", () => {
+    const result = runCheckSecrets(
+      ["--env", "production"],
+      [{ status: 0, stdout: secrets(...REQUIRED.slice(0, 4)) }],
+    )
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(
+      "Missing required secret(s) for --env production: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY",
+    )
   })
 
   it("rejects an unknown environment without calling wrangler", () => {

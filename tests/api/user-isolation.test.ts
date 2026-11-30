@@ -214,6 +214,33 @@ describe("per-user data", () => {
     expect(sqlite.prepare("SELECT id FROM api_tokens").all()).toHaveLength(2)
   })
 
+  it("deletes only the caller's push subscription", async () => {
+    const { ana, bia, request, sqlite } = setup()
+    const subscribe = (cookie: string, endpoint: string) =>
+      request(cookie, "/api/push-subscriptions", {
+        body: JSON.stringify({
+          endpoint,
+          keys: { auth: "a", p256dh: "p" },
+        }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      })
+
+    await subscribe(ana, "https://push.example.com/ana")
+    await subscribe(bia, "https://push.example.com/bia")
+    await request(bia, "/api/push-subscriptions", {
+      body: JSON.stringify({ endpoint: "https://push.example.com/ana" }),
+      headers: { "content-type": "application/json" },
+      method: "DELETE",
+    })
+
+    expect(
+      sqlite
+        .prepare("SELECT user_id FROM push_subscriptions ORDER BY user_id")
+        .all(),
+    ).toEqual([{ user_id: "ana" }, { user_id: "bia" }])
+  })
+
   it("serves each token's owner only their own measurements through /mcp", async () => {
     const { ana, bia, env, request } = setup()
     const createToken = async (cookie: string) =>

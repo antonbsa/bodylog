@@ -29,6 +29,8 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
     GITHUB_CLIENT_SECRET: "test-client-secret",
     GOOGLE_CLIENT_ID: "test-google-client-id",
     GOOGLE_CLIENT_SECRET: "test-google-client-secret",
+    VAPID_PUBLIC_KEY: "test-vapid-public-key",
+    VAPID_PRIVATE_KEY: "test-vapid-private-key",
     ...overrides,
   }
 

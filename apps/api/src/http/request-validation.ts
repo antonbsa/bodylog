@@ -11,6 +11,7 @@ import {
 import { isReminderTime } from "../../../../domain/reminder"
 import type { UpdateProfileRequest } from "../../../../types/auth"
 import type { MeasurementInput } from "../../../../types/measurements"
+import type { PushSubscriptionRequest } from "../../../../types/push"
 
 type ErrorDetails = {
   action: string
@@ -50,6 +51,7 @@ type ValidationErrorCode =
   | "INVALID_MEASUREMENT_INPUT"
   | "INVALID_MEASUREMENTS_QUERY"
   | "INVALID_PROFILE_INPUT"
+  | "INVALID_PUSH_SUBSCRIPTION"
 
 type NotFoundErrorCode = "API_TOKEN_NOT_FOUND" | "MEASUREMENT_NOT_FOUND"
 
@@ -82,6 +84,10 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   INVALID_PROFILE_INPUT: {
     action: "Revise a altura e o horário do lembrete e tente novamente.",
     message: "Dados do perfil inválidos.",
+  },
+  INVALID_PUSH_SUBSCRIPTION: {
+    action: "Ative o lembrete de novo e tente outra vez.",
+    message: "Inscrição de notificações inválida.",
   },
 }
 
@@ -199,6 +205,50 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
       weightKg: body.weightKg,
     },
     valid: true,
+  }
+}
+
+/** A push service endpoint: an https URL. */
+function isPushEndpoint(value: unknown): value is string {
+  if (typeof value !== "string") {
+    return false
+  }
+
+  try {
+    return new URL(value).protocol === "https:"
+  } catch {
+    return false
+  }
+}
+
+/** The endpoint of a `DELETE /api/push-subscriptions` body. */
+export function parsePushEndpoint(body: unknown): string | null {
+  return isRecord(body) && isPushEndpoint(body.endpoint) ? body.endpoint : null
+}
+
+/** A `POST /api/push-subscriptions` body, the shape of `PushSubscription.toJSON()`. */
+export function parsePushSubscription(
+  body: unknown,
+): PushSubscriptionRequest | null {
+  if (!isRecord(body) || !isPushEndpoint(body.endpoint)) {
+    return null
+  }
+
+  const { keys } = body
+
+  if (
+    !isRecord(keys) ||
+    typeof keys.auth !== "string" ||
+    keys.auth === "" ||
+    typeof keys.p256dh !== "string" ||
+    keys.p256dh === ""
+  ) {
+    return null
+  }
+
+  return {
+    endpoint: body.endpoint,
+    keys: { auth: keys.auth, p256dh: keys.p256dh },
   }
 }
 

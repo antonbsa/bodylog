@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest"
 import {
   getGitHubClient,
   getGoogleClient,
+  getVapidKeys,
   isDevLoginEnabled,
 } from "../../apps/api/src/config"
 
@@ -40,6 +41,18 @@ describe("auth config", () => {
         GOOGLE_CLIENT_SECRET: "",
       }),
     ).toThrow("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured")
+  })
+
+  it("reads the VAPID keys and rejects a missing one", () => {
+    expect(
+      getVapidKeys({
+        VAPID_PRIVATE_KEY: "private",
+        VAPID_PUBLIC_KEY: "public",
+      }),
+    ).toEqual({ privateKey: "private", publicKey: "public" })
+    expect(() =>
+      getVapidKeys({ VAPID_PRIVATE_KEY: "", VAPID_PUBLIC_KEY: "public" }),
+    ).toThrow("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be configured")
   })
 
   it("enables dev login only for the exact value true", () => {
