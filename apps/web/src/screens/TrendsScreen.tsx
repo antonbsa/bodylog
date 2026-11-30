@@ -158,7 +158,7 @@ export function TrendsScreen() {
               <section>
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <span className="mb-1 block text-sm text-muted-foreground">
+                    <span className="mb-1 block text-xs text-muted-foreground">
                       Média no período
                     </span>
                     <span className="text-2xl font-semibold tracking-tight">
@@ -168,13 +168,13 @@ export function TrendsScreen() {
                           metric.decimals,
                         )}
                       </span>
-                      <span className="ml-1 text-sm font-medium text-muted-foreground">
+                      <span className="ml-1 text-xs font-medium text-muted-foreground">
                         {metric.unit}
                       </span>
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="mb-1 block text-sm text-muted-foreground">
+                    <span className="mb-1 block text-xs text-muted-foreground">
                       1ª vs última semana
                     </span>
                     <span className={chipClass}>

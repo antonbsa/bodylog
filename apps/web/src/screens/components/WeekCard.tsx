@@ -72,12 +72,13 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
             key={metric.key}
           >
             <div>
-              <span className="block text-sm text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 {metric.label}
               </span>
-              <span className="block text-base font-semibold">
+              <span className="block text-xl font-semibold">
                 {dashboard === null ? (
-                  <Skeleton className="h-6 w-3/4" />
+                  // 24px block plus 4px margin: the 28px line of the loaded value.
+                  <Skeleton className="mb-1 h-6 w-3/4" />
                 ) : average === null ? (
                   <span className="tabular-nums">{MISSING}</span>
                 ) : (
@@ -85,7 +86,7 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                     <span className="tabular-nums">
                       {formatOneDecimal(average)}
                     </span>
-                    <span className="ml-1 text-sm font-medium text-muted-foreground">
+                    <span className="ml-1 text-xs font-medium text-muted-foreground">
                       {metric.unit}
                     </span>
                   </>

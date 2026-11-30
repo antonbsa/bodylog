@@ -146,7 +146,7 @@ The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`
 
 ### Typography
 
-Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabular-nums` on every number; API token details use the system monospace stack. Sizes come from the scale: the page title is `3xl` (30px, large and bold), the today weight on Início is the 48px display exception, and values and metric rows are `base` with units small and secondary next to them.
+Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabular-nums` on every number; API token details use the system monospace stack. Sizes come from the scale: the page title is `3xl` (30px, large and bold), the today weight on Início is the 48px display exception, and label-and-value pairs keep a clear scale: Início's weekly metric rows are an `xs` label, an `xl` semibold value and an `xs` unit, Tendências' summary an `xs` label, a `2xl` value and an `xs` unit, with units secondary next to the value.
 
 ### Design system
 
