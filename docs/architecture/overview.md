@@ -79,7 +79,7 @@ The tab screens share a full-height flex layout: a scrolling content area above 
 
 Deep links rely on the Worker's static assets serving `index.html` for unknown paths outside `run_worker_first` (`not_found_handling = "single-page-application"` in `apps/api/wrangler.toml`).
 
-Colors are CSS custom properties in `apps/web/src/styles/tokens.css`, which becomes the Tailwind `@theme` source with the design-system foundation (ADR 0051). The theme preference (`system`, `light` or `dark`) is stored in `localStorage` and applied as `data-theme` on `<html>` by an inline script in `apps/web/index.html`, with `apps/web/src/theme.ts` as the module that reads and writes it. `system` leaves `data-theme` unset so the `prefers-color-scheme` media query decides. The target font is Manrope, bundled through `@fontsource-variable/manrope`; until the migration removes them, Geist and Geist Mono are still self-hosted from `apps/web/public/fonts`.
+Colors are CSS custom properties in `apps/web/src/styles/tokens.css`, which is also the Tailwind `@theme` source (ADR 0051). The theme preference (`system`, `light` or `dark`) is stored in `localStorage` and applied as `data-theme` on `<html>` by an inline script in `apps/web/index.html`, with `apps/web/src/theme.ts` as the module that reads and writes it. `system` leaves `data-theme` unset so the `prefers-color-scheme` media query decides. The font is Manrope, bundled through `@fontsource-variable/manrope`; the Geist files in `apps/web/public/fonts` are unused and go with the last screen migration.
 
 ## Backend
 

@@ -136,7 +136,7 @@ A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Ca
 
 (`0034-support-light-dark-and-system-themes.md`, `0051-adopt-tailwind-and-shadcn-ui-design-system.md`)
 
-`apps/web/src/styles/tokens.css` becomes the Tailwind `@theme` source with the design-system foundation (ADR 0051): shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Ajustes offers System, Light and Dark.
+`apps/web/src/styles/tokens.css` is the Tailwind `@theme` source (ADR 0051): shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Ajustes offers System, Light and Dark.
 
 Dark uses neutral grays (no blue tint). Cards are separated from the page by a 1px border (and a slightly lighter surface in dark), with the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
 
@@ -161,7 +161,7 @@ Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabu
 - **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger`, with no larger page-level size. Any tap target is at least 44px and body text is 16px.
 - **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs.
 - **Layout.** 16px screen gutter on every screen; a section title sits 16px above and 8px below its card.
-- **Lint.** Arbitrary values (`p-[13px]`) are flagged once the foundation lands.
+- **Lint.** `npm run lint` flags arbitrary values (`p-[13px]`, `[mask-type:luminance]`) in `apps/web/src`; bracketed variants such as `data-[state=open]:` pass.
 
 ### Icons
 

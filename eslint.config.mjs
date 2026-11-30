@@ -13,6 +13,13 @@ const compat = new FlatCompat({
   allConfig: js.configs.all,
 })
 
+// A Tailwind arbitrary value at a class-token boundary: `p-[13px]`, `bg-primary/[0.5]`, `[mask-type:luminance]`.
+// Bracketed variants (`data-[state=open]:`) are followed by `:`, so the lookahead lets them through. `\x2f` is a slash, which esquery's regex syntax can't hold.
+const ARBITRARY_VALUE =
+  "(^|[\\s:])(-?[a-z][\\w-]*-\\[[^\\]\\s]*\\]|-?[a-z][\\w-]*\\x2f\\[[^\\]\\s]*\\]|\\[[a-z-]+:[^\\]\\s]+\\])(\\x2f[\\w.]+)?(?=\\s|$)"
+const ARBITRARY_VALUE_MESSAGE =
+  "Arbitrary Tailwind values bypass the ADR 0051 scale: use a scale utility, or name the value in src/styles/tokens.css."
+
 export default [
   {
     ignores: [
@@ -52,6 +59,17 @@ export default [
                 'Import the locale from "react-day-picker/locale/pt-BR".',
             },
           ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: `Literal[value=/${ARBITRARY_VALUE}/]`,
+          message: ARBITRARY_VALUE_MESSAGE,
+        },
+        {
+          selector: `TemplateElement[value.raw=/${ARBITRARY_VALUE}/]`,
+          message: ARBITRARY_VALUE_MESSAGE,
         },
       ],
     },
