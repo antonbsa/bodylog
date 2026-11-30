@@ -74,7 +74,7 @@ export function ApiTokenList() {
                 <strong className="truncate text-base font-medium">
                   {token.name}
                 </strong>
-                <span className="text-sm text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {formatApiTokenDetails(token)}
                 </span>
               </span>
@@ -93,7 +93,7 @@ export function ApiTokenList() {
 
       {tokensQuery.isSuccess &&
         (isAtLimit ? (
-          <p className="py-3 text-sm text-muted-foreground">
+          <p className="py-3 text-xs text-muted-foreground">
             Você já tem {MAX_API_TOKENS_PER_USER} tokens. Revogue um para criar
             outro.
           </p>

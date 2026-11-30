@@ -26,7 +26,7 @@ Replace Radix Themes with Tailwind CSS 4 and shadcn/ui on Radix primitives, and 
 - **Colors.** The primary blue stays (`#0969da` light, `#58a6ff` dark); backgrounds, text, borders and highlights use shadcn's neutral palette. Cards have no border: the page background is a soft gray in light (`oklch(0.97 0 0)`) and `oklch(0.18 0 0)` in dark, under white and `oklch(0.22 0 0)` cards.
 - **Scale.** Tailwind's default names and values, with every value outside this subset removed from `@theme`:
   - Spacing: 4, 8, 12, 16, 24, 32.
-  - Text: `xs` 12 (metadata, chart axes), `sm` 14 (secondary text, notes, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
+  - Text: `xs` 12 (notes and helper text, metadata, chart axes), `sm` 14 (secondary values, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
   - Radii: from `vega`.
   - Numeric display exceptions, the only text sizes outside the subset, kept in `@theme` for these uses alone: Início hero (today's weight) `5xl` 48px, Tendências stats `2xl` 24px, calendar day cells `lg` 18px.
 - **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger` plus the text-only `plain` and `plain-danger` (no fill, no border, like iOS's Cancel: Registro's header "Cancelar" and its "Excluir medida"); it replaces `.btn`, `.btn.ghost`, `.reg-save` and the dialog overrides, with no larger page-level size. Any tap target is at least 44px and body text is 16px.

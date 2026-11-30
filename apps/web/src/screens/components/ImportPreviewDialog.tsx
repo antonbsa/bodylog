@@ -68,7 +68,7 @@ export function ImportPreviewDialog({
 
         {preview && (
           <div className="-mr-6 grid min-h-0 flex-1 gap-3 overflow-y-auto pr-6">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {preview.period
                 ? `Período: ${formatDisplayDateFromIso(preview.period.from)} a ${formatDisplayDateFromIso(preview.period.to)}`
                 : "Nenhuma medida válida no arquivo."}
@@ -82,7 +82,7 @@ export function ImportPreviewDialog({
             </dl>
 
             {preview.ignoredColumns.length > 0 && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Colunas ignoradas: {preview.ignoredColumns.join(", ")}
               </p>
             )}
@@ -134,7 +134,7 @@ export function ImportPreviewDialog({
                         >
                           <strong>{title}</strong>
                           {hint && (
-                            <span className="text-sm text-destructive">
+                            <span className="text-xs text-destructive">
                               {hint}
                             </span>
                           )}
@@ -216,7 +216,7 @@ function DetailRow({
         <SheetHeader>
           <SheetTitle>{detail.title}</SheetTitle>
           {detail.subtitle && (
-            <p className="text-sm text-muted-foreground">{detail.subtitle}</p>
+            <p className="text-xs text-muted-foreground">{detail.subtitle}</p>
           )}
         </SheetHeader>
         <ul className="-mr-6 min-h-0 flex-1 divide-y divide-border overflow-y-auto pr-6 tabular-nums">

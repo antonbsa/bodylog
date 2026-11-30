@@ -54,9 +54,7 @@ export function NumberField({
         <div className="flex min-w-0 flex-col">
           <FieldLabel htmlFor={id}>{config.label}</FieldLabel>
           {caption ? (
-            <FieldDescription className="min-h-4 text-xs">
-              {caption}
-            </FieldDescription>
+            <FieldDescription className="min-h-4">{caption}</FieldDescription>
           ) : null}
         </div>
         <div className="flex items-center gap-1">
@@ -113,10 +111,7 @@ export function NumberField({
       </div>
       <div className="flex min-h-4 justify-end">
         {/* Both stay in the DOM for aria-describedby; the hint is only visually hidden while an error shows. */}
-        <FieldDescription
-          className={cn("text-xs", error && "sr-only")}
-          id={hintId}
-        >
+        <FieldDescription className={error ? "sr-only" : undefined} id={hintId}>
           {hint}
         </FieldDescription>
         <FieldError className="min-h-0 text-xs" id={errorId}>

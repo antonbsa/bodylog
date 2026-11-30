@@ -86,14 +86,14 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
                 com um token seu.
               </li>
             </ol>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Em planos Team e Enterprise, o proprietário define o cabeçalho e
               todos os membros compartilham o mesmo acesso.
             </p>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Rode no terminal, trocando &lt;token&gt; por um token seu.
             </p>
             <div className="flex items-start gap-2">

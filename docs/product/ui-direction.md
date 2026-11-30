@@ -155,7 +155,7 @@ Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabu
 - **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons.
 - **Components.** Each control is built once from shadcn's components, which follow shadcn's look and are overridden only where a mobile touch UI requires it.
 - **Spacing.** 4, 8, 12, 16, 24, 32.
-- **Text.** `xs` 12 (metadata, chart axes), `sm` 14 (secondary text, notes, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
+- **Text.** `xs` 12 (notes and helper text, metadata, chart axes), `sm` 14 (secondary values, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
 - **Numeric display exceptions.** The only text sizes outside the subset: the Início hero (today's weight) `5xl` 48px, the Tendências stats `2xl` 24px and the calendar day cells `lg` 18px.
 - **Radii.** From the `vega` style.
 - **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Registro's "Cancelar", pulled left so its label lines up with the gutter) and `plain-danger` (a destructive text action such as "Excluir medida"), with no larger page-level size. Any tap target is at least 44px and body text is 16px.

@@ -197,7 +197,7 @@ export function TrendsScreen() {
                   weeks={weeks}
                 />
                 {window.clipped && window.firstDate ? (
-                  <p className="mt-3 text-sm text-muted-foreground">
+                  <p className="mt-3 text-xs text-muted-foreground">
                     {metric.label} só tem registros desde{" "}
                     {formatDayMonth(window.firstDate)}; períodos maiores mostram
                     o mesmo trecho.

@@ -24,7 +24,7 @@ export function AiAgentsSection() {
   return (
     <SettingsSection id="ai-agents-title" title="Agentes de IA">
       <div className="grid gap-2 py-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Conecte um agente com esta URL e um token. Ele só lê suas medidas.
         </p>
         <div className="flex items-center gap-2">

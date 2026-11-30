@@ -106,7 +106,7 @@ export function CreateApiTokenDialog({
           <>
             <DialogHeader>
               <DialogTitle>Token criado</DialogTitle>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Copie o token agora. Ele não será mostrado novamente.
               </p>
             </DialogHeader>

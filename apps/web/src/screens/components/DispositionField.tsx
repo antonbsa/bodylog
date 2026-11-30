@@ -23,9 +23,7 @@ export function DispositionField({
       <div className="flex min-h-control items-center">
         <div className="flex min-w-0 flex-col">
           <FieldLabel id="disposition-label">Disposição</FieldLabel>
-          <FieldDescription className="min-h-4 text-xs">
-            {hint}
-          </FieldDescription>
+          <FieldDescription className="min-h-4">{hint}</FieldDescription>
         </div>
       </div>
       <SegmentedControl

@@ -38,7 +38,7 @@ export function SettingsSection({
   )
 }
 
-/** A row label with an optional 14px note under it. */
+/** A row label with an optional 12px note under it. */
 export function SettingsRowText({
   children,
   note,
@@ -50,7 +50,7 @@ export function SettingsRowText({
     <span className="grid min-w-0 gap-1">
       <span>{children}</span>
       {note ? (
-        <span className="text-sm text-muted-foreground">{note}</span>
+        <span className="text-xs text-muted-foreground">{note}</span>
       ) : null}
     </span>
   )

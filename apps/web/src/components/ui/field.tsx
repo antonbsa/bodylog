@@ -17,7 +17,7 @@ function FieldLabel(props: React.ComponentProps<typeof Label>) {
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-xs text-muted-foreground", className)}
       data-slot="field-description"
       {...props}
     />
