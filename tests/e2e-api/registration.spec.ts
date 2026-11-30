@@ -23,9 +23,9 @@ test("creates today's measurement and reopens it for editing", async ({
   await page.getByRole("button", { name: "Salvar" }).click()
 
   await expect(page).toHaveURL("/")
-  await expect(page.locator(".toast-region").getByRole("status")).toHaveText(
-    `Medida de ${day}/${month} salva`,
-  )
+  await expect(
+    page.locator('[data-slot="toast-region"]').getByRole("status"),
+  ).toHaveText(`Medida de ${day}/${month} salva`)
 
   await page.goto(`/registro?data=${today}`)
 

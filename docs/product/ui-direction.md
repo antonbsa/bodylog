@@ -152,7 +152,7 @@ Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabu
 
 (`0051-adopt-tailwind-and-shadcn-ui-design-system.md`)
 
-- **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons. Screens move to it one at a time, so unmigrated screens still render with the older per-screen CSS until the last migration.
+- **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons.
 - **Components.** Each control is built once from shadcn's components, which follow shadcn's look and are overridden only where a mobile touch UI requires it.
 - **Spacing.** 4, 8, 12, 16, 24, 32.
 - **Text.** `xs` 12 (metadata, chart axes), `sm` 14 (secondary text, notes, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).

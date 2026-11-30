@@ -59,7 +59,8 @@ async function importCsv(page: Page) {
 }
 
 // Scoped to the toast region: other sections have their own status text.
-const toast = (page: Page) => page.locator(".toast-region").getByRole("status")
+const toast = (page: Page) =>
+  page.locator('[data-slot="toast-region"]').getByRole("status")
 const failure = (page: Page) => page.getByRole("alert")
 
 test("the theme selector applies immediately, persists and Sistema follows the OS", async ({
@@ -167,14 +168,11 @@ test("the calendar week start choice changes the date picker's first column and 
   await expect(sundayStart).toHaveAttribute("aria-checked", "true")
 })
 
-test("the settings card has no Radix callouts or in-flow status", async ({
-  page,
-}) => {
+test("the settings card has no in-flow status", async ({ page }) => {
   await mockApi(page)
   await page.goto("/ajustes")
 
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
-  await expect(page.locator(".rt-CalloutRoot")).toHaveCount(0)
   await expect(failure(page)).toHaveCount(0)
 })
 
@@ -608,7 +606,7 @@ test("a toast sits above the tab bar without shifting the layout", async ({
 
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
-  const pill = toast(page).locator(".toast")
+  const pill = toast(page).locator('[data-slot="toast"]')
 
   await expect(pill).toBeVisible()
   expect(await title.boundingBox()).toEqual(titleBox)

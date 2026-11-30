@@ -7,7 +7,7 @@ Frontend conventions for the React/Vite PWA (react-router, TanStack Query, Tailw
 - `src/screens/<Name>Screen.tsx` is one route's screen; `src/screens/components/` holds the BodyLog-specific pieces screens compose (cards, fields, sheets, tab bar).
 - `src/components/` holds only app-agnostic primitives with no product knowledge (`Button`, `MaskedNumberInput`, `ToastProvider`).
 - Pure logic (formatting, masks, form state, summaries) goes in `src/utils/`, where `tests/web` unit-tests it without a browser; a screen keeps only wiring.
-- Migrated and new UI uses Tailwind classes from the scale with colors from `src/styles/tokens.css` (ADR 0051); screens not yet migrated keep plain CSS per screen in `src/styles/`, with every color a custom property from `tokens.css` in both light and dark. Until the last screen migrates, `tokens.css` also reverts browser defaults that Tailwind's preflight resets (`@layer base`), so unmigrated screens look unchanged.
+- UI uses Tailwind classes from the scale with colors from `src/styles/tokens.css` (ADR 0051); there is no per-screen CSS, and what utilities cannot express (document defaults, Registro's document scrolling) lives in the `@layer base` of `tokens.css`.
 
 ## Data and server state
 
@@ -19,11 +19,10 @@ Frontend conventions for the React/Vite PWA (react-router, TanStack Query, Tailw
 ## Design system
 
 - Tailwind CSS 4 and shadcn/ui on Radix primitives (ADR 0051); the scale, touch sizes and dialog rules are in [ui-direction](../../docs/product/ui-direction.md#design-system). New UI uses shadcn components and scale values.
-- Screens migrate one at a time. Until the last migration removes it, Radix Themes remains on the screens not yet migrated, with their per-screen CSS.
 - `src/styles/tokens.css` is the Tailwind entry and `@theme` source: it resets Tailwind's default scales, so only the ADR 0051 values exist, and it holds the colors for light and dark. shadcn components are added with the CLI (`npx shadcn@latest add <name>`, configured by `components.json`) into `src/components/ui/`, and every import inside `src/` may use the `@/` alias for `src/`.
 - `src/utils/**` imports stay relative. Symptom: `npm run typecheck:tests` fails on a `@/` import in a util the web unit tests cover. Why it slips: `typecheck:web` and the Vite build resolve `@/`, while `tests/tsconfig.json` compiles `src/utils` without the alias. Verify: `grep -rn '"@/' apps/web/src/utils` prints nothing.
-- Symptom: a value off the ADR 0051 scale (`p-[13px]`, `text-[15px]`) ships and screens drift apart. Why it slips: Tailwind generates any arbitrary value, so typecheck and build pass; a raw px in a per-screen CSS file bypasses the lint rule too. Verify: `npm run lint` passes (the `no-restricted-syntax` rule in `eslint.config.mjs` flags arbitrary values in strings and template literals), and `grep -rnE "[0-9]px" apps/web/src --include='*.tsx'` shows no raw size in a `className`. A value the scale lacks becomes a named token in `tokens.css`.
-- While Radix Themes is mounted, the `<Theme>` in `main.tsx` follows the resolved theme and points Radix's gray and accent scales at the tokens in `styles.css`. Symptom: a Radix component looks right in one theme and clashes in the other. Why it slips: you usually check only the OS theme you're on. Verify the screen in Ajustes with both light and dark selected.
+- Symptom: a value off the ADR 0051 scale (`p-[13px]`, `text-[15px]`) ships and screens drift apart. Why it slips: Tailwind generates any arbitrary value, so typecheck and build pass. Verify: `npm run lint` passes (the `no-restricted-syntax` rule in `eslint.config.mjs` flags arbitrary values in strings and template literals), and `grep -rnE "[0-9]px" apps/web/src --include='*.tsx'` shows no raw size in a `className`. A value the scale lacks becomes a named token in `tokens.css`.
+- Symptom: a utility off the scale (`h-5`, `w-16`) has no effect. Why it slips: `tokens.css` resets the spacing, text and radius namespaces, so Tailwind emits nothing for an unlisted value and typecheck, lint and build all pass. Verify: the element's computed size in the browser, or `grep -o '\.h-5{[^}]*}' apps/web/dist/assets/*.css` (empty means not generated); use a listed step or add a named token in `tokens.css`.
 
 ## Loading states
 

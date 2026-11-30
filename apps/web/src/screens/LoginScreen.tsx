@@ -5,6 +5,12 @@ import { Link } from "react-router"
 
 import { formatApiErrorMessage } from "../../../../infra/errors"
 import { Button } from "../components/Button"
+import {
+  AuthShell,
+  Eyebrow,
+  authTitleClass,
+  linkClass,
+} from "./components/AuthShell"
 import { devLogin } from "../api/auth"
 import {
   getSignInErrorMessage,
@@ -48,15 +54,19 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   }
 
   return (
-    <main className="app-shell login-shell">
-      <section className="login-panel" aria-labelledby="login-title">
-        <p className="eyebrow">BodyLog</p>
-        <h1 id="login-title">Entrar</h1>
-        <p className="intro">Entre com sua conta para acessar suas medidas.</p>
+    <AuthShell>
+      <section className="grid gap-4" aria-labelledby="login-title">
+        <Eyebrow />
+        <h1 className={authTitleClass} id="login-title">
+          Entrar
+        </h1>
+        <p className="text-base text-muted-foreground">
+          Entre com sua conta para acessar suas medidas.
+        </p>
 
-        <div className="login-form">
+        <div className="mt-2 grid gap-3">
           {errorMessage ? (
-            <p className="form-error" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {errorMessage}
             </p>
           ) : null}
@@ -89,10 +99,12 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
           ) : null}
         </div>
 
-        <p className="login-footer">
-          <Link to="/privacidade">Política de privacidade</Link>
+        <p className="text-sm">
+          <Link className={linkClass} to="/privacidade">
+            Política de privacidade
+          </Link>
         </p>
       </section>
-    </main>
+    </AuthShell>
   )
 }

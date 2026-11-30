@@ -62,60 +62,86 @@
   }
 }
 
-/* Screens still on per-screen CSS rely on browser default styles that preflight resets; revert hands those back
-   (layered rules lose to the old unlayered CSS, so only unstyled properties change). shadcn components (data-slot) and
-   migrated screens (data-migrated on their root) keep preflight's reset. Delete once the last screen is on utilities. */
+/* What utilities cannot express: document defaults, the app root column, and Registro's document scrolling. */
 @layer base {
-  :where(h1, h2, h3, h4, h5, h6) {
-    &:not([data-slot], [data-slot] *, [data-migrated] *) {
-      font-size: revert;
-      font-weight: revert;
+  * {
+    /* Desktop's classic scrollbars otherwise take a wide, high-contrast gutter; mobile overlay scrollbars ignore this. */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 40%,
+        transparent
+      )
+      transparent;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  html {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: pan-x pan-y;
+    /* The page itself never rubber-bands (it would drag the tab bar along); the tab layout's main keeps its own bounce. */
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    min-width: 320px;
+    background: var(--background);
+    color: var(--foreground);
+    overflow-x: hidden;
+  }
+
+  /* The app root: a fixed-height column the tab screens scroll inside. */
+  #root {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* iOS Safari zooms the page on focus when a control computes below 16px. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+
+  /* The global reduced-motion rule only shortens durations, which would freeze a looping animation mid-cycle: those opt out with motion-reduce:animate-none. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
     }
   }
 
-  :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, fieldset, legend, pre) {
-    &:not([data-slot], [data-slot] *, [data-migrated] *) {
-      margin: revert;
-      padding: revert;
-    }
-  }
-
-  :where(ul, ol) {
-    &:not([data-slot], [data-slot] *, [data-migrated] *) {
-      list-style: revert;
-    }
-  }
-
-  :where(fieldset) {
-    &:not([data-slot], [data-slot] *, [data-migrated] *) {
-      border: revert;
-    }
-  }
-
-  :where(code, pre) {
-    &:not([data-slot], [data-slot] *, [data-migrated] *) {
-      font-family: revert;
-      font-size: revert;
-    }
-  }
-
-  :where(button) {
-    &:not([data-slot], [data-slot] *, [data-migrated] *) {
-      padding: revert;
-    }
-  }
-
-  :where(svg) {
-    &:not([data-slot], [data-slot] *, [data-migrated] *) {
-      display: revert;
-      vertical-align: revert;
-    }
-  }
-}
-
-/* Registro scrolls with the document so iOS handles focus scrolling natively, so the app root's fixed-height flex column
-   is released there (styles.css) and the scroll padding clears the pinned header and footer. */
-@layer base {
+  /* Registro scrolls with the document so iOS handles focus scrolling natively: the app root column is released and the scroll padding clears the pinned header and footer. */
   html.reg-page {
     /* Pinned header: 4px, two rows of 48px and 44px, 8px, the border, and the status-bar inset. */
     scroll-padding-top: calc(105px + env(safe-area-inset-top, 0px));
@@ -126,7 +152,21 @@
     &::-webkit-scrollbar {
       display: none;
     }
+
+    & #root {
+      display: block;
+      height: auto;
+      min-height: 100dvh;
+    }
   }
+}
+
+/* Toasts sit above the pinned bar of the current screen: Registro's footer, else the tab bar, else the home indicator. */
+@utility bottom-above-bars {
+  bottom: calc(
+    var(--reg-foot-h, var(--tabbar-h, env(safe-area-inset-bottom, 0px))) +
+      var(--spacing-3)
+  );
 }
 
 /* The ADR 0051 scale: every default Tailwind value these namespaces ship with is reset, so only what is listed exists. */
@@ -221,33 +261,15 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-overlay: var(--scrim);
-  --color-segment-on: var(--seg-on);
+  --color-overlay: var(--overlay);
+  --color-segment-on: var(--segment-on);
 }
 
 /* BodyLog design tokens. Light is the base; dark applies under the OS preference
    unless light is forced, and whenever data-theme="dark" is set (see src/theme.ts).
    Values come from docs/product/prototype/mobile-redesign.html ("Azul vivo" accent).
-   Keep every color in this file: screens and components reference var(--token) only. */
+   Keep every color in this file: screens and components use the semantic utilities only. */
 :root {
-  --bg: #f4f4f1;
-  --surface: #ffffff;
-  --surface-2: #f1f1ee;
-  --seg-bg: #e8e8e4;
-  --seg-on: #ffffff;
-  --fg: #161615;
-  --fg-2: #5c5c57;
-  --fg-3: #6b6b66;
-  --line: #e6e6e1;
-  --bar: #ffffff;
-  --shadow: 0 1px 2px rgba(20, 20, 15, 0.04), 0 6px 20px rgba(20, 20, 15, 0.05);
-  --danger: #b42318;
-  --dot: #8d8d87;
-  --scrim: rgba(0, 0, 0, 0.4);
-  --accent: #0969da;
-  --accent-fg: #ffffff;
-  --accent-tint: #ddf4ff;
-
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -264,29 +286,14 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: #0969da;
+  --segment-on: #ffffff;
+  --overlay: rgba(0, 0, 0, 0.4);
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111111;
-    --surface: #1c1c1c;
-    --surface-2: #272727;
-    --seg-bg: #262626;
-    --seg-on: #3b3b3b;
-    --fg: #f0f0f0;
-    --fg-2: #a6a6a6;
-    --fg-3: #949494;
-    --line: #2e2e2e;
-    --bar: #161616;
-    --shadow: none;
-    --danger: #f2938b;
-    --dot: #808080;
-    --scrim: rgba(0, 0, 0, 0.6);
-    --accent: #58a6ff;
-    --accent-fg: #0b1a2e;
-    --accent-tint: #172a42;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
@@ -303,29 +310,14 @@
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: #58a6ff;
+    --segment-on: #3b3b3b;
+    --overlay: rgba(0, 0, 0, 0.6);
 
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #111111;
-  --surface: #1c1c1c;
-  --surface-2: #272727;
-  --seg-bg: #262626;
-  --seg-on: #3b3b3b;
-  --fg: #f0f0f0;
-  --fg-2: #a6a6a6;
-  --fg-3: #949494;
-  --line: #2e2e2e;
-  --bar: #161616;
-  --shadow: none;
-  --danger: #f2938b;
-  --dot: #808080;
-  --scrim: rgba(0, 0, 0, 0.6);
-  --accent: #58a6ff;
-  --accent-fg: #0b1a2e;
-  --accent-tint: #172a42;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -342,6 +334,8 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #58a6ff;
+  --segment-on: #3b3b3b;
+  --overlay: rgba(0, 0, 0, 0.6);
 
   color-scheme: dark;
 }

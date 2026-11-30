@@ -1,5 +1,4 @@
 export type ThemePreference = "system" | "light" | "dark"
-export type ResolvedTheme = "light" | "dark"
 
 // Keep in sync with the inline script in apps/web/index.html.
 export const THEME_STORAGE_KEY = "bodylog-theme"
@@ -8,17 +7,6 @@ const DARK_QUERY = "(prefers-color-scheme: dark)"
 
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === "system" || value === "light" || value === "dark"
-}
-
-export function resolveTheme(
-  preference: ThemePreference,
-  systemPrefersDark: boolean,
-): ResolvedTheme {
-  if (preference === "system") {
-    return systemPrefersDark ? "dark" : "light"
-  }
-
-  return preference
 }
 
 export function getThemePreference(): ThemePreference {
@@ -76,9 +64,4 @@ export function subscribeToTheme(listener: () => void) {
     listeners.delete(listener)
     mediaQuery.removeEventListener("change", listener)
   }
-}
-
-/** Reads data-theme (set by the inline script and setThemePreference) so it stays right when storage is blocked. */
-export function getResolvedTheme(): ResolvedTheme {
-  return resolveTheme(getAppliedTheme(), window.matchMedia(DARK_QUERY).matches)
 }

@@ -7,9 +7,14 @@ import {
 } from "react"
 import { X } from "@phosphor-icons/react/dist/csr/X"
 
+import { cn } from "@/lib/utils"
 import { ToastContext, type ToastApi } from "../hooks/useToast"
 
 const SUCCESS_DURATION_MS = 2600
+
+/** An inverted pill: success auto-dismisses, failures stay until closed. */
+const toastClass =
+  "max-w-full rounded-full bg-foreground px-4 py-3 text-sm font-medium whitespace-nowrap text-background duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:slide-in-from-bottom-0"
 
 type Toast = { id: number; kind: "success" | "error"; message: string }
 
@@ -42,21 +47,32 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="toast-region">
+      <div
+        className="pointer-events-none fixed inset-x-0 bottom-above-bars z-30 flex flex-col items-center px-4"
+        data-slot="toast-region"
+      >
         {/* The status region stays mounted so screen readers pick up its updates. */}
         <div role="status">
           {toast?.kind === "success" ? (
-            <p className="toast" key={toast.id}>
+            <p className={toastClass} data-slot="toast" key={toast.id}>
               {toast.message}
             </p>
           ) : null}
         </div>
         {toast?.kind === "error" ? (
-          <div className="toast toast-error" key={toast.id} role="alert">
-            <p>{toast.message}</p>
+          <div
+            className={cn(
+              toastClass,
+              "pointer-events-auto flex items-center gap-1 py-1 pr-2 whitespace-normal",
+            )}
+            data-slot="toast"
+            key={toast.id}
+            role="alert"
+          >
+            <p className="py-2">{toast.message}</p>
             <button
               aria-label="Fechar"
-              className="toast-close"
+              className="grid size-tap flex-none place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-background/50"
               onClick={() => setToast(null)}
               type="button"
             >

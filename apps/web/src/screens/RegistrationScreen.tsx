@@ -316,10 +316,7 @@ export function RegistrationScreen() {
   )
 
   return (
-    <div
-      className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground"
-      data-migrated
-    >
+    <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
       <header className="sticky top-0 z-10 border-b border-border bg-background px-gutter pt-safe-top pb-2">
         <h1 className="sr-only">Registrar medida</h1>
         <div className="flex items-center justify-between gap-3">
