@@ -154,6 +154,9 @@ h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.secondary { background: var(--secondary); color: var(--secondary-foreground); }
 .btn.danger { background: var(--destructive-tint); color: var(--destructive); }
+.btn.plain { background: transparent; color: var(--primary); }
+.btn.plain-danger { background: transparent; color: var(--destructive); }
+.btn.plain.lead { margin-left: calc(-1 * var(--space-4)); }
 
 /* ---------- Segmented ---------- */
 .seg { display: flex; gap: var(--space-1); background: var(--muted); border-radius: var(--radius-lg); padding: var(--space-1); }
@@ -961,7 +964,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     state.pendingDate = null;
     var dseg = [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" role="radio" id="disp-' + n + '" data-disp="' + n + '" aria-checked="false">' + n + "</button>"; }).join("");
     screen.innerHTML =
-      '<header class="reg-head gut"><div class="reg-head-row"><button type="button" id="reg-cancel" class="btn secondary" data-act="cancel">Cancelar</button><span class="badge" id="reg-badge"></span></div>' +
+      '<header class="reg-head gut"><div class="reg-head-row"><button type="button" id="reg-cancel" class="btn plain lead" data-act="cancel">Cancelar</button><span class="badge" id="reg-badge"></span></div>' +
       '<div class="datebar"><button type="button" class="arrow" id="reg-prev" data-act="prev-day" aria-label="Dia anterior">' + ic("left", 22, 2) + "</button>" +
       '<div class="datewrap"><span id="reg-date-label" aria-hidden="true"></span><span class="datecaret" aria-hidden="true">' + ic("down", 16, 2.5) + '</span><input type="date" id="reg-date" aria-label="Data da medida" max="' + TODAY + '"></div>' +
       '<button type="button" class="arrow" id="reg-next" data-act="next-day" aria-label="Próximo dia">' + ic("right", 22, 2) + "</button></div></header>" +
@@ -973,7 +976,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
       '<div class="field" id="row-disp"><div class="frow"><span class="flabel" id="disp-label">Disposição<span class="fhint" id="h-disp"></span></span></div>' +
       '<div class="dseg" role="radiogroup" aria-labelledby="disp-label">' + dseg + '</div><div class="dcap" aria-hidden="true"><span>Indisposto</span><span>Disposto</span></div><div class="dcap-pad"></div></div></div>' +
       '<h2 class="sec-title"><label for="f-notes">Notas</label></h2><div class="card reg-card"><textarea id="f-notes" rows="3" placeholder="Opcional"></textarea></div>' +
-      '<div class="del-wrap" id="del-wrap" hidden><button type="button" class="btn danger" id="reg-delete" data-act="delete">' + ic("trash", 20) + "Excluir medida</button></div>" +
+      '<div class="del-wrap" id="del-wrap" hidden><button type="button" class="btn plain-danger" id="reg-delete" data-act="delete">' + ic("trash", 20) + "Excluir medida</button></div>" +
       '</form></div><footer class="reg-foot gut"><button type="button" id="reg-save" class="btn block" data-act="save">Salvar</button></footer>';
     reg = { date: date, digits: {}, disp: null, notes: "", touched: {}, initial: "", returnHash: state.lastMain };
     loadDate(date);

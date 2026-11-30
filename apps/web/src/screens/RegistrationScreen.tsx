@@ -321,10 +321,11 @@ export function RegistrationScreen() {
         <h1 className="sr-only">Registrar medida</h1>
         <div className="flex items-center justify-between gap-3">
           <Button
+            className="-ml-4"
             disabled={isSubmitting || isDeleting}
             onClick={() => afterDiscardCheck(leave)}
             type="button"
-            variant="secondary"
+            variant="plain"
           >
             Cancelar
           </Button>
@@ -455,7 +456,7 @@ export function RegistrationScreen() {
                 <Button
                   onClick={() => setDialog({ kind: "delete" })}
                   type="button"
-                  variant="danger"
+                  variant="plain-danger"
                 >
                   <Trash aria-hidden="true" size={20} />
                   Excluir medida

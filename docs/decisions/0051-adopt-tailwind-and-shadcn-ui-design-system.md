@@ -29,7 +29,7 @@ Replace Radix Themes with Tailwind CSS 4 and shadcn/ui on Radix primitives, and 
   - Text: `xs` 12 (metadata, chart axes), `sm` 14 (secondary text, notes, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
   - Radii: from `vega`.
   - Numeric display exceptions, the only text sizes outside the subset, kept in `@theme` for these uses alone: Início hero (today's weight) `5xl` 48px, Tendências stats `2xl` 24px, calendar day cells `lg` 18px.
-- **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger`; it replaces `.btn`, `.btn.ghost`, `.reg-save` and the dialog overrides, with no larger page-level size. Any tap target is at least 44px and body text is 16px.
+- **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger` plus the text-only `plain` and `plain-danger` (no fill, no border, like iOS's Cancel: Registro's header "Cancelar" and its "Excluir medida"); it replaces `.btn`, `.btn.ghost`, `.reg-save` and the dialog overrides, with no larger page-level size. Any tap target is at least 44px and body text is 16px.
 - **Dialogs.** Stacked full-width actions with the safe action first (our rule, overriding shadcn's mobile footer order), and one title and description style for alert and plain dialogs.
 - **Layout.** 16px screen gutter on every screen; a section title sits 16px above and 8px below its card.
 - **Dark mode.** `theme.ts` stays the mechanism (`data-theme` plus `prefers-color-scheme`); Tailwind's `dark` variant is bound to it.
