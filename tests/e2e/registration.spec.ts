@@ -337,18 +337,20 @@ test("saving shows a spinner and keeps the footer button width", async ({
   await field(page, "Peso").pressSequentially("724")
 
   const save = page.getByRole("button", { name: "Salvar" })
-  const labelWidth = (await save.locator(".busy-label").boundingBox())?.width
+  const labelWidth = (
+    await save.locator('[data-slot="busy-label"]').boundingBox()
+  )?.width
 
   await save.click()
 
   const saving = page.getByRole("button", { name: "Salvando…" })
-  const spinner = saving.locator(".rt-Spinner")
+  const spinner = saving.locator('[data-slot="spinner"]')
 
   await expect(spinner).toBeVisible()
   await expect(spinner).toHaveAttribute("aria-hidden", "true")
-  expect((await saving.locator(".busy-label").boundingBox())?.width).toBe(
-    labelWidth,
-  )
+  expect(
+    (await saving.locator('[data-slot="busy-label"]').boundingBox())?.width,
+  ).toBe(labelWidth)
 })
 
 test("the footer button reads Salvar when creating", async ({ page }) => {
@@ -792,8 +794,8 @@ test("the mode badge sits in the header and follows the loading and edit states"
   const header = page.locator("header")
 
   await expect(header.getByText("Carregando…")).toBeVisible()
-  await expect(header.locator(".rt-Spinner")).toBeVisible()
-  await expect(header.locator(".rt-Spinner")).toHaveAttribute(
+  await expect(header.locator('[data-slot="spinner"]')).toBeVisible()
+  await expect(header.locator('[data-slot="spinner"]')).toHaveAttribute(
     "aria-hidden",
     "true",
   )

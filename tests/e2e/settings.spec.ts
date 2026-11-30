@@ -222,7 +222,7 @@ test("export shows progress text without moving the row", async ({ page }) => {
   await button.click()
 
   const loading = page.getByRole("button", { name: "Exportando…" })
-  const spinner = loading.locator(".rt-Spinner")
+  const spinner = loading.locator('[data-slot="spinner"]')
 
   await expect(loading).toBeDisabled()
   await expect(spinner).toBeVisible()
@@ -494,7 +494,9 @@ async function openSlowLogoutDialog(page: Page) {
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   )
 
-  const labelWidth = (await confirm.locator(".busy-label").boundingBox())?.width
+  const labelWidth = (
+    await confirm.locator('[data-slot="busy-label"]').boundingBox()
+  )?.width
 
   await confirm.click()
 
@@ -509,14 +511,14 @@ test("a confirming dialog button shows a hidden spinner before the busy text", a
   page,
 }) => {
   const { confirm, labelWidth, release } = await openSlowLogoutDialog(page)
-  const spinner = confirm.locator(".rt-Spinner")
+  const spinner = confirm.locator('[data-slot="spinner"]')
 
   await expect(confirm).toBeDisabled()
   await expect(spinner).toBeVisible()
   await expect(spinner).toHaveAttribute("aria-hidden", "true")
-  expect((await confirm.locator(".busy-label").boundingBox())?.width).toBe(
-    labelWidth,
-  )
+  expect(
+    (await confirm.locator('[data-slot="busy-label"]').boundingBox())?.width,
+  ).toBe(labelWidth)
   release()
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
@@ -525,7 +527,7 @@ test("the busy spinner is static with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
 
   const { confirm, release } = await openSlowLogoutDialog(page)
-  const leaf = confirm.locator(".rt-SpinnerLeaf").first()
+  const leaf = confirm.locator('[data-slot="spinner"]')
 
   await expect(leaf).toBeAttached()
   await expect(leaf).toHaveCSS("animation-name", "none")

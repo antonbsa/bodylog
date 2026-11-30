@@ -1,35 +1,13 @@
-import {
-  forwardRef,
-  type ComponentPropsWithoutRef,
-  type ReactNode,
-} from "react"
-import { Button as RadixButton, Spinner } from "@radix-ui/themes"
+import type { ComponentProps, ReactNode } from "react"
 
-type ButtonVariant = "primary" | "secondary" | "danger"
-type ButtonSize = "default" | "compact"
+import { Button as UiButton } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { cn } from "@/lib/utils"
 
-type RadixButtonProps = ComponentPropsWithoutRef<typeof RadixButton>
-
-type ButtonProps = Omit<RadixButtonProps, "color" | "size" | "variant"> & {
+type ButtonProps = ComponentProps<typeof UiButton> & {
   busy?: boolean
   busyLabel?: string
   fullWidth?: boolean
-  size?: ButtonSize
-  variant?: ButtonVariant
-}
-
-const VARIANT_PROPS: Record<
-  ButtonVariant,
-  Pick<RadixButtonProps, "color" | "variant">
-> = {
-  danger: { color: "red", variant: "soft" },
-  primary: { color: "green", variant: "solid" },
-  secondary: { color: "gray", variant: "soft" },
-}
-
-const SIZE_PROPS: Record<ButtonSize, RadixButtonProps["size"]> = {
-  compact: "1",
-  default: "2",
 }
 
 /** Shows `busyLabel` after a spinner while `busy`; both labels stay in one grid cell so the width is the wider of the two. */
@@ -43,55 +21,44 @@ export function BusyLabel({
   children: ReactNode
 }) {
   return (
-    <span className="busy-label">
+    <span
+      className="inline-grid items-center justify-items-center"
+      data-slot="busy-label"
+    >
       <span
-        className="busy-label__idle"
+        className="col-start-1 row-start-1 inline-flex items-center gap-2"
         style={{ visibility: busy ? "hidden" : "visible" }}
       >
         {children}
       </span>
       <span
-        className="busy-label__busy"
+        className="col-start-1 row-start-1 inline-flex items-center gap-2"
         style={{ visibility: busy ? "visible" : "hidden" }}
       >
-        <Spinner aria-hidden="true" />
+        <Spinner />
         {busyLabel}
       </span>
     </span>
   )
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  function Button(
-    {
-      busy = false,
-      busyLabel,
-      children,
-      fullWidth = false,
-      size = "default",
-      style,
-      variant = "primary",
-      ...props
-    },
-    ref,
-  ) {
-    return (
-      <RadixButton
-        {...VARIANT_PROPS[variant]}
-        {...props}
-        radius="large"
-        ref={ref}
-        size={SIZE_PROPS[size]}
-        style={fullWidth ? { ...style, width: "100%" } : style}
-      >
-        {busyLabel === undefined ? (
-          children
-        ) : (
-          <BusyLabel busy={busy} busyLabel={busyLabel}>
-            {children}
-          </BusyLabel>
-        )}
-      </RadixButton>
-    )
-  },
-)
+export function Button({
+  busy = false,
+  busyLabel,
+  children,
+  className,
+  fullWidth = false,
+  ...props
+}: ButtonProps) {
+  return (
+    <UiButton className={cn(fullWidth && "w-full", className)} {...props}>
+      {busyLabel === undefined ? (
+        children
+      ) : (
+        <BusyLabel busy={busy} busyLabel={busyLabel}>
+          {children}
+        </BusyLabel>
+      )}
+    </UiButton>
+  )
+}

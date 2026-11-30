@@ -21,7 +21,6 @@ import "./styles/calendar.css"
 import "./styles/settings.css"
 import "./styles/privacy.css"
 import "./styles/toast.css"
-import "./styles/busy-label.css"
 import "./styles/skeleton.css"
 
 // iOS Safari ignores user-scalable=no for pinch, so cancel its gesture events.

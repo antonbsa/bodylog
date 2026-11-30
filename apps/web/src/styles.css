@@ -111,13 +111,6 @@ body {
   }
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
 /* iOS Safari zooms the page on focus when a control computes below 16px; Radix inner inputs default to ~14px. */
 input,
 select,
@@ -128,19 +121,29 @@ textarea,
   font-size: max(16px, 1rem);
 }
 
-button,
-input {
-  border-radius: 8px;
-}
+/* Layered so utilities on migrated controls (font weight, radius, disabled opacity) win over these element defaults. */
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-button:not(:disabled) {
-  cursor: pointer;
-}
+  button,
+  input {
+    border-radius: 8px;
+  }
 
-button:disabled,
-input:disabled {
-  cursor: not-allowed;
-  opacity: 0.68;
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled {
+    cursor: not-allowed;
+    opacity: 0.68;
+  }
 }
 
 .app-shell {
