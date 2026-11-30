@@ -8,6 +8,17 @@ function Collapsible({
   return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />
 }
 
+function CollapsibleTrigger({
+  ...props
+}: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleTrigger>) {
+  return (
+    <CollapsiblePrimitive.CollapsibleTrigger
+      data-slot="collapsible-trigger"
+      {...props}
+    />
+  )
+}
+
 /** Closed content leaves the accessibility tree; the height animation is off under reduced motion. */
 function CollapsibleContent({
   className,
@@ -25,4 +36,4 @@ function CollapsibleContent({
   )
 }
 
-export { Collapsible, CollapsibleContent }
+export { Collapsible, CollapsibleContent, CollapsibleTrigger }

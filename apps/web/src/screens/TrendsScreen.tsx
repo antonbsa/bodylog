@@ -25,7 +25,13 @@ import {
   type TrendPeriod,
   type TrendUnit,
 } from "../utils/trends"
+import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Card } from "@/components/ui/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -200,49 +206,57 @@ export function TrendsScreen() {
               </section>
             </Card>
 
-            <Card asChild>
-              <details data-slot="weekly-table">
-                <summary className="flex min-h-tap cursor-pointer items-center px-1 text-sm text-muted-foreground">
+            <Card data-slot="weekly-table">
+              <Collapsible>
+                <CollapsibleTrigger className="group flex min-h-tap w-full items-center justify-between px-1 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                   Ver médias semanais como tabela
-                </summary>
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr>
-                      <th className={cn(cellClass, headClass)} scope="col">
-                        Semana
-                      </th>
-                      <th className={cn(cellClass, headClass)} scope="col">
-                        Média
-                      </th>
-                      <th className={cn(cellClass, headClass)} scope="col">
-                        Dias
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...weeks].reverse().map((week) => (
-                      <tr key={week.weekStartDate}>
-                        <th
-                          className={cn(cellClass, "font-normal")}
-                          scope="row"
-                        >
-                          {formatWeekRange(
-                            week.weekStartDate,
-                            week.weekEndDate,
-                          )}
+                  <CaretDown
+                    aria-hidden="true"
+                    className="transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
+                    size={16}
+                    weight="bold"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr>
+                        <th className={cn(cellClass, headClass)} scope="col">
+                          Semana
                         </th>
-                        <td className={cn(cellClass, "tabular-nums")}>
-                          {formatFixed(week.average, metric.decimals)}{" "}
-                          {metric.unit}
-                        </td>
-                        <td className={cn(cellClass, "tabular-nums")}>
-                          {week.count}
-                        </td>
+                        <th className={cn(cellClass, headClass)} scope="col">
+                          Média
+                        </th>
+                        <th className={cn(cellClass, headClass)} scope="col">
+                          Dias
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
+                    </thead>
+                    <tbody>
+                      {[...weeks].reverse().map((week) => (
+                        <tr key={week.weekStartDate}>
+                          <th
+                            className={cn(cellClass, "font-normal")}
+                            scope="row"
+                          >
+                            {formatWeekRange(
+                              week.weekStartDate,
+                              week.weekEndDate,
+                            )}
+                          </th>
+                          <td className={cn(cellClass, "tabular-nums")}>
+                            {formatFixed(week.average, metric.decimals)}{" "}
+                            {metric.unit}
+                          </td>
+                          <td className={cn(cellClass, "tabular-nums")}>
+                            {week.count}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CollapsibleContent>
+              </Collapsible>
             </Card>
           </>
         )}

@@ -412,10 +412,15 @@ test("lists the weekly averages in an accessible table, newest week first", asyn
   await mockTrends(page)
   await page.goto("/tendencias")
 
-  const details = page.locator('details[data-slot="weekly-table"]')
+  const details = page.locator('[data-slot="weekly-table"]')
+  const toggle = details.getByRole("button", {
+    name: "Ver médias semanais como tabela",
+  })
 
-  await expect(details).not.toHaveAttribute("open", "")
-  await details.getByText("Ver médias semanais como tabela").click()
+  await expect(toggle).toHaveAttribute("aria-expanded", "false")
+  await expect(details.getByRole("table")).toHaveCount(0)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-expanded", "true")
 
   await expect(
     page.getByRole("columnheader", { name: /Semana|Média|Dias/ }),
