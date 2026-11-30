@@ -5,9 +5,8 @@ import {
   createValidationError,
   isDateOnly,
 } from "../../http/request-validation"
-import { getUserSettings } from "../../http/user-settings"
+import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
-import { getCurrentDateOnly } from "../dashboard/weekly-dashboard-service"
 import { getHistoryWeeks } from "./history-service"
 
 export const historyRoutes = new Hono<AppEnv>()

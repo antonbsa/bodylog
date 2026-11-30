@@ -20,6 +20,12 @@ _Avoid_: token (that's the cookie's value, not the session)
 
 _Avoid_: API key, access token, session token
 
+## Reminders
+
+**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`) belongs to the account and applies to every device; it is turned on per device, and a device that has it on holds one push subscription. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
+
+_Avoid_: alert, notification (for this feature in general), alarm
+
 ## Measurements
 
 **Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes. Each User has at most one per date; selecting a date with a Measurement edits it.

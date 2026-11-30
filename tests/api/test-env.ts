@@ -29,19 +29,26 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
     GITHUB_CLIENT_SECRET: "test-client-secret",
     GOOGLE_CLIENT_ID: "test-google-client-id",
     GOOGLE_CLIENT_SECRET: "test-google-client-secret",
+    VAPID_PUBLIC_KEY: "test-vapid-public-key",
+    VAPID_PRIVATE_KEY: "test-vapid-private-key",
     ...overrides,
   }
 
   function createUser(
     id: string,
     displayName = id,
-    options: { heightCm?: number | null } = {},
+    options: { heightCm?: number | null; reminderTime?: string | null } = {},
   ) {
     sqlite
       .prepare(
-        "INSERT INTO users (id, display_name, email, height_cm, created_at, updated_at) VALUES (?, ?, NULL, ?, 't', 't')",
+        "INSERT INTO users (id, display_name, email, height_cm, reminder_time, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, 't', 't')",
       )
-      .run(id, displayName, options.heightCm ?? null)
+      .run(
+        id,
+        displayName,
+        options.heightCm ?? null,
+        options.reminderTime ?? null,
+      )
 
     return id
   }

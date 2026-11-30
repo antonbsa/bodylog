@@ -60,6 +60,7 @@ describe("auth session", () => {
         email: "ana@example.com",
         heightCm: null,
         id: "u1",
+        reminderTime: null,
         timeZone: null,
       },
     })
@@ -262,6 +263,7 @@ describe("dev login", () => {
         email: null,
         heightCm: null,
         id: expect.any(String),
+        reminderTime: null,
         timeZone: null,
       },
     })

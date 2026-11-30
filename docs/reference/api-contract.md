@@ -120,12 +120,13 @@ Returns the signed-in user with the profile the app needs at start.
     "displayName": "string",
     "email": "string | null",
     "heightCm": "number | null",
-    "timeZone": "string | null"
+    "timeZone": "string | null",
+    "reminderTime": "string | null"
   }
 }
 ```
 
-`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)).
+`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
 
 #### Response 401
 
@@ -135,22 +136,24 @@ The `UnauthorizedError` above.
 
 ### PATCH /api/me
 
-Updates the signed-in user's height, time zone, or both. The web app sends `timeZone` on start when the device's zone differs from the stored one.
+Updates the signed-in user's height, time zone, reminder time, or any of them. The web app sends `timeZone` on start when the device's zone differs from the stored one.
 
 #### Request
 
 ```json
 {
   "heightCm": 172,
-  "timeZone": "America/Sao_Paulo"
+  "timeZone": "America/Sao_Paulo",
+  "reminderTime": "07:00"
 }
 ```
 
 #### Rules
 
-- At least one of the two fields; an absent field keeps its stored value.
+- At least one of the three fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
+- `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
 - An invalid body changes nothing.
 
 #### Response 200
@@ -161,12 +164,83 @@ The `GET /api/auth/session` body with the updated user.
 
 ```json
 {
-  "action": "Revise a altura e tente novamente.",
+  "action": "Revise a altura e o horário do lembrete e tente novamente.",
   "message": "Dados do perfil inválidos.",
   "name": "ValidationError",
   "statusCode": 400
 }
 ```
+
+## Push
+
+Routes behind the Web Push reminder ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). They need the session cookie and touch only the caller's rows.
+
+### GET /api/push/vapid-public-key
+
+Returns the key the browser passes to `pushManager.subscribe` as `applicationServerKey`.
+
+#### Response 200
+
+```json
+{ "publicKey": "base64url string" }
+```
+
+### POST /api/push-subscriptions
+
+Stores this device's subscription so the reminder reaches it. An endpoint is one device: posting it again refreshes its keys, and an endpoint stored under another account moves to the caller.
+
+#### Request
+
+The `PushSubscription.toJSON()` shape; extra fields such as `expirationTime` are ignored.
+
+```json
+{
+  "endpoint": "https://push.example.com/send/abc",
+  "keys": { "p256dh": "string", "auth": "string" }
+}
+```
+
+#### Rules
+
+- `endpoint` is an https URL, and `keys.p256dh` and `keys.auth` are non-empty strings.
+- An invalid body stores nothing.
+
+#### Response 200
+
+```json
+{ "ok": true }
+```
+
+#### Response 400
+
+```json
+{
+  "action": "Ative o lembrete de novo e tente outra vez.",
+  "message": "Inscrição de notificações inválida.",
+  "name": "ValidationError",
+  "statusCode": 400
+}
+```
+
+### DELETE /api/push-subscriptions
+
+Removes this device's subscription, which turns its reminder off. An endpoint the caller doesn't hold changes nothing and still answers 200, so signing out never fails on a stale row.
+
+#### Request
+
+```json
+{ "endpoint": "https://push.example.com/send/abc" }
+```
+
+#### Response 200
+
+```json
+{ "ok": true }
+```
+
+#### Response 400
+
+The same `ValidationError` as `POST` when `endpoint` is missing or isn't an https URL.
 
 ## Measurements
 

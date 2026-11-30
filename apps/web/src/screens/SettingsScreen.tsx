@@ -18,6 +18,7 @@ import { ConfirmationDialog } from "./components/ConfirmationDialog"
 import { CsvFormatDialog } from "./components/CsvFormatDialog"
 import { HeightDialog } from "./components/HeightDialog"
 import { ImportPreviewDialog } from "./components/ImportPreviewDialog"
+import { ReminderSection } from "./components/ReminderSection"
 import { useSessionUser } from "../hooks/useSessionUser"
 import { useToast } from "../hooks/useToast"
 import {
@@ -232,6 +233,8 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
           </span>
         </button>
       </div>
+
+      <ReminderSection />
 
       <h2 className="sec-title" id="data-title">
         Dados
