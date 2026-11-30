@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 const COPIED_FEEDBACK_MS = 2500
-// Keep in agreement with the `.token-copied` opacity transition in settings.css.
+// Keep in agreement with the `duration-300` opacity transition on the copy message (CopyStatus).
 const COPIED_FADE_MS = 300
 
 /** Copies text to the clipboard and tracks the feedback: "copied" fades out after a few seconds, "failed" stays until the next copy or `reset`. */

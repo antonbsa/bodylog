@@ -11,6 +11,7 @@ import {
 type MaskedNumberInputProps = {
   "aria-describedby"?: string
   "aria-invalid"?: boolean
+  className?: string
   decimals: number
   digits: string
   id: string
@@ -22,6 +23,7 @@ type MaskedNumberInputProps = {
 
 /** Controlled right-to-left numeric input: typing appends digits, the caret stays at the end. */
 export function MaskedNumberInput({
+  className = "num",
   decimals,
   digits,
   inputRef,
@@ -113,7 +115,7 @@ export function MaskedNumberInput({
     <input
       {...inputProps}
       autoComplete="off"
-      className="num"
+      className={className}
       inputMode="numeric"
       onBlur={onBlur}
       onChange={(event) =>

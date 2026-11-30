@@ -15,14 +15,16 @@ export function BusyLabel({
   busy,
   busyLabel,
   children,
+  className,
 }: {
   busy: boolean
   busyLabel: string
   children: ReactNode
+  className?: string
 }) {
   return (
     <span
-      className="inline-grid items-center justify-items-center"
+      className={cn("inline-grid items-center justify-items-center", className)}
       data-slot="busy-label"
     >
       <span

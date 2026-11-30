@@ -500,6 +500,39 @@ test("a dialog stacks full-width actions, the safe one first, at least 44px tall
   expect(cancelBox?.width).toBeGreaterThan((dialogBox?.width ?? 0) / 2)
 })
 
+test("every Ajustes row and copy button is at least 44px tall", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/ajustes")
+
+  for (const name of [
+    /^Altura/,
+    "Exportar CSV",
+    "Importar CSV",
+    "Formato do CSV",
+    /^Copiar instruções/,
+    "Copiar URL",
+    "Criar token",
+    "Como conectar",
+    "Sair",
+  ]) {
+    const button = page.getByRole("button", { name }).first()
+
+    await expect(button).toBeVisible()
+    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+
+  for (const name of [/^Calendário começa/, /^Lembrar de registrar/]) {
+    const row = page.getByRole("switch", { name })
+
+    await expect(row).toBeVisible()
+    expect(
+      (await row.locator("xpath=..").boundingBox())?.height,
+    ).toBeGreaterThanOrEqual(44)
+  }
+})
+
 async function openSlowLogoutDialog(page: Page) {
   await mockApi(page)
 

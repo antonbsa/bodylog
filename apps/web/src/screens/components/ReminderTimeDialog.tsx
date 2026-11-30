@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog"
 import { isReminderTime } from "../../../../../domain/reminder"
 import { Button } from "../../components/Button"
+import { TimePicker } from "../../components/TimePicker"
 
 type ReminderTimeDialogProps = {
   isSaving: boolean
@@ -66,24 +67,13 @@ function ReminderTimeForm({
 
   return (
     <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
-      <div className="field">
-        <div className="frow">
-          <div className="flabel-wrap">
-            <label className="flabel" htmlFor="field-reminder-time">
-              Horário
-            </label>
-            <span className="fhint">Fuso: {timeZone}</span>
-          </div>
-          <div className="ctl">
-            <input
-              id="field-reminder-time"
-              onChange={(event) => setTime(event.target.value)}
-              type="time"
-              value={time}
-            />
-          </div>
-        </div>
-      </div>
+      <TimePicker
+        hint={`Fuso: ${timeZone}`}
+        id="field-reminder-time"
+        label="Horário"
+        onChange={setTime}
+        value={time}
+      />
       <DialogFooter>
         <DialogClose asChild>
           <Button disabled={isSaving} type="button" variant="secondary">

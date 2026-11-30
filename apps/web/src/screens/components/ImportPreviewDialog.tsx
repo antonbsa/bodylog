@@ -11,6 +11,8 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetFooter,
+  SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
@@ -56,20 +58,23 @@ export function ImportPreviewDialog({
       }}
       open={preview !== null}
     >
-      <DialogContent aria-describedby={undefined} className="import-preview">
+      <DialogContent
+        aria-describedby={undefined}
+        className="flex flex-col overflow-y-hidden"
+      >
         <DialogHeader>
           <DialogTitle>Importar CSV</DialogTitle>
         </DialogHeader>
 
         {preview && (
-          <div className="import-preview-body">
-            <p className="import-note">
+          <div className="-mr-6 grid min-h-0 flex-1 gap-3 overflow-y-auto pr-6">
+            <p className="text-sm text-muted-foreground">
               {preview.period
                 ? `Período: ${formatDisplayDateFromIso(preview.period.from)} a ${formatDisplayDateFromIso(preview.period.to)}`
                 : "Nenhuma medida válida no arquivo."}
             </p>
 
-            <dl className="import-counts">
+            <dl className="grid grid-cols-4 gap-2">
               <Count label="novas" value={preview.counts.created} />
               <Count label="atualizadas" value={preview.counts.updated} />
               <Count label="sem medida" value={preview.counts.noMeasurement} />
@@ -77,13 +82,13 @@ export function ImportPreviewDialog({
             </dl>
 
             {preview.ignoredColumns.length > 0 && (
-              <p className="import-note">
+              <p className="text-sm text-muted-foreground">
                 Colunas ignoradas: {preview.ignoredColumns.join(", ")}
               </p>
             )}
 
             {preview.updatedDates.length > 0 && (
-              <ul className="import-list">
+              <ul className="divide-y divide-border overflow-hidden rounded-lg bg-muted">
                 <li>
                   <DetailRow
                     count={plural(preview.updatedDates.length, "data", "datas")}
@@ -103,10 +108,13 @@ export function ImportPreviewDialog({
             )}
             {preview.invalidRows.length > 0 && (
               <section aria-labelledby="import-invalid-heading">
-                <h3 className="import-heading" id="import-invalid-heading">
+                <h3
+                  className="mb-2 text-base font-semibold"
+                  id="import-invalid-heading"
+                >
                   Linhas inválidas
                 </h3>
-                <ul className="import-list">
+                <ul className="divide-y divide-border overflow-hidden rounded-lg bg-muted">
                   {groupImportErrors(preview.invalidRows).map((group) => {
                     const { hint, title } = describeImportErrorGroup(group)
 
@@ -126,7 +134,9 @@ export function ImportPreviewDialog({
                         >
                           <strong>{title}</strong>
                           {hint && (
-                            <span className="import-row-message">{hint}</span>
+                            <span className="text-sm text-destructive">
+                              {hint}
+                            </span>
                           )}
                         </DetailRow>
                       </li>
@@ -166,9 +176,9 @@ export function ImportPreviewDialog({
 
 function Count({ label, value }: { label: string; value: number }) {
   return (
-    <div>
-      <dd>{value}</dd>
-      <dt>{label}</dt>
+    <div className="rounded-lg bg-muted px-1 py-2 text-center">
+      <dd className="text-xl font-semibold">{value}</dd>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
     </div>
   )
 }
@@ -186,37 +196,51 @@ function DetailRow({
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <button className="import-row" type="button">
-          <span className="import-row-text">{children}</span>
-          <span className="import-row-count">{count}</span>
+        <button
+          className="flex min-h-control w-full items-center gap-2 px-3 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-border"
+          type="button"
+        >
+          <span className="flex min-w-0 flex-1 flex-col">{children}</span>
+          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+            {count}
+          </span>
           <CaretRight
             aria-hidden
-            className="import-row-caret"
+            className="shrink-0 text-muted-foreground"
             size={16}
             weight="bold"
           />
         </button>
       </SheetTrigger>
-      <SheetContent aria-describedby={undefined} className="import-sheet">
-        <SheetTitle className="import-sheet-title">{detail.title}</SheetTitle>
-        {detail.subtitle && (
-          <p className="import-sheet-subtitle">{detail.subtitle}</p>
-        )}
-        <ul className="import-sheet-list">
+      <SheetContent aria-describedby={undefined} className="flex flex-col">
+        <SheetHeader>
+          <SheetTitle>{detail.title}</SheetTitle>
+          {detail.subtitle && (
+            <p className="text-sm text-muted-foreground">{detail.subtitle}</p>
+          )}
+        </SheetHeader>
+        <ul className="-mr-6 min-h-0 flex-1 divide-y divide-border overflow-y-auto pr-6 tabular-nums">
           {detail.items.map((item) => (
-            <li key={item.key}>
+            <li
+              className="flex justify-between gap-3 py-3 text-base"
+              key={item.key}
+            >
               <span>{item.label}</span>
               {item.value !== undefined && (
-                <span className="import-sheet-value">{item.value}</span>
+                <span className="min-w-0 text-right wrap-anywhere text-muted-foreground">
+                  {item.value}
+                </span>
               )}
             </li>
           ))}
         </ul>
-        <SheetClose asChild>
-          <Button fullWidth type="button" variant="secondary">
-            Fechar
-          </Button>
-        </SheetClose>
+        <SheetFooter>
+          <SheetClose asChild>
+            <Button type="button" variant="secondary">
+              Fechar
+            </Button>
+          </SheetClose>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   )

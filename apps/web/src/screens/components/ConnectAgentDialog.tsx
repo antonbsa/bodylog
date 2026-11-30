@@ -1,7 +1,6 @@
 import { useState } from "react"
+import { cn } from "@/lib/utils"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { Check } from "@phosphor-icons/react/dist/csr/Check"
-import { Copy } from "@phosphor-icons/react/dist/csr/Copy"
 import {
   Dialog,
   DialogClose,
@@ -12,13 +11,22 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control"
 import { Button } from "../../components/Button"
 import { useCopyFeedback } from "../../hooks/useCopyFeedback"
+import { CopyButton } from "./CopyButton"
+import { CopyStatus } from "./CopyStatus"
+import { settingsRowClass } from "./SettingsRow"
 
 const CLIENTS = [
   { label: "Claude.ai", value: "claude-ai" },
   { label: "Claude Code", value: "claude-code" },
 ] as const
+
+const codeClass = "font-mono text-sm wrap-anywhere"
 
 type Client = (typeof CLIENTS)[number]["value"]
 
@@ -31,92 +39,84 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
   return (
     <Dialog onOpenChange={(open) => !open && reset()}>
       <DialogTrigger asChild>
-        <button className="set-row connect-open" type="button">
+        <button className={settingsRowClass} type="button">
           Como conectar
           <CaretRight
             aria-hidden
-            className="import-row-caret"
-            size={16}
+            className="text-muted-foreground"
+            size={20}
             weight="bold"
           />
         </button>
       </DialogTrigger>
-      <DialogContent aria-describedby={undefined} className="connect-dialog">
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Como conectar</DialogTitle>
         </DialogHeader>
-        <div aria-label="Cliente" className="seg" role="radiogroup">
+        <SegmentedControl
+          aria-label="Cliente"
+          onValueChange={(value) => {
+            setClient(value as Client)
+            reset()
+          }}
+          value={client}
+        >
           {CLIENTS.map((option) => (
-            <button
-              aria-checked={option.value === client}
-              key={option.value}
-              onClick={() => {
-                setClient(option.value)
-                reset()
-              }}
-              role="radio"
-              type="button"
-            >
+            <SegmentedControlItem key={option.value} value={option.value}>
               {option.label}
-            </button>
+            </SegmentedControlItem>
           ))}
-        </div>
+        </SegmentedControl>
 
         {client === "claude-ai" ? (
           <>
-            <ol className="connect-steps">
+            <ol className="grid list-decimal gap-2 pl-6 text-base marker:text-muted-foreground">
               <li>
                 Em Configurações, abra Conectores e adicione um conector
                 personalizado.
               </li>
               <li>
-                Em URL, use <code>{mcpUrl}</code>.
+                Em URL, use <code className={codeClass}>{mcpUrl}</code>.
               </li>
               <li>
                 No cabeçalho de requisição, use{" "}
-                <code>Authorization: Bearer &lt;token&gt;</code> com um token
-                seu.
+                <code className={codeClass}>
+                  Authorization: Bearer &lt;token&gt;
+                </code>{" "}
+                com um token seu.
               </li>
             </ol>
-            <p className="connect-note">
+            <p className="text-sm text-muted-foreground">
               Em planos Team e Enterprise, o proprietário define o cabeçalho e
               todos os membros compartilham o mesmo acesso.
             </p>
           </>
         ) : (
           <>
-            <p className="connect-lead">
+            <p className="text-sm text-muted-foreground">
               Rode no terminal, trocando &lt;token&gt; por um token seu.
             </p>
-            <div className="token-value-field">
-              <pre className="connect-code">{command}</pre>
-              <button
-                aria-label="Copiar comando"
-                className="token-copy"
-                onClick={() => copy(command)}
-                type="button"
-              >
-                {isJustCopied ? (
-                  <Check aria-hidden size={20} />
-                ) : (
-                  <Copy aria-hidden size={20} />
+            <div className="flex items-start gap-2">
+              <pre
+                className={cn(
+                  codeClass,
+                  "min-w-0 flex-1 rounded-md bg-muted px-3 py-3 whitespace-pre-wrap",
                 )}
-              </button>
-            </div>
-            <div className="token-message">
-              <p
-                className={
-                  copyStatus === "failed"
-                    ? "form-error"
-                    : `token-copied${isFading ? " is-fading" : ""}`
-                }
-                role="status"
               >
-                {copyStatus === "copied" && "Comando copiado."}
-                {copyStatus === "failed" &&
-                  "Não foi possível copiar. Selecione o comando e copie."}
-              </p>
+                {command}
+              </pre>
+              <CopyButton
+                copied={isJustCopied}
+                label="Copiar comando"
+                onCopy={() => copy(command)}
+              />
             </div>
+            <CopyStatus
+              copiedText="Comando copiado."
+              failedText="Não foi possível copiar. Selecione o comando e copie."
+              isFading={isFading}
+              status={copyStatus}
+            />
           </>
         )}
 

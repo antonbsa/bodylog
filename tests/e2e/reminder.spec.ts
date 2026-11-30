@@ -187,7 +187,7 @@ async function changeTime(page: Page, time: string) {
   await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
   await expect(timeDialog(page)).toBeHidden()
 }
-const detail = (page: Page) => page.locator(".reminder-detail")
+const detail = (page: Page) => page.locator('[data-slot="collapsible-content"]')
 const counters = (page: Page) =>
   page.evaluate(() => (window as unknown as { __push: PushCounters }).__push)
 
@@ -200,12 +200,12 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
 
   await page.goto("/ajustes")
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
-  await expect(detail(page)).toHaveAttribute("data-open", "false")
+  await expect(detail(page)).toHaveAttribute("data-state", "closed")
 
   await reminderSwitch(page).click()
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
-  await expect(detail(page)).toHaveAttribute("data-open", "true")
+  await expect(detail(page)).toHaveAttribute("data-state", "open")
   await expect(timeRow(page)).toContainText("07:00")
   await expect(page.getByText(/^Fuso: /)).toBeVisible()
   expect(calls.patches).toEqual([{ reminderTime: "07:00" }])
@@ -230,7 +230,7 @@ test("the time saves from its dialog and survives turning the switch off and on"
 
   await reminderSwitch(page).click()
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
-  await expect(detail(page)).toHaveAttribute("data-open", "false")
+  await expect(detail(page)).toHaveAttribute("data-state", "closed")
   expect(calls.deletes).toEqual([{ endpoint: ENDPOINT }])
 
   await reminderSwitch(page).click()

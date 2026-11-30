@@ -1,5 +1,15 @@
 import { useRef, useState, useSyncExternalStore } from "react"
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { useQueryClient } from "@tanstack/react-query"
+
+import { Card } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control"
+import { Switch } from "@/components/ui/switch"
+import { cn } from "@/lib/utils"
 
 import { buildImportAgentPrompt } from "../../../../domain/import-agent-prompt"
 import { formatApiErrorMessage } from "../../../../infra/errors"
@@ -19,6 +29,11 @@ import { CsvFormatDialog } from "./components/CsvFormatDialog"
 import { HeightDialog } from "./components/HeightDialog"
 import { ImportPreviewDialog } from "./components/ImportPreviewDialog"
 import { ReminderSection } from "./components/ReminderSection"
+import {
+  SettingsRowText,
+  SettingsSection,
+  settingsRowClass,
+} from "./components/SettingsRow"
 import { useSessionUser } from "../hooks/useSessionUser"
 import { useToast } from "../hooks/useToast"
 import {
@@ -177,103 +192,109 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
   }
 
   return (
-    <>
+    // The tab layout still pads 20px; -mx-1 gives Ajustes the 16px gutter until that layout migrates.
+    <div className="-mx-1" data-migrated>
       <PageTitle>Ajustes</PageTitle>
 
-      <div className="card">
-        <div className="set-block">
-          <span className="k" id="theme-label">
+      <Card className="divide-y divide-border">
+        <div className="py-3">
+          <span className="mb-2 block text-base" id="theme-label">
             Tema
           </span>
-          <div aria-labelledby="theme-label" className="seg" role="radiogroup">
+          <SegmentedControl
+            aria-labelledby="theme-label"
+            onValueChange={(value) =>
+              setThemePreference(value as ThemePreference)
+            }
+            value={themePreference}
+          >
             {THEME_OPTIONS.map((option) => (
-              <button
-                aria-checked={option.value === themePreference}
-                key={option.value}
-                onClick={() => setThemePreference(option.value)}
-                role="radio"
-                type="button"
-              >
+              <SegmentedControlItem key={option.value} value={option.value}>
                 {option.label}
-              </button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
         </div>
-        <button
-          aria-checked={calendarWeekStart === "sunday"}
-          className="set-row"
-          onClick={() => {
-            const next = calendarWeekStart === "sunday" ? "monday" : "sunday"
-
-            saveCalendarWeekStart(next)
-            setCalendarWeekStart(next)
-          }}
-          role="switch"
-          type="button"
+        <Label
+          className={cn(settingsRowClass, "cursor-pointer font-normal")}
+          htmlFor="calendar-week-start"
         >
-          <span className="set-label">Calendário começa no domingo</span>
-          <span aria-hidden="true" className="switch" />
-        </button>
+          Calendário começa no domingo
+          <Switch
+            checked={calendarWeekStart === "sunday"}
+            id="calendar-week-start"
+            onCheckedChange={(checked) => {
+              const next = checked ? "sunday" : "monday"
+
+              saveCalendarWeekStart(next)
+              setCalendarWeekStart(next)
+            }}
+          />
+        </Label>
         <button
-          className="set-row"
+          className={settingsRowClass}
           disabled={user === null}
           onClick={() => setIsHeightDialogOpen(true)}
           type="button"
         >
-          <span className="set-label">
+          <SettingsRowText
+            note={
+              user?.heightCm === null
+                ? "Informe sua altura para calcular o IMC."
+                : null
+            }
+          >
             Altura
-            {user?.heightCm === null ? (
-              <span className="set-note">
-                Informe sua altura para calcular o IMC.
-              </span>
-            ) : null}
-          </span>
-          <span className="set-value">
+          </SettingsRowText>
+          <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
             {user ? formatHeight(user.heightCm) : "—"}
+            <CaretRight aria-hidden size={20} weight="bold" />
           </span>
         </button>
-      </div>
+      </Card>
 
       <ReminderSection />
 
-      <h2 className="sec-title" id="data-title">
-        Dados
-      </h2>
-      <section aria-labelledby="data-title" className="card">
+      <SettingsSection id="data-title" title="Dados">
         <button
-          className="set-row"
+          className={settingsRowClass}
           disabled={isExporting}
           onClick={handleExportCsv}
           type="button"
         >
-          <BusyLabel busy={isExporting} busyLabel="Exportando…">
+          <BusyLabel
+            busy={isExporting}
+            busyLabel="Exportando…"
+            className="justify-items-start"
+          >
             Exportar CSV
           </BusyLabel>
         </button>
-        <div className="set-split">
+        <div className="flex items-center">
           <button
-            className="set-row"
+            className={settingsRowClass}
             disabled={isPreviewing || isImporting}
             onClick={() => importFileInputRef.current?.click()}
             type="button"
           >
-            <BusyLabel busy={isPreviewing} busyLabel="Analisando…">
+            <BusyLabel
+              busy={isPreviewing}
+              busyLabel="Analisando…"
+              className="justify-items-start"
+            >
               Importar CSV
             </BusyLabel>
           </button>
           <CsvFormatDialog />
         </div>
         <button
-          className="set-row"
+          className={settingsRowClass}
           onClick={handleCopyAgentPrompt}
           type="button"
         >
-          <span className="set-label">
+          <SettingsRowText note="Para um agente de IA converter sua planilha em CSV.">
             Copiar instruções para agente
-            <span className="set-note">
-              Para um agente de IA converter sua planilha em CSV.
-            </span>
-          </span>
+          </SettingsRowText>
         </button>
         <input
           ref={importFileInputRef}
@@ -282,19 +303,19 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
           onChange={(event) => handleChooseImportFile(event.target.files?.[0])}
           type="file"
         />
-      </section>
+      </SettingsSection>
 
       <AiAgentsSection />
 
-      <div className="card set-end">
+      <Card className="mt-4">
         <button
-          className="set-row danger"
+          className={cn(settingsRowClass, "text-destructive")}
           onClick={() => setIsLogoutDialogOpen(true)}
           type="button"
         >
           Sair
         </button>
-      </div>
+      </Card>
 
       <HeightDialog
         heightCm={user?.heightCm ?? null}
@@ -322,6 +343,6 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
         open={isLogoutDialogOpen}
         title="Sair do BodyLog"
       />
-    </>
+    </div>
   )
 }

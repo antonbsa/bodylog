@@ -23,58 +23,53 @@
 }
 
 /* Screens still on per-screen CSS rely on browser default styles that preflight resets; revert hands those back
-   (layered rules lose to the old unlayered CSS, so only unstyled properties change). Delete once the last screen is on utilities. */
+   (layered rules lose to the old unlayered CSS, so only unstyled properties change). shadcn components (data-slot) and
+   migrated screens (data-migrated on their root) keep preflight's reset. Delete once the last screen is on utilities. */
 @layer base {
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-size: revert;
-    font-weight: revert;
+  :where(h1, h2, h3, h4, h5, h6) {
+    &:not([data-slot], [data-slot] *, [data-migrated] *) {
+      font-size: revert;
+      font-weight: revert;
+    }
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  p,
-  ul,
-  ol,
-  dl,
-  dd,
-  fieldset,
-  legend,
-  pre {
-    margin: revert;
-    padding: revert;
+  :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, fieldset, legend, pre) {
+    &:not([data-slot], [data-slot] *, [data-migrated] *) {
+      margin: revert;
+      padding: revert;
+    }
   }
 
-  ul,
-  ol {
-    list-style: revert;
+  :where(ul, ol) {
+    &:not([data-slot], [data-slot] *, [data-migrated] *) {
+      list-style: revert;
+    }
   }
 
-  fieldset {
-    border: revert;
+  :where(fieldset) {
+    &:not([data-slot], [data-slot] *, [data-migrated] *) {
+      border: revert;
+    }
   }
 
-  code,
-  pre {
-    font-family: revert;
-    font-size: revert;
+  :where(code, pre) {
+    &:not([data-slot], [data-slot] *, [data-migrated] *) {
+      font-family: revert;
+      font-size: revert;
+    }
   }
 
-  button {
-    padding: revert;
+  :where(button) {
+    &:not([data-slot], [data-slot] *, [data-migrated] *) {
+      padding: revert;
+    }
   }
 
-  svg {
-    display: revert;
-    vertical-align: revert;
+  :where(svg) {
+    &:not([data-slot], [data-slot] *, [data-migrated] *) {
+      display: revert;
+      vertical-align: revert;
+    }
   }
 }
 
@@ -98,6 +93,8 @@
   --spacing-8: 32px;
   /* Control height: the one button size. */
   --spacing-control: 48px;
+  --spacing-tap: 44px;
+  --container-switch: 56px;
   --container-dialog: 340px;
   --container-sheet: 430px;
 
@@ -118,6 +115,8 @@
   --text-2xl--line-height: 32px;
   --text-lg: 18px;
   --text-lg--line-height: 28px;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.08);
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -156,6 +155,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-overlay: var(--scrim);
+  --color-segment-on: var(--seg-on);
 }
 
 /* BodyLog design tokens. Light is the base; dark applies under the OS preference
