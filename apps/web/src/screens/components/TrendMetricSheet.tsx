@@ -92,6 +92,7 @@ export function TrendMetricSheet({
                   setOpen(false)
                 }}
                 role="radio"
+                tabIndex={isCurrent ? 0 : -1}
                 type="button"
               >
                 <span className="w-6">

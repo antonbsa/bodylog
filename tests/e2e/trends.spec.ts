@@ -180,26 +180,36 @@ test("switching the period changes the data without another request", async ({
   expect(requests()).toBe(1)
 })
 
-test("arrows move through the metric sheet without choosing, Enter chooses and closes", async ({
+test("the metric sheet opens on the checked metric, arrows wrap without choosing, Space chooses and closes", async ({
   page,
 }) => {
   await mockTrends(page)
   await page.goto("/tendencias")
 
+  const radio = (name: RegExp) => sheet(page).getByRole("radio", { name })
+
+  await pickMetric(page, "Gordura")
   await picker(page).click()
   await expect(sheet(page)).toBeVisible()
-  await sheet(page).getByRole("radio", { name: /^Peso/ }).focus()
+  await expect(radio(/^Gordura/)).toBeFocused()
 
   await page.keyboard.press("ArrowDown")
-  await expect(
-    sheet(page).getByRole("radio", { name: /^Gordura/ }),
-  ).toBeFocused()
+  await expect(radio(/^Músculo/)).toBeFocused()
   await expect(sheet(page)).toBeVisible()
-  await expect(sheet(page).getByRole("radio", { name: /^Peso/ })).toBeChecked()
+  await expect(radio(/^Gordura/)).toBeChecked()
 
-  await page.keyboard.press("Enter")
+  await radio(/^Peso/).focus()
+  await page.keyboard.press("ArrowUp")
+  await expect(radio(/^Disposição/)).toBeFocused()
+  await page.keyboard.press("ArrowDown")
+  await expect(radio(/^Peso/)).toBeFocused()
+
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
+  await expect(radio(/^Músculo/)).toBeFocused()
+  await page.keyboard.press("Space")
   await expect(sheet(page)).toHaveCount(0)
-  await expect(picker(page)).toHaveAccessibleName("Métrica: Gordura")
+  await expect(picker(page)).toHaveAccessibleName("Métrica: Músculo")
 })
 
 test("switching the metric updates the average and chip", async ({ page }) => {
