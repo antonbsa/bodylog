@@ -22,7 +22,7 @@ import {
   type HistoryView,
 } from "../utils/history-view"
 
-const switchOptionClass = "grid place-items-center rounded-md px-2"
+const switchOptionClass = "grid h-full place-items-center rounded-md px-2"
 const switchOnClass = "bg-segment-on text-foreground shadow-xs dark:shadow-none"
 
 // Placeholder rows besides "Média"; a typical week card has about this many records.
@@ -140,7 +140,7 @@ export function HistoryScreen() {
         <button
           aria-checked={view === "detailed"}
           aria-label="Visualização detalhada"
-          className="flex min-h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() =>
             chooseView(view === "detailed" ? "simple" : "detailed")
           }
