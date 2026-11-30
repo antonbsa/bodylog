@@ -137,7 +137,7 @@ A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Ca
 
 `apps/web/src/styles/tokens.css` is the Tailwind `@theme` source: shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Ajustes offers System, Light and Dark.
 
-Dark uses neutral grays (no blue tint) and cards have no border or shadow, separated by surface tone. Light cards are white with a very soft shadow and the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
+Dark uses neutral grays (no blue tint). Cards are separated from the page by a 1px border (and a slightly lighter surface in dark), with the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
 
 ### Accent
 
