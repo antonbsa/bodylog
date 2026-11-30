@@ -32,7 +32,7 @@ const keepInputFocus = (event: SyntheticEvent) => event.preventDefault()
 const stepClass =
   "grid size-tap shrink-0 place-items-center rounded-full bg-muted text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
-/** A labeled masked number row with a previous-value hint and a reserved error slot. */
+/** A labeled masked number row with one reserved line under it: the error when there is one, else the previous-value hint. */
 export function NumberField({
   caption,
   config,
@@ -49,7 +49,7 @@ export function NumberField({
   const errorId = `${id}-error`
 
   return (
-    <Field className="gap-0 pt-2 not-first:border-t not-first:border-border">
+    <Field className="gap-0 py-2 not-first:border-t not-first:border-border">
       <div className="flex min-h-control items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <FieldLabel htmlFor={id}>{config.label}</FieldLabel>
@@ -58,9 +58,6 @@ export function NumberField({
               {caption}
             </FieldDescription>
           ) : null}
-          <FieldDescription className="min-h-4 text-xs" id={hintId}>
-            {hint}
-          </FieldDescription>
         </div>
         <div className="flex items-center gap-1">
           {onStep ? (
@@ -114,9 +111,18 @@ export function NumberField({
           </span>
         </div>
       </div>
-      <FieldError className="pb-1 text-right text-xs" id={errorId}>
-        {error}
-      </FieldError>
+      <div className="flex min-h-4 justify-end">
+        {/* Both stay in the DOM for aria-describedby; the hint is only visually hidden while an error shows. */}
+        <FieldDescription
+          className={cn("text-xs", error && "sr-only")}
+          id={hintId}
+        >
+          {hint}
+        </FieldDescription>
+        <FieldError className="min-h-0 text-xs" id={errorId}>
+          {error}
+        </FieldError>
+      </div>
     </Field>
   )
 }

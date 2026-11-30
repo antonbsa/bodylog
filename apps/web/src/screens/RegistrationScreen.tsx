@@ -452,7 +452,7 @@ export function RegistrationScreen() {
             </Card>
 
             {isEditing ? (
-              <div className="mt-6 flex justify-center">
+              <div className="mt-4 flex justify-center">
                 <Button
                   onClick={() => setDialog({ kind: "delete" })}
                   type="button"

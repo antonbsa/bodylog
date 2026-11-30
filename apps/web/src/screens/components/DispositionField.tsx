@@ -19,7 +19,7 @@ export function DispositionField({
   value,
 }: DispositionFieldProps) {
   return (
-    <Field className="gap-0 pt-2 not-first:border-t not-first:border-border">
+    <Field className="gap-0 py-2 not-first:border-t not-first:border-border">
       <div className="flex min-h-control items-center">
         <div className="flex min-w-0 flex-col">
           <FieldLabel id="disposition-label">Disposição</FieldLabel>
@@ -57,7 +57,6 @@ export function DispositionField({
         <span>Indisposto</span>
         <span>Disposto</span>
       </div>
-      <div className="min-h-3" />
     </Field>
   )
 }
