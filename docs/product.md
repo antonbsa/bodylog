@@ -126,6 +126,13 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 4. A user who already has three tokens sees a message to revoke one before creating another.
 5. The user revokes a token after a confirmation, and the system deletes it.
 
+### Receive the Daily Reminder
+
+1. The user turns on "Lembrar de registrar" in Ajustes on a device; the system asks for notification permission and, the first time, sets the reminder time to 07:00.
+2. The user can change the time at any moment; it applies to every device of the account that has the reminder on.
+3. At that time on the device's clock, a device whose account has no measurement for that day gets a notification; tapping it opens Registro on today.
+4. Turning the switch off, or signing out, stops the reminder on that device only and keeps the chosen time.
+
 ## Functional Requirements
 
 ### FR-001 — Log a Daily Measurement
@@ -362,6 +369,20 @@ The system must let AI chat clients read a user's measurements and convert a spr
 - Only a personal API token in `Authorization: Bearer` authorizes it, with the same 401 as the collector; nothing it offers writes data.
 - The "Agentes de IA" group in Ajustes shows the `/mcp` URL of the current origin with a copy button above the API tokens, and a "Como conectar" row opens the steps for a Claude.ai custom connector and the Claude Code command with its own copy button.
 
+### FR-016 — Daily Logging Reminder
+
+The system must remind the user to log the day's measurement with a Web Push notification at a time they choose (`0050-daily-logging-reminder-via-web-push.md`).
+
+#### Acceptance Criteria
+
+- Ajustes has a switch that turns the reminder on for the current device only; another device of the same account shows it off until it is turned on there.
+- Turning it on asks for notification permission, subscribes the device and, the first time, saves 07:00 as the account's reminder time. Turning it off removes the device's subscription and keeps the time; turning it on again doesn't ask for permission again while it is granted.
+- While the switch is on, Ajustes shows the time (a native time input that saves every change) and the device's time zone, read-only.
+- The notification is sent at the reminder time in the user's time zone (`America/Sao_Paulo` until the device reports one), and only when that local date has no measurement. Tapping it opens Registro.
+- A subscription the push service reports as gone is deleted, signing out removes the current device's subscription, and a failed send is logged without a retry.
+- With permission denied the switch stays off with a line about allowing notifications; where push is unavailable (for example iOS outside an installed app) the switch is disabled with "Instale o app na tela de início para receber lembretes".
+- Only the daily logging reminder exists: there is no weekly summary, no weekday choice, no snooze and no notification actions, and preview sends nothing.
+
 ## Non-Functional Requirements
 
 ### NFR-001 — Mobile-first
@@ -421,6 +442,10 @@ The data access layer should be isolated enough to support a future migration fr
 - Store data in Cloudflare D1.
 - Export records to CSV; import historical data from CSV, upserting by date.
 
+### Reminders
+
+- A daily Web Push reminder at a time the user picks, sent only when the day has no measurement, on the devices that turned it on (`0050-daily-logging-reminder-via-web-push.md`).
+
 ### Authentication
 
 - Sign-in with GitHub or Google, linked by verified email, with open sign-up on the first sign-in (`0044-multi-user-accounts-with-oauth-sign-in.md`).
@@ -442,7 +467,7 @@ The app does not provide:
 - training or diet tracking;
 - desktop-optimized dashboards;
 - a native mobile app;
-- notifications or reminders;
+- notifications other than the daily logging reminder, such as a weekly progress summary (`0050-daily-logging-reminder-via-web-push.md`);
 - serverless Postgres, a planned later migration.
 
 Ideas outside this scope, such as optional measurement time, offline-first logging, Google Sheets backup, moving averages or goal phases, are in [future ideas](product/future-ideas.md).

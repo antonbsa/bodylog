@@ -60,6 +60,7 @@ The root package owns shared scripts for installation, typechecking, tests, D1 c
 - Call API endpoints.
 - Handle CSV import/export UI.
 - Keep the UX mobile-first.
+- Register the push-only service worker (`apps/web/public/service-worker.js`: `push` and `notificationclick` only, no `fetch` handler or caching) and manage this device's reminder subscription from Ajustes ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
 
 ### UI Structure
 
@@ -69,7 +70,7 @@ Routes, handled client-side by `react-router`:
 /                  Início (tab)
 /historico         Histórico (tab)
 /tendencias        Tendências (tab)
-/ajustes           Ajustes (tab; theme, CSV export/import, logout)
+/ajustes           Ajustes (tab; theme, reminder, CSV export/import, AI agents, logout)
 /registro?data=YYYY-MM-DD   registration, outside the tab layout, no bar
 /privacidade       privacy policy, public: renders signed in or not
 ```
