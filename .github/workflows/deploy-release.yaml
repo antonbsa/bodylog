@@ -13,6 +13,10 @@ jobs:
     uses: ./.github/workflows/code-quality.yaml
 
   tests:
+    # A called workflow's jobs can't exceed the caller's permissions, and its `changes` job asks for pull-requests: read.
+    permissions:
+      contents: read
+      pull-requests: read
     uses: ./.github/workflows/tests.yaml
 
   deploy:
