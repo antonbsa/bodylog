@@ -3,7 +3,7 @@ import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
-/** Horizontal padding only: rows inside own the vertical rhythm (the prototype's `.card.flush`); `asChild` renders a landmark such as `section`. */
+/** Horizontal padding only: rows inside own the vertical rhythm (the prototype's `.card.flush`); no border, the fill alone sets it off the page; `asChild` renders a landmark such as `section`. */
 function Card({
   asChild = false,
   className,
@@ -13,10 +13,7 @@ function Card({
 
   return (
     <Comp
-      className={cn(
-        "rounded-xl border border-border bg-card px-4 text-card-foreground",
-        className,
-      )}
+      className={cn("rounded-xl bg-card px-4 text-card-foreground", className)}
       data-slot="card"
       {...props}
     />

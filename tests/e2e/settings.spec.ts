@@ -81,7 +81,7 @@ test("the theme selector applies immediately, persists and Sistema follows the O
   await expect(option("Escuro")).toHaveAttribute("aria-checked", "true")
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "oklch(0.145 0 0)",
+    "oklch(0.18 0 0)",
   )
 
   await page.reload()
@@ -95,13 +95,13 @@ test("the theme selector applies immediately, persists and Sistema follows the O
   await expect(html).not.toHaveAttribute("data-theme", /.*/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "oklch(1 0 0)",
+    "oklch(0.97 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "dark" })
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "oklch(0.145 0 0)",
+    "oklch(0.18 0 0)",
   )
 })
 

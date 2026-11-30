@@ -40,9 +40,9 @@ function signedInPage(): string {
 <title>BodyLog</title>
 <script>try{var t=localStorage.getItem("bodylog-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-:root{--bg:#ffffff;--fg-2:#737373;--accent:#0969da;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0a0a;--fg-2:#a1a1a1;--accent:#58a6ff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0a0a0a;--fg-2:#a1a1a1;--accent:#58a6ff;color-scheme:dark}
+:root{--bg:#f5f5f5;--fg-2:#636363;--accent:#0969da;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--fg-2:#a1a1a1;--accent:#58a6ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--fg-2:#a1a1a1;--accent:#58a6ff;color-scheme:dark}
 html,body{height:100%;margin:0}
 body{display:grid;place-items:center;align-content:center;gap:12px;background:var(--bg);color:var(--fg-2);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 p{margin:0}

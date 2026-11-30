@@ -328,7 +328,7 @@ test("basic PWA manifest and icons are reachable", async ({
   expect(manifest.id).toBe("/")
   expect(manifest.start_url).toBe("/")
   expect(manifest.display).toBe("standalone")
-  expect(manifest.theme_color).toBe("#0a0a0a")
+  expect(manifest.theme_color).toBe("#121212")
 
   const icons = manifest.icons ?? []
   expect(icons).toEqual(

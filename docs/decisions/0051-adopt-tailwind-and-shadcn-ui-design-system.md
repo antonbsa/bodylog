@@ -23,7 +23,7 @@ Replace Radix Themes with Tailwind CSS 4 and shadcn/ui on Radix primitives, and 
 
 - **Components.** shadcn/ui, `vega` style, `neutral` base color, Phosphor icons.
 - **Font.** Manrope, bundled by the app through `@fontsource-variable/manrope` (no font CDN), with `tabular-nums` on numbers. Geist and Geist Mono are removed; API token details use the system monospace stack. This replaces the typography line of 0034; its theme mechanism stands.
-- **Colors.** The primary blue stays (`#0969da` light, `#58a6ff` dark); backgrounds, text, borders and highlights use shadcn's neutral palette.
+- **Colors.** The primary blue stays (`#0969da` light, `#58a6ff` dark); backgrounds, text, borders and highlights use shadcn's neutral palette. Cards have no border: the page background is a soft gray in light (`oklch(0.97 0 0)`) and `oklch(0.18 0 0)` in dark, under white and `oklch(0.22 0 0)` cards.
 - **Scale.** Tailwind's default names and values, with every value outside this subset removed from `@theme`:
   - Spacing: 4, 8, 12, 16, 24, 32.
   - Text: `xs` 12 (metadata, chart axes), `sm` 14 (secondary text, notes, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).

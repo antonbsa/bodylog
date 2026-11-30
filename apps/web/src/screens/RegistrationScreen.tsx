@@ -67,10 +67,10 @@ async function refreshHomeData(queryClient: QueryClient) {
 const sectionTitleClass =
   "mt-4 mb-2 text-sm font-semibold text-muted-foreground"
 
-function badgeClass(outlined: boolean) {
+function badgeClass(neutral: boolean) {
   return cn(
-    "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium text-foreground",
-    outlined ? "border-border bg-card" : "border-transparent bg-primary/10",
+    "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-foreground",
+    neutral ? "bg-card" : "bg-primary/10",
   )
 }
 

@@ -298,7 +298,7 @@ test("a stored theme preference persists across reloads and drives the theme", a
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light")
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "oklch(1 0 0)",
+    "oklch(0.97 0 0)",
   )
 
   await page.reload()
@@ -313,14 +313,14 @@ test("system mode follows the OS theme live", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.*/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "oklch(1 0 0)",
+    "oklch(0.97 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "dark" })
 
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "oklch(0.145 0 0)",
+    "oklch(0.18 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "light" })
