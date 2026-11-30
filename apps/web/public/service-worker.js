@@ -1,7 +1,7 @@
 // Push-only worker (ADR 0050): no fetch handler and no caching, so it never sits between the app and the network.
 
 const REMINDER_TAG = "daily-reminder"
-const DEFAULT_BODY = "Hora de registrar sua medição de hoje."
+const DEFAULT_BODY = "Hora de registrar sua medição de hoje!"
 
 self.addEventListener("push", (event) => {
   let data = null

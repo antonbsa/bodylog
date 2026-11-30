@@ -11,7 +11,7 @@ import { sendWebPush, type WebPushResult } from "../push/web-push"
 import { isReminderDue } from "./due"
 
 const PAYLOAD = JSON.stringify({
-  body: "Hora de registrar sua medição de hoje.",
+  body: "Hora de registrar sua medição de hoje!",
   title: "BodyLog",
 })
 

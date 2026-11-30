@@ -52,7 +52,7 @@ describe("runDailyReminder", () => {
       "https://push.example.com/ana/tablet",
     ])
     expect(JSON.parse(send.mock.calls[0]?.[1] ?? "")).toEqual({
-      body: "Hora de registrar sua medição de hoje.",
+      body: "Hora de registrar sua medição de hoje!",
       title: "BodyLog",
     })
   })

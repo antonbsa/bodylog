@@ -97,7 +97,7 @@ describe("service worker", () => {
     expect(showNotification).toHaveBeenCalledWith(
       "BodyLog",
       expect.objectContaining({
-        body: "Hora de registrar sua medição de hoje.",
+        body: "Hora de registrar sua medição de hoje!",
         tag: "daily-reminder",
       }),
     )
