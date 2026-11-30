@@ -1,7 +1,4 @@
 import { useState, type FormEvent } from "react"
-import { Check } from "@phosphor-icons/react/dist/csr/Check"
-import { Copy } from "@phosphor-icons/react/dist/csr/Copy"
-import { Dialog, Flex } from "@radix-ui/themes"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { formatApiErrorMessage } from "../../../../../infra/errors"
@@ -9,10 +6,23 @@ import {
   API_TOKEN_NAME_MAX_LENGTH,
   normalizeApiTokenName,
 } from "../../../../../domain/api-token"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Button } from "../../components/Button"
 import { createApiToken } from "../../api/api-tokens"
 import { queryKeys } from "../../api/queryKeys"
 import { useCopyFeedback } from "../../hooks/useCopyFeedback"
+import { CopyButton } from "./CopyButton"
+import { CopyStatus } from "./CopyStatus"
 
 type CreateApiTokenDialogProps = {
   existingNames: string[]
@@ -90,116 +100,91 @@ export function CreateApiTokenDialog({
   }
 
   return (
-    <Dialog.Root onOpenChange={handleOpenChange} open={open}>
-      <Dialog.Content
-        aria-describedby={undefined}
-        className="token-dialog"
-        maxWidth="420px"
-      >
+    <Dialog onOpenChange={handleOpenChange} open={open}>
+      <DialogContent aria-describedby={undefined}>
         {createdToken ? (
           <>
-            <Dialog.Title>Token criado</Dialog.Title>
-            <p className="token-warning">
-              Copie o token agora. Ele não será mostrado novamente.
-            </p>
-            <div className="token-value-field">
-              <textarea
+            <DialogHeader>
+              <DialogTitle>Token criado</DialogTitle>
+              <p className="text-xs text-muted-foreground">
+                Copie o token agora. Ele não será mostrado novamente.
+              </p>
+            </DialogHeader>
+            <div className="flex items-start gap-2">
+              <Textarea
                 aria-label="Token"
-                className="token-value"
+                className="field-sizing-content resize-none bg-muted font-mono break-all"
                 onFocus={(event) => event.target.select()}
                 readOnly
                 rows={2}
                 spellCheck={false}
                 value={createdToken}
               />
-              <button
-                aria-label="Copiar token"
-                className="token-copy"
-                onClick={() => copyToken(createdToken, true)}
-                type="button"
-              >
-                {isCopyFromIcon && isJustCopied ? (
-                  <Check aria-hidden size={20} />
-                ) : (
-                  <Copy aria-hidden size={20} />
-                )}
-              </button>
+              <CopyButton
+                copied={isCopyFromIcon && isJustCopied}
+                label="Copiar token"
+                onCopy={() => copyToken(createdToken, true)}
+              />
             </div>
             {/* Feedback stays inside the dialog: the modal hides the page's toasts from screen readers. */}
-            <div className="token-message">
-              <p
-                className={
-                  copyStatus === "failed"
-                    ? "form-error"
-                    : `token-copied${isFading ? " is-fading" : ""}`
-                }
-                role="status"
-              >
-                {copyStatus === "copied" && "Token copiado."}
-                {copyStatus === "failed" &&
-                  "Não foi possível copiar. Toque no ícone."}
-              </p>
-            </div>
-            <Flex className="dialog-actions" direction="column" gap="2" mt="4">
-              <Dialog.Close>
-                <Button fullWidth type="button">
-                  Concluir
-                </Button>
-              </Dialog.Close>
-            </Flex>
+            <CopyStatus
+              copiedText="Token copiado."
+              failedText="Não foi possível copiar. Toque no ícone."
+              isFading={isFading}
+              status={copyStatus}
+            />
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button">Concluir</Button>
+              </DialogClose>
+            </DialogFooter>
           </>
         ) : (
-          <form noValidate onSubmit={handleSubmit}>
-            <Dialog.Title>Novo token</Dialog.Title>
-            <label className="token-label" htmlFor="token-name">
-              Nome
-            </label>
-            <input
-              aria-describedby={nameError ? "token-name-error" : undefined}
-              aria-invalid={nameError ? true : undefined}
-              autoComplete="off"
-              className="token-input"
-              disabled={isCreating}
-              id="token-name"
-              maxLength={API_TOKEN_NAME_MAX_LENGTH}
-              onChange={(event) => {
-                setName(event.target.value)
-                setError(null)
-              }}
-              placeholder="Ex.: Agente de IA"
-              value={name}
-            />
-            <div className="token-message">
-              {nameError && (
-                <p className="form-error" id="token-name-error" role="alert">
-                  {nameError}
-                </p>
-              )}
-            </div>
-            <Flex className="dialog-actions" direction="column" gap="2" mt="4">
+          <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
+            <DialogHeader>
+              <DialogTitle>Novo token</DialogTitle>
+            </DialogHeader>
+            <Field>
+              <FieldLabel htmlFor="token-name">Nome</FieldLabel>
+              <Input
+                aria-describedby={nameError ? "token-name-error" : undefined}
+                aria-invalid={nameError ? true : undefined}
+                autoComplete="off"
+                disabled={isCreating}
+                id="token-name"
+                maxLength={API_TOKEN_NAME_MAX_LENGTH}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  setError(null)
+                }}
+                placeholder="Ex.: Agente de IA"
+                value={name}
+              />
+              <FieldError
+                id="token-name-error"
+                role={nameError ? "alert" : undefined}
+              >
+                {nameError}
+              </FieldError>
+            </Field>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button disabled={isCreating} type="button" variant="secondary">
+                  Cancelar
+                </Button>
+              </DialogClose>
               <Button
                 busy={isCreating}
                 busyLabel="Criando…"
                 disabled={isCreating || isDuplicateName}
-                fullWidth
                 type="submit"
               >
                 Criar token
               </Button>
-              <Dialog.Close>
-                <Button
-                  disabled={isCreating}
-                  fullWidth
-                  type="button"
-                  variant="secondary"
-                >
-                  Cancelar
-                </Button>
-              </Dialog.Close>
-            </Flex>
+            </DialogFooter>
           </form>
         )}
-      </Dialog.Content>
-    </Dialog.Root>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -1,8 +1,14 @@
-import { useState } from "react"
+import { useState, type KeyboardEvent } from "react"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
-import { Dialog } from "@radix-ui/themes"
 
+import { cn } from "@/lib/utils"
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import type { TrendPoint } from "../../../../../types/trends"
 import { formatFixed } from "../../utils/number-format"
 import {
@@ -21,6 +27,22 @@ type TrendMetricSheetProps = {
   unit: TrendUnit
 }
 
+/** Arrows only move focus: choosing a metric closes the sheet, so it stays an explicit Enter, Space or tap. */
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
+
+  if (step === 0) {
+    return
+  }
+
+  event.preventDefault()
+
+  const items = [...event.currentTarget.querySelectorAll("button")]
+  const index = items.indexOf(document.activeElement as HTMLButtonElement)
+
+  items[(index + step + items.length) % items.length]?.focus()
+}
+
 /** Full-width button that opens a bottom sheet listing each metric with its last recorded value. */
 export function TrendMetricSheet({
   metricKey,
@@ -32,21 +54,26 @@ export function TrendMetricSheet({
   const current = getTrendMetric(metricKey, unit)
 
   return (
-    <Dialog.Root onOpenChange={setOpen} open={open}>
-      <Dialog.Trigger>
+    <Sheet onOpenChange={setOpen} open={open}>
+      <SheetTrigger asChild>
         <button
           aria-haspopup="dialog"
           aria-label={`Métrica: ${current.label}`}
-          className="metric-pick"
+          className="flex min-h-control w-full items-center gap-3 rounded-xl border border-border bg-card pr-3 pl-4 text-left text-base font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           type="button"
         >
-          <span className="lbl">{current.label}</span>
-          <CaretDown aria-hidden className="ic" size={22} />
+          <span className="flex-1">{current.label}</span>
+          <CaretDown aria-hidden className="text-muted-foreground" size={22} />
         </button>
-      </Dialog.Trigger>
-      <Dialog.Content aria-describedby={undefined} className="metric-sheet">
-        <Dialog.Title className="metric-sheet-title">Métrica</Dialog.Title>
-        <div aria-label="Métrica" className="mlist" role="radiogroup">
+      </SheetTrigger>
+      <SheetContent aria-describedby={undefined}>
+        <SheetTitle>Métrica</SheetTitle>
+        <div
+          aria-label="Métrica"
+          className="flex flex-col gap-1"
+          onKeyDown={moveFocus}
+          role="radiogroup"
+        >
           {TREND_METRICS.map((item) => {
             const metric = getTrendMetric(item.key, unit)
             const value = points ? getLastValue(points, item.key, unit) : null
@@ -55,21 +82,26 @@ export function TrendMetricSheet({
             return (
               <button
                 aria-checked={isCurrent}
+                className={cn(
+                  "flex min-h-control items-center gap-3 rounded-md px-3 text-left text-base font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  isCurrent && "bg-muted",
+                )}
                 key={item.key}
                 onClick={() => {
                   onSelect(item.key)
                   setOpen(false)
                 }}
                 role="radio"
+                tabIndex={isCurrent ? 0 : -1}
                 type="button"
               >
-                <span className="ck">
+                <span className="w-6">
                   {isCurrent ? (
                     <Check aria-hidden size={20} weight="bold" />
                   ) : null}
                 </span>
-                <span className="lbl">{metric.label}</span>
-                <span className="val num">
+                <span className="flex-1">{metric.label}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">
                   {value === null
                     ? "—"
                     : `${formatFixed(value, metric.decimals)} ${metric.unit}`}
@@ -78,8 +110,10 @@ export function TrendMetricSheet({
             )
           })}
         </div>
-        <p className="mlist-caption">Último registro</p>
-      </Dialog.Content>
-    </Dialog.Root>
+        <p className="mx-3 text-right text-xs text-muted-foreground">
+          Último registro
+        </p>
+      </SheetContent>
+    </Sheet>
   )
 }

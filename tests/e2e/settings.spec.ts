@@ -59,7 +59,8 @@ async function importCsv(page: Page) {
 }
 
 // Scoped to the toast region: other sections have their own status text.
-const toast = (page: Page) => page.locator(".toast-region").getByRole("status")
+const toast = (page: Page) =>
+  page.locator('[data-slot="toast-region"]').getByRole("status")
 const failure = (page: Page) => page.getByRole("alert")
 
 test("the theme selector applies immediately, persists and Sistema follows the OS", async ({
@@ -80,7 +81,7 @@ test("the theme selector applies immediately, persists and Sistema follows the O
   await expect(option("Escuro")).toHaveAttribute("aria-checked", "true")
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(17, 17, 17)",
+    "oklch(0.18 0 0)",
   )
 
   await page.reload()
@@ -94,13 +95,13 @@ test("the theme selector applies immediately, persists and Sistema follows the O
   await expect(html).not.toHaveAttribute("data-theme", /.*/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(244, 244, 241)",
+    "oklch(0.97 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "dark" })
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(17, 17, 17)",
+    "oklch(0.18 0 0)",
   )
 })
 
@@ -136,7 +137,7 @@ test("the calendar week start choice changes the date picker's first column and 
     json(route, { message: "Medida não encontrada." }, 404),
   )
 
-  const firstWeekday = page.locator(".cal-weekday").first()
+  const firstWeekday = page.getByRole("dialog").locator("th").first()
 
   await page.goto("/registro?data=2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
@@ -167,14 +168,11 @@ test("the calendar week start choice changes the date picker's first column and 
   await expect(sundayStart).toHaveAttribute("aria-checked", "true")
 })
 
-test("the settings card has no Radix callouts or in-flow status", async ({
-  page,
-}) => {
+test("the settings card has no in-flow status", async ({ page }) => {
   await mockApi(page)
   await page.goto("/ajustes")
 
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
-  await expect(page.locator(".rt-CalloutRoot")).toHaveCount(0)
   await expect(failure(page)).toHaveCount(0)
 })
 
@@ -222,7 +220,7 @@ test("export shows progress text without moving the row", async ({ page }) => {
   await button.click()
 
   const loading = page.getByRole("button", { name: "Exportando…" })
-  const spinner = loading.locator(".rt-Spinner")
+  const spinner = loading.locator('[data-slot="spinner"]')
 
   await expect(loading).toBeDisabled()
   await expect(spinner).toBeVisible()
@@ -473,6 +471,66 @@ test("logout asks for confirmation and returns to the login screen", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
 
+test("a dialog stacks full-width actions, the safe one first, at least 44px tall", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/ajustes")
+  await page.getByRole("button", { name: "Sair" }).click()
+
+  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const cancel = dialog.getByRole("button", { name: "Cancelar" })
+  const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
+
+  await expect(confirm).toBeVisible()
+  await dialog.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  )
+
+  const cancelBox = await cancel.boundingBox()
+  const confirmBox = await confirm.boundingBox()
+  const dialogBox = await dialog.boundingBox()
+
+  expect(cancelBox?.height).toBeGreaterThanOrEqual(44)
+  expect(confirmBox?.height).toBeGreaterThanOrEqual(44)
+  expect(cancelBox?.width).toBe(confirmBox?.width)
+  expect(cancelBox?.y).toBeLessThan(confirmBox?.y ?? 0)
+  expect(cancelBox?.width).toBeGreaterThan((dialogBox?.width ?? 0) / 2)
+})
+
+test("every Ajustes row and copy button is at least 44px tall", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/ajustes")
+
+  for (const name of [
+    /^Altura/,
+    "Exportar CSV",
+    "Importar CSV",
+    "Formato do CSV",
+    /^Copiar instruções/,
+    "Copiar URL",
+    "Criar token",
+    "Como conectar",
+    "Sair",
+  ]) {
+    const button = page.getByRole("button", { name }).first()
+
+    await expect(button).toBeVisible()
+    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+
+  for (const name of [/^Calendário começa/, /^Lembrar de registrar/]) {
+    const row = page.getByRole("switch", { name })
+
+    await expect(row).toBeVisible()
+    expect(
+      (await row.locator("xpath=..").boundingBox())?.height,
+    ).toBeGreaterThanOrEqual(44)
+  }
+})
+
 async function openSlowLogoutDialog(page: Page) {
   await mockApi(page)
 
@@ -494,7 +552,9 @@ async function openSlowLogoutDialog(page: Page) {
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   )
 
-  const labelWidth = (await confirm.locator(".busy-label").boundingBox())?.width
+  const labelWidth = (
+    await confirm.locator('[data-slot="busy-label"]').boundingBox()
+  )?.width
 
   await confirm.click()
 
@@ -509,14 +569,14 @@ test("a confirming dialog button shows a hidden spinner before the busy text", a
   page,
 }) => {
   const { confirm, labelWidth, release } = await openSlowLogoutDialog(page)
-  const spinner = confirm.locator(".rt-Spinner")
+  const spinner = confirm.locator('[data-slot="spinner"]')
 
   await expect(confirm).toBeDisabled()
   await expect(spinner).toBeVisible()
   await expect(spinner).toHaveAttribute("aria-hidden", "true")
-  expect((await confirm.locator(".busy-label").boundingBox())?.width).toBe(
-    labelWidth,
-  )
+  expect(
+    (await confirm.locator('[data-slot="busy-label"]').boundingBox())?.width,
+  ).toBe(labelWidth)
   release()
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
@@ -525,7 +585,7 @@ test("the busy spinner is static with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
 
   const { confirm, release } = await openSlowLogoutDialog(page)
-  const leaf = confirm.locator(".rt-SpinnerLeaf").first()
+  const leaf = confirm.locator('[data-slot="spinner"]')
 
   await expect(leaf).toBeAttached()
   await expect(leaf).toHaveCSS("animation-name", "none")
@@ -546,13 +606,13 @@ test("a toast sits above the tab bar without shifting the layout", async ({
 
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
-  const pill = toast(page).locator(".toast")
+  const pill = toast(page).locator('[data-slot="toast"]')
 
   await expect(pill).toBeVisible()
   expect(await title.boundingBox()).toEqual(titleBox)
 
   const pillBox = await pill.boundingBox()
-  const barBox = await page.locator(".tabbar").boundingBox()
+  const barBox = await page.locator('[data-slot="tab-bar"]').boundingBox()
 
   expect(pillBox && barBox && pillBox.y + pillBox.height <= barBox.y).toBe(true)
 })
@@ -725,15 +785,13 @@ test("Agentes de IA shows the MCP URL and copies it", async ({
 
   await section.getByRole("button", { name: "Copiar URL" }).click()
 
-  await expect(section.getByRole("status")).toHaveText("URL copiada.")
+  await expect(toast(page)).toHaveText("URL copiada.")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(mcpUrl)
-  // The confirmation fades after a few seconds.
-  await expect(section.getByRole("status")).toBeEmpty()
+  // The confirmation is a toast, so the section keeps no reserved status line.
+  await expect(section.getByRole("status")).toHaveCount(0)
 })
 
-test("a failed copy of the MCP URL shows the failure next to it", async ({
-  page,
-}) => {
+test("a failed copy of the MCP URL shows an error toast", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: () => Promise.reject(new Error("denied")) },
@@ -746,7 +804,7 @@ test("a failed copy of the MCP URL shows the failure next to it", async ({
 
   await section.getByRole("button", { name: "Copiar URL" }).click()
 
-  await expect(section.getByRole("status")).toHaveText(
+  await expect(failure(page)).toHaveText(
     "Não foi possível copiar. Selecione a URL e copie.",
   )
 })

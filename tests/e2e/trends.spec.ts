@@ -180,6 +180,38 @@ test("switching the period changes the data without another request", async ({
   expect(requests()).toBe(1)
 })
 
+test("the metric sheet opens on the checked metric, arrows wrap without choosing, Space chooses and closes", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.goto("/tendencias")
+
+  const radio = (name: RegExp) => sheet(page).getByRole("radio", { name })
+
+  await pickMetric(page, "Gordura")
+  await picker(page).click()
+  await expect(sheet(page)).toBeVisible()
+  await expect(radio(/^Gordura/)).toBeFocused()
+
+  await page.keyboard.press("ArrowDown")
+  await expect(radio(/^Músculo/)).toBeFocused()
+  await expect(sheet(page)).toBeVisible()
+  await expect(radio(/^Gordura/)).toBeChecked()
+
+  await radio(/^Peso/).focus()
+  await page.keyboard.press("ArrowUp")
+  await expect(radio(/^Disposição/)).toBeFocused()
+  await page.keyboard.press("ArrowDown")
+  await expect(radio(/^Peso/)).toBeFocused()
+
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
+  await expect(radio(/^Músculo/)).toBeFocused()
+  await page.keyboard.press("Space")
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(picker(page)).toHaveAccessibleName("Métrica: Músculo")
+})
+
 test("switching the metric updates the average and chip", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/tendencias")
@@ -380,10 +412,15 @@ test("lists the weekly averages in an accessible table, newest week first", asyn
   await mockTrends(page)
   await page.goto("/tendencias")
 
-  const details = page.locator("details.tbl")
+  const details = page.locator('[data-slot="weekly-table"]')
+  const toggle = details.getByRole("button", {
+    name: "Ver médias semanais como tabela",
+  })
 
-  await expect(details).not.toHaveAttribute("open", "")
-  await details.getByText("Ver médias semanais como tabela").click()
+  await expect(toggle).toHaveAttribute("aria-expanded", "false")
+  await expect(details.getByRole("table")).toHaveCount(0)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-expanded", "true")
 
   await expect(
     page.getByRole("columnheader", { name: /Semana|Média|Dias/ }),
@@ -432,7 +469,7 @@ test("shows a skeleton instead of dashes while loading, without shifting", async
   await page.goto("/tendencias")
 
   const region = trendRegion(page)
-  const skeletons = region.locator(".skeleton")
+  const skeletons = region.locator('[data-slot="skeleton"]')
 
   await expect(region).toHaveAttribute("aria-busy", "true")
   await expect(skeletons).toHaveCount(2)
@@ -445,7 +482,7 @@ test("shows a skeleton instead of dashes while loading, without shifting", async
 
   release()
   await expect(summary(page)).toContainText("73,6kg")
-  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
 
   const chart = await page
@@ -465,7 +502,7 @@ test("the loading skeleton is static with reduced motion", async ({ page }) => {
 
   await page.goto("/tendencias")
 
-  const block = trendRegion(page).locator(".skeleton").first()
+  const block = trendRegion(page).locator('[data-slot="skeleton"]').first()
 
   await expect(block).toBeVisible()
   await expect(block).toHaveCSS("animation-name", "none")

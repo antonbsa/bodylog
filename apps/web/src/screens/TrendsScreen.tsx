@@ -25,9 +25,22 @@ import {
   type TrendPeriod,
   type TrendUnit,
 } from "../utils/trends"
+import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
+import { Card } from "@/components/ui/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control"
+import { cn } from "@/lib/utils"
+import { Button } from "../components/Button"
 import { Skeleton } from "../components/Skeleton"
 import { PageTitle } from "./components/PageTitle"
-import { ChipIcon } from "./components/WeekCard"
+import { VariationBadge } from "./components/VariationBadge"
 import { TrendChart } from "./components/TrendChart"
 import { TrendMetricSheet } from "./components/TrendMetricSheet"
 
@@ -53,159 +66,201 @@ export function TrendsScreen() {
     <>
       <PageTitle>Tendências</PageTitle>
 
-      <TrendMetricSheet
-        metricKey={metricKey}
-        onSelect={setMetricKey}
-        points={points}
-        unit={unit}
-      />
+      <div className="grid gap-3">
+        <TrendMetricSheet
+          metricKey={metricKey}
+          onSelect={setMetricKey}
+          points={points}
+          unit={unit}
+        />
 
-      {hasUnitChoice(metricKey) ? (
-        <div aria-label="Unidade" className="seg unit" role="radiogroup">
-          {(["%", "kg"] as const).map((item) => (
-            <button
-              aria-checked={item === unit}
-              key={item}
-              onClick={() => setUnit(item)}
-              role="radio"
-              type="button"
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div aria-label="Período" className="seg period" role="radiogroup">
-        {TREND_PERIODS.map((item) => (
-          <button
-            aria-checked={item.value === period}
-            key={item.value}
-            onClick={() => setPeriod(item.value)}
-            role="radio"
-            type="button"
+        {hasUnitChoice(metricKey) ? (
+          <SegmentedControl
+            aria-label="Unidade"
+            onValueChange={(value) => setUnit(value as TrendUnit)}
+            value={unit}
           >
-            {item.label}
-          </button>
-        ))}
-      </div>
+            {(["%", "kg"] as const).map((item) => (
+              <SegmentedControlItem key={item} value={item}>
+                {item}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        ) : null}
 
-      {points === undefined ? (
-        <section
-          aria-busy={!query.isError}
-          aria-label="Tendência"
-          className={
-            query.isError
-              ? "card trend-reserved"
-              : "card trend-reserved trend-loading"
-          }
+        <SegmentedControl
+          aria-label="Período"
+          onValueChange={(value) => setPeriod(value as TrendPeriod)}
+          value={period}
         >
-          {query.isError ? (
-            <div className="home-error trend-error" role="alert">
-              <p>{formatApiErrorMessage(query.error)}</p>
-              <button
-                className="btn ghost"
-                onClick={() => query.refetch()}
-                type="button"
-              >
-                Tentar de novo
-              </button>
-            </div>
-          ) : (
-            <>
-              <Skeleton className="trend-skeleton-sum" />
-              <Skeleton className="trend-skeleton-chart" />
-            </>
-          )}
-        </section>
-      ) : !hasEnough ? (
-        <section aria-label="Sem dados suficientes" className="card">
-          <div className="empty-chart">
-            <div>
-              Ainda não há dados suficientes para este período.
-              {window.firstDate ? (
+          {TREND_PERIODS.map((item) => (
+            <SegmentedControlItem key={item.value} value={item.value}>
+              {item.label}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+
+        {points === undefined ? (
+          <Card
+            aria-busy={!query.isError}
+            aria-label="Tendência"
+            asChild
+            className={cn(
+              "min-h-trend py-4",
+              !query.isError && "flex flex-col",
+            )}
+          >
+            <section>
+              {query.isError ? (
+                <div
+                  className="grid justify-items-start gap-3 text-base"
+                  role="alert"
+                >
+                  <p>{formatApiErrorMessage(query.error)}</p>
+                  <Button
+                    onClick={() => query.refetch()}
+                    type="button"
+                    variant="secondary"
+                  >
+                    Tentar de novo
+                  </Button>
+                </div>
+              ) : (
                 <>
-                  <br />
-                  <span className="small">
-                    {metric.label} tem registros desde{" "}
-                    {formatDayMonth(window.firstDate)}.
-                  </span>
+                  <Skeleton className="mb-4 h-8" />
+                  <Skeleton className="min-h-chart flex-1" />
                 </>
-              ) : null}
-            </div>
-          </div>
-        </section>
-      ) : (
-        <>
-          <section aria-label="Resumo do período" className="card">
-            <div className="sum">
-              <div>
-                <span className="k">Média no período</span>
-                <span className="v">
-                  <span className="num">
-                    {formatFixed(
-                      getPeriodAverage(window.points),
-                      metric.decimals,
-                    )}
-                  </span>
-                  <span className="unit">{metric.unit}</span>
-                </span>
+              )}
+            </section>
+          </Card>
+        ) : !hasEnough ? (
+          <Card aria-label="Sem dados suficientes" asChild className="py-4">
+            <section>
+              <div className="grid h-chart place-items-center px-3 text-center text-base text-muted-foreground">
+                <div>
+                  Ainda não há dados suficientes para este período.
+                  {window.firstDate ? (
+                    <>
+                      <br />
+                      <span className="text-sm">
+                        {metric.label} tem registros desde{" "}
+                        {formatDayMonth(window.firstDate)}.
+                      </span>
+                    </>
+                  ) : null}
+                </div>
               </div>
-              <div className="r">
-                <span className="k">1ª vs última semana</span>
-                <span className="chip">
-                  <ChipIcon direction={chip.direction} />
-                  {chip.text}
-                </span>
-              </div>
-            </div>
-          </section>
+            </section>
+          </Card>
+        ) : (
+          <>
+            <Card aria-label="Resumo do período" asChild className="py-4">
+              <section>
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <span className="mb-1 block text-xs text-muted-foreground">
+                      Média no período
+                    </span>
+                    <span className="text-2xl font-semibold tracking-tight">
+                      <span className="tabular-nums">
+                        {formatFixed(
+                          getPeriodAverage(window.points),
+                          metric.decimals,
+                        )}
+                      </span>
+                      <span className="ml-1 text-xs font-medium text-muted-foreground">
+                        {metric.unit}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="mb-1 block text-xs text-muted-foreground">
+                      1ª vs última semana
+                    </span>
+                    <VariationBadge chip={chip} />
+                  </div>
+                </div>
+              </section>
+            </Card>
 
-          <section aria-label="Gráfico" className="card">
-            <TrendChart
-              end={window.end}
-              key={`${metric.key}-${unit}-${period}`}
-              metric={metric}
-              points={window.points}
-              start={window.start}
-              weeks={weeks}
-            />
-            {window.clipped && window.firstDate ? (
-              <p className="note-line">
-                {metric.label} só tem registros desde{" "}
-                {formatDayMonth(window.firstDate)}; períodos maiores mostram o
-                mesmo trecho.
-              </p>
-            ) : null}
-          </section>
+            <Card aria-label="Gráfico" asChild className="py-4">
+              <section>
+                <TrendChart
+                  end={window.end}
+                  key={`${metric.key}-${unit}-${period}`}
+                  metric={metric}
+                  points={window.points}
+                  start={window.start}
+                  weeks={weeks}
+                />
+                {window.clipped && window.firstDate ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {metric.label} só tem registros desde{" "}
+                    {formatDayMonth(window.firstDate)}; períodos maiores mostram
+                    o mesmo trecho.
+                  </p>
+                ) : null}
+              </section>
+            </Card>
 
-          <details className="tbl card">
-            <summary>Ver médias semanais como tabela</summary>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Semana</th>
-                  <th scope="col">Média</th>
-                  <th scope="col">Dias</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...weeks].reverse().map((week) => (
-                  <tr key={week.weekStartDate}>
-                    <th scope="row">
-                      {formatWeekRange(week.weekStartDate, week.weekEndDate)}
-                    </th>
-                    <td className="num">
-                      {formatFixed(week.average, metric.decimals)} {metric.unit}
-                    </td>
-                    <td className="num">{week.count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-        </>
-      )}
+            <Card data-slot="weekly-table">
+              <Collapsible>
+                <CollapsibleTrigger className="group flex min-h-tap w-full items-center justify-between px-1 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                  Ver médias semanais como tabela
+                  <CaretDown
+                    aria-hidden="true"
+                    className="transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
+                    size={16}
+                    weight="bold"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr>
+                        <th className={cn(cellClass, headClass)} scope="col">
+                          Semana
+                        </th>
+                        <th className={cn(cellClass, headClass)} scope="col">
+                          Média
+                        </th>
+                        <th className={cn(cellClass, headClass)} scope="col">
+                          Dias
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...weeks].reverse().map((week) => (
+                        <tr key={week.weekStartDate}>
+                          <th
+                            className={cn(cellClass, "font-normal")}
+                            scope="row"
+                          >
+                            {formatWeekRange(
+                              week.weekStartDate,
+                              week.weekEndDate,
+                            )}
+                          </th>
+                          <td className={cn(cellClass, "tabular-nums")}>
+                            {formatFixed(week.average, metric.decimals)}{" "}
+                            {metric.unit}
+                          </td>
+                          <td className={cn(cellClass, "tabular-nums")}>
+                            {week.count}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CollapsibleContent>
+              </Collapsible>
+            </Card>
+          </>
+        )}
+      </div>
     </>
   )
 }
+
+const cellClass = "border-t border-border px-1 py-2 text-right first:text-left"
+const headClass = "font-medium text-muted-foreground"

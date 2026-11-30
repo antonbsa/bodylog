@@ -283,7 +283,7 @@ test("a stored theme preference is applied before React mounts", async ({
   await expect(page.locator("#root")).toBeEmpty()
 })
 
-test("a stored theme preference persists across reloads and drives Radix", async ({
+test("a stored theme preference persists across reloads and drives the theme", async ({
   page,
 }) => {
   await mockApi(page)
@@ -296,10 +296,9 @@ test("a stored theme preference persists across reloads and drives Radix", async
   await page.reload()
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light")
-  await expect(page.locator(".radix-themes").first()).toHaveClass(/\blight\b/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(244, 244, 241)",
+    "oklch(0.97 0 0)",
   )
 
   await page.reload()
@@ -312,21 +311,17 @@ test("system mode follows the OS theme live", async ({ page }) => {
   await page.goto("/")
 
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.*/)
-  await expect(page.locator(".radix-themes").first()).toHaveClass(/\blight\b/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(244, 244, 241)",
+    "oklch(0.97 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "dark" })
 
-  await expect(page.locator(".radix-themes").first()).toHaveClass(/\bdark\b/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(17, 17, 17)",
+    "oklch(0.18 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "light" })
-
-  await expect(page.locator(".radix-themes").first()).toHaveClass(/\blight\b/)
 })

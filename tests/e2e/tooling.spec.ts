@@ -100,6 +100,28 @@ test("login screen renders first with the GitHub and Google sign-ins", async ({
   ).toHaveAttribute("href", "/api/auth/google")
 })
 
+test("the login buttons are at least 44px tall", async ({ page }) => {
+  await mockSession(page, false)
+  await page.goto("/")
+
+  for (const name of ["Entrar com GitHub", "Entrar com Google"]) {
+    const button = page.getByRole("link", { name })
+
+    await expect(button).toBeVisible()
+    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+})
+
+test("the not-found button is at least 44px tall", async ({ page }) => {
+  await mockSession(page, false)
+  await page.goto("/rota-inexistente")
+
+  const button = page.getByRole("button", { name: "Voltar ao início" })
+
+  await expect(button).toBeVisible()
+  expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+})
+
 test("the login screen links to a privacy policy that opens without signing in", async ({
   page,
 }) => {
@@ -306,7 +328,7 @@ test("basic PWA manifest and icons are reachable", async ({
   expect(manifest.id).toBe("/")
   expect(manifest.start_url).toBe("/")
   expect(manifest.display).toBe("standalone")
-  expect(manifest.theme_color).toBe("#111111")
+  expect(manifest.theme_color).toBe("#121212")
 
   const icons = manifest.icons ?? []
   expect(icons).toEqual(

@@ -1,3 +1,9 @@
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control"
+
 const DISPOSITION_VALUES = [1, 2, 3, 4, 5]
 
 type DispositionFieldProps = {
@@ -13,37 +19,44 @@ export function DispositionField({
   value,
 }: DispositionFieldProps) {
   return (
-    <div className="field">
-      <div className="frow">
-        <div className="flabel-wrap">
-          <span className="flabel" id="disposition-label">
-            Disposição
-          </span>
-          <span className="fhint">{hint}</span>
+    <Field className="gap-0 py-2 not-first:border-t not-first:border-border">
+      <div className="flex min-h-control items-center">
+        <div className="flex min-w-0 flex-col">
+          <FieldLabel id="disposition-label">Disposição</FieldLabel>
+          {hint ? (
+            <FieldDescription className="min-h-4">{hint}</FieldDescription>
+          ) : null}
         </div>
       </div>
-      <div
+      <SegmentedControl
         aria-labelledby="disposition-label"
-        className="dseg"
-        role="radiogroup"
+        className="mt-1 mb-2 grid grid-cols-5 gap-2 bg-transparent p-0"
+        onValueChange={(next) => onChange(Number(next))}
+        value={value === null ? "" : String(value)}
       >
         {DISPOSITION_VALUES.map((option) => (
-          <button
-            aria-checked={value === option}
+          <SegmentedControlItem
+            className="min-h-control bg-muted text-foreground data-checked:bg-primary data-checked:font-semibold data-checked:text-primary-foreground data-checked:shadow-none"
             key={option}
-            onClick={() => onChange(value === option ? null : option)}
-            role="radio"
-            type="button"
+            // Radix never reports a click on the selected radio, so clearing is handled here.
+            onClick={() => {
+              if (value === option) {
+                onChange(null)
+              }
+            }}
+            value={String(option)}
           >
             {option}
-          </button>
+          </SegmentedControlItem>
         ))}
-      </div>
-      <div aria-hidden="true" className="dcap">
+      </SegmentedControl>
+      <div
+        aria-hidden="true"
+        className="flex justify-between px-1 text-xs text-muted-foreground"
+      >
         <span>Indisposto</span>
         <span>Disposto</span>
       </div>
-      <div className="dcap-pad" />
-    </div>
+    </Field>
   )
 }

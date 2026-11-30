@@ -160,7 +160,7 @@ test("lists weeks newest first with averages, counts and rows", async ({
   await page.goto("/historico")
 
   await expect(page.getByRole("heading", { name: "Histórico" })).toBeVisible()
-  await expect(page.locator(".hcols")).toHaveText([
+  await expect(page.locator('[data-slot="history-columns"]')).toHaveText([
     "PesoGorduraMúsculo",
     "PesoGorduraMúsculo",
   ])
@@ -168,20 +168,23 @@ test("lists weeks newest first with averages, counts and rows", async ({
     "9–15 nov",
     "2–8 nov",
   ])
-  await expect(page.locator(".week-title .num")).toHaveText(["2/7", "1/7"])
+  await expect(page.locator('[data-slot="history-week-count"]')).toHaveText([
+    "2/7",
+    "1/7",
+  ])
 
   const first = weekCards(page).first()
 
-  await expect(first.locator(".havg-values")).toHaveText(
-    "Média72,7kg18,6%41,4%",
-  )
-  await expect(first.locator(".hrow")).toHaveText([
+  await expect(
+    first.locator('[data-slot="history-average-values"]'),
+  ).toHaveText("Média72,7kg18,6%41,4%")
+  await expect(first.locator('[data-slot="history-row"]')).toHaveText([
     "qua 11/1172,4kg18,6%41,4%Com anotação",
     "seg 09/1173,0kg——",
   ])
-  await expect(weekCards(page).nth(1).locator(".havg-values")).toHaveText(
-    "Média74,2kg——",
-  )
+  await expect(
+    weekCards(page).nth(1).locator('[data-slot="history-average-values"]'),
+  ).toHaveText("Média74,2kg——")
 })
 
 test("only rows with notes carry the note label", async ({ page }) => {
@@ -193,7 +196,9 @@ test("only rows with notes carry the note label", async ({ page }) => {
 
   await expect(page.getByText("Com anotação")).toHaveCount(1)
   await expect(
-    page.locator(".hrow", { hasText: "qua 11/11" }).getByText("Com anotação"),
+    page
+      .locator('[data-slot="history-row"]', { hasText: "qua 11/11" })
+      .getByText("Com anotação"),
   ).toHaveCount(1)
 })
 
@@ -274,7 +279,10 @@ test("a failed load shows the error with retry and keeps the height", async ({
 
   await expect(alert).toContainText("Não foi possível carregar o histórico.")
 
-  const reserved = await page.locator(".hlist-reserved").boundingBox()
+  const reserved = await page
+    .getByRole("region", { name: "Semana" })
+    .locator('[data-slot="history-list"]')
+    .boundingBox()
 
   expect(reserved?.height).toBeGreaterThanOrEqual(320)
 
@@ -323,11 +331,11 @@ test("one tap anywhere on the switch toggles the view", async ({ page }) => {
   const toggle = viewSwitch(page)
 
   await expect(toggle).toHaveAttribute("aria-checked", "false")
-  await expect(page.locator(".htable")).toHaveCount(0)
+  await expect(page.locator('[data-view="detailed"]')).toHaveCount(0)
 
   await toggle.getByText("Simples").click()
   await expect(toggle).toHaveAttribute("aria-checked", "true")
-  await expect(page.locator(".htable")).toHaveCount(4)
+  await expect(page.locator('[data-view="detailed"]')).toHaveCount(4)
 
   await toggle.getByText("Simples").click()
   await expect(toggle).toHaveAttribute("aria-checked", "false")
@@ -337,7 +345,7 @@ test("one tap anywhere on the switch toggles the view", async ({ page }) => {
 
   await toggle.getByText("Detalhado").click()
   await expect(toggle).toHaveAttribute("aria-checked", "false")
-  await expect(page.locator(".hrow").first()).toHaveText(
+  await expect(page.locator('[data-slot="history-row"]').first()).toHaveText(
     "qua 11/1172,4kg18,6%41,4%Com anotação",
   )
 })
@@ -350,19 +358,22 @@ test("the detailed view is one table line per day with the seven fields", async 
   await page.goto("/historico")
   await viewSwitch(page).click()
 
-  await expect(page.locator(".hcols")).toHaveText(
+  await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
     "PesokgGord.%Músc.%Cint.cmMetab.kcalSonohDisp.1–5",
   )
-  await expect(page.locator(".havg-values")).toHaveText(
+  await expect(page.locator('[data-slot="history-average-values"]')).toHaveText(
     "Média72,718,641,482,41.8507,54,0",
   )
-  await expect(page.locator(".hrow")).toHaveText([
+  await expect(page.locator('[data-slot="history-row"]')).toHaveText([
     "11/11quaCom anotação72,418,641,482,41.8507,54",
     "09/11seg73,0——————",
   ])
-  await expect(page.locator(".hrow").first().locator(".note-dot")).toHaveCount(
-    1,
-  )
+  await expect(
+    page
+      .locator('[data-slot="history-row"]')
+      .first()
+      .locator('[data-slot="note-dot"]'),
+  ).toHaveCount(1)
 })
 
 test("the chosen view survives a reload", async ({ page }) => {
@@ -373,7 +384,9 @@ test("the chosen view survives a reload", async ({ page }) => {
   await page.reload()
 
   await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "true")
-  await expect(page.locator(".hrow.htable")).toHaveCount(2)
+  await expect(
+    page.locator('[data-slot="history-row"][data-view="detailed"]'),
+  ).toHaveCount(2)
 })
 
 test("an unknown stored view falls back to simple", async ({ page }) => {
@@ -407,7 +420,9 @@ test("the view switch works when storage is blocked", async ({ page }) => {
   await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "false")
   await viewSwitch(page).click()
   await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "true")
-  await expect(page.locator(".hrow.htable")).toHaveCount(2)
+  await expect(
+    page.locator('[data-slot="history-row"][data-view="detailed"]'),
+  ).toHaveCount(2)
   expect(errors).toEqual([])
 })
 
@@ -422,9 +437,9 @@ test("Carregar mais works in the detailed view", async ({ page }) => {
   await page.getByRole("button", { name: "Carregar mais" }).click()
 
   await expect(weekCards(page)).toHaveCount(2)
-  await expect(weekCards(page).nth(1).locator(".hrow")).toHaveText(
-    "04/11qua74,2——————",
-  )
+  await expect(
+    weekCards(page).nth(1).locator('[data-slot="history-row"]'),
+  ).toHaveText("04/11qua74,2——————")
   await expect(page.getByRole("button", { name: "Carregar mais" })).toHaveCount(
     0,
   )
@@ -490,7 +505,9 @@ async function openWideDetailedWeek(page: Page, width: number) {
     VIEW_STORAGE_KEY,
   )
   await page.goto("/historico")
-  await expect(page.locator(".havg-values")).toContainText("4,5")
+  await expect(
+    page.locator('[data-slot="history-average-values"]'),
+  ).toContainText("4,5")
 }
 
 test("the detailed table fits at 320px with the widest realistic values", async ({
@@ -503,7 +520,11 @@ test("the detailed table fits at 320px with the widest realistic values", async 
   ).toBeLessThanOrEqual(320)
 
   // Per row: cells whose text overflows or wraps, and neighbours that overlap.
-  for (const rowSelector of [".havg-values", ".hcols", ".hrow"]) {
+  for (const rowSelector of [
+    '[data-slot="history-average-values"]',
+    '[data-slot="history-columns"]',
+    '[data-slot="history-row"]',
+  ]) {
     const problems = await page.evaluate((selector) => {
       const row = document.querySelector(selector) as HTMLElement
       const cells = [...row.children] as HTMLElement[]
@@ -538,8 +559,8 @@ test("the Média columns line up with the day columns", async ({ page }) => {
       [...document.querySelector(selector)!.children].map(
         (cell) => cell.getBoundingClientRect().right,
       )
-    const average = rights(".havg-values")
-    const day = rights(".hrow")
+    const average = rights('[data-slot="history-average-values"]')
+    const day = rights('[data-slot="history-row"]')
 
     return average.map((right, index) => right - day[index])
   })
@@ -561,7 +582,9 @@ test("the loading placeholder follows the detailed table", async ({ page }) => {
 
   await expect(page.getByRole("alert")).toBeVisible()
   await page.getByRole("button", { name: "Tentar de novo" }).click()
-  await expect(page.locator(".hrow.htable")).toHaveCount(2)
+  await expect(
+    page.locator('[data-slot="history-row"][data-view="detailed"]'),
+  ).toHaveCount(2)
 })
 
 /** Holds the history request until `release()`; registered after `mockHistory` so `fallback()` reaches its mock. */
@@ -589,53 +612,67 @@ test("the simple loading placeholder uses skeletons instead of dashes", async ({
   await page.goto("/historico")
 
   const region = page.getByRole("region", { name: "Semana" })
-  const skeletons = region.locator(".skeleton")
+  const skeletons = region.locator('[data-slot="skeleton"]')
 
   await expect(region).toHaveAttribute("aria-busy", "true")
-  await expect(region.locator(".hrow.hgrid")).toHaveCount(5)
+  await expect(
+    region.locator('[data-slot="history-row"][data-view="simple"]'),
+  ).toHaveCount(5)
   await expect(region).not.toContainText("—")
-  await expect(region.locator(".hcols")).toHaveText("PesoGorduraMúsculo")
-  await expect(region.locator(".havg-values")).toContainText("Média")
+  await expect(region.locator('[data-slot="history-columns"]')).toHaveText(
+    "PesoGorduraMúsculo",
+  )
+  await expect(
+    region.locator('[data-slot="history-average-values"]'),
+  ).toContainText("Média")
   expect(await skeletons.count()).toBeGreaterThan(10)
   for (const skeleton of await skeletons.all()) {
     await expect(skeleton).toHaveAttribute("aria-hidden", "true")
   }
 
   // The week has fewer rows than the placeholder, so only the "Média" block and a row keep their size.
-  const titleHeight = (await region.locator(".week-title").boundingBox())
-    ?.height
-  const averagesHeight = (await region.locator(".havg").boundingBox())?.height
-  const rowHeight = (await region.locator(".hrow").first().boundingBox())
-    ?.height
+  const titleHeight = (
+    await region.locator('[data-slot="history-week-title"]').boundingBox()
+  )?.height
+  const averagesHeight = (
+    await region.locator('[data-slot="history-average"]').boundingBox()
+  )?.height
+  const rowHeight = (
+    await region.locator('[data-slot="history-row"]').first().boundingBox()
+  )?.height
 
   release()
   await expect(page.getByRole("heading", { name: "9–15 nov" })).toBeVisible()
-  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
   // A loaded null field still shows the dash.
-  await expect(page.locator(".hrow", { hasText: "seg 09/11" })).toHaveText(
-    "seg 09/1173,0kg——",
-  )
+  await expect(
+    page.locator('[data-slot="history-row"]', { hasText: "seg 09/11" }),
+  ).toHaveText("seg 09/1173,0kg——")
 
   const loaded = weekCards(page).first()
 
   // A taller title would push the whole card down when the data arrives.
   expect(
     Math.abs(
-      ((await page.locator(".week-title").first().boundingBox())?.height ?? 0) -
-        (titleHeight ?? 0),
+      ((
+        await page
+          .locator('[data-slot="history-week-title"]')
+          .first()
+          .boundingBox()
+      )?.height ?? 0) - (titleHeight ?? 0),
     ),
   ).toBeLessThan(1)
   expect(
     Math.abs(
-      ((await loaded.locator(".havg").boundingBox())?.height ?? 0) -
-        (averagesHeight ?? 0),
+      ((await loaded.locator('[data-slot="history-average"]').boundingBox())
+        ?.height ?? 0) - (averagesHeight ?? 0),
     ),
   ).toBeLessThan(3)
   expect(
     Math.abs(
-      ((await loaded.locator(".hrow").first().boundingBox())?.height ?? 0) -
-        (rowHeight ?? 0),
+      ((await loaded.locator('[data-slot="history-row"]').first().boundingBox())
+        ?.height ?? 0) - (rowHeight ?? 0),
     ),
   ).toBeLessThan(3)
 })
@@ -656,17 +693,22 @@ test("the detailed loading placeholder uses table-shaped skeleton rows", async (
   const region = page.getByRole("region", { name: "Semana" })
 
   await expect(region).toHaveAttribute("aria-busy", "true")
-  await expect(region.locator(".hrow.htable")).toHaveCount(5)
+  await expect(
+    region.locator('[data-slot="history-row"][data-view="detailed"]'),
+  ).toHaveCount(5)
   await expect(region).not.toContainText("—")
-  const blocks = region.locator(".hrow.htable").first().locator(".skeleton")
+  const blocks = region
+    .locator('[data-slot="history-row"][data-view="detailed"]')
+    .first()
+    .locator('[data-slot="skeleton"]')
 
   await expect(blocks).toHaveCount(8)
 
-  // The date block fits the 34px first column instead of spilling into the next one.
-  expect((await blocks.nth(0).boundingBox())?.width).toBeLessThanOrEqual(34)
+  // The date block fits the 36px first column instead of spilling into the next one.
+  expect((await blocks.nth(0).boundingBox())?.width).toBeLessThanOrEqual(36)
 
   release()
-  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
 })
 
@@ -680,7 +722,7 @@ test("the history skeleton is static with reduced motion", async ({ page }) => {
 
   const block = page
     .getByRole("region", { name: "Semana" })
-    .locator(".skeleton")
+    .locator('[data-slot="skeleton"]')
     .first()
 
   await expect(block).toBeVisible()

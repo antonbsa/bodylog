@@ -1,13 +1,14 @@
 ---
-status: Accepted
+status: Superseded
 area: web
+superseded-by: ["0051"]
 ---
 
 # 0026 — Use Radix UI Components
 
 ## Status
 
-Accepted
+Superseded by [0051 — Adopt Tailwind and shadcn/ui as the Design System](./0051-adopt-tailwind-and-shadcn-ui-design-system.md)
 
 ## Context
 

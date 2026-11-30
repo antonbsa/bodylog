@@ -13,7 +13,11 @@ export function PageTitle({ children }: PageTitleProps) {
   }, [])
 
   return (
-    <h1 className="page-title" ref={titleRef} tabIndex={-1}>
+    <h1
+      className="mt-2 mb-4 text-3xl font-bold tracking-tight text-foreground outline-none"
+      ref={titleRef}
+      tabIndex={-1}
+    >
       {children}
     </h1>
   )

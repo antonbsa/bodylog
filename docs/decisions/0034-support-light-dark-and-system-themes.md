@@ -2,13 +2,14 @@
 status: Accepted
 area: web
 amends: ["0022"]
+amended-by: ["0051"]
 ---
 
 # 0034 — Support Light, Dark and System Themes
 
 ## Status
 
-Accepted
+Accepted, amended by `0051-adopt-tailwind-and-shadcn-ui-design-system.md` (typography)
 
 ## Context
 

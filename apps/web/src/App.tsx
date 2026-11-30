@@ -80,7 +80,7 @@ export function App() {
       <Route
         element={
           authState === "checking" ? (
-            <main className="app-shell auth-check">
+            <main className="grid flex-1 place-items-center text-muted-foreground">
               <p>
                 <LoadingText>Carregando…</LoadingText>
               </p>

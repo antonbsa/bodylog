@@ -6,7 +6,7 @@ Current-state description of the mobile UI. The approved interactive prototype i
 
 Mobile is the target and must be fully functional as an installed iPhone PWA. Desktop only needs to stay consistent with mobile. Registration is the product: it must be fast, practical and accessible above everything else.
 
-Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`. The component library decision is still `0026-use-radix-ui-components.md`; the project tokens own every color and Radix Themes is kept only for behavior and the components not yet redone, following the resolved theme (see the update section in that ADR).
+Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`; see Design system below.
 
 ## Principles
 
@@ -25,7 +25,7 @@ Bottom tab bar: Início, Histórico, a central add button, Tendências, Ajustes 
 - Each tab is an icon (Phosphor) above a 12px label. The active tab uses the accent color and `aria-current="page"`.
 - In the tab layout, switching tabs and opening or closing the registration screen replace the history entry instead of pushing, because the iOS edge-swipe gesture follows browser history and native tab apps do not stack tabs. Cancelar returns to the origin tab (kept in location state), save and delete go to Início, and a future desktop layout without the bottom bar may use normal history.
 - Only the tab content area rubber-bands at its edges on iOS; the page itself does not, so the tab bar never moves. The registration screen scrolls the page, so it has no rubber-band.
-- The central button is a 52px circle on the same plane as the bar, without a label. It opens today's registration and signals the mode it opens: with no record for today it is an accent circle with a plus, `aria-label="Registrar medida"`; once today has a record it is a neutral circle (surface fill, `--line` border) with a pencil, `aria-label="Editar medida de hoje"`. While the lookup is pending or failed it shows the plus. No floating action button and no gear menu.
+- The central button is a 48px circle on the same plane as the bar, without a label. It opens today's registration and signals the mode it opens: with no record for today it is an accent circle with a plus, `aria-label="Registrar medida"`; once today has a record it is a neutral circle (card fill, border) with a pencil, `aria-label="Editar medida de hoje"`. While the lookup is pending or failed it shows the plus. No floating action button and no gear menu.
 - The bar is hidden on Login and on the registration screen.
 - Each main screen starts with a large bold page title that takes focus on navigation.
 
@@ -57,7 +57,7 @@ The weekly block has no metabolism or derived values: metabolism shows only in t
 - Column headings above the list: Peso, Gordura, Músculo.
 - The first row of a card is a "Média" row on a tinted background with the week's average weight (kg), body fat (%) and muscle (%), aligned to the daily columns.
 - Then one row per recorded day, newest first: date with weekday ("seg 09/11"), weight, fat, muscle, and a small note icon (with a screen-reader label) when the record has notes. A missing value is an em dash.
-- Detalhado is a compact table, one line per day: a date column plus seven metric columns in this order: Peso (kg), Gord. (%), Músc. (%), Cint. (cm), Metab. (kcal), Sono (h), Disp. (1–5). The heads (name over a smaller unit) stay in the pinned "Média" block; cells show the number only, with one decimal except metabolism (none, pt-BR thousands separator) and disposition (whole on a day, one decimal in "Média"). The date column shows "13/11" over the weekday ("sex"), and a note is a small dot beside the weekday (with the screen-reader label) instead of the icon. A missing value is a muted em dash; weight is semibold. Column widths are proportional to their content. Numbers here use Geist (sans) with tabular figures instead of Geist Mono, which does not fit "1.850" in its column at 320 px (an exception to the numeric-font rule). The cell font scales with the viewport, 12 px at 320 px up to 13.5 px from 360 px. The table never scrolls horizontally from 320 px up; the app already keeps a 320 px minimum layout width. The loading placeholder follows the chosen view.
+- Detalhado is a compact table, one line per day: a date column plus seven metric columns in this order: Peso (kg), Gord. (%), Músc. (%), Cint. (cm), Metab. (kcal), Sono (h), Disp. (1–5). The heads (name over a smaller unit) stay in the pinned "Média" block; cells show the number only, with one decimal except metabolism (none, pt-BR thousands separator) and disposition (whole on a day, one decimal in "Média"). The date column shows "13/11" over the weekday ("sex"), and a note is a small dot beside the weekday (with the screen-reader label) instead of the icon. A missing value is a muted em dash; weight is semibold. Column widths are proportional to their content. Cells use the `xs` size (12px) with tabular figures, so "1.850" fits its column at 320 px. The table never scrolls horizontally from 320 px up; the app already keeps a 320 px minimum layout width. The loading placeholder follows the chosen view.
 - Tapping a row opens that date in the registration screen in edit mode. No inline actions.
 - Paging: only weeks with records are listed, 8 weeks per page. A "Carregar mais" button below the last card appends the next 8 older weeks and disappears on the last page; it stays in place and shows "Carregando…" while loading. Weeks are paged whole, so each average matches the one in Início.
 - Empty: a card with "Nenhuma medida ainda." and a "Registrar hoje" button that opens the registration screen for today.
@@ -67,8 +67,8 @@ The weekly block has no metabolism or derived values: metabolism shows only in t
 
 Full-screen route (for example `/registro?data=YYYY-MM-DD`), outside the tab layout. The page scrolls with the document: the header (Cancelar and date bar) is sticky at the top and the footer is fixed at the bottom. The scrollbar is hidden, since the document scrollbar would run under both and a page cannot inset it.
 
-- Header: "Cancelar" on the left and the mode badge on the right, then the date bar with a previous-day arrow, the date label ("qui, 12 nov") with a small caret that hints it opens a calendar, and a next-day arrow. The arrows are 44px circles; next is disabled on today. Tapping the date label or its caret (one button, read aloud as "Data da medida, qui, 12 nov, abrir calendário") opens a bottom-sheet calendar (react-day-picker, ADR 0038) styled after the iOS calendar: month title with previous/next buttons, weeks starting on Monday, the selected day as a filled accent circle, today in the accent color and a small dot under each day that already has a measurement (read aloud as ", com medida"). Future days are disabled and the calendar cannot go past the current month. The sheet slides up on open and down on close, with no motion under reduced motion. Choosing a day closes the sheet and goes to that date through the same discard check as the arrows; choosing the current day just closes it.
-- The badge states the mode: "Nova medida" with a plus icon on the accent tint, or "Editando" with a pencil icon in the neutral tone (surface fill, line border), matching the central button. While the day loads it reads "Carregando…" in the neutral tone without an icon; if the load fails the badge spot stays empty and the message with "Tentar novamente" shows at the top of the form. The header height never changes between these states. Selecting a date with a record loads it for editing; a date without one shows an empty form.
+- Header: "Cancelar" (a text button, no fill) on the left and the mode badge on the right, then the date bar with a previous-day arrow, the date label ("qui, 12 nov") with a small caret that hints it opens a calendar, and a next-day arrow. The arrows are 44px circles; next is disabled on today. Tapping the date label or its caret (one button, read aloud as "Data da medida, qui, 12 nov, abrir calendário") opens a bottom-sheet calendar (react-day-picker, ADR 0038) styled after the iOS calendar: month title with previous/next buttons, weeks starting on Monday, the selected day as a filled accent circle, today in the accent color and a small dot under each day that already has a measurement (read aloud as ", com medida"). Future days are disabled and the calendar cannot go past the current month. The sheet slides up on open and down on close, with no motion under reduced motion. Choosing a day closes the sheet and goes to that date through the same discard check as the arrows; choosing the current day just closes it.
+- The badge states the mode: "Nova medida" with a plus icon on the accent tint, or "Editando" with a pencil icon in the neutral tone (card fill, no border), like a card on the page. While the day loads it reads "Carregando…" in the neutral tone without an icon; if the load fails the badge spot stays empty and the message with "Tentar novamente" shows at the top of the form. The header height never changes between these states. Selecting a date with a record loads it for editing; a date without one shows an empty form.
 - Sections in order, each in a card:
   1. Balança: peso (kg), gordura (%), músculo (%), metabolismo (kcal).
   2. Calculados, only in edit mode: IMC, gordura (kg) and músculo (kg), read only, computed from the current weight and percentages.
@@ -83,8 +83,8 @@ Full-screen route (for example `/registro?data=YYYY-MM-DD`), outside the tab lay
 #### Input patterns
 
 - Numeric fields use a right-to-left digit mask with a fixed decimal: digits fill from the right and the comma is inserted automatically, so typing `724` shows `72,4`. One decimal for weight, fat, muscle, waist and sleep; none for metabolism. Leading zeros are dropped and input is capped at 4 digits (3 for fat, muscle and sleep). Typed digits always append regardless of the caret position, delete removes the last digit, delete over a selection clears the field, and pasting a number such as `72,4` or `72.4` fills the field. The caret stays at the end.
-- Every numeric input uses `inputMode="numeric"` (digits-only keypad), left-aligned labels with the value right-aligned in Geist Mono, and the unit beside the field.
-- Each numeric field shows the previous record's value as a discreet hint ("anterior: 72,6"), never prefilled. For disposição the hint is the previous value as well.
+- Every numeric input uses `inputMode="numeric"` (digits-only keypad), left-aligned labels with the value right-aligned with tabular figures, and the unit beside the field.
+- Each numeric field shows the previous record's value as a discreet hint ("anterior: 72,6"), never prefilled, under the label, and the label and hint are centered on the input as one block; the validation error takes the hint's place while it shows. For disposição the hint is the previous value as well, under its label. The divider between fields sits 8px from the content on each side.
 - Sleep has − and ＋ stepper buttons in 0.5 h steps around an editable digits-only input, bounded to 0–24 h. Pressing the buttons does not take focus from a focused input, so the iOS keyboard stays open; they remain focusable buttons for keyboard and screen-reader use. The field starts empty; the first tap on either button fills the previous recorded value (7,0 when there is none) and later taps step from the current value.
 - Disposição is five segmented buttons, 1 to 5, with captions only at the ends: "Indisposto" (1) and "Disposto" (5). Tapping the selected value clears it.
 - Focus advances on its own: when a field reaches its digit cap on its first edit (before it is left), focus moves to the next one in the order weight, fat, muscle, metabolism, waist, sleep. Returning to a field, or retyping it after leaving, never advances, and sleep ends the chain. The move happens inside the input event so the iOS keyboard stays open; the keyboard accessory arrows remain the way to move manually, since the digits-only keypad has no "Next" key.
@@ -92,7 +92,7 @@ Full-screen route (for example `/registro?data=YYYY-MM-DD`), outside the tab lay
 
 #### Validation
 
-Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metabolism 500–5000 kcal, waist 30–250 cm, sleep 0–24 h. The error appears in a reserved slot under the field (no layout shift) once the field has been changed and left, or on save (an error already shown updates live while retyping), for example "Use um valor entre 20 e 300 kg."; a missing weight shows "Informe o peso.". The field is marked `aria-invalid`. On save with errors, focus moves to the first invalid field and it is scrolled into view. There are no "unusual value" warnings beyond the previous-value hint.
+Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metabolism 500–5000 kcal, waist 30–250 cm, sleep 0–24 h. The error appears under the label, in place of the previous-value hint once the field has been changed and left, or on save (an error already shown updates live while retyping), for example "Use um valor entre 20 e 300 kg."; a missing weight shows "Informe o peso.". The field is marked `aria-invalid`. On save with errors, focus moves to the first invalid field and it is scrolled into view. There are no "unusual value" warnings beyond the previous-value hint.
 
 #### Discard, date navigation and delete
 
@@ -109,7 +109,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 - The button opens a bottom sheet titled "Métrica" that lists the six metrics as rows: a check on the current one, the label, and the metric's last recorded value with its unit on the right ("—" when it has none; Gordura and Músculo show it in the current unit). A right-aligned "Último registro" caption sits below the list. Picking a row selects the metric and closes the sheet; Escape and the scrim close it without a change. The sheet slides up on open and down on close, with no motion under reduced motion; at 320px the button and all six rows are fully visible.
 - With Gordura or Músculo selected, a "% / kg" segmented control sits on the screen below the picker button; it is hidden for the other metrics and the chosen unit stays when switching between Gordura and Músculo. In kg each day is weight × % / 100, and days missing the weight or the percentage are left out; the summary chip then shows the change in kg instead of p.p.
 - A summary card with the average over the period and a neutral chip comparing the first and last week of the period ("Sem comparação" with fewer than two weeks).
-- One line chart (hand-drawn SVG, about 240px tall): daily points in a muted neutral tone, the weekly average as an accent line with weekly dots, light grid lines and Geist Mono axis labels. No "ideal" bands. Touching or dragging over the chart moves a marker and shows that day's value and its week average in a line above the chart; the legend names "Dia" and "Média semanal".
+- One line chart (hand-drawn SVG, about 240px tall): daily points in a muted neutral tone, the weekly average as an accent line with weekly dots, light grid lines and `xs` axis labels with tabular figures. No "ideal" bands. Touching or dragging over the chart moves a marker and shows that day's value and its week average in a line above the chart; the legend names "Dia" and "Média semanal".
 - When fewer than 3 points exist in the period the card shows "Ainda não há dados suficientes para este período." and, when the metric has data, the date it starts. When the metric's history is shorter than the period, the chart starts at the first record and a note says so.
 - A collapsed "Ver médias semanais como tabela" section lists week, average and days as an accessible table alternative.
 - While the first load is pending, the summary and the chart are skeleton blocks in the space they will take; a failed load shows the message and "Tentar de novo" in that space.
@@ -121,7 +121,7 @@ Grouped cards, in this order. Status feedback uses toasts (for example "CSV expo
 1. A card without a title: Tema (segmented Sistema, Claro, Escuro), "Calendário começa no domingo" (a single row with a switch on the right, off by default and kept on the device; it only changes the date picker's first column, while weeks are always calculated Monday to Sunday) and "Altura" (the value, or "Não informada" with "Informe sua altura para calcular o IMC." below the label; tapping opens a dialog to edit it).
 2. "Lembrete": one row, "Lembrar de registrar", with a switch for this device (on while the browser holds a push subscription; another device of the same account starts off). Turning it on asks for notification permission and saves 07:00 the first time; turning it off keeps the time and doesn't ask permission again on the next turn on. While on, a "Horário" row opens below with the time as its value (tapping opens a dialog with a native time input, "Cancelar" and "Salvar", like Altura) and the device's time zone read-only under the label ("Fuso: America/Sao_Paulo"); the row opens by animating its height and opacity, without motion under reduced motion. With permission denied the switch stays off and one line asks to allow notifications in the system or browser settings; where push isn't available the switch is disabled with "Instale o app na tela de início para receber lembretes" (ADR 0050).
 3. "Dados": "Exportar CSV", "Importar CSV" (opens the file picker, with an info button for the format) and "Copiar instruções para agente", with "Para um agente de IA converter sua planilha em CSV." below the label.
-4. "Agentes de IA": one line saying an agent connects with the URL and a token and only reads the measurements, the `/mcp` URL in a monospace box with a trailing copy icon and an inline status line, one row per token (name, then "•••• last four · Criado em · Último uso" in secondary text, and a trailing danger "Revogar" that asks for confirmation), a "Criar token" row (replaced by a note at three tokens) and a "Como conectar" row with a chevron. "Criar token" opens a dialog that asks for the name and then shows the token once in a monospace box, already copied, with a trailing copy icon that turns into a check only when the user taps it; feedback in that dialog stays inline, since the modal hides toasts from screen readers. "Como conectar" opens a dialog with a segmented Claude.ai / Claude Code switch: numbered steps for the Claude.ai custom connector, or the wrapped Claude Code command with a copy icon and inline feedback. The long instructions live there so the screen stays short.
+4. "Agentes de IA": one line saying an agent connects with the URL and a token and only reads the measurements, the `/mcp` URL in a monospace box with a trailing copy icon (the copy and its failure are confirmed by a toast, with no reserved line under the box), one row per token (name, then "•••• last four · Criado em · Último uso" in secondary text, and a trailing danger "Revogar" that asks for confirmation), a "Criar token" row (replaced by a note at three tokens) and a "Como conectar" row with a chevron. "Criar token" opens a dialog that asks for the name and then shows the token once in a monospace box, already copied, with a trailing copy icon that turns into a check only when the user taps it; feedback in that dialog (and in "Como conectar") stays inline, since the modal hides toasts from screen readers. "Como conectar" opens a dialog with a segmented Claude.ai / Claude Code switch: numbered steps for the Claude.ai custom connector, or the wrapped Claude Code command with a copy icon and inline feedback. The long instructions live there so the screen stays short.
 5. A danger "Sair" alone in the last card, set further apart.
 
 ## Variation display
@@ -134,34 +134,34 @@ A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Ca
 
 ### Themes and tokens
 
-(`0034-support-light-dark-and-system-themes.md`)
+(`0034-support-light-dark-and-system-themes.md`, `0051-adopt-tailwind-and-shadcn-ui-design-system.md`)
 
-Colors are CSS custom properties on `:root`. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`). Ajustes offers System, Light and Dark.
+`apps/web/src/styles/tokens.css` is the Tailwind `@theme` source (ADR 0051): shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Ajustes offers System, Light and Dark.
 
-| Token                         | Light     | Dark      |
-| ----------------------------- | --------- | --------- |
-| `--bg`                        | `#f4f4f1` | `#111111` |
-| `--surface` (cards)           | `#ffffff` | `#1c1c1c` |
-| `--surface-2` (chips, inputs) | `#f1f1ee` | `#272727` |
-| `--fg`                        | `#161615` | `#f0f0f0` |
-| `--fg-2` (secondary text)     | `#5c5c57` | `#a6a6a6` |
-| `--fg-3` (hints)              | `#6b6b66` | `#949494` |
-| `--line`                      | `#e6e6e1` | `#2e2e2e` |
-| `--bar` (tab bar, footer)     | `#ffffff` | `#161616` |
-| `--danger`                    | `#b42318` | `#f2938b` |
-| `--accent`                    | `#0969da` | `#58a6ff` |
-| `--accent-fg` (on accent)     | `#ffffff` | `#0b1a2e` |
-| `--accent-tint`               | `#ddf4ff` | `#172a42` |
-
-Dark uses neutral grays (no blue tint) and cards have no border or shadow, separated by surface tone. Light cards are white with a very soft shadow and about 16px radius. The prototype also defines segmented-control and chart-dot tokens; take them from the prototype's `:root` blocks.
+Dark uses neutral grays (no blue tint). Cards are separated from the page by fill alone, with no border: the light page is a soft gray (`oklch(0.97 0 0)`) under white cards, and the dark page `oklch(0.18 0 0)` sits under `oklch(0.22 0 0)` cards. Muted and secondary fills (`oklch(0.94 0 0)` in light) stay visible on both the page and a card, and `text-muted-foreground` keeps at least 4.5:1 on all of them. Cards use the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
 
 ### Accent
 
-The default accent is "Azul vivo": `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is exposed as `--accent`, `--accent-fg` and `--accent-tint` so it changes in one place. The prototype's other accents (lime, muted blue, amber, switchable only from its prototype panel) were evaluation candidates and are not a product option.
+The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is the `primary` color of the theme, so it changes in one place.
 
 ### Typography
 
-Geist for text and Geist Mono with tabular figures for every number, both self-hosted. Large bold titles (34px), the today weight at 44px, metric rows at 22px, units small and secondary next to the value.
+Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabular-nums` on every number; API token details use the system monospace stack. Sizes come from the scale: the page title is `3xl` (30px, large and bold), the today weight on Início is the 48px display exception, and label-and-value pairs keep a clear scale: Início's weekly metric rows are an `xs` label, an `xl` semibold value and an `xs` unit, Tendências' summary an `xs` label, a `2xl` value and an `xs` unit, with units secondary next to the value.
+
+### Design system
+
+(`0051-adopt-tailwind-and-shadcn-ui-design-system.md`)
+
+- **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons.
+- **Components.** Each control is built once from shadcn's components, which follow shadcn's look and are overridden only where a mobile touch UI requires it.
+- **Spacing.** 4, 8, 12, 16, 24, 32.
+- **Text.** `xs` 12 (notes and helper text, metadata, chart axes), `sm` 14 (secondary values, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
+- **Numeric display exceptions.** The only text sizes outside the subset: the Início hero (today's weight) `5xl` 48px, the Tendências stats `2xl` 24px and the calendar day cells `lg` 18px.
+- **Radii.** From the `vega` style.
+- **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Registro's "Cancelar", pulled left so its label lines up with the gutter) and `plain-danger` (a destructive text action such as "Excluir medida"), with no larger page-level size. Any tap target is at least 44px and body text is 16px.
+- **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs. Dialogs are 340px wide at most; the "Como conectar" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`).
+- **Layout.** 16px screen gutter on every screen; a section title sits 16px above and 8px below its card.
+- **Lint.** `npm run lint` flags arbitrary values (`p-[13px]`, `[mask-type:luminance]`) in `apps/web/src`; bracketed variants such as `data-[state=open]:` pass.
 
 ### Icons
 
@@ -175,7 +175,7 @@ Sources live in `apps/web/icons/`: `symbol.svg` (the mark on a 256 grid), `app-i
 
 ### Toasts
 
-A pill above the tab bar, inverted colors (`--fg` on `--bg`), about 2.6 seconds, `role="status"`. Used for save, delete, import and export feedback.
+A pill above the tab bar, inverted colors (foreground on background), about 2.6 seconds, `role="status"`. Used for save, delete, import and export feedback.
 
 Failures (save, delete, export, import, and a CSV import with row errors) use the same pill but stay until the user closes them with a "Fechar" (×) button, show the full error text and are announced with `role="alert"`. On Registro, which has no tab bar, the toast sits above the bottom action area; a failed save or delete stays on Registro. A new toast replaces the current one.
 

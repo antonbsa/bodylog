@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from "react-router"
 import { useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 
 import { formatApiErrorMessage } from "../../../../infra/errors"
 import { deleteMeasurement, saveMeasurementByDate } from "../api/measurements"
@@ -14,7 +15,10 @@ import {
 import { useKeyboardOpenFlag } from "../hooks/useKeyboardOpenFlag"
 import { useToast } from "../hooks/useToast"
 import { readOrigin, useTabNavigate } from "../hooks/useTabNavigate"
-import { BusyLabel } from "../components/Button"
+import { Card } from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
+import { Button } from "../components/Button"
 import { LoadingText } from "../components/LoadingText"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
 import { DispositionField } from "./components/DispositionField"
@@ -58,6 +62,16 @@ async function refreshHomeData(queryClient: QueryClient) {
       queryClient.refetchQueries({ exact: true, queryKey, type: "inactive" }),
     ),
   ])
+}
+
+const sectionTitleClass =
+  "mt-4 mb-2 text-sm font-semibold text-muted-foreground"
+
+function badgeClass(neutral: boolean) {
+  return cn(
+    "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-foreground",
+    neutral ? "bg-card" : "bg-primary/10",
+  )
 }
 
 type Dialog = { kind: "delete" } | { kind: "discard"; proceed: () => void }
@@ -286,34 +300,35 @@ export function RegistrationScreen() {
   }
 
   const badge = isLoading ? (
-    <span className="badge badge--edit" role="status">
+    <span className={badgeClass(true)} role="status">
       <LoadingText>Carregando…</LoadingText>
     </span>
   ) : loadError ? null : isEditing ? (
-    <span className="badge badge--edit" role="status">
+    <span className={badgeClass(true)} role="status">
       <PencilSimple aria-hidden="true" size={14} weight="bold" />
       Editando
     </span>
   ) : (
-    <span className="badge" role="status">
+    <span className={badgeClass(false)} role="status">
       <Plus aria-hidden="true" size={14} weight="bold" />
       Nova medida
     </span>
   )
 
   return (
-    <div className="reg-screen">
-      <header className="reg-head gut">
-        <h1 className="visually-hidden">Registrar medida</h1>
-        <div className="reg-head-row">
-          <button
-            className="reg-cancel"
+    <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
+      <header className="sticky top-0 z-10 border-b border-border bg-background px-gutter pt-safe-top pb-2">
+        <h1 className="sr-only">Registrar medida</h1>
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            className="-ml-4"
             disabled={isSubmitting || isDeleting}
             onClick={() => afterDiscardCheck(leave)}
             type="button"
+            variant="plain"
           >
             Cancelar
-          </button>
+          </Button>
           {badge}
         </div>
         <RegistrationDateBar
@@ -323,66 +338,72 @@ export function RegistrationScreen() {
         />
       </header>
 
-      <main className="reg-main gut">
+      <main className="px-gutter pb-clear-footer">
         <form id="registration-form" noValidate onSubmit={handleSubmit}>
-          <fieldset className="reg-fieldset" disabled={isBusy}>
+          <fieldset className="min-w-0" disabled={isBusy}>
             {loadError ? (
-              <div className="reg-status">
-                <p className="reg-error" role="alert">
+              <div className="flex min-h-8 items-center gap-3 pt-4">
+                <p className="text-sm text-destructive" role="alert">
                   {loadError}
                 </p>
-                <button className="reg-link" onClick={reload} type="button">
+                <Button onClick={reload} type="button" variant="secondary">
                   Tentar novamente
-                </button>
+                </Button>
               </div>
             ) : null}
 
-            <h2 className="sec-title">Balança</h2>
-            <div className="card reg-card">
+            <h2 className={sectionTitleClass}>Balança</h2>
+            <Card>
               {BALANCE_FIELDS.map((key) => (
                 <NumberField key={key} {...fieldProps(key)} />
               ))}
-            </div>
+            </Card>
 
             {showDerived ? (
               <>
-                <h2 className="sec-title">Calculados</h2>
-                <div className="card reg-card">
+                <h2 className={sectionTitleClass}>Calculados</h2>
+                <Card>
                   <div
                     aria-label="Valores calculados, somente leitura"
-                    className="derived"
+                    className="grid grid-cols-3 gap-2 py-3"
                     role="group"
                   >
                     <div>
-                      <span className="k">IMC</span>
+                      <span className="block text-xs text-muted-foreground">
+                        IMC
+                      </span>
                       <DerivedValue value={derived?.bmi ?? null} />
                     </div>
                     <div>
-                      <span className="k">Gordura</span>
+                      <span className="block text-xs text-muted-foreground">
+                        Gordura
+                      </span>
                       <DerivedValue
                         unit="kg"
                         value={derived?.bodyFatKg ?? null}
                       />
                     </div>
                     <div>
-                      <span className="k">Músculo</span>
+                      <span className="block text-xs text-muted-foreground">
+                        Músculo
+                      </span>
                       <DerivedValue
                         unit="kg"
                         value={derived?.muscleKg ?? null}
                       />
                     </div>
                   </div>
-                </div>
+                </Card>
               </>
             ) : null}
 
-            <h2 className="sec-title">Medidas</h2>
-            <div className="card reg-card">
+            <h2 className={sectionTitleClass}>Medidas</h2>
+            <Card>
               <NumberField {...fieldProps("waistCm")} />
-            </div>
+            </Card>
 
-            <h2 className="sec-title">Como você está</h2>
-            <div className="card reg-card">
+            <h2 className={sectionTitleClass}>Como você está</h2>
+            <Card>
               <NumberField
                 {...fieldProps("sleepHours")}
                 caption="noite passada"
@@ -409,13 +430,14 @@ export function RegistrationScreen() {
                 }
                 value={form.disposition}
               />
-            </div>
+            </Card>
 
-            <h2 className="sec-title">
+            <h2 className={sectionTitleClass}>
               <label htmlFor="field-notes">Notas</label>
             </h2>
-            <div className="card reg-card">
-              <textarea
+            <Card>
+              <Textarea
+                className="my-3 resize-none border-transparent bg-muted px-3"
                 id="field-notes"
                 onChange={(event) =>
                   setForm((current) => ({
@@ -427,37 +449,38 @@ export function RegistrationScreen() {
                 rows={3}
                 value={form.notes}
               />
-            </div>
+            </Card>
 
             {isEditing ? (
-              <div className="del-wrap">
-                <button
-                  className="reg-delete"
+              <div className="mt-4 flex justify-center">
+                <Button
                   onClick={() => setDialog({ kind: "delete" })}
                   type="button"
+                  variant="plain-danger"
                 >
+                  <Trash aria-hidden="true" size={20} />
                   Excluir medida
-                </button>
+                </Button>
               </div>
             ) : null}
           </fieldset>
         </form>
       </main>
 
-      <footer className="reg-foot gut" ref={footerRef}>
-        <button
-          className="reg-save"
+      <footer
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-form border-t border-border bg-background px-gutter pt-3 pb-safe-bottom data-keyboard-open:pointer-events-none data-keyboard-open:invisible"
+        ref={footerRef}
+      >
+        <Button
+          busy={isSubmitting}
+          busyLabel={isEditing ? "Atualizando…" : "Salvando…"}
           disabled={isBusy || data === null || isUnchangedEdit}
           form="registration-form"
+          className="w-full"
           type="submit"
         >
-          <BusyLabel
-            busy={isSubmitting}
-            busyLabel={isEditing ? "Atualizando…" : "Salvando…"}
-          >
-            {isEditing ? "Atualizar" : "Salvar"}
-          </BusyLabel>
-        </button>
+          {isEditing ? "Atualizar" : "Salvar"}
+        </Button>
       </footer>
 
       <ConfirmationDialog
@@ -509,13 +532,15 @@ function DerivedValue({
   value: number | null
 }) {
   return (
-    <span className="v num">
+    <span className="text-base font-medium tabular-nums">
       {value === null ? (
         "—"
       ) : (
         <>
           {formatOneDecimal(value)}
-          {unit ? <small>{unit}</small> : null}
+          {unit ? (
+            <small className="ml-1 text-xs text-muted-foreground">{unit}</small>
+          ) : null}
         </>
       )}
     </span>

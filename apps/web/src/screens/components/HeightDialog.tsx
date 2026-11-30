@@ -1,10 +1,24 @@
 import { useState, type SubmitEvent } from "react"
-import { Dialog, Flex } from "@radix-ui/themes"
-
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field"
+import { inputClass } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { Button } from "../../components/Button"
+import { MaskedNumberInput } from "../../components/MaskedNumberInput"
 import { HEIGHT_FIELD, validateHeightDigits } from "../../utils/height"
 import { numberToMaskedDigits } from "../../utils/numeric-mask"
-import { NumberField } from "./NumberField"
 
 type HeightDialogProps = {
   heightCm: number | null
@@ -23,14 +37,16 @@ export function HeightDialog({
   open,
 }: HeightDialogProps) {
   return (
-    <Dialog.Root onOpenChange={onOpenChange} open={open}>
-      <Dialog.Content aria-describedby={undefined} maxWidth="420px">
-        <Dialog.Title>Altura</Dialog.Title>
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Altura</DialogTitle>
+        </DialogHeader>
         {open ? (
           <HeightForm heightCm={heightCm} isSaving={isSaving} onSave={onSave} />
         ) : null}
-      </Dialog.Content>
-    </Dialog.Root>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -55,39 +71,48 @@ function HeightForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit}>
-      <NumberField
-        config={HEIGHT_FIELD}
-        digits={digits}
-        error={showError ? error : ""}
-        hint="Usada no cálculo do IMC"
-        id="field-height"
-        inputRef={null}
-        onBlur={() => setShowError(digits !== "")}
-        onDigitsChange={setDigits}
-      />
-      <Flex className="dialog-actions" direction="column" gap="2" mt="4">
-        <Dialog.Close>
-          <Button
-            disabled={isSaving}
-            fullWidth
-            type="button"
-            variant="secondary"
-          >
+    <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
+      <Field>
+        <FieldLabel htmlFor="field-height">{HEIGHT_FIELD.label}</FieldLabel>
+        <div className="flex items-center gap-2">
+          <MaskedNumberInput
+            aria-describedby="field-height-hint field-height-error"
+            aria-invalid={showError && error ? true : undefined}
+            className={cn("h-control text-right tabular-nums", inputClass)}
+            decimals={HEIGHT_FIELD.decimals}
+            digits={digits}
+            id="field-height"
+            maxDigits={HEIGHT_FIELD.maxDigits}
+            onBlur={() => setShowError(digits !== "")}
+            onDigitsChange={setDigits}
+          />
+          <span aria-hidden="true" className="text-base text-muted-foreground">
+            {HEIGHT_FIELD.unit}
+          </span>
+        </div>
+        <FieldDescription id="field-height-hint">
+          Usada no cálculo do IMC
+        </FieldDescription>
+        <FieldError id="field-height-error">
+          {showError ? error : ""}
+        </FieldError>
+      </Field>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button disabled={isSaving} type="button" variant="secondary">
             Cancelar
           </Button>
-        </Dialog.Close>
+        </DialogClose>
         <Button
           busy={isSaving}
           busyLabel="Salvando…"
           disabled={isSaving}
-          fullWidth
           type="submit"
           variant="primary"
         >
           Salvar
         </Button>
-      </Flex>
+      </DialogFooter>
     </form>
   )
 }

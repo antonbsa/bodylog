@@ -8,6 +8,7 @@ import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { useQuery } from "@tanstack/react-query"
 import { NavLink, useLocation } from "react-router"
 
+import { cn } from "@/lib/utils"
 import { lookupQuery } from "../../hooks/useRegistrationData"
 import { useTabNavigate } from "../../hooks/useTabNavigate"
 import { getTodayIsoDate } from "../../utils/date-format"
@@ -28,7 +29,12 @@ function Tab({
   const { replace } = useTabNavigate()
 
   return (
-    <NavLink className="tab" end={end} replace={replace} to={to}>
+    <NavLink
+      className="flex min-h-control flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary"
+      end={end}
+      replace={replace}
+      to={to}
+    >
       {({ isActive }) => (
         <>
           <Icon
@@ -74,15 +80,28 @@ export function TabBar() {
   }, [])
 
   return (
-    <div className="tabbar" ref={barRef}>
-      <nav aria-label="Navegação principal" className="tabbar-grid">
+    // In flow, not fixed: the content above scrolls and the bar stays put.
+    <div
+      className="flex-none border-t border-border bg-background pb-safe"
+      data-slot="tab-bar"
+      ref={barRef}
+    >
+      <nav
+        aria-label="Navegação principal"
+        className="mx-auto grid max-w-form grid-cols-5 items-center px-safe-2 py-2"
+      >
         <Tab end icon={House} label="Início" to="/" />
         <Tab icon={List} label="Histórico" to="/historico" />
         <NavLink
           aria-label={
             hasTodayRecord ? "Editar medida de hoje" : "Registrar medida"
           }
-          className={hasTodayRecord ? "tab-add tab-add--edit" : "tab-add"}
+          className={cn(
+            "grid size-control place-items-center justify-self-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            hasTodayRecord
+              ? "border border-border bg-card text-foreground"
+              : "bg-primary text-primary-foreground",
+          )}
           replace={replace}
           state={{ from: pathname }}
           to={`/registro?data=${today}`}

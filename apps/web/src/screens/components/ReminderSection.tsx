@@ -1,5 +1,11 @@
 import { useState } from "react"
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { useQueryClient } from "@tanstack/react-query"
+
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "../../../../../infra/errors"
 import { updateProfile } from "../../api/auth"
@@ -7,6 +13,11 @@ import { queryKeys } from "../../api/queryKeys"
 import { usePushReminder } from "../../hooks/usePushReminder"
 import { useToast } from "../../hooks/useToast"
 import { ReminderTimeDialog } from "./ReminderTimeDialog"
+import {
+  SettingsRowText,
+  SettingsSection,
+  settingsRowClass,
+} from "./SettingsRow"
 
 /** Ajustes group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {
@@ -41,53 +52,51 @@ export function ReminderSection() {
 
   return (
     <>
-      <h2 className="sec-title" id="reminder-title">
-        Lembrete
-      </h2>
-      <section aria-labelledby="reminder-title" className="card">
-        <button
-          aria-checked={isOn === true}
-          className="set-row"
-          disabled={!isSupported || isOn === null || isBusy || user === null}
-          onClick={toggle}
-          role="switch"
-          type="button"
+      <SettingsSection
+        className="divide-y-0"
+        id="reminder-title"
+        title="Lembrete"
+      >
+        <Label
+          className={cn(settingsRowClass, "cursor-pointer font-normal")}
+          htmlFor="reminder-switch"
         >
-          <span className="set-label">
+          <SettingsRowText
+            note={
+              !isSupported
+                ? "Instale o app na tela de início para receber lembretes"
+                : isDenied
+                  ? "Permita as notificações nas configurações do sistema ou do navegador."
+                  : null
+            }
+          >
             Lembrar de registrar
-            {!isSupported ? (
-              <span className="set-note">
-                Instale o app na tela de início para receber lembretes
-              </span>
-            ) : isDenied ? (
-              <span className="set-note">
-                Permita as notificações nas configurações do sistema ou do
-                navegador.
-              </span>
-            ) : null}
-          </span>
-          <span aria-hidden="true" className="switch" />
-        </button>
-        <div
-          className="reminder-detail"
-          data-open={isOn === true}
-          inert={isOn !== true}
-        >
-          <div className="reminder-detail-inner">
+          </SettingsRowText>
+          <Switch
+            checked={isOn === true}
+            disabled={!isSupported || isOn === null || isBusy || user === null}
+            id="reminder-switch"
+            onCheckedChange={toggle}
+          />
+        </Label>
+        <Collapsible open={isOn === true}>
+          <CollapsibleContent>
             <button
-              className="set-row reminder-time-row"
+              className={cn(settingsRowClass, "border-t border-border")}
               onClick={() => setIsTimeDialogOpen(true)}
               type="button"
             >
-              <span className="set-label">
+              <SettingsRowText note={`Fuso: ${timeZone}`}>
                 Horário
-                <span className="set-note">Fuso: {timeZone}</span>
+              </SettingsRowText>
+              <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
+                {time}
+                <CaretRight aria-hidden size={20} weight="bold" />
               </span>
-              <span className="set-value">{time}</span>
             </button>
-          </div>
-        </div>
-      </section>
+          </CollapsibleContent>
+        </Collapsible>
+      </SettingsSection>
       <ReminderTimeDialog
         isSaving={isSavingTime}
         onOpenChange={handleTimeDialogOpenChange}

@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { cn } from "@/lib/utils"
+
 import { formatApiErrorMessage } from "../../../../../infra/errors"
 import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
 import type { ApiTokenSummary } from "../../../../../types/api-tokens"
@@ -11,6 +13,7 @@ import { useToast } from "../../hooks/useToast"
 import { formatApiTokenDetails } from "../../utils/api-tokens"
 import { ConfirmationDialog } from "./ConfirmationDialog"
 import { CreateApiTokenDialog } from "./CreateApiTokenDialog"
+import { settingsRowClass } from "./SettingsRow"
 
 /** Rows of the Agentes de IA card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {
@@ -50,29 +53,34 @@ export function ApiTokenList() {
   return (
     <>
       {tokensQuery.isPending && (
-        <p className="tokens-note">
+        <p className="py-3 text-sm text-muted-foreground">
           <LoadingText>Carregando…</LoadingText>
         </p>
       )}
       {tokensQuery.isError && (
-        <p className="form-error" role="alert">
+        <p className="py-3 text-sm text-destructive" role="alert">
           {formatApiErrorMessage(tokensQuery.error)}
         </p>
       )}
 
       {tokens.length > 0 && (
-        <ul aria-label="Tokens de API" className="token-list">
+        <ul aria-label="Tokens de API" className="divide-y divide-border">
           {tokens.map((token) => (
-            <li className="token-row" key={token.id}>
-              <span className="token-text">
-                <strong>{token.name}</strong>
-                <span className="token-details">
+            <li
+              className="flex min-h-control items-center gap-3 py-2"
+              key={token.id}
+            >
+              <span className="grid min-w-0 flex-1">
+                <strong className="truncate text-base font-medium">
+                  {token.name}
+                </strong>
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {formatApiTokenDetails(token)}
                 </span>
               </span>
               <button
                 aria-label={`Revogar ${token.name}`}
-                className="token-revoke"
+                className="min-h-tap shrink-0 rounded-md px-1 text-base text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 onClick={() => setPendingRevoke(token)}
                 type="button"
               >
@@ -85,13 +93,13 @@ export function ApiTokenList() {
 
       {tokensQuery.isSuccess &&
         (isAtLimit ? (
-          <p className="tokens-note">
+          <p className="py-3 text-xs text-muted-foreground">
             Você já tem {MAX_API_TOKENS_PER_USER} tokens. Revogue um para criar
             outro.
           </p>
         ) : (
           <button
-            className="set-row token-create"
+            className={cn(settingsRowClass, "text-primary")}
             onClick={() => setIsCreateOpen(true)}
             type="button"
           >

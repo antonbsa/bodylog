@@ -1,76 +1,343 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Bottom padding that clears the iOS home indicator. */
+@utility pb-sheet {
+  padding-bottom: calc(var(--spacing-6) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Screen gutter and safe-area insets for the pinned Registro header and footer (notch, rounded corners, home indicator). */
+@utility px-gutter {
+  padding-right: max(var(--spacing-4), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--spacing-4), env(safe-area-inset-left, 0px));
+}
+
+@utility pt-safe-top {
+  padding-top: calc(var(--spacing-1) + env(safe-area-inset-top, 0px));
+}
+
+@utility pb-safe-bottom {
+  padding-bottom: calc(var(--spacing-3) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Room for the fixed Registro footer (its height is published as --reg-foot-h by useKeyboardOpenFlag) plus one gutter. */
+@utility pb-clear-footer {
+  padding-bottom: calc(var(--reg-foot-h, 0px) + var(--spacing-4));
+}
+
+/* Histórico columns: date, three values and the note icon in the simple view; date plus seven values in the detailed one. */
+@utility grid-cols-history {
+  grid-template-columns: 80px repeat(3, minmax(0, 1fr)) 18px;
+}
+
+@utility grid-cols-history-detailed {
+  grid-template-columns:
+    36px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr)
+    minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr);
+}
+
+/* Tab bar insets: the home indicator below, the notch or rounded corners at the sides. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility px-safe-2 {
+  padding-right: max(var(--spacing-2), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--spacing-2), env(safe-area-inset-left, 0px));
+}
+
+/* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+/* What utilities cannot express: document defaults, the app root column, and Registro's document scrolling. */
+@layer base {
+  * {
+    /* Desktop's classic scrollbars otherwise take a wide, high-contrast gutter; mobile overlay scrollbars ignore this. */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 40%,
+        transparent
+      )
+      transparent;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  html {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: pan-x pan-y;
+    /* The page itself never rubber-bands (it would drag the tab bar along); the tab layout's main keeps its own bounce. */
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    min-width: 320px;
+    background: var(--background);
+    color: var(--foreground);
+    overflow-x: hidden;
+  }
+
+  /* The app root: a fixed-height column the tab screens scroll inside. */
+  #root {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* iOS Safari zooms the page on focus when a control computes below 16px. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+
+  /* The global reduced-motion rule only shortens durations, which would freeze a looping animation mid-cycle: those opt out with motion-reduce:animate-none. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Registro scrolls with the document so iOS handles focus scrolling natively: the app root column is released and the scroll padding clears the pinned header and footer. */
+  html.reg-page {
+    /* Pinned header: 4px, two rows of 48px and 44px, 8px, the border, and the status-bar inset. */
+    scroll-padding-top: calc(105px + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(var(--reg-foot-h, 0px) + var(--spacing-2));
+    /* The document scrollbar would run under the header and footer; pages cannot inset it. */
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    & #root {
+      display: block;
+      height: auto;
+      min-height: 100dvh;
+    }
+  }
+}
+
+/* Toasts sit above the pinned bar of the current screen: Registro's footer, else the tab bar, else the home indicator. */
+@utility bottom-above-bars {
+  bottom: calc(
+    var(--reg-foot-h, var(--tabbar-h, env(safe-area-inset-bottom, 0px))) +
+      var(--spacing-3)
+  );
+}
+
+/* The ADR 0051 scale: every default Tailwind value these namespaces ship with is reset, so only what is listed exists. */
+@theme static {
+  --color-*: initial;
+  --spacing: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+
+  --spacing-0: 0px;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  /* Control height: the one button size. */
+  --spacing-control: 48px;
+  --spacing-tap: 44px;
+  --container-switch: 56px;
+  --container-dialog: 340px;
+  /* Dialogs whose content is reading text (steps, commands). */
+  --container-dialog-wide: 420px;
+  --container-sheet: 430px;
+  --container-form: 520px;
+  /* Registro number inputs: one width, and a narrower one beside the sleep steppers. */
+  --container-field: 104px;
+  --container-field-sm: 64px;
+  /* Reserved heights, so loading and error states keep the size of the loaded screen: one dashboard metric row (and the six of them), the Histórico week list in each view, and the Tendências summary plus chart. */
+  --spacing-week-row: 72px;
+  --spacing-week-rows: 432px;
+  --spacing-history-list: 322px;
+  --spacing-history-list-detailed: 322px;
+  --spacing-trend: 424px;
+  --spacing-chart: 240px;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  /* Named exceptions: Início hero, Tendências stats, calendar day cells. */
+  --text-5xl: 48px;
+  --text-5xl--line-height: 1;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.08);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --font-sans:
+    "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Only for API token details and URLs, where fixed-width characters help. */
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* shadcn semantic colors (neutral base), with the app blue as primary. */
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentcolor;
+  --color-white: #ffffff;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  /* shadcn's hover surface; the app's blue stays on --color-primary (the old --accent token is unrelated). */
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-segment-on: var(--segment-on);
+}
+
 /* BodyLog design tokens. Light is the base; dark applies under the OS preference
    unless light is forced, and whenever data-theme="dark" is set (see src/theme.ts).
    Values come from docs/product/prototype/mobile-redesign.html ("Azul vivo" accent).
-   Keep every color in this file: screens and components reference var(--token) only. */
+   Keep every color in this file: screens and components use the semantic utilities only. */
 :root {
-  --bg: #f4f4f1;
-  --surface: #ffffff;
-  --surface-2: #f1f1ee;
-  --seg-bg: #e8e8e4;
-  --seg-on: #ffffff;
-  --fg: #161615;
-  --fg-2: #5c5c57;
-  --fg-3: #6b6b66;
-  --line: #e6e6e1;
-  --bar: #ffffff;
-  --shadow: 0 1px 2px rgba(20, 20, 15, 0.04), 0 6px 20px rgba(20, 20, 15, 0.05);
-  --danger: #b42318;
-  --dot: #8d8d87;
-  --scrim: rgba(0, 0, 0, 0.4);
-  --accent: #0969da;
-  --accent-fg: #ffffff;
-  --accent-tint: #ddf4ff;
-
-  --font-sans:
-    "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono:
-    "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --background: oklch(0.97 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #0969da;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: #0969da;
+  --segment-on: #ffffff;
+  --overlay: rgba(0, 0, 0, 0.4);
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111111;
-    --surface: #1c1c1c;
-    --surface-2: #272727;
-    --seg-bg: #262626;
-    --seg-on: #3b3b3b;
-    --fg: #f0f0f0;
-    --fg-2: #a6a6a6;
-    --fg-3: #949494;
-    --line: #2e2e2e;
-    --bar: #161616;
-    --shadow: none;
-    --danger: #f2938b;
-    --dot: #808080;
-    --scrim: rgba(0, 0, 0, 0.6);
-    --accent: #58a6ff;
-    --accent-fg: #0b1a2e;
-    --accent-tint: #172a42;
+    --background: oklch(0.18 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.22 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.22 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: #58a6ff;
+    --primary-foreground: #0b1a2e;
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: #58a6ff;
+    --segment-on: #3b3b3b;
+    --overlay: rgba(0, 0, 0, 0.6);
 
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #111111;
-  --surface: #1c1c1c;
-  --surface-2: #272727;
-  --seg-bg: #262626;
-  --seg-on: #3b3b3b;
-  --fg: #f0f0f0;
-  --fg-2: #a6a6a6;
-  --fg-3: #949494;
-  --line: #2e2e2e;
-  --bar: #161616;
-  --shadow: none;
-  --danger: #f2938b;
-  --dot: #808080;
-  --scrim: rgba(0, 0, 0, 0.6);
-  --accent: #58a6ff;
-  --accent-fg: #0b1a2e;
-  --accent-tint: #172a42;
+  --background: oklch(0.18 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.22 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.22 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: #58a6ff;
+  --primary-foreground: #0b1a2e;
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: #58a6ff;
+  --segment-on: #3b3b3b;
+  --overlay: rgba(0, 0, 0, 0.6);
 
   color-scheme: dark;
 }
