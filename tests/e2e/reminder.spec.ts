@@ -177,7 +177,16 @@ async function mockApi(page: Page, reminderTime: string | null = null) {
 
 const reminderSwitch = (page: Page) =>
   page.getByRole("switch", { name: /Lembrar de registrar/ })
-const timeInput = (page: Page) => page.locator('input[type="time"]')
+const timeRow = (page: Page) => page.getByRole("button", { name: /^Horário/ })
+const timeDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Horário do lembrete" })
+
+async function changeTime(page: Page, time: string) {
+  await timeRow(page).click()
+  await timeDialog(page).getByLabel("Horário").fill(time)
+  await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
+  await expect(timeDialog(page)).toBeHidden()
+}
 const detail = (page: Page) => page.locator(".reminder-detail")
 const counters = (page: Page) =>
   page.evaluate(() => (window as unknown as { __push: PushCounters }).__push)
@@ -197,7 +206,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(detail(page)).toHaveAttribute("data-open", "true")
-  await expect(timeInput(page)).toHaveValue("07:00")
+  await expect(timeRow(page)).toContainText("07:00")
   await expect(page.getByText(/^Fuso: /)).toBeVisible()
   expect(calls.patches).toEqual([{ reminderTime: "07:00" }])
   expect(calls.posts).toEqual([
@@ -206,7 +215,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
   expect(await counters(page)).toEqual({ permissionRequests: 1, subscribes: 1 })
 })
 
-test("the time saves on every change and survives turning the switch off and on", async ({
+test("the time saves from its dialog and survives turning the switch off and on", async ({
   page,
 }) => {
   await stubPush(page)
@@ -215,11 +224,9 @@ test("the time saves on every change and survives turning the switch off and on"
 
   await page.goto("/ajustes")
   await reminderSwitch(page).click()
-  await expect(timeInput(page)).toHaveValue("07:00")
-  await timeInput(page).fill("06:30")
-  await expect
-    .poll(() => calls.patches)
-    .toContainEqual({ reminderTime: "06:30" })
+  await expect(timeRow(page)).toContainText("07:00")
+  await changeTime(page, "06:30")
+  expect(calls.patches).toContainEqual({ reminderTime: "06:30" })
 
   await reminderSwitch(page).click()
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
@@ -228,7 +235,7 @@ test("the time saves on every change and survives turning the switch off and on"
 
   await reminderSwitch(page).click()
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
-  await expect(timeInput(page)).toHaveValue("06:30")
+  await expect(timeRow(page)).toContainText("06:30")
   // Permission was already granted and the stored time was kept, not reset to 07:00.
   expect(await counters(page)).toEqual({ permissionRequests: 1, subscribes: 2 })
   expect(calls.patches).toEqual([
@@ -247,7 +254,7 @@ test("opening Ajustes with a subscription shows it on and sends it again silentl
   await page.goto("/ajustes")
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
-  await expect(timeInput(page)).toHaveValue("08:15")
+  await expect(timeRow(page)).toContainText("08:15")
   await expect.poll(() => calls.posts).toHaveLength(1)
 })
 
@@ -339,38 +346,19 @@ test("signing out still works when deleting the subscription fails", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
 
-test("a slow save of an earlier time never overwrites a later one", async ({
+test("cancelling the time dialog keeps the stored time and saves nothing", async ({
   page,
 }) => {
   await stubPush(page, { existingSubscription: true, permission: "granted" })
 
   const calls = await mockApi(page, "07:00")
-  let release: () => void = () => {}
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
-  })
 
-  // Registered after mockApi, so it sees the request first and holds only the first save.
-  let saves = 0
-
-  await page.route("**/api/me", async (route) => {
-    if (saves++ === 0) {
-      await gate
-    }
-
-    await route.fallback()
-  })
   await page.goto("/ajustes")
-  await expect(timeInput(page)).toHaveValue("07:00")
-  await timeInput(page).fill("06:30")
-  await timeInput(page).fill("06:45")
-  await expect
-    .poll(() => calls.patches)
-    .toContainEqual({ reminderTime: "06:45" })
+  await timeRow(page).click()
+  await timeDialog(page).getByLabel("Horário").fill("06:30")
+  await timeDialog(page).getByRole("button", { name: "Cancelar" }).click()
 
-  release()
-  await expect.poll(() => calls.patches).toHaveLength(2)
-  await page.waitForLoadState("networkidle")
-
-  await expect(timeInput(page)).toHaveValue("06:45")
+  await expect(timeDialog(page)).toBeHidden()
+  await expect(timeRow(page)).toContainText("07:00")
+  expect(calls.patches).toEqual([])
 })

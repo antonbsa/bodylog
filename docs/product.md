@@ -377,7 +377,7 @@ The system must remind the user to log the day's measurement with a Web Push not
 
 - Ajustes has a switch that turns the reminder on for the current device only; another device of the same account shows it off until it is turned on there.
 - Turning it on asks for notification permission, subscribes the device and, the first time, saves 07:00 as the account's reminder time. Turning it off removes the device's subscription and keeps the time; turning it on again doesn't ask for permission again while it is granted.
-- While the switch is on, Ajustes shows the time (a native time input that saves every change) and the device's time zone, read-only.
+- While the switch is on, Ajustes shows the time, which opens a dialog to change it, and the device's time zone, read-only.
 - The notification is sent at the reminder time in the user's time zone (`America/Sao_Paulo` until the device reports one), and only when that local date has no measurement. Tapping it opens Registro.
 - A subscription the push service reports as gone is deleted, signing out removes the current device's subscription, and a failed send is logged without a retry.
 - With permission denied the switch stays off with a line about allowing notifications; where push is unavailable (for example iOS outside an installed app) the switch is disabled with "Instale o app na tela de início para receber lembretes".

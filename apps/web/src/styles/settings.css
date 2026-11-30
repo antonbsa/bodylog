@@ -574,11 +574,6 @@
   border-top: 1px solid var(--line);
 }
 
-.reminder-time {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reminder-detail {
     transition: none;

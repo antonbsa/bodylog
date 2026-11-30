@@ -1,13 +1,12 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { TextField } from "@radix-ui/themes"
 
-import { isReminderTime } from "../../../../../domain/reminder"
 import { formatApiErrorMessage } from "../../../../../infra/errors"
 import { updateProfile } from "../../api/auth"
 import { queryKeys } from "../../api/queryKeys"
 import { usePushReminder } from "../../hooks/usePushReminder"
 import { useToast } from "../../hooks/useToast"
+import { ReminderTimeDialog } from "./ReminderTimeDialog"
 
 /** Ajustes group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {
@@ -15,36 +14,29 @@ export function ReminderSection() {
   const toast = useToast()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
     usePushReminder()
-  const [draftTime, setDraftTime] = useState<string | null>(null)
-  // Only the latest change may settle the draft and the cache, so a slow earlier save can't overwrite a later one.
-  const latestChange = useRef(0)
-  const time = draftTime ?? user?.reminderTime ?? ""
+  const [isTimeDialogOpen, setIsTimeDialogOpen] = useState(false)
+  const [isSavingTime, setIsSavingTime] = useState(false)
+  const time = user?.reminderTime ?? ""
   const timeZone =
     user?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  function handleTimeChange(value: string) {
-    const change = ++latestChange.current
+  function handleSaveTime(reminderTime: string) {
+    setIsSavingTime(true)
 
-    setDraftTime(value)
-
-    // A cleared field has no valid time to save yet.
-    if (!isReminderTime(value)) {
-      return
-    }
-
-    updateProfile({ reminderTime: value })
+    updateProfile({ reminderTime })
       .then((updated) => {
-        if (change === latestChange.current) {
-          queryClient.setQueryData(queryKeys.sessionUser, updated)
-          setDraftTime(null)
-        }
+        queryClient.setQueryData(queryKeys.sessionUser, updated)
+        setIsTimeDialogOpen(false)
+        toast.showSuccess("Horário salvo")
       })
-      .catch((error: unknown) => {
-        if (change === latestChange.current) {
-          setDraftTime(null)
-          toast.showError(formatApiErrorMessage(error))
-        }
-      })
+      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
+      .finally(() => setIsSavingTime(false))
+  }
+
+  function handleTimeDialogOpenChange(open: boolean) {
+    if (!isSavingTime) {
+      setIsTimeDialogOpen(open)
+    }
   }
 
   return (
@@ -82,21 +74,28 @@ export function ReminderSection() {
           inert={isOn !== true}
         >
           <div className="reminder-detail-inner">
-            <label className="set-row reminder-time-row">
+            <button
+              className="set-row reminder-time-row"
+              onClick={() => setIsTimeDialogOpen(true)}
+              type="button"
+            >
               <span className="set-label">
                 Horário
                 <span className="set-note">Fuso: {timeZone}</span>
               </span>
-              <TextField.Root
-                className="reminder-time"
-                onChange={(event) => handleTimeChange(event.target.value)}
-                type="time"
-                value={time}
-              />
-            </label>
+              <span className="set-value">{time}</span>
+            </button>
           </div>
         </div>
       </section>
+      <ReminderTimeDialog
+        isSaving={isSavingTime}
+        onOpenChange={handleTimeDialogOpenChange}
+        onSave={handleSaveTime}
+        open={isTimeDialogOpen}
+        reminderTime={time}
+        timeZone={timeZone}
+      />
     </>
   )
 }
