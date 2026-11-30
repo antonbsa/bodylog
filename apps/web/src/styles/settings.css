@@ -544,3 +544,51 @@
   top: 6px;
   transform: none;
 }
+
+/* Lembrete: the time row opens under the switch by animating its grid row from 0fr to 1fr, with no animation library. */
+.reminder-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  /* Visibility flips after the collapse, so the closed row leaves the accessibility tree without cutting the animation. */
+  transition:
+    grid-template-rows 0.25s ease,
+    opacity 0.2s ease,
+    visibility 0s 0.25s;
+}
+
+.reminder-detail[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.reminder-detail-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reminder-time-row {
+  border-top: 1px solid var(--line);
+}
+
+.reminder-time {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reminder-detail {
+    transition: none;
+  }
+}
