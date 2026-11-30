@@ -4,12 +4,14 @@ export type User = {
   email: string | null
   heightCm: number | null
   timeZone: string | null
+  reminderTime: string | null
 }
 
 /** The fields `PATCH /api/me` may change; an absent key keeps the stored value. */
 export type ProfileUpdate = {
   heightCm?: number | null
   timeZone?: string
+  reminderTime?: string | null
 }
 
 /** What a provider says about the person signing in; `email` is set only when the provider verified it. */
@@ -26,9 +28,11 @@ type UserRow = {
   email: string | null
   height_cm: number | null
   time_zone: string | null
+  reminder_time: string | null
 }
 
-const USER_COLUMNS = "id, display_name, email, height_cm, time_zone"
+const USER_COLUMNS =
+  "id, display_name, email, height_cm, time_zone, reminder_time"
 
 type UserRepositoryOptions = {
   createId?: () => string
@@ -68,6 +72,11 @@ export class UserRepository {
     if (update.timeZone !== undefined) {
       assignments.push("time_zone = ?")
       values.push(update.timeZone)
+    }
+
+    if (update.reminderTime !== undefined) {
+      assignments.push("reminder_time = ?")
+      values.push(update.reminderTime)
     }
 
     const row = await this.db
@@ -177,6 +186,7 @@ export class UserRepository {
       email: profile.email,
       heightCm: null,
       timeZone: null,
+      reminderTime: null,
     }
   }
 }
@@ -188,5 +198,6 @@ function mapUserRow(row: UserRow): User {
     email: row.email,
     heightCm: row.height_cm,
     timeZone: row.time_zone,
+    reminderTime: row.reminder_time,
   }
 }
