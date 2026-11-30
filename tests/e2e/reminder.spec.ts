@@ -338,3 +338,39 @@ test("signing out still works when deleting the subscription fails", async ({
 
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
+
+test("a slow save of an earlier time never overwrites a later one", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+
+  const calls = await mockApi(page, "07:00")
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  // Registered after mockApi, so it sees the request first and holds only the first save.
+  let saves = 0
+
+  await page.route("**/api/me", async (route) => {
+    if (saves++ === 0) {
+      await gate
+    }
+
+    await route.fallback()
+  })
+  await page.goto("/ajustes")
+  await expect(timeInput(page)).toHaveValue("07:00")
+  await timeInput(page).fill("06:30")
+  await timeInput(page).fill("06:45")
+  await expect
+    .poll(() => calls.patches)
+    .toContainEqual({ reminderTime: "06:45" })
+
+  release()
+  await expect.poll(() => calls.patches).toHaveLength(2)
+  await page.waitForLoadState("networkidle")
+
+  await expect(timeInput(page)).toHaveValue("06:45")
+})

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { isReminderTime } from "../../../../../domain/reminder"
@@ -15,25 +15,35 @@ export function ReminderSection() {
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
     usePushReminder()
   const [draftTime, setDraftTime] = useState<string | null>(null)
+  // Only the latest change may settle the draft and the cache, so a slow earlier save can't overwrite a later one.
+  const latestChange = useRef(0)
   const time = draftTime ?? user?.reminderTime ?? ""
   const timeZone =
     user?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
   function handleTimeChange(value: string) {
+    const change = ++latestChange.current
+
+    setDraftTime(value)
+
     // A cleared field has no valid time to save yet.
     if (!isReminderTime(value)) {
-      setDraftTime(value)
-
       return
     }
 
-    setDraftTime(value)
     updateProfile({ reminderTime: value })
-      .then((updated) =>
-        queryClient.setQueryData(queryKeys.sessionUser, updated),
-      )
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setDraftTime(null))
+      .then((updated) => {
+        if (change === latestChange.current) {
+          queryClient.setQueryData(queryKeys.sessionUser, updated)
+          setDraftTime(null)
+        }
+      })
+      .catch((error: unknown) => {
+        if (change === latestChange.current) {
+          setDraftTime(null)
+          toast.showError(formatApiErrorMessage(error))
+        }
+      })
   }
 
   return (
