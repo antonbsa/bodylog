@@ -58,6 +58,8 @@ The cron trigger exists only in production, but `wrangler dev` exposes the `sche
 
 The notification appears if the time matches the minute of the call and the account has no record for its local date; tapping it opens `/registro`. The subscription points at the browser vendor's push service, so the machine needs internet access.
 
+On a phone, `dev:lan` serves plain HTTP, which is not a secure context: the browser hides Push, so Ajustes shows the "install the app" message even with the PWA installed (iOS also needs 16.4+ and the home-screen icon). Test on a phone through the preview deploy (HTTPS), which needs `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` set for that environment (`npx wrangler secret list --env preview`).
+
 ## Non-Secret Variables
 
 Height and time zone are per user, stored on `users` and set from Ajustes and the device (`0046-per-user-height-and-device-time-zone.md`), so the Worker has no variable for them.
