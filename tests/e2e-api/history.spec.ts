@@ -19,9 +19,11 @@ test("lists seeded measurements on fixed past dates by week", async ({
 
   const weeks = page.locator("section[aria-labelledby]")
 
-  await expect(weeks.first().locator(".hrow")).toHaveText([
+  await expect(weeks.first().locator('[data-slot="history-row"]')).toHaveText([
     "qui 11/0672,4kg——Com anotação",
     "ter 09/0673,0kg18,6%—",
   ])
-  await expect(weeks.nth(1).locator(".hrow")).toHaveText(["seg 01/0674,2kg——"])
+  await expect(weeks.nth(1).locator('[data-slot="history-row"]')).toHaveText([
+    "seg 01/0674,2kg——",
+  ])
 })
