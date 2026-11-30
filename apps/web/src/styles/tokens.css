@@ -192,6 +192,8 @@
   --spacing-tap: 44px;
   --container-switch: 56px;
   --container-dialog: 340px;
+  /* Dialogs whose content is reading text (steps, commands). */
+  --container-dialog-wide: 420px;
   --container-sheet: 430px;
   --container-form: 520px;
   /* Registro number inputs: one width, and a narrower one beside the sleep steppers. */

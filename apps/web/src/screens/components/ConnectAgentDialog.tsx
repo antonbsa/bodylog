@@ -49,7 +49,7 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
           />
         </button>
       </DialogTrigger>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent aria-describedby={undefined} className="max-w-dialog-wide">
         <DialogHeader>
           <DialogTitle>Como conectar</DialogTitle>
         </DialogHeader>

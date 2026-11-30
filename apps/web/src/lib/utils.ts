@@ -5,7 +5,15 @@ import { extendTailwindMerge } from "tailwind-merge"
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      container: ["switch", "dialog", "sheet", "form", "field", "field-sm"],
+      container: [
+        "switch",
+        "dialog",
+        "dialog-wide",
+        "sheet",
+        "form",
+        "field",
+        "field-sm",
+      ],
       spacing: ["control", "tap"],
     },
   },

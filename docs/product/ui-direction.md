@@ -159,7 +159,7 @@ Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabu
 - **Numeric display exceptions.** The only text sizes outside the subset: the Início hero (today's weight) `5xl` 48px, the Tendências stats `2xl` 24px and the calendar day cells `lg` 18px.
 - **Radii.** From the `vega` style.
 - **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Registro's "Cancelar", pulled left so its label lines up with the gutter) and `plain-danger` (a destructive text action such as "Excluir medida"), with no larger page-level size. Any tap target is at least 44px and body text is 16px.
-- **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs.
+- **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs. Dialogs are 340px wide at most; the "Como conectar" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`).
 - **Layout.** 16px screen gutter on every screen; a section title sits 16px above and 8px below its card.
 - **Lint.** `npm run lint` flags arbitrary values (`p-[13px]`, `[mask-type:luminance]`) in `apps/web/src`; bracketed variants such as `data-[state=open]:` pass.
 
