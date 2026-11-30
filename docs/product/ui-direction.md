@@ -135,7 +135,7 @@ A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Ca
 
 (`0034-support-light-dark-and-system-themes.md`, `0051-adopt-tailwind-and-shadcn-ui-design-system.md`)
 
-`apps/web/src/styles/tokens.css` is the Tailwind `@theme` source: shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Ajustes offers System, Light and Dark.
+`apps/web/src/styles/tokens.css` becomes the Tailwind `@theme` source with the design-system foundation (ADR 0051): shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Ajustes offers System, Light and Dark.
 
 Dark uses neutral grays (no blue tint). Cards are separated from the page by a 1px border (and a slightly lighter surface in dark), with the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
 
@@ -154,13 +154,13 @@ Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabu
 - **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons. Screens move to it one at a time, so unmigrated screens still render with the older per-screen CSS until the last migration.
 - **Components.** Each control is built once from shadcn's components, which follow shadcn's look and are overridden only where a mobile touch UI requires it.
 - **Spacing.** 4, 8, 12, 16, 24, 32.
-- **Text.** `xs` 12 (metadata, chart axes, tab labels), `sm` 14 (secondary text, notes, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
+- **Text.** `xs` 12 (metadata, chart axes), `sm` 14 (secondary text, notes, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
 - **Numeric display exceptions.** The only text sizes outside the subset: the Início hero (today's weight) `5xl` 48px, the Tendências stats `2xl` 24px and the calendar day cells `lg` 18px.
 - **Radii.** From the `vega` style.
 - **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger`, with no larger page-level size. Any tap target is at least 44px and body text is 16px.
 - **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs.
 - **Layout.** 16px screen gutter on every screen; a section title sits 16px above and 8px below its card.
-- **Lint.** Arbitrary values (`p-[13px]`) are flagged.
+- **Lint.** Arbitrary values (`p-[13px]`) are flagged once the foundation lands.
 
 ### Icons
 

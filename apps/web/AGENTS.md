@@ -7,7 +7,7 @@ Frontend conventions for the React/Vite PWA (react-router, TanStack Query, Tailw
 - `src/screens/<Name>Screen.tsx` is one route's screen; `src/screens/components/` holds the BodyLog-specific pieces screens compose (cards, fields, sheets, tab bar).
 - `src/components/` holds only app-agnostic primitives with no product knowledge (`Button`, `MaskedNumberInput`, `ToastProvider`).
 - Pure logic (formatting, masks, form state, summaries) goes in `src/utils/`, where `tests/web` unit-tests it without a browser; a screen keeps only wiring.
-- Styles are plain CSS per screen in `src/styles/`, with every color a custom property from `src/styles/tokens.css` in both light and dark.
+- Migrated and new UI uses Tailwind classes from the scale with colors from `src/styles/tokens.css` (ADR 0051); screens not yet migrated keep plain CSS per screen in `src/styles/`, with every color a custom property from `tokens.css` in both light and dark.
 
 ## Data and server state
 

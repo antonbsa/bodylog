@@ -38,8 +38,12 @@ Replace Radix Themes with Tailwind CSS 4 and shadcn/ui on Radix primitives, and 
 ## Consequences
 
 - Migration is incremental: Tailwind and the per-screen CSS coexist, and the foundation checks Tailwind's preflight against the screens not yet migrated. Until the last migration, Radix Themes remains as the legacy layer on those screens.
-- Each screen migrates in its own sub-issue with its CSS file removed; Radix Themes, Geist and the leftover per-screen CSS go at the end.
-- The foundation also fixes the 32px Login and 404 buttons and the dialog action order, instead of leaving them to the screen migrations.
+- Each step is its own sub-issue and PR, in this order, and a migrated screen has its CSS file removed:
+  1. Foundation: Tailwind with `@theme` from `tokens.css`, shadcn setup (`vega`, neutral) with `Button`, `Dialog`, `AlertDialog` and `Sheet`, Manrope, the lint rule against raw values, and the fixes to the 32px Login and 404 buttons and the dialog action order.
+  2. Ajustes.
+  3. Registro.
+  4. Início, Histórico and Tendências.
+  5. Login, Privacy and 404, then the removal of Radix Themes, Geist and the leftover per-screen CSS.
 - A value outside the scale fails lint, so screens can't drift apart again.
 - `docs/product/ui-direction.md` states the rules and the prototype is redone in the new look; the prototype loads Manrope from Google Fonts because it is a standalone page.
 - Color fine-tuning beyond the primary blue and shadcn's neutral palette is a later change.
