@@ -13,6 +13,13 @@ export type PushSubscriptionRequest = {
   }
 }
 
+/** One device's delivery details, the flat form of a stored subscription. */
+export type PushDevice = {
+  endpoint: string
+  p256dh: string
+  auth: string
+}
+
 /** Body of `DELETE /api/push-subscriptions`. */
 export type DeletePushSubscriptionRequest = {
   endpoint: string

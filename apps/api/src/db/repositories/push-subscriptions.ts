@@ -1,4 +1,4 @@
-import type { PushDevice } from "../../features/push/web-push"
+import type { PushDevice } from "../../../../../types/push"
 
 /** A user with a reminder time and at least one device, as the scheduler reads it. */
 export type ReminderCandidate = {

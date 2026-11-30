@@ -1,4 +1,7 @@
-import type { PushSubscriptionRequest } from "../../../../../types/push"
+import type {
+  PushDevice,
+  PushSubscriptionRequest,
+} from "../../../../../types/push"
 
 /** Web Push keeps an undelivered reminder this long; a morning reminder hours late would only confuse. */
 const PUSH_TTL_SECONDS = 60 * 60
@@ -18,8 +21,6 @@ export type VapidKeys = {
   /** Base64url private scalar `d`. */
   privateKey: string
 }
-
-export type PushDevice = PushSubscriptionRequest["keys"] & { endpoint: string }
 
 /** `gone` (404/410, or keys that can't be used) means delete the subscription; `failed` is only worth logging. */
 export type WebPushResult =

@@ -4,14 +4,10 @@ import {
   type ReminderCandidate,
   PushSubscriptionRepository,
 } from "../../db/repositories/push-subscriptions"
-import { DEFAULT_TIME_ZONE } from "../../http/user-settings"
+import { DEFAULT_TIME_ZONE, getCurrentDateOnly } from "../../http/user-settings"
 import type { AppBindings } from "../../types"
-import { getCurrentDateOnly } from "../dashboard/weekly-dashboard-service"
-import {
-  sendWebPush,
-  type PushDevice,
-  type WebPushResult,
-} from "../push/web-push"
+import type { PushDevice } from "../../../../../types/push"
+import { sendWebPush, type WebPushResult } from "../push/web-push"
 import { isReminderDue } from "./due"
 
 const PAYLOAD = JSON.stringify({
