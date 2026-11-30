@@ -188,6 +188,7 @@ describe("GET /api/auth/github/callback", () => {
         email: "mona@example.com",
         heightCm: null,
         id: expect.any(String),
+        reminderTime: null,
         timeZone: null,
       },
     })

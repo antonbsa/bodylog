@@ -4,10 +4,10 @@ The D1 (SQLite) schema: what each table holds, how the tables relate, which uniq
 
 ## Conventions
 
-- **Ids** are random UUIDs in text columns (`crypto.randomUUID()` in the repositories). `user_identities` is keyed by the provider's own account id instead, and `sessions` by a hash of the cookie's id. `api_tokens` has a UUID id and stores a hash of the token, like `sessions`.
+- **Ids** are random UUIDs in text columns (`crypto.randomUUID()` in the repositories). `user_identities` is keyed by the provider's own account id instead, and `sessions` by a hash of the cookie's id. `api_tokens` has a UUID id and stores a hash of the token, like `sessions`. `push_subscriptions` has a UUID id too.
 - **Timestamps** are ISO 8601 UTC strings in `*_at` text columns, so comparing them as text compares them in time; dates (`measurements.date`) are `YYYY-MM-DD`.
-- **Every row belongs to a user.** Each table references `users(id)` with `ON DELETE CASCADE`, so deleting a user deletes their identities, sessions, measurements and API tokens ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)). Every measurement and API token query filters by `user_id`.
-- **Rows are hard-deleted.** No table has a soft-delete column: a deleted measurement, an ended or expired session and a revoked API token are removed.
+- **Every row belongs to a user.** Each table references `users(id)` with `ON DELETE CASCADE`, so deleting a user deletes their identities, sessions, measurements, API tokens and push subscriptions ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)). Every measurement, API token and push subscription query filters by `user_id`, except the daily reminder job, which reads across users on purpose.
+- **Rows are hard-deleted.** No table has a soft-delete column: a deleted measurement, an ended or expired session and a revoked API token and a push subscription (turned off, signed out, or refused by the push service) are removed.
 - **Enumerations are checked in TypeScript, not by the database.** `user_identities.provider` is plain text with no `CHECK` constraint; its values are listed under [Lifecycles](#lifecycles).
 
 ## Diagram
@@ -20,6 +20,7 @@ erDiagram
     users ||--o{ sessions : "holds"
     users ||--o{ measurements : "records"
     users ||--o{ api_tokens : "creates"
+    users ||--o{ push_subscriptions : "subscribes"
 
     users {
         text id PK
@@ -29,6 +30,7 @@ erDiagram
         text updated_at
         real height_cm "nullable"
         text time_zone "nullable"
+        text reminder_time "nullable"
     }
     user_identities {
         text provider PK
@@ -68,30 +70,40 @@ erDiagram
         text created_at
         text last_used_at "nullable"
     }
+    push_subscriptions {
+        text id PK
+        text user_id FK
+        text endpoint UK
+        text p256dh
+        text auth
+        text created_at
+    }
 ```
 
 `UK` marks a column that is part of a unique key; the keys, including composite ones, are listed under [Unique Keys](#unique-keys).
 
 ## Tables
 
-| Table             | One row per                     | Holds                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`           | account                         | The display name and the email (nullable), refreshed from the provider on every sign-in; the email changes only to one the provider verified. The height in cm (null until set in Ajustes, BMI is null meanwhile) and the IANA time zone the device last reported (null until the first sync, read as `America/Sao_Paulo`) ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). |
-| `user_identities` | provider account that signed in | Which user a provider account maps to, with the email the provider verified (else null). A new identity joins the user of an existing identity with the same email. A user can have one identity per provider.                                                                                                                                                                                      |
-| `sessions`        | signed-in browser               | The SHA-256 (hex) of the cookie's random id, never the id itself, plus the expiry and the hard limit on renewal ([auth](../architecture/overview.md#authentication)).                                                                                                                                                                                                                               |
-| `measurements`    | user and date                   | One day's body metrics: weight plus the optional metrics and notes described in [Measurements](measurements.md#fields).                                                                                                                                                                                                                                                                             |
-| `api_tokens`      | personal API token              | The user's name for the token, the SHA-256 (hex) of the token and its last four characters, never the token itself, and when it was created and last used.                                                                                                                                                                                                                                          |
+| Table                | One row per                     | Holds                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`              | account                         | The display name and the email (nullable), refreshed from the provider on every sign-in; the email changes only to one the provider verified. The height in cm (null until set in Ajustes, BMI is null meanwhile) and the IANA time zone the device last reported (null until the first sync, read as `America/Sao_Paulo`) ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). |
+| `user_identities`    | provider account that signed in | Which user a provider account maps to, with the email the provider verified (else null). A new identity joins the user of an existing identity with the same email. A user can have one identity per provider.                                                                                                                                                                                      |
+| `sessions`           | signed-in browser               | The SHA-256 (hex) of the cookie's random id, never the id itself, plus the expiry and the hard limit on renewal ([auth](../architecture/overview.md#authentication)).                                                                                                                                                                                                                               |
+| `measurements`       | user and date                   | One day's body metrics: weight plus the optional metrics and notes described in [Measurements](measurements.md#fields).                                                                                                                                                                                                                                                                             |
+| `api_tokens`         | personal API token              | The user's name for the token, the SHA-256 (hex) of the token and its last four characters, never the token itself, and when it was created and last used.                                                                                                                                                                                                                                          |
+| `push_subscriptions` | device with the reminder on     | The push service endpoint and the keys to encrypt a message for it ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)); a device has a row exactly while its reminder is on. The reminder time itself is `users.reminder_time`, shared by the account's devices.                                                                                                                 |
 
 ## Unique Keys
 
 The write rules lean on these keys: a write that would duplicate one updates the existing row instead, so saving a date again or re-importing a CSV changes values rather than adding rows.
 
-| Table             | Unique key                                 | Guarantees                                                                                              |
-| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `user_identities` | `provider, provider_user_id` (primary key) | A provider account maps to one user; signing in again finds it and refreshes the profile.               |
-| `measurements`    | `user_id, date`                            | One measurement per date per user; saving a date that has one edits it, and CSV import upserts by date. |
-| `api_tokens`      | `user_id, name`                            | A user's token names are unique; creating a token with a name the user already has is rejected.         |
-| `api_tokens`      | `token_hash`                               | A token resolves to exactly one row, and so to one user.                                                |
+| Table                | Unique key                                 | Guarantees                                                                                              |
+| -------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `user_identities`    | `provider, provider_user_id` (primary key) | A provider account maps to one user; signing in again finds it and refreshes the profile.               |
+| `measurements`       | `user_id, date`                            | One measurement per date per user; saving a date that has one edits it, and CSV import upserts by date. |
+| `api_tokens`         | `user_id, name`                            | A user's token names are unique; creating a token with a name the user already has is rejected.         |
+| `api_tokens`         | `token_hash`                               | A token resolves to exactly one row, and so to one user.                                                |
+| `push_subscriptions` | `endpoint`                                 | An endpoint is one device and belongs to one account; subscribing again from another account moves it.  |
 
 ## Lifecycles
 

@@ -1,12 +1,9 @@
 import { Hono } from "hono"
 
 import { MeasurementRepository } from "../../db/repositories/measurements"
-import { getUserSettings } from "../../http/user-settings"
+import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
-import {
-  getCurrentDateOnly,
-  getWeeklyDashboard,
-} from "./weekly-dashboard-service"
+import { getWeeklyDashboard } from "./weekly-dashboard-service"
 
 export const dashboardRoutes = new Hono<AppEnv>()
 

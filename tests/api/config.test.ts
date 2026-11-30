@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest"
 import {
   getGitHubClient,
   getGoogleClient,
+  getVapidKeys,
   isDevLoginEnabled,
 } from "../../apps/api/src/config"
 
@@ -42,6 +43,18 @@ describe("auth config", () => {
     ).toThrow("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured")
   })
 
+  it("reads the VAPID keys and rejects a missing one", () => {
+    expect(
+      getVapidKeys({
+        VAPID_PRIVATE_KEY: "private",
+        VAPID_PUBLIC_KEY: "public",
+      }),
+    ).toEqual({ privateKey: "private", publicKey: "public" })
+    expect(() =>
+      getVapidKeys({ VAPID_PRIVATE_KEY: "", VAPID_PUBLIC_KEY: "public" }),
+    ).toThrow("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be configured")
+  })
+
   it("enables dev login only for the exact value true", () => {
     expect(isDevLoginEnabled({ DEV_LOGIN_ENABLED: "true" })).toBe(true)
     expect(isDevLoginEnabled({ DEV_LOGIN_ENABLED: "TRUE" })).toBe(false)
@@ -65,4 +78,15 @@ describe("wrangler assets config", () => {
       expect(section).toMatch(/run_worker_first = \[[^\]]*"\/mcp"/)
     },
   )
+})
+
+describe("wrangler cron triggers", () => {
+  const wrangler = readFileSync("apps/api/wrangler.toml", "utf8")
+
+  it("runs the daily reminder every minute in production only", () => {
+    expect(wrangler.match(/^crons = .*$/gm)).toEqual(['crons = ["* * * * *"]'])
+    expect(wrangler).toMatch(
+      /^\[env\.production\.triggers\]\ncrons = \["\* \* \* \* \*"\]$/m,
+    )
+  })
 })

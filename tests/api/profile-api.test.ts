@@ -9,7 +9,7 @@ import type { TrendsResponse } from "../../types/trends"
 import { createTestEnv } from "./test-env"
 
 const invalidProfileBody = {
-  action: "Revise a altura e tente novamente.",
+  action: "Revise a altura e o horário do lembrete e tente novamente.",
   message: "Dados do perfil inválidos.",
   name: "ValidationError",
   statusCode: 400,
@@ -60,6 +60,7 @@ describe("profile", () => {
       email: null,
       heightCm: null,
       id: "ana",
+      reminderTime: null,
       timeZone: null,
     })
   })
@@ -78,6 +79,7 @@ describe("profile", () => {
         email: null,
         heightCm: 172,
         id: "ana",
+        reminderTime: null,
         timeZone: "Asia/Tokyo",
       },
     })
@@ -99,6 +101,41 @@ describe("profile", () => {
     })
   })
 
+  it("stores the reminder time and returns it with the session", async () => {
+    const { ana, patchMe, session } = setup()
+    const response = await patchMe(ana, { reminderTime: "07:30" })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      user: { reminderTime: "07:30" },
+    })
+    expect(await session(ana)).toMatchObject({ reminderTime: "07:30" })
+  })
+
+  it("keeps the reminder time when another field changes and clears it with null", async () => {
+    const { ana, patchMe, session } = setup()
+
+    await patchMe(ana, { reminderTime: "07:00" })
+    await patchMe(ana, { heightCm: 170 })
+
+    expect(await session(ana)).toMatchObject({ reminderTime: "07:00" })
+
+    await patchMe(ana, { reminderTime: null })
+
+    expect(await session(ana)).toMatchObject({
+      heightCm: 170,
+      reminderTime: null,
+    })
+  })
+
+  it("never changes another user's reminder time", async () => {
+    const { ana, bia, patchMe, session } = setup()
+
+    await patchMe(ana, { reminderTime: "06:15" })
+
+    expect(await session(bia)).toMatchObject({ reminderTime: null })
+  })
+
   it("clears the height with null", async () => {
     const { ana, patchMe, session } = setup()
 
@@ -117,6 +154,11 @@ describe("profile", () => {
     ["a UTC offset instead of a zone", { timeZone: "+03:00" }],
     ["a time zone that isn't a string", { timeZone: 3 }],
     ["a null time zone", { timeZone: null }],
+    ["a reminder time past 23:59", { reminderTime: "24:00" }],
+    ["a reminder time with invalid minutes", { reminderTime: "07:60" }],
+    ["a reminder time without the leading zero", { reminderTime: "7:00" }],
+    ["a reminder time with seconds", { reminderTime: "07:00:00" }],
+    ["a reminder time that isn't a string", { reminderTime: 700 }],
     ["a body with neither field", {}],
     ["a body that isn't an object", "168"],
   ])("rejects %s with 400 and keeps the stored profile", async (_, body) => {

@@ -41,6 +41,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0035 — Use Seven-day Weekly Target](0035-use-seven-day-weekly-target.md) · Accepted
 - [0043 — Import CSV by Column Name with a Validated Preview](0043-import-csv-by-column-name-with-validated-preview.md) · Accepted · amends 0006 · amended by 0049
 - [0049 — Empty CSV Cell Keeps the Stored Value](0049-empty-csv-cell-keeps-the-stored-value.md) · Accepted · amends 0043
+- [0050 — Daily Logging Reminder via Web Push](0050-daily-logging-reminder-via-web-push.md) · Accepted · amends 0046
 
 ### Platform
 
@@ -54,7 +55,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0027 — Use User Time Zone Environment Variable](0027-use-user-time-zone-environment-variable.md) · Superseded · superseded by 0046
 - [0044 — Multi-user Accounts with OAuth Sign-in](0044-multi-user-accounts-with-oauth-sign-in.md) · Accepted · amends 0007, 0041
 - [0045 — Timestamp-Prefixed D1 Migrations](0045-timestamp-prefixed-d1-migrations.md) · Accepted
-- [0046 — Per-user Height and Device Time Zone](0046-per-user-height-and-device-time-zone.md) · Accepted · supersedes 0025, 0027
+- [0046 — Per-user Height and Device Time Zone](0046-per-user-height-and-device-time-zone.md) · Accepted · supersedes 0025, 0027 · amended by 0050
 - [0047 — Read-only Collector Endpoint Authorized by Personal Tokens](0047-read-only-collector-endpoint-authorized-by-personal-tokens.md) · Accepted · amended by 0048
 - [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047
 

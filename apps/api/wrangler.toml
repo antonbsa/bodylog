@@ -17,6 +17,10 @@ name = "bodylog"
 [env.production.observability]
 enabled = true
 
+# The daily reminder job; preview sends nothing, so it has no trigger.
+[env.production.triggers]
+crons = ["* * * * *"]
+
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "bodylog-prod"

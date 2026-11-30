@@ -26,6 +26,7 @@ export const signedInSession: SessionResponse = {
     email: "ana@example.com",
     heightCm: 180,
     id: "user-1",
+    reminderTime: null,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   },
 }

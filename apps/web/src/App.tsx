@@ -14,6 +14,7 @@ import { RegistrationScreen } from "./screens/RegistrationScreen"
 import { SettingsScreen } from "./screens/SettingsScreen"
 import { TabLayout } from "./screens/TabLayout"
 import { TrendsScreen } from "./screens/TrendsScreen"
+import { unsubscribeDevice } from "./utils/push-device"
 import { getTimeZoneToSync } from "./utils/time-zone-sync"
 import type { SessionUser } from "../../../types/auth"
 
@@ -67,6 +68,8 @@ export function App() {
   }, [hydrateSession])
 
   async function handleLogout() {
+    // The device unsubscribes while the session is still valid; a failure here never blocks signing out.
+    await unsubscribeDevice().catch(() => undefined)
     await logout()
     queryClient.clear()
     setAuthState("unauthenticated")

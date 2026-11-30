@@ -16,6 +16,7 @@ import { mcpRoutes } from "./features/mcp/routes"
 import { meRoutes } from "./features/me/routes"
 import { measurementRoutes } from "./features/measurements/routes"
 import { trendsRoutes } from "./features/trends/routes"
+import { pushRoutes, pushSubscriptionRoutes } from "./features/push/routes"
 import { requireSession } from "./http/require-session"
 import type { AppEnv } from "./types"
 
@@ -68,6 +69,8 @@ for (const [prefix, routes] of [
   ["/export", csvExportRoutes],
   ["/import", csvImportRoutes],
   ["/me", meRoutes],
+  ["/push", pushRoutes],
+  ["/push-subscriptions", pushSubscriptionRoutes],
   ["/tokens", apiTokenRoutes],
 ] as const) {
   protectedApi.use(`${prefix}/*`, requireSession)
