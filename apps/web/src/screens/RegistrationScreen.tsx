@@ -476,7 +476,7 @@ export function RegistrationScreen() {
           busyLabel={isEditing ? "Atualizando…" : "Salvando…"}
           disabled={isBusy || data === null || isUnchangedEdit}
           form="registration-form"
-          fullWidth
+          className="w-full"
           type="submit"
         >
           {isEditing ? "Atualizar" : "Salvar"}

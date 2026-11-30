@@ -173,7 +173,7 @@ export function HistoryScreen() {
               Nenhuma medida ainda.
             </p>
             <Button
-              fullWidth
+              className="w-full"
               onClick={() => openDate(getTodayIsoDate())}
               type="button"
             >
@@ -210,7 +210,7 @@ export function HistoryScreen() {
                 busy={state.isLoadingMore}
                 busyLabel="Carregando…"
                 disabled={state.isLoadingMore}
-                fullWidth
+                className="w-full"
                 onClick={loadMore}
                 type="button"
                 variant="secondary"

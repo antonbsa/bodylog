@@ -185,7 +185,7 @@ export function TodayCard({ today }: { today: string }) {
               ? ` Última: ${formatDayLabel(last.date)} · ${formatOneDecimal(last.weightKg)} kg.`
               : ""}
           </p>
-          <Button fullWidth onClick={openRegistration} type="button">
+          <Button className="w-full" onClick={openRegistration} type="button">
             Registrar hoje
           </Button>
         </section>

@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils"
 type ButtonProps = ComponentProps<typeof UiButton> & {
   busy?: boolean
   busyLabel?: string
-  fullWidth?: boolean
 }
 
 /** Shows `busyLabel` after a spinner while `busy`; both labels stay in one grid cell so the width is the wider of the two. */
@@ -53,11 +52,10 @@ export function Button({
   busyLabel,
   children,
   className,
-  fullWidth = false,
   ...props
 }: ButtonProps) {
   return (
-    <UiButton className={cn(fullWidth && "w-full", className)} {...props}>
+    <UiButton className={className} {...props}>
       {busyLabel === undefined ? (
         children
       ) : (
