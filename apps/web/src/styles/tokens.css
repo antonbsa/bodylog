@@ -9,6 +9,25 @@
   padding-bottom: calc(var(--spacing-6) + env(safe-area-inset-bottom, 0px));
 }
 
+/* Screen gutter and safe-area insets for the pinned Registro header and footer (notch, rounded corners, home indicator). */
+@utility px-gutter {
+  padding-right: max(var(--spacing-4), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--spacing-4), env(safe-area-inset-left, 0px));
+}
+
+@utility pt-safe-top {
+  padding-top: calc(var(--spacing-1) + env(safe-area-inset-top, 0px));
+}
+
+@utility pb-safe-bottom {
+  padding-bottom: calc(var(--spacing-3) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Room for the fixed Registro footer, whose height useKeyboardOpenFlag publishes as --reg-foot-h. */
+@utility pb-clear-footer {
+  padding-bottom: calc(var(--reg-foot-h, 0px) + var(--spacing-8));
+}
+
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -73,6 +92,22 @@
   }
 }
 
+/* Registro scrolls with the document so iOS handles focus scrolling natively, so the app root's fixed-height flex column
+   is released there (styles.css) and the scroll padding clears the pinned header and footer. */
+@layer base {
+  html.reg-page {
+    /* Pinned header: 4px, two rows of 48px and 44px, 8px, the border, and the status-bar inset. */
+    scroll-padding-top: calc(105px + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(var(--reg-foot-h, 0px) + var(--spacing-2));
+    /* The document scrollbar would run under the header and footer; pages cannot inset it. */
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
 /* The ADR 0051 scale: every default Tailwind value these namespaces ship with is reset, so only what is listed exists. */
 @theme static {
   --color-*: initial;
@@ -97,6 +132,10 @@
   --container-switch: 56px;
   --container-dialog: 340px;
   --container-sheet: 430px;
+  --container-form: 520px;
+  /* Registro number inputs: one width, and a narrower one beside the sleep steppers. */
+  --container-field: 104px;
+  --container-field-sm: 64px;
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;

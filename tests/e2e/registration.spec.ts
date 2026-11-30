@@ -624,7 +624,7 @@ test("a failed save keeps the values and shows a persistent failure toast", asyn
   await expect(page.getByRole("button", { name: "Salvar" })).toBeEnabled()
 
   const toastBox = await toast.boundingBox()
-  const footBox = await page.locator(".reg-foot").boundingBox()
+  const footBox = await page.getByRole("contentinfo").boundingBox()
 
   expect(toastBox && footBox && toastBox.y + toastBox.height <= footBox.y).toBe(
     true,
@@ -909,8 +909,8 @@ test("the document scrolls, the header stays pinned and Excluir medida clears th
 
   expect(scrollY).toBeGreaterThan(0)
 
-  const header = await page.locator(".reg-head").boundingBox()
-  const footer = await page.locator(".reg-foot").boundingBox()
+  const header = await page.getByRole("banner").boundingBox()
+  const footer = await page.getByRole("contentinfo").boundingBox()
   const remove = await page
     .getByRole("button", { name: "Excluir medida" })
     .boundingBox()

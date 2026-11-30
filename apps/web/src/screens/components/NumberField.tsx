@@ -2,6 +2,14 @@ import type { Ref, SyntheticEvent } from "react"
 import { Minus } from "@phosphor-icons/react/dist/csr/Minus"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field"
+import { inputClass } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { MaskedNumberInput } from "../../components/MaskedNumberInput"
 import type { NumericFieldConfig } from "../../utils/measurement-form"
 
@@ -21,6 +29,9 @@ type NumberFieldProps = {
 // iOS closes the keyboard when focus leaves the input, so stop the buttons from taking focus on press.
 const keepInputFocus = (event: SyntheticEvent) => event.preventDefault()
 
+const stepClass =
+  "grid size-tap shrink-0 place-items-center rounded-full bg-muted text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+
 /** A labeled masked number row with a previous-value hint and a reserved error slot. */
 export function NumberField({
   caption,
@@ -38,22 +49,24 @@ export function NumberField({
   const errorId = `${id}-error`
 
   return (
-    <div className="field">
-      <div className="frow">
-        <div className="flabel-wrap">
-          <label className="flabel" htmlFor={id}>
-            {config.label}
-          </label>
-          {caption ? <span className="fhint">{caption}</span> : null}
-          <span className="fhint" id={hintId}>
+    <Field className="gap-0 pt-2 not-first:border-t not-first:border-border">
+      <div className="flex min-h-control items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <FieldLabel htmlFor={id}>{config.label}</FieldLabel>
+          {caption ? (
+            <FieldDescription className="min-h-4 text-xs">
+              {caption}
+            </FieldDescription>
+          ) : null}
+          <FieldDescription className="min-h-4 text-xs" id={hintId}>
             {hint}
-          </span>
+          </FieldDescription>
         </div>
-        <div className={onStep ? "ctl sleep" : "ctl"}>
+        <div className="flex items-center gap-1">
           {onStep ? (
             <button
               aria-label="Diminuir 0,5 hora"
-              className="step"
+              className={stepClass}
               onMouseDown={keepInputFocus}
               onPointerDown={keepInputFocus}
               onClick={() => onStep(-1)}
@@ -65,6 +78,11 @@ export function NumberField({
           <MaskedNumberInput
             aria-describedby={`${hintId} ${errorId}`}
             aria-invalid={error ? true : undefined}
+            className={cn(
+              inputClass,
+              "h-control border-transparent bg-muted px-3 text-right tabular-nums",
+              onStep ? "w-field-sm px-2" : "w-field",
+            )}
             decimals={config.decimals}
             digits={digits}
             id={id}
@@ -76,7 +94,7 @@ export function NumberField({
           {onStep ? (
             <button
               aria-label="Aumentar 0,5 hora"
-              className="step"
+              className={stepClass}
               onMouseDown={keepInputFocus}
               onPointerDown={keepInputFocus}
               onClick={() => onStep(1)}
@@ -85,14 +103,20 @@ export function NumberField({
               <Plus aria-hidden="true" size={20} weight="bold" />
             </button>
           ) : null}
-          <span aria-hidden="true" className="u">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "text-sm text-muted-foreground",
+              onStep ? "w-6" : "w-8",
+            )}
+          >
             {config.unit}
           </span>
         </div>
       </div>
-      <div className="ferr" id={errorId}>
+      <FieldError className="pb-1 text-right text-xs" id={errorId}>
         {error}
-      </div>
-    </div>
+      </FieldError>
+    </Field>
   )
 }

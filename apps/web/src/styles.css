@@ -46,6 +46,13 @@ body,
   min-height: 0;
 }
 
+/* Registro scrolls with the document: release the fixed-height column the tab screens use. */
+html.reg-page .radix-themes.app-root {
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+}
+
 [data-accent-color="green"] {
   --accent-9: var(--accent);
   --accent-10: var(--accent);

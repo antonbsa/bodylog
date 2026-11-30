@@ -136,7 +136,7 @@ test("the calendar week start choice changes the date picker's first column and 
     json(route, { message: "Medida não encontrada." }, 404),
   )
 
-  const firstWeekday = page.locator(".cal-weekday").first()
+  const firstWeekday = page.getByRole("dialog").locator("th").first()
 
   await page.goto("/registro?data=2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
