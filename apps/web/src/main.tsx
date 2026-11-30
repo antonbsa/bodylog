@@ -7,6 +7,7 @@ import { Theme } from "@radix-ui/themes"
 import { App } from "./App"
 import { ToastProvider } from "./components/ToastProvider"
 import { useResolvedTheme } from "./hooks/useResolvedTheme"
+import { registerServiceWorker } from "./utils/register-service-worker"
 import "@radix-ui/themes/styles.css"
 import "./styles/fonts.css"
 import "./styles/tokens.css"
@@ -72,3 +73,5 @@ createRoot(rootElement).render(
     <Root />
   </StrictMode>,
 )
+
+registerServiceWorker()
