@@ -380,7 +380,7 @@ test("lists the weekly averages in an accessible table, newest week first", asyn
   await mockTrends(page)
   await page.goto("/tendencias")
 
-  const details = page.locator("details.tbl")
+  const details = page.locator('details[data-slot="weekly-table"]')
 
   await expect(details).not.toHaveAttribute("open", "")
   await details.getByText("Ver médias semanais como tabela").click()
@@ -432,7 +432,7 @@ test("shows a skeleton instead of dashes while loading, without shifting", async
   await page.goto("/tendencias")
 
   const region = trendRegion(page)
-  const skeletons = region.locator(".skeleton")
+  const skeletons = region.locator('[data-slot="skeleton"]')
 
   await expect(region).toHaveAttribute("aria-busy", "true")
   await expect(skeletons).toHaveCount(2)
@@ -445,7 +445,7 @@ test("shows a skeleton instead of dashes while loading, without shifting", async
 
   release()
   await expect(summary(page)).toContainText("73,6kg")
-  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
 
   const chart = await page
@@ -465,7 +465,7 @@ test("the loading skeleton is static with reduced motion", async ({ page }) => {
 
   await page.goto("/tendencias")
 
-  const block = trendRegion(page).locator(".skeleton").first()
+  const block = trendRegion(page).locator('[data-slot="skeleton"]').first()
 
   await expect(block).toBeVisible()
   await expect(block).toHaveCSS("animation-name", "none")

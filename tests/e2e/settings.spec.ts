@@ -80,7 +80,7 @@ test("the theme selector applies immediately, persists and Sistema follows the O
   await expect(option("Escuro")).toHaveAttribute("aria-checked", "true")
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(17, 17, 17)",
+    "oklch(0.145 0 0)",
   )
 
   await page.reload()
@@ -94,13 +94,13 @@ test("the theme selector applies immediately, persists and Sistema follows the O
   await expect(html).not.toHaveAttribute("data-theme", /.*/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(244, 244, 241)",
+    "oklch(1 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "dark" })
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(17, 17, 17)",
+    "oklch(0.145 0 0)",
   )
 })
 
@@ -614,7 +614,7 @@ test("a toast sits above the tab bar without shifting the layout", async ({
   expect(await title.boundingBox()).toEqual(titleBox)
 
   const pillBox = await pill.boundingBox()
-  const barBox = await page.locator(".tabbar").boundingBox()
+  const barBox = await page.locator('[data-slot="tab-bar"]').boundingBox()
 
   expect(pillBox && barBox && pillBox.y + pillBox.height <= barBox.y).toBe(true)
 })

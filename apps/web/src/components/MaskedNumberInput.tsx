@@ -23,7 +23,7 @@ type MaskedNumberInputProps = {
 
 /** Controlled right-to-left numeric input: typing appends digits, the caret stays at the end. */
 export function MaskedNumberInput({
-  className = "num",
+  className,
   decimals,
   digits,
   inputRef,

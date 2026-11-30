@@ -13,13 +13,8 @@ import "@fontsource-variable/manrope"
 import "./styles/fonts.css"
 import "./styles/tokens.css"
 import "./styles.css"
-import "./styles/home.css"
-import "./styles/history.css"
-import "./styles/trends.css"
-import "./styles/calendar.css"
 import "./styles/privacy.css"
 import "./styles/toast.css"
-import "./styles/skeleton.css"
 
 // iOS Safari ignores user-scalable=no for pinch, so cancel its gesture events.
 for (const type of ["gesturestart", "gesturechange", "gestureend"]) {

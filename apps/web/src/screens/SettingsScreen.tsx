@@ -192,8 +192,7 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
   }
 
   return (
-    // The tab layout still pads 20px; -mx-1 gives Ajustes the 16px gutter until that layout migrates.
-    <div className="-mx-1" data-migrated>
+    <>
       <PageTitle>Ajustes</PageTitle>
 
       <Card className="divide-y divide-border">
@@ -343,6 +342,6 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
         open={isLogoutDialogOpen}
         title="Sair do BodyLog"
       />
-    </div>
+    </>
   )
 }

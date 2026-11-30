@@ -120,15 +120,22 @@ export function TrendChart({
 
   return (
     <>
-      <div aria-live="off" className="readout" data-testid="trend-readout">
+      <div
+        aria-live="off"
+        className="mb-2 min-h-6 text-sm text-muted-foreground"
+        data-testid="trend-readout"
+      >
         {selected && selectedWeek ? (
           <>
-            <b>{formatRowDate(selected.date)}</b> ·{" "}
-            <span className="num">
+            <b className="font-semibold text-foreground">
+              {formatRowDate(selected.date)}
+            </b>{" "}
+            ·{" "}
+            <span className="tabular-nums">
               {formatFixed(selected.value, decimals)} {unit}
             </span>{" "}
             · média da semana{" "}
-            <span className="num">
+            <span className="tabular-nums">
               {formatFixed(selectedWeek.average, decimals)}
             </span>
           </>
@@ -137,8 +144,9 @@ export function TrendChart({
         )}
       </div>
 
-      <div className="chart-wrap" ref={hostRef}>
+      <div className="relative h-chart touch-pan-y" ref={hostRef}>
         <svg
+          className="block h-chart w-full"
           aria-label={`Gráfico de ${metric.label}, média ${formatFixed(average, decimals)} ${unit}`}
           data-testid="trend-chart"
           height={HEIGHT}
@@ -151,14 +159,14 @@ export function TrendChart({
           {axis.ticks.map((tick) => (
             <g key={tick}>
               <line
-                className="gridline"
+                className="stroke-border"
                 x1={MARGIN.left}
                 x2={width - MARGIN.right}
                 y1={y(tick)}
                 y2={y(tick)}
               />
               <text
-                className="ax"
+                className="fill-muted-foreground text-xs tabular-nums"
                 textAnchor="end"
                 x={MARGIN.left - 6}
                 y={y(tick) + 4}
@@ -173,7 +181,7 @@ export function TrendChart({
 
             return (
               <text
-                className="ax"
+                className="fill-muted-foreground text-xs tabular-nums"
                 key={fraction}
                 textAnchor={
                   index === 0 ? "start" : index === 3 ? "end" : "middle"
@@ -190,7 +198,7 @@ export function TrendChart({
             <circle
               cx={pointX(point)}
               cy={y(point.value)}
-              fill="var(--dot)"
+              className="fill-muted-foreground"
               key={point.date}
               opacity={0.75}
               r={points.length > DENSE_POINTS ? 1.6 : 2.6}
@@ -202,7 +210,7 @@ export function TrendChart({
             points={weeks
               .map((week) => `${x(week.offset)},${y(week.average)}`)
               .join(" ")}
-            stroke="var(--accent)"
+            className="stroke-primary"
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={2.5}
@@ -213,10 +221,9 @@ export function TrendChart({
                 <circle
                   cx={x(week.offset)}
                   cy={y(week.average)}
-                  fill="var(--accent)"
+                  className="fill-primary stroke-card"
                   key={week.weekStartDate}
                   r={3.8}
-                  stroke="var(--surface)"
                   strokeWidth={2}
                 />
               ))
@@ -226,7 +233,7 @@ export function TrendChart({
             <>
               <line
                 data-testid="trend-marker"
-                stroke="var(--fg-3)"
+                className="stroke-muted-foreground"
                 strokeWidth={1}
                 x1={pointX(selected)}
                 x2={pointX(selected)}
@@ -236,9 +243,8 @@ export function TrendChart({
               <circle
                 cx={pointX(selected)}
                 cy={y(selected.value)}
-                fill="var(--surface)"
+                className="fill-card stroke-primary"
                 r={5}
-                stroke="var(--accent)"
                 strokeWidth={2.5}
               />
             </>
@@ -254,13 +260,13 @@ export function TrendChart({
         </svg>
       </div>
 
-      <div className="legend">
+      <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
         <span>
-          <i className="lg-dot" />
+          <i className="mr-2 inline-block size-2 rounded-full bg-muted-foreground align-middle" />
           Dia
         </span>
         <span>
-          <i className="lg-line" />
+          <i className="mr-2 inline-block h-1 w-4 rounded-sm bg-primary align-middle" />
           Média semanal
         </span>
       </div>

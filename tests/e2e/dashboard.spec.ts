@@ -216,8 +216,8 @@ test("with today's record the card shows its values and Editar opens edit mode",
   const card = todayCard(page)
 
   await expect(card).toContainText("Hoje · sex, 12 jun")
-  await expect(card.locator(".big")).toHaveText("72,4")
-  await expect(card.locator(".mini")).toHaveText([
+  await expect(card.locator('[data-slot="today-weight"]')).toHaveText("72,4")
+  await expect(card.locator('[data-slot="today-mini"]')).toHaveText([
     "Gordura18,6%",
     "Músculo41,4%",
     "Metabolismo1652kcal",
@@ -244,7 +244,7 @@ test("week dots show recorded, missing and future days and mark today", async ({
 
   await page.goto("/")
 
-  const days = weekCard(page).locator(".day")
+  const days = weekCard(page).locator('[data-slot="week-day"]')
 
   await expect(days).toHaveText(["S", "T", "Q", "Q", "S", "S", "D"])
   expect(
@@ -260,12 +260,15 @@ test("week dots show recorded, missing and future days and mark today", async ({
     "future",
     "future",
   ])
-  await expect(weekCard(page).locator(".day.is-today")).toHaveCount(1)
-  await expect(weekCard(page).locator(".day.is-today")).toHaveText("S")
-  await expect(weekCard(page).locator(".day.is-today")).toHaveAttribute(
-    "data-status",
-    "recorded",
-  )
+  await expect(
+    weekCard(page).locator('[data-slot="week-day"][data-today]'),
+  ).toHaveCount(1)
+  await expect(
+    weekCard(page).locator('[data-slot="week-day"][data-today]'),
+  ).toHaveText("S")
+  await expect(
+    weekCard(page).locator('[data-slot="week-day"][data-today]'),
+  ).toHaveAttribute("data-status", "recorded")
 })
 
 test("the week card shows the count and the previous week comparison line", async ({
@@ -277,8 +280,12 @@ test("the week card shows the count and the previous week comparison line", asyn
 
   await page.goto("/")
 
-  await expect(weekCard(page).locator(".count")).toHaveText("3/7")
-  await expect(weekCard(page).locator(".vs")).toHaveText("vs 1–7 jun · 6/7")
+  await expect(weekCard(page).locator('[data-slot="week-count"]')).toHaveText(
+    "3/7",
+  )
+  await expect(weekCard(page).locator('[data-slot="week-vs"]')).toHaveText(
+    "vs 1–7 jun · 6/7",
+  )
 })
 
 test("rows show weekly averages with neutral chips and Sem comparação", async ({
@@ -305,7 +312,7 @@ test("rows show weekly averages with neutral chips and Sem comparação", async 
 
   await page.goto("/")
 
-  const rows = weekCard(page).locator(".mrow")
+  const rows = weekCard(page).locator('[data-slot="week-row"]')
 
   await expect(rows).toHaveText([
     "Peso73,4kgSubiu 0,4 kg",
@@ -337,7 +344,9 @@ test("a failed weekly request shows a text error with retry inside the card", as
 
   await error.getByRole("button", { name: "Tentar de novo" }).click()
 
-  await expect(weekCard(page).locator(".mrow").first()).toContainText("73,4")
+  await expect(
+    weekCard(page).locator('[data-slot="week-row"]').first(),
+  ).toContainText("73,4")
   const after = await weekCard(page).boundingBox()
 
   expect(Math.abs((after?.height ?? 0) - (before?.height ?? 0))).toBeLessThan(2)
@@ -353,7 +362,9 @@ test("a failed refresh on resume keeps the loaded week card", async ({
 
   await page.goto("/")
 
-  await expect(weekCard(page).locator(".mrow").first()).toContainText("73,4")
+  await expect(
+    weekCard(page).locator('[data-slot="week-row"]').first(),
+  ).toContainText("73,4")
 
   await page.waitForTimeout(600)
   await page.evaluate(() => {
@@ -364,7 +375,9 @@ test("a failed refresh on resume keeps the loaded week card", async ({
   await page.waitForTimeout(300)
 
   await expect(weekCard(page).getByRole("alert")).toHaveCount(0)
-  await expect(weekCard(page).locator(".mrow").first()).toContainText("73,4")
+  await expect(
+    weekCard(page).locator('[data-slot="week-row"]').first(),
+  ).toContainText("73,4")
 })
 
 test("returning to the foreground refreshes Início and the history", async ({
@@ -413,7 +426,9 @@ test("returning to the foreground refreshes Início and the history", async ({
 
   await page.goto("/")
 
-  await expect(weekCard(page).locator(".mrow").first()).toContainText("73,0")
+  await expect(
+    weekCard(page).locator('[data-slot="week-row"]').first(),
+  ).toContainText("73,0")
 
   weightKg = 74
 
@@ -422,7 +437,9 @@ test("returning to the foreground refreshes Início and the history", async ({
     window.dispatchEvent(new Event("focus"))
   })
 
-  await expect(weekCard(page).locator(".mrow").first()).toContainText("74,0")
+  await expect(
+    weekCard(page).locator('[data-slot="week-row"]').first(),
+  ).toContainText("74,0")
   expect(dashboardRequests).toBeGreaterThanOrEqual(2)
 
   historyDate = "2026-06-11"
@@ -479,9 +496,9 @@ test("the cards show skeletons instead of dashes while loading, without shifting
   for (const card of [todayCard(page), weekCard(page)]) {
     await expect(card).toHaveAttribute("aria-busy", "true")
     await expect(card).not.toContainText("—")
-    await expect(card.locator(".skeleton").first()).toBeVisible()
+    await expect(card.locator('[data-slot="skeleton"]').first()).toBeVisible()
 
-    for (const skeleton of await card.locator(".skeleton").all()) {
+    for (const skeleton of await card.locator('[data-slot="skeleton"]').all()) {
       await expect(skeleton).toHaveAttribute("aria-hidden", "true")
     }
   }
@@ -490,11 +507,17 @@ test("the cards show skeletons instead of dashes while loading, without shifting
   const weekHeight = (await weekCard(page).boundingBox())?.height ?? 0
 
   release()
-  await expect(todayCard(page).locator(".big")).toHaveText("72,6")
-  await expect(weekCard(page).locator(".mrow .num").first()).toBeVisible()
-  await expect(page.locator(".skeleton")).toHaveCount(0)
+  await expect(
+    todayCard(page).locator('[data-slot="today-weight"]'),
+  ).toHaveText("72,6")
+  await expect(
+    weekCard(page).locator('[data-slot="week-row"]').first(),
+  ).toBeVisible()
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
-  await expect(todayCard(page).locator(".mini").nth(4)).toHaveText("Sono—")
+  await expect(
+    todayCard(page).locator('[data-slot="today-mini"]').nth(4),
+  ).toHaveText("Sono—")
 
   const loadedToday = (await todayCard(page).boundingBox())?.height ?? 0
   const loadedWeek = (await weekCard(page).boundingBox())?.height ?? 0
@@ -513,7 +536,7 @@ test("the Início skeletons are static with reduced motion", async ({
 
   await page.goto("/")
 
-  const block = todayCard(page).locator(".skeleton").first()
+  const block = todayCard(page).locator('[data-slot="skeleton"]').first()
 
   await expect(block).toBeVisible()
   await expect(block).toHaveCSS("animation-name", "none")

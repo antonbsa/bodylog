@@ -1,8 +1,14 @@
 import { useState } from "react"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
-import { Dialog } from "@radix-ui/themes"
+import { RadioGroup } from "radix-ui"
 
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import type { TrendPoint } from "../../../../../types/trends"
 import { formatFixed } from "../../utils/number-format"
 import {
@@ -32,54 +38,59 @@ export function TrendMetricSheet({
   const current = getTrendMetric(metricKey, unit)
 
   return (
-    <Dialog.Root onOpenChange={setOpen} open={open}>
-      <Dialog.Trigger>
+    <Sheet onOpenChange={setOpen} open={open}>
+      <SheetTrigger asChild>
         <button
           aria-haspopup="dialog"
           aria-label={`Métrica: ${current.label}`}
-          className="metric-pick"
+          className="flex min-h-control w-full items-center gap-3 rounded-xl border border-border bg-card pr-3 pl-4 text-left text-base font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           type="button"
         >
-          <span className="lbl">{current.label}</span>
-          <CaretDown aria-hidden className="ic" size={22} />
+          <span className="flex-1">{current.label}</span>
+          <CaretDown aria-hidden className="text-muted-foreground" size={22} />
         </button>
-      </Dialog.Trigger>
-      <Dialog.Content aria-describedby={undefined} className="metric-sheet">
-        <Dialog.Title className="metric-sheet-title">Métrica</Dialog.Title>
-        <div aria-label="Métrica" className="mlist" role="radiogroup">
+      </SheetTrigger>
+      <SheetContent aria-describedby={undefined}>
+        <SheetTitle>Métrica</SheetTitle>
+        <RadioGroup.Root
+          aria-label="Métrica"
+          className="flex flex-col gap-1"
+          value={metricKey}
+        >
           {TREND_METRICS.map((item) => {
             const metric = getTrendMetric(item.key, unit)
             const value = points ? getLastValue(points, item.key, unit) : null
             const isCurrent = item.key === metricKey
 
             return (
-              <button
-                aria-checked={isCurrent}
+              <RadioGroup.Item
+                className="flex min-h-control items-center gap-3 rounded-md px-3 text-left text-base font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-muted"
                 key={item.key}
                 onClick={() => {
                   onSelect(item.key)
                   setOpen(false)
                 }}
-                role="radio"
-                type="button"
+                value={item.key}
               >
-                <span className="ck">
+                <span className="w-6">
                   {isCurrent ? (
                     <Check aria-hidden size={20} weight="bold" />
                   ) : null}
                 </span>
-                <span className="lbl">{metric.label}</span>
-                <span className="val num">
+                <span className="flex-1">{metric.label}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">
                   {value === null
                     ? "—"
                     : `${formatFixed(value, metric.decimals)} ${metric.unit}`}
                 </span>
-              </button>
+              </RadioGroup.Item>
             )
           })}
-        </div>
-        <p className="mlist-caption">Último registro</p>
-      </Dialog.Content>
-    </Dialog.Root>
+        </RadioGroup.Root>
+        <p className="mx-3 text-right text-xs text-muted-foreground">
+          Último registro
+        </p>
+      </SheetContent>
+    </Sheet>
   )
 }

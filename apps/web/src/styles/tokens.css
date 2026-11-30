@@ -28,6 +28,27 @@
   padding-bottom: calc(var(--reg-foot-h, 0px) + var(--spacing-8));
 }
 
+/* Histórico columns: date, three values and the note icon in the simple view; date plus seven values in the detailed one. */
+@utility grid-cols-history {
+  grid-template-columns: 80px repeat(3, minmax(0, 1fr)) 18px;
+}
+
+@utility grid-cols-history-detailed {
+  grid-template-columns:
+    36px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr)
+    minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr);
+}
+
+/* Tab bar insets: the home indicator below, the notch or rounded corners at the sides. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility px-safe-2 {
+  padding-right: max(var(--spacing-2), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--spacing-2), env(safe-area-inset-left, 0px));
+}
+
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -136,6 +157,13 @@
   /* Registro number inputs: one width, and a narrower one beside the sleep steppers. */
   --container-field: 104px;
   --container-field-sm: 64px;
+  /* Reserved heights, so loading and error states keep the size of the loaded screen: one dashboard metric row (and the six of them), the Histórico week list in each view, and the Tendências summary plus chart. */
+  --spacing-week-row: 72px;
+  --spacing-week-rows: 432px;
+  --spacing-history-list: 322px;
+  --spacing-history-list-detailed: 322px;
+  --spacing-trend: 432px;
+  --spacing-chart: 240px;
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;

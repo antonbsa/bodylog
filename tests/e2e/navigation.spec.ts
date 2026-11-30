@@ -299,7 +299,7 @@ test("a stored theme preference persists across reloads and drives Radix", async
   await expect(page.locator(".radix-themes").first()).toHaveClass(/\blight\b/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(244, 244, 241)",
+    "oklch(1 0 0)",
   )
 
   await page.reload()
@@ -315,7 +315,7 @@ test("system mode follows the OS theme live", async ({ page }) => {
   await expect(page.locator(".radix-themes").first()).toHaveClass(/\blight\b/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(244, 244, 241)",
+    "oklch(1 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "dark" })
@@ -323,7 +323,7 @@ test("system mode follows the OS theme live", async ({ page }) => {
   await expect(page.locator(".radix-themes").first()).toHaveClass(/\bdark\b/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(17, 17, 17)",
+    "oklch(0.145 0 0)",
   )
 
   await page.emulateMedia({ colorScheme: "light" })

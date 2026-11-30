@@ -14,13 +14,15 @@ export function HomeScreen() {
   return (
     <>
       <PageTitle>Início</PageTitle>
-      <TodayCard today={today} />
-      <WeekCard
-        dashboard={state.dashboard}
-        error={state.status === "error" ? state.message : null}
-        onRetry={reload}
-        today={today}
-      />
+      <div className="grid gap-3">
+        <TodayCard today={today} />
+        <WeekCard
+          dashboard={state.dashboard}
+          error={state.status === "error" ? state.message : null}
+          onRetry={reload}
+          today={today}
+        />
+      </div>
     </>
   )
 }

@@ -78,7 +78,7 @@ function HeightForm({
           <MaskedNumberInput
             aria-describedby="field-height-hint field-height-error"
             aria-invalid={showError && error ? true : undefined}
-            className={cn("num h-control text-right", inputClass)}
+            className={cn("h-control text-right tabular-nums", inputClass)}
             decimals={HEIGHT_FIELD.decimals}
             digits={digits}
             id="field-height"

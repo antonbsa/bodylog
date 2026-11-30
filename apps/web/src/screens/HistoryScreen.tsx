@@ -1,11 +1,15 @@
 import { useState } from "react"
 
+import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 import {
   DETAILED_COLUMNS,
   HistoryWeekCard,
   WeekAverages,
+  WeekTitle,
+  rowClass,
 } from "./components/HistoryWeekCard"
-import { BusyLabel } from "../components/Button"
+import { Button } from "../components/Button"
 import { Skeleton } from "../components/Skeleton"
 import { PageTitle } from "./components/PageTitle"
 import { useHistoryWeeks } from "../hooks/useHistoryWeeks"
@@ -17,6 +21,9 @@ import {
   saveHistoryView,
   type HistoryView,
 } from "../utils/history-view"
+
+const switchOptionClass = "grid place-items-center rounded-md px-2"
+const switchOnClass = "bg-segment-on text-foreground shadow-xs dark:shadow-none"
 
 // Placeholder rows besides "Média"; a typical week card has about this many records.
 const PLACEHOLDER_ROWS = 5
@@ -31,59 +38,79 @@ function PlaceholderWeek({
   onRetry: () => void
   view: HistoryView
 }) {
+  const detailed = view === "detailed"
+
   return (
     <section aria-busy={error === null} aria-label="Semana">
-      <div className="week-title">
+      <WeekTitle>
         {error === null ? (
           <>
-            <Skeleton className="skel-week-range" />
-            <Skeleton className="skel-week-count" />
+            <Skeleton className="h-4 w-field" />
+            <Skeleton className="h-4 w-8" />
           </>
         ) : (
           <>
             <span>—</span>
-            <span className="num">—</span>
+            <span className="tabular-nums">—</span>
           </>
         )}
-      </div>
-      <div
-        className={
-          view === "detailed"
-            ? "card hlist hlist-reserved detailed"
-            : "card hlist hlist-reserved"
-        }
+      </WeekTitle>
+      <Card
+        className={cn(
+          "px-0 py-1",
+          detailed ? "min-h-history-list-detailed" : "min-h-history-list",
+        )}
+        data-slot="history-list"
       >
         {error !== null ? (
-          <div className="home-error history-error" role="alert">
+          <div
+            className="grid h-full justify-items-start gap-3 px-4 py-3 text-base"
+            role="alert"
+          >
             <p>{error}</p>
-            <button className="btn ghost" onClick={onRetry} type="button">
+            <Button onClick={onRetry} type="button" variant="secondary">
               Tentar de novo
-            </button>
+            </Button>
           </div>
         ) : (
           <>
             <WeekAverages averages={null} view={view} />
-            {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) =>
-              view === "detailed" ? (
-                <div className="hrow htable" key={index}>
-                  <Skeleton className="skel-hdate" />
-                  {DETAILED_COLUMNS.map((column) => (
-                    <Skeleton className="skel-hcell" key={column.key} />
-                  ))}
-                </div>
-              ) : (
-                <div className="hrow hgrid" key={index}>
-                  <Skeleton className="skel-hdate" />
-                  <Skeleton className="skel-hcell" />
-                  <Skeleton className="skel-hcell" />
-                  <Skeleton className="skel-hcell" />
-                  <span />
-                </div>
-              ),
-            )}
+            <div className="divide-y divide-border">
+              {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) =>
+                detailed ? (
+                  <div
+                    className={cn(
+                      rowClass,
+                      "grid grid-cols-history-detailed px-1",
+                    )}
+                    data-slot="history-row"
+                    data-view="detailed"
+                    key={index}
+                  >
+                    <Skeleton className="h-4 w-full" />
+                    {DETAILED_COLUMNS.map((column) => (
+                      <Skeleton className="h-4 w-full" key={column.key} />
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className={cn(rowClass, "grid grid-cols-history gap-x-1")}
+                    data-slot="history-row"
+                    data-view="simple"
+                    key={index}
+                  >
+                    <Skeleton className="h-4 w-1/2" />
+                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-6 w-full" />
+                    <span />
+                  </div>
+                ),
+              )}
+            </div>
           </>
         )}
-      </div>
+      </Card>
     </section>
   )
 }
@@ -108,36 +135,52 @@ export function HistoryScreen() {
 
   return (
     <>
-      <div className="history-head">
+      <div className="flex items-center justify-between gap-2">
         <PageTitle>Histórico</PageTitle>
         <button
           aria-checked={view === "detailed"}
           aria-label="Visualização detalhada"
-          className="view-switch"
+          className="flex min-h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() =>
             chooseView(view === "detailed" ? "simple" : "detailed")
           }
           role="switch"
           type="button"
         >
-          <span className={view === "simple" ? "on" : undefined}>Simples</span>
-          <span className={view === "detailed" ? "on" : undefined}>
+          <span
+            className={cn(
+              switchOptionClass,
+              view === "simple" && switchOnClass,
+            )}
+          >
+            Simples
+          </span>
+          <span
+            className={cn(
+              switchOptionClass,
+              view === "detailed" && switchOnClass,
+            )}
+          >
             Detalhado
           </span>
         </button>
       </div>
 
       {isEmpty ? (
-        <section aria-label="Histórico vazio" className="card">
-          <p className="empty-msg">Nenhuma medida ainda.</p>
-          <button
-            className="btn block"
-            onClick={() => openDate(getTodayIsoDate())}
-            type="button"
-          >
-            Registrar hoje
-          </button>
-        </section>
+        <Card aria-label="Histórico vazio" asChild className="py-4">
+          <section>
+            <p className="mt-2 mb-4 text-base text-muted-foreground">
+              Nenhuma medida ainda.
+            </p>
+            <Button
+              fullWidth
+              onClick={() => openDate(getTodayIsoDate())}
+              type="button"
+            >
+              Registrar hoje
+            </Button>
+          </section>
+        </Card>
       ) : (
         <>
           {state.status === "loaded" ? (
@@ -157,22 +200,23 @@ export function HistoryScreen() {
             />
           )}
           {state.hasMore ? (
-            <div className="load-more">
+            <div className="mt-4 grid gap-2">
               {state.loadMoreError !== null ? (
-                <p className="load-more-error" role="alert">
+                <p className="text-center text-sm" role="alert">
                   {state.loadMoreError}
                 </p>
               ) : null}
-              <button
-                className="btn ghost"
+              <Button
+                busy={state.isLoadingMore}
+                busyLabel="Carregando…"
                 disabled={state.isLoadingMore}
+                fullWidth
                 onClick={loadMore}
                 type="button"
+                variant="secondary"
               >
-                <BusyLabel busy={state.isLoadingMore} busyLabel="Carregando…">
-                  Carregar mais
-                </BusyLabel>
-              </button>
+                Carregar mais
+              </Button>
             </div>
           ) : null}
         </>
