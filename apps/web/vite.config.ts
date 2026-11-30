@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url"
 
+import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, loadEnv, type Plugin } from "vite"
 
@@ -22,7 +23,14 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir,
-    plugins: [react(), ...(throttleMs > 0 ? [apiThrottle(throttleMs)] : [])],
+    plugins: [
+      tailwindcss(),
+      react(),
+      ...(throttleMs > 0 ? [apiThrottle(throttleMs)] : []),
+    ],
+    resolve: {
+      alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    },
     server: {
       // The API's --local-upstream and the local OAuth App callback assume port 5173
       strictPort: true,

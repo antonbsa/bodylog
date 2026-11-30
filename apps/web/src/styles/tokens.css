@@ -1,3 +1,150 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+/* Screens still on per-screen CSS rely on browser default styles that preflight resets; revert hands those back
+   (layered rules lose to the old unlayered CSS, so only unstyled properties change). Delete once the last screen is on utilities. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: revert;
+    font-weight: revert;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  fieldset,
+  legend,
+  pre {
+    margin: revert;
+    padding: revert;
+  }
+
+  ul,
+  ol {
+    list-style: revert;
+  }
+
+  fieldset {
+    border: revert;
+  }
+
+  code,
+  pre {
+    font-family: revert;
+    font-size: revert;
+  }
+
+  button {
+    padding: revert;
+  }
+
+  svg {
+    display: revert;
+    vertical-align: revert;
+  }
+}
+
+/* The ADR 0051 scale: every default Tailwind value these namespaces ship with is reset, so only what is listed exists. */
+@theme static {
+  --color-*: initial;
+  --spacing: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  /* Named exceptions: Início hero, Tendências stats, calendar day cells. */
+  --text-5xl: 48px;
+  --text-5xl--line-height: 1;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --font-sans:
+    "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Only for API token details and URLs, where fixed-width characters help. */
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* shadcn semantic colors (neutral base), with the app blue as primary. */
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentcolor;
+  --color-white: #ffffff;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  /* shadcn's hover surface; the app's blue stays on --color-primary (the old --accent token is unrelated). */
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
 /* BodyLog design tokens. Light is the base; dark applies under the OS preference
    unless light is forced, and whenever data-theme="dark" is set (see src/theme.ts).
    Values come from docs/product/prototype/mobile-redesign.html ("Azul vivo" accent).
@@ -21,10 +168,22 @@
   --accent-fg: #ffffff;
   --accent-tint: #ddf4ff;
 
-  --font-sans:
-    "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono:
-    "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #0969da;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: #0969da;
 
   color-scheme: light;
 }
@@ -48,6 +207,22 @@
     --accent: #58a6ff;
     --accent-fg: #0b1a2e;
     --accent-tint: #172a42;
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: #58a6ff;
+    --primary-foreground: #0b1a2e;
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: #58a6ff;
 
     color-scheme: dark;
   }
@@ -71,6 +246,22 @@
   --accent: #58a6ff;
   --accent-fg: #0b1a2e;
   --accent-tint: #172a42;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: #58a6ff;
+  --primary-foreground: #0b1a2e;
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: #58a6ff;
 
   color-scheme: dark;
 }

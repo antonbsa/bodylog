@@ -191,10 +191,8 @@
 
 .ax {
   fill: var(--fg-2);
-  font:
-    11px "Geist Mono",
-    ui-monospace,
-    monospace;
+  font: 11px var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .gridline {
