@@ -12,11 +12,12 @@ export function useCopyFeedback() {
 
   useEffect(() => () => window.clearTimeout(timeout.current), [])
 
+  /** Resolves to whether the copy succeeded, for callers that report it some other way than the status. */
   const copy = useCallback((text: string) => {
     window.clearTimeout(timeout.current)
 
     // Can fail (e.g. Safari drops the click's activation), so callers keep a manual way to copy.
-    Promise.resolve()
+    return Promise.resolve()
       .then(() => navigator.clipboard.writeText(text))
       .then(
         () => {
@@ -30,10 +31,14 @@ export function useCopyFeedback() {
               setIsFading(false)
             }, COPIED_FADE_MS)
           }, COPIED_FEEDBACK_MS)
+
+          return true
         },
         () => {
           setCopyStatus("failed")
           setIsFading(false)
+
+          return false
         },
       )
   }, [])

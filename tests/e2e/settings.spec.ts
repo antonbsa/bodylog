@@ -785,15 +785,13 @@ test("Agentes de IA shows the MCP URL and copies it", async ({
 
   await section.getByRole("button", { name: "Copiar URL" }).click()
 
-  await expect(section.getByRole("status")).toHaveText("URL copiada.")
+  await expect(toast(page)).toHaveText("URL copiada.")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(mcpUrl)
-  // The confirmation fades after a few seconds.
-  await expect(section.getByRole("status")).toBeEmpty()
+  // The confirmation is a toast, so the section keeps no reserved status line.
+  await expect(section.getByRole("status")).toHaveCount(0)
 })
 
-test("a failed copy of the MCP URL shows the failure next to it", async ({
-  page,
-}) => {
+test("a failed copy of the MCP URL shows an error toast", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: () => Promise.reject(new Error("denied")) },
@@ -806,7 +804,7 @@ test("a failed copy of the MCP URL shows the failure next to it", async ({
 
   await section.getByRole("button", { name: "Copiar URL" }).click()
 
-  await expect(section.getByRole("status")).toHaveText(
+  await expect(failure(page)).toHaveText(
     "Não foi possível copiar. Selecione a URL e copie.",
   )
 })

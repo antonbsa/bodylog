@@ -1,15 +1,25 @@
 import { Input } from "@/components/ui/input"
 import { useCopyFeedback } from "../../hooks/useCopyFeedback"
+import { useToast } from "../../hooks/useToast"
 import { ApiTokenList } from "./ApiTokenList"
 import { ConnectAgentDialog } from "./ConnectAgentDialog"
 import { CopyButton } from "./CopyButton"
-import { CopyStatus } from "./CopyStatus"
 import { SettingsSection } from "./SettingsRow"
 
 /** Ajustes group with everything an AI agent needs to read the user's measurements: the MCP URL, the API tokens and the setup guide. */
 export function AiAgentsSection() {
   const mcpUrl = `${window.location.origin}/mcp`
-  const { copy, copyStatus, isFading, isJustCopied } = useCopyFeedback()
+  const { copy, isJustCopied } = useCopyFeedback()
+  const toast = useToast()
+
+  // A toast, not an inline line: this section is not in a modal, so the toast region stays announced.
+  function copyUrl() {
+    copy(mcpUrl).then((copied) =>
+      copied
+        ? toast.showSuccess("URL copiada.")
+        : toast.showError("Não foi possível copiar. Selecione a URL e copie."),
+    )
+  }
 
   return (
     <SettingsSection id="ai-agents-title" title="Agentes de IA">
@@ -29,15 +39,9 @@ export function AiAgentsSection() {
           <CopyButton
             copied={isJustCopied}
             label="Copiar URL"
-            onCopy={() => copy(mcpUrl)}
+            onCopy={copyUrl}
           />
         </div>
-        <CopyStatus
-          copiedText="URL copiada."
-          failedText="Não foi possível copiar. Selecione a URL e copie."
-          isFading={isFading}
-          status={copyStatus}
-        />
       </div>
 
       <ApiTokenList />
