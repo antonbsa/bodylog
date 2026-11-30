@@ -143,15 +143,14 @@
 .import-preview {
   display: flex;
   flex-direction: column;
-  max-height: 85vh;
 }
 
 /* Same edge placement for the scrollbar as the detail sheet list. */
 .import-preview-body {
   flex: 1;
   min-height: 0;
-  margin: 8px calc(-1 * var(--dialog-content-padding)) 0 0;
-  padding-right: var(--dialog-content-padding);
+  margin: 0 -24px 0 0;
+  padding-right: 24px;
   overflow-y: auto;
 }
 
@@ -260,9 +259,10 @@
 }
 
 /* Detail sheet: the only scroll for long lists, with the title and close button kept in view. */
-.rt-DialogContent.import-sheet {
+.import-sheet {
   display: flex;
   flex-direction: column;
+  gap: 0;
   max-height: 80vh;
 }
 

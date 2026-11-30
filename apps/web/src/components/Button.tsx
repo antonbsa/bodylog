@@ -26,14 +26,18 @@ export function BusyLabel({
       data-slot="busy-label"
     >
       <span
-        className="col-start-1 row-start-1 inline-flex items-center gap-2"
-        style={{ visibility: busy ? "hidden" : "visible" }}
+        className={cn(
+          "col-start-1 row-start-1 inline-flex items-center gap-2",
+          busy ? "invisible" : "visible",
+        )}
       >
         {children}
       </span>
       <span
-        className="col-start-1 row-start-1 inline-flex items-center gap-2"
-        style={{ visibility: busy ? "visible" : "hidden" }}
+        className={cn(
+          "col-start-1 row-start-1 inline-flex items-center gap-2",
+          busy ? "visible" : "invisible",
+        )}
       >
         <Spinner />
         {busyLabel}

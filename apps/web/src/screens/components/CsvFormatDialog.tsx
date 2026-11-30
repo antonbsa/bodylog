@@ -1,4 +1,12 @@
-import { Dialog, Flex } from "@radix-ui/themes"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Info } from "@phosphor-icons/react/dist/csr/Info"
 
 import { Button } from "../../components/Button"
@@ -6,18 +14,16 @@ import { Button } from "../../components/Button"
 /** Info button beside "Importar CSV" that explains the accepted file format. */
 export function CsvFormatDialog() {
   return (
-    <Dialog.Root>
-      <Dialog.Trigger>
+    <Dialog>
+      <DialogTrigger asChild>
         <button aria-label="Formato do CSV" className="set-info" type="button">
           <Info aria-hidden size={22} />
         </button>
-      </Dialog.Trigger>
-      <Dialog.Content
-        aria-describedby={undefined}
-        className="csv-format"
-        maxWidth="420px"
-      >
-        <Dialog.Title>Formato do CSV</Dialog.Title>
+      </DialogTrigger>
+      <DialogContent aria-describedby={undefined} className="csv-format">
+        <DialogHeader>
+          <DialogTitle>Formato do CSV</DialogTitle>
+        </DialogHeader>
         <p>
           Colunas obrigatórias: <strong>Data</strong> e <strong>Peso</strong>.
           Datas em DD/MM/AAAA ou AAAA-MM-DD.
@@ -37,14 +43,14 @@ export function CsvFormatDialog() {
           células vazias mantêm o valor já salvo.
         </p>
         <p>Antes de gravar, o app mostra uma prévia para você confirmar.</p>
-        <Flex className="dialog-actions" direction="column" mt="4">
-          <Dialog.Close>
-            <Button fullWidth type="button" variant="secondary">
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="secondary">
               Fechar
             </Button>
-          </Dialog.Close>
-        </Flex>
-      </Dialog.Content>
-    </Dialog.Root>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

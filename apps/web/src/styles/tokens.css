@@ -1,6 +1,13 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Bottom padding that clears the iOS home indicator. */
+@utility pb-sheet {
+  padding-bottom: calc(var(--spacing-6) + env(safe-area-inset-bottom, 0px));
+}
 
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
@@ -82,6 +89,7 @@
   --drop-shadow-*: initial;
   --blur-*: initial;
 
+  --spacing-0: 0px;
   --spacing-1: 4px;
   --spacing-2: 8px;
   --spacing-3: 12px;
@@ -90,6 +98,8 @@
   --spacing-8: 32px;
   /* Control height: the one button size. */
   --spacing-control: 48px;
+  --container-dialog: 340px;
+  --container-sheet: 430px;
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;
@@ -145,6 +155,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-overlay: var(--scrim);
 }
 
 /* BodyLog design tokens. Light is the base; dark applies under the OS preference

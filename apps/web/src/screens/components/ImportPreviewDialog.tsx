@@ -1,6 +1,19 @@
 import type { ReactNode } from "react"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { Dialog, Flex } from "@radix-ui/themes"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 
 import { Button } from "../../components/Button"
 import type { CsvImportPreview } from "../../../../../types/measurements"
@@ -35,7 +48,7 @@ export function ImportPreviewDialog({
   const action = preview ? getImportAction(preview) : null
 
   return (
-    <Dialog.Root
+    <Dialog
       onOpenChange={(open) => {
         if (!open && !isImporting) {
           onCancel()
@@ -43,12 +56,10 @@ export function ImportPreviewDialog({
       }}
       open={preview !== null}
     >
-      <Dialog.Content
-        aria-describedby={undefined}
-        className="import-preview"
-        maxWidth="420px"
-      >
-        <Dialog.Title>Importar CSV</Dialog.Title>
+      <DialogContent aria-describedby={undefined} className="import-preview">
+        <DialogHeader>
+          <DialogTitle>Importar CSV</DialogTitle>
+        </DialogHeader>
 
         {preview && (
           <div className="import-preview-body">
@@ -127,31 +138,29 @@ export function ImportPreviewDialog({
           </div>
         )}
 
-        <Flex className="dialog-actions" direction="column" gap="2" mt="4">
-          {action && (
-            <Button
-              busy={isImporting}
-              busyLabel="Importando…"
-              disabled={isImporting}
-              fullWidth
-              onClick={() => onConfirm(action.skipInvalid)}
-              type="button"
-            >
-              {action.label}
-            </Button>
-          )}
+        <DialogFooter>
           <Button
             disabled={isImporting}
-            fullWidth
             onClick={onCancel}
             type="button"
             variant="secondary"
           >
             Cancelar
           </Button>
-        </Flex>
-      </Dialog.Content>
-    </Dialog.Root>
+          {action && (
+            <Button
+              busy={isImporting}
+              busyLabel="Importando…"
+              disabled={isImporting}
+              onClick={() => onConfirm(action.skipInvalid)}
+              type="button"
+            >
+              {action.label}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -175,8 +184,8 @@ function DetailRow({
   detail: Detail
 }) {
   return (
-    <Dialog.Root>
-      <Dialog.Trigger>
+    <Sheet>
+      <SheetTrigger asChild>
         <button className="import-row" type="button">
           <span className="import-row-text">{children}</span>
           <span className="import-row-count">{count}</span>
@@ -187,11 +196,9 @@ function DetailRow({
             weight="bold"
           />
         </button>
-      </Dialog.Trigger>
-      <Dialog.Content aria-describedby={undefined} className="import-sheet">
-        <Dialog.Title className="import-sheet-title">
-          {detail.title}
-        </Dialog.Title>
+      </SheetTrigger>
+      <SheetContent aria-describedby={undefined} className="import-sheet">
+        <SheetTitle className="import-sheet-title">{detail.title}</SheetTitle>
         {detail.subtitle && (
           <p className="import-sheet-subtitle">{detail.subtitle}</p>
         )}
@@ -205,12 +212,12 @@ function DetailRow({
             </li>
           ))}
         </ul>
-        <Dialog.Close>
+        <SheetClose asChild>
           <Button fullWidth type="button" variant="secondary">
             Fechar
           </Button>
-        </Dialog.Close>
-      </Dialog.Content>
-    </Dialog.Root>
+        </SheetClose>
+      </SheetContent>
+    </Sheet>
   )
 }

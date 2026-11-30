@@ -1,0 +1,107 @@
+import * as React from "react"
+import { Dialog as SheetPrimitive } from "radix-ui"
+
+import {
+  modalDescriptionClass,
+  modalFooterClass,
+  modalHeaderClass,
+  modalOverlayClass,
+  modalTitleClass,
+} from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
+
+/** A bottom sheet, the only side BodyLog uses (ADR 0051). */
+function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+}
+
+function SheetTrigger({
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
+  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
+}
+
+function SheetClose({
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Close>) {
+  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
+}
+
+function SheetContent({
+  className,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Content>) {
+  return (
+    <SheetPrimitive.Portal data-slot="sheet-portal">
+      <SheetPrimitive.Overlay
+        className={modalOverlayClass}
+        data-slot="sheet-overlay"
+      />
+      <SheetPrimitive.Content
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-50 mx-auto grid max-h-5/6 max-w-sheet gap-4 overflow-y-auto rounded-t-xl border border-border bg-popover px-6 pt-6 pb-sheet text-sm text-popover-foreground duration-200 outline-none data-open:animate-in data-open:slide-in-from-bottom-full data-closed:animate-out data-closed:slide-out-to-bottom-full",
+          className,
+        )}
+        data-slot="sheet-content"
+        {...props}
+      />
+    </SheetPrimitive.Portal>
+  )
+}
+
+function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(modalHeaderClass, className)}
+      data-slot="sheet-header"
+      {...props}
+    />
+  )
+}
+
+function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(modalFooterClass, className)}
+      data-slot="sheet-footer"
+      {...props}
+    />
+  )
+}
+
+function SheetTitle({
+  className,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Title>) {
+  return (
+    <SheetPrimitive.Title
+      className={cn(modalTitleClass, className)}
+      data-slot="sheet-title"
+      {...props}
+    />
+  )
+}
+
+function SheetDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Description>) {
+  return (
+    <SheetPrimitive.Description
+      className={cn(modalDescriptionClass, className)}
+      data-slot="sheet-description"
+      {...props}
+    />
+  )
+}
+
+export {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+}

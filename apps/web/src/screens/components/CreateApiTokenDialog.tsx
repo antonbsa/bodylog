@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
 import { Copy } from "@phosphor-icons/react/dist/csr/Copy"
-import { Dialog, Flex } from "@radix-ui/themes"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { formatApiErrorMessage } from "../../../../../infra/errors"
@@ -9,6 +8,14 @@ import {
   API_TOKEN_NAME_MAX_LENGTH,
   normalizeApiTokenName,
 } from "../../../../../domain/api-token"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "../../components/Button"
 import { createApiToken } from "../../api/api-tokens"
 import { queryKeys } from "../../api/queryKeys"
@@ -90,18 +97,16 @@ export function CreateApiTokenDialog({
   }
 
   return (
-    <Dialog.Root onOpenChange={handleOpenChange} open={open}>
-      <Dialog.Content
-        aria-describedby={undefined}
-        className="token-dialog"
-        maxWidth="420px"
-      >
+    <Dialog onOpenChange={handleOpenChange} open={open}>
+      <DialogContent aria-describedby={undefined} className="token-dialog">
         {createdToken ? (
           <>
-            <Dialog.Title>Token criado</Dialog.Title>
-            <p className="token-warning">
-              Copie o token agora. Ele não será mostrado novamente.
-            </p>
+            <DialogHeader>
+              <DialogTitle>Token criado</DialogTitle>
+              <p className="token-warning">
+                Copie o token agora. Ele não será mostrado novamente.
+              </p>
+            </DialogHeader>
             <div className="token-value-field">
               <textarea
                 aria-label="Token"
@@ -140,17 +145,17 @@ export function CreateApiTokenDialog({
                   "Não foi possível copiar. Toque no ícone."}
               </p>
             </div>
-            <Flex className="dialog-actions" direction="column" gap="2" mt="4">
-              <Dialog.Close>
-                <Button fullWidth type="button">
-                  Concluir
-                </Button>
-              </Dialog.Close>
-            </Flex>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button">Concluir</Button>
+              </DialogClose>
+            </DialogFooter>
           </>
         ) : (
-          <form noValidate onSubmit={handleSubmit}>
-            <Dialog.Title>Novo token</Dialog.Title>
+          <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
+            <DialogHeader>
+              <DialogTitle>Novo token</DialogTitle>
+            </DialogHeader>
             <label className="token-label" htmlFor="token-name">
               Nome
             </label>
@@ -176,30 +181,24 @@ export function CreateApiTokenDialog({
                 </p>
               )}
             </div>
-            <Flex className="dialog-actions" direction="column" gap="2" mt="4">
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button disabled={isCreating} type="button" variant="secondary">
+                  Cancelar
+                </Button>
+              </DialogClose>
               <Button
                 busy={isCreating}
                 busyLabel="Criando…"
                 disabled={isCreating || isDuplicateName}
-                fullWidth
                 type="submit"
               >
                 Criar token
               </Button>
-              <Dialog.Close>
-                <Button
-                  disabled={isCreating}
-                  fullWidth
-                  type="button"
-                  variant="secondary"
-                >
-                  Cancelar
-                </Button>
-              </Dialog.Close>
-            </Flex>
+            </DialogFooter>
           </form>
         )}
-      </Dialog.Content>
-    </Dialog.Root>
+      </DialogContent>
+    </Dialog>
   )
 }

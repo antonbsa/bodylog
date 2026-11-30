@@ -1,6 +1,12 @@
 import { useState, type SubmitEvent } from "react"
-import { Dialog, Flex } from "@radix-ui/themes"
-
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "../../components/Button"
 import { HEIGHT_FIELD, validateHeightDigits } from "../../utils/height"
 import { numberToMaskedDigits } from "../../utils/numeric-mask"
@@ -23,14 +29,16 @@ export function HeightDialog({
   open,
 }: HeightDialogProps) {
   return (
-    <Dialog.Root onOpenChange={onOpenChange} open={open}>
-      <Dialog.Content aria-describedby={undefined} maxWidth="420px">
-        <Dialog.Title>Altura</Dialog.Title>
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Altura</DialogTitle>
+        </DialogHeader>
         {open ? (
           <HeightForm heightCm={heightCm} isSaving={isSaving} onSave={onSave} />
         ) : null}
-      </Dialog.Content>
-    </Dialog.Root>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -55,7 +63,7 @@ function HeightForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit}>
+    <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
       <NumberField
         config={HEIGHT_FIELD}
         digits={digits}
@@ -66,28 +74,22 @@ function HeightForm({
         onBlur={() => setShowError(digits !== "")}
         onDigitsChange={setDigits}
       />
-      <Flex className="dialog-actions" direction="column" gap="2" mt="4">
-        <Dialog.Close>
-          <Button
-            disabled={isSaving}
-            fullWidth
-            type="button"
-            variant="secondary"
-          >
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button disabled={isSaving} type="button" variant="secondary">
             Cancelar
           </Button>
-        </Dialog.Close>
+        </DialogClose>
         <Button
           busy={isSaving}
           busyLabel="Salvando…"
           disabled={isSaving}
-          fullWidth
           type="submit"
           variant="primary"
         >
           Salvar
         </Button>
-      </Flex>
+      </DialogFooter>
     </form>
   )
 }

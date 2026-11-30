@@ -473,6 +473,33 @@ test("logout asks for confirmation and returns to the login screen", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
 
+test("a dialog stacks full-width actions, the safe one first, at least 44px tall", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/ajustes")
+  await page.getByRole("button", { name: "Sair" }).click()
+
+  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const cancel = dialog.getByRole("button", { name: "Cancelar" })
+  const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
+
+  await expect(confirm).toBeVisible()
+  await dialog.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  )
+
+  const cancelBox = await cancel.boundingBox()
+  const confirmBox = await confirm.boundingBox()
+  const dialogBox = await dialog.boundingBox()
+
+  expect(cancelBox?.height).toBeGreaterThanOrEqual(44)
+  expect(confirmBox?.height).toBeGreaterThanOrEqual(44)
+  expect(cancelBox?.width).toBe(confirmBox?.width)
+  expect(cancelBox?.y).toBeLessThan(confirmBox?.y ?? 0)
+  expect(cancelBox?.width).toBeGreaterThan((dialogBox?.width ?? 0) / 2)
+})
+
 async function openSlowLogoutDialog(page: Page) {
   await mockApi(page)
 

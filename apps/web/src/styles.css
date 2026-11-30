@@ -334,23 +334,3 @@ textarea,
     font-size: 2.25rem;
   }
 }
-
-/* Confirmation dialogs: stacked full-width actions, the safe one first. */
-.rt-AlertDialogContent {
-  border-radius: 20px;
-}
-
-.rt-AlertDialogTitle {
-  font-size: 19px;
-  font-weight: 600;
-}
-
-.rt-AlertDialogDescription {
-  color: var(--fg-2);
-  font-size: 15px;
-}
-
-.dialog-actions .rt-Button {
-  min-height: 48px;
-  font-size: 16px;
-}

@@ -2,7 +2,15 @@ import { useState } from "react"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
 import { Copy } from "@phosphor-icons/react/dist/csr/Copy"
-import { Dialog, Flex } from "@radix-ui/themes"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 import { Button } from "../../components/Button"
 import { useCopyFeedback } from "../../hooks/useCopyFeedback"
@@ -21,8 +29,8 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
   const command = `claude mcp add --transport http bodylog ${mcpUrl} --header "Authorization: Bearer <token>"`
 
   return (
-    <Dialog.Root onOpenChange={(open) => !open && reset()}>
-      <Dialog.Trigger>
+    <Dialog onOpenChange={(open) => !open && reset()}>
+      <DialogTrigger asChild>
         <button className="set-row connect-open" type="button">
           Como conectar
           <CaretRight
@@ -32,13 +40,11 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
             weight="bold"
           />
         </button>
-      </Dialog.Trigger>
-      <Dialog.Content
-        aria-describedby={undefined}
-        className="connect-dialog"
-        maxWidth="420px"
-      >
-        <Dialog.Title>Como conectar</Dialog.Title>
+      </DialogTrigger>
+      <DialogContent aria-describedby={undefined} className="connect-dialog">
+        <DialogHeader>
+          <DialogTitle>Como conectar</DialogTitle>
+        </DialogHeader>
         <div aria-label="Cliente" className="seg" role="radiogroup">
           {CLIENTS.map((option) => (
             <button
@@ -114,14 +120,14 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
           </>
         )}
 
-        <Flex className="dialog-actions" direction="column" mt="4">
-          <Dialog.Close>
-            <Button fullWidth type="button" variant="secondary">
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="secondary">
               Fechar
             </Button>
-          </Dialog.Close>
-        </Flex>
-      </Dialog.Content>
-    </Dialog.Root>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

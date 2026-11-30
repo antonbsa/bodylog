@@ -1,6 +1,15 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react"
-import { AlertDialog, Flex } from "@radix-ui/themes"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "../../components/Button"
 
 type ConfirmationDialogVariant = "primary" | "secondary" | "danger"
@@ -41,34 +50,29 @@ export function ConfirmationDialog({
   }, [open])
 
   return (
-    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
-      <AlertDialog.Content
-        maxWidth="420px"
+    <AlertDialog onOpenChange={onOpenChange} open={open}>
+      <AlertDialogContent
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           openerRef.current?.focus()
         }}
       >
-        <AlertDialog.Title>{title}</AlertDialog.Title>
-        <AlertDialog.Description>{description}</AlertDialog.Description>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <Flex className="dialog-actions" direction="column" gap="2" mt="4">
-          <AlertDialog.Cancel>
-            <Button
-              disabled={isConfirming}
-              fullWidth
-              type="button"
-              variant="secondary"
-            >
+        <AlertDialogFooter>
+          <AlertDialogCancel asChild>
+            <Button disabled={isConfirming} type="button" variant="secondary">
               {cancelLabel}
             </Button>
-          </AlertDialog.Cancel>
-          <AlertDialog.Action>
+          </AlertDialogCancel>
+          <AlertDialogAction asChild>
             <Button
               busy={isConfirming}
               busyLabel={confirmingLabel}
               disabled={isConfirming}
-              fullWidth
               onClick={(event) => {
                 event.preventDefault()
                 onConfirm()
@@ -78,9 +82,9 @@ export function ConfirmationDialog({
             >
               {confirmLabel}
             </Button>
-          </AlertDialog.Action>
-        </Flex>
-      </AlertDialog.Content>
-    </AlertDialog.Root>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
