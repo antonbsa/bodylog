@@ -32,7 +32,7 @@ const keepInputFocus = (event: SyntheticEvent) => event.preventDefault()
 const stepClass =
   "grid size-tap shrink-0 place-items-center rounded-full bg-muted text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
-/** A labeled masked number row with one reserved line under it: the error when there is one, else the previous-value hint. */
+/** A labeled masked number row; the label, caption and previous-value hint (or the error in its place) form one block centered on the input. */
 export function NumberField({
   caption,
   config,
@@ -55,6 +55,24 @@ export function NumberField({
           <FieldLabel htmlFor={id}>{config.label}</FieldLabel>
           {caption ? (
             <FieldDescription className="min-h-4">{caption}</FieldDescription>
+          ) : null}
+          {hint || error ? (
+            <>
+              {/* Both stay in the DOM for aria-describedby; the hint is only visually hidden while an error shows. */}
+              {hint ? (
+                <FieldDescription
+                  className={error ? "sr-only" : "min-h-4"}
+                  id={hintId}
+                >
+                  {hint}
+                </FieldDescription>
+              ) : null}
+              {error ? (
+                <FieldError className="min-h-0 text-xs" id={errorId}>
+                  {error}
+                </FieldError>
+              ) : null}
+            </>
           ) : null}
         </div>
         <div className="flex items-center gap-1">
@@ -108,15 +126,6 @@ export function NumberField({
             {config.unit}
           </span>
         </div>
-      </div>
-      <div className="flex min-h-4 justify-end">
-        {/* Both stay in the DOM for aria-describedby; the hint is only visually hidden while an error shows. */}
-        <FieldDescription className={error ? "sr-only" : undefined} id={hintId}>
-          {hint}
-        </FieldDescription>
-        <FieldError className="min-h-0 text-xs" id={errorId}>
-          {error}
-        </FieldError>
       </div>
     </Field>
   )
