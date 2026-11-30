@@ -254,6 +254,14 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
 
       <ReminderSection />
 
+      <input
+        ref={importFileInputRef}
+        accept=".csv,text/csv"
+        hidden
+        onChange={(event) => handleChooseImportFile(event.target.files?.[0])}
+        type="file"
+      />
+
       <SettingsSection id="data-title" title="Dados">
         <button
           className={settingsRowClass}
@@ -295,13 +303,6 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
             Copiar instruções para agente
           </SettingsRowText>
         </button>
-        <input
-          ref={importFileInputRef}
-          accept=".csv,text/csv"
-          hidden
-          onChange={(event) => handleChooseImportFile(event.target.files?.[0])}
-          type="file"
-        />
       </SettingsSection>
 
       <AiAgentsSection />
