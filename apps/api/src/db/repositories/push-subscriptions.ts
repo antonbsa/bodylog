@@ -1,4 +1,21 @@
-import type { PushSubscriptionRequest } from "../../../../../types/push"
+import type { PushDevice } from "../../features/push/web-push"
+
+/** A user with a reminder time and at least one device, as the scheduler reads it. */
+export type ReminderCandidate = {
+  userId: string
+  timeZone: string | null
+  reminderTime: string
+  devices: PushDevice[]
+}
+
+type CandidateRow = {
+  user_id: string
+  time_zone: string | null
+  reminder_time: string
+  endpoint: string
+  p256dh: string
+  auth: string
+}
 
 type PushSubscriptionRepositoryOptions = {
   createId?: () => string
@@ -21,7 +38,7 @@ export class PushSubscriptionRepository {
   /** Stores the device's subscription; an endpoint already held by another account moves to `userId`. */
   async upsert(
     userId: string,
-    subscription: PushSubscriptionRequest,
+    subscription: { endpoint: string; keys: { auth: string; p256dh: string } },
   ): Promise<void> {
     await this.db
       .prepare(
@@ -57,5 +74,36 @@ export class PushSubscriptionRepository {
       .prepare("DELETE FROM push_subscriptions WHERE endpoint = ?")
       .bind(endpoint)
       .run()
+  }
+
+  /** Every user with a reminder time and a device, across all accounts, one query for the minutely job. */
+  async listReminderCandidates(): Promise<ReminderCandidate[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT u.id AS user_id, u.time_zone, u.reminder_time, s.endpoint, s.p256dh, s.auth
+         FROM users u JOIN push_subscriptions s ON s.user_id = u.id
+         WHERE u.reminder_time IS NOT NULL
+         ORDER BY u.id, s.created_at, s.rowid`,
+      )
+      .all<CandidateRow>()
+    const candidates = new Map<string, ReminderCandidate>()
+
+    for (const row of results) {
+      const candidate = candidates.get(row.user_id) ?? {
+        devices: [],
+        reminderTime: row.reminder_time,
+        timeZone: row.time_zone,
+        userId: row.user_id,
+      }
+
+      candidate.devices.push({
+        auth: row.auth,
+        endpoint: row.endpoint,
+        p256dh: row.p256dh,
+      })
+      candidates.set(row.user_id, candidate)
+    }
+
+    return [...candidates.values()]
   }
 }

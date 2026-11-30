@@ -97,22 +97,27 @@ Colors are CSS custom properties in `apps/web/src/styles/tokens.css`. The theme 
 - Validation.
 - Derived metric calculations.
 - Data access through repository/service layers.
+- The daily logging reminder: push subscription routes and a scheduled job that sends it.
 
 ### Source Layout
 
 ```txt
 apps/api/src/
-  index.ts              wrangler main; re-exports the app
+  index.ts              wrangler main; exports the app's fetch handler and the scheduled handler
   app.ts                builds the Hono app: error and 404 handlers, health route, router mounts
-  config.ts             env-derived settings (GitHub and Google OAuth clients, dev login flag)
+  config.ts             env-derived settings (GitHub and Google OAuth clients, VAPID keys, dev login flag)
   types.ts              API-only bindings and input types
-  features/<name>/      routes.ts plus that feature's services (auth, me, measurements, dashboard, history, trends, csv, api-tokens, collector, import-format, mcp)
+  features/<name>/      routes.ts plus that feature's services (auth, me, measurements, dashboard, history, trends, csv, api-tokens, collector, import-format, mcp, push, reminders)
   db/repositories/      D1 access, one file per table
   http/                 cross-feature HTTP helpers (request validation, session and API token guards, the user's height and zone, secret generation and hashing)
   domain/               API domain objects (Measurement, week range, week summary)
 ```
 
 `app.ts` mounts `/api/auth/*`, `/api/health` and `/import-format.md` as public routes, and `/api/collector/measurements` behind `requireApiToken`, which accepts only a personal API token in `Authorization: Bearer` and sets `c.var.userId` to its owner (ADR 0047). `/mcp` is mounted the same way, behind `requireApiToken` for every method, and builds one MCP server per request for that user (ADR 0048). Every other feature router is mounted under its own `/api/<prefix>` on a protected router whose `requireSession` guard covers that prefix and sets `c.var.userId`, so a new data router gets the guard by being added to that mount list, and unknown `/api/*` paths still answer 404 rather than 401.
+
+### Daily Reminder
+
+A `* * * * *` Cron Trigger in `[env.production]` only (preview sends nothing) calls the Worker's `scheduled` handler every minute, which runs `features/reminders/daily-reminder.ts` ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). One query reads every user with a `reminder_time` and at least one `push_subscriptions` row. A user is due when `now` falls in their `reminder_time` minute on their local clock (`users.time_zone`, else `America/Sao_Paulo`), and is skipped when a measurement already exists for their local date. Each device then gets one Web Push from the WebCrypto sender in `features/push/web-push.ts` (RFC 8291 encryption, RFC 8292 VAPID). A 404 or 410 from the push service deletes that subscription; any other failure is logged with `job: "daily-reminder"` and not retried, and never stops the other users. A local time the zone skips on its spring-forward day has no reminder that day, and one it repeats on the fall-back day sends twice, which the notification's fixed `tag` collapses on the device.
 
 ## Database
 
@@ -173,6 +178,7 @@ Accounts sign in with GitHub or Google OAuth; the full decision is `0044-multi-u
 The whole app deploys to Cloudflare.
 
 - One Worker serves the API under `/api/*`, the public `/import-format.md` page and `/mcp` (all in `run_worker_first`) and the built web app through Workers Static Assets, on one origin (`0040-serve-the-web-app-from-the-api-worker.md`).
+- Production also has the minutely Cron Trigger above.
 - `apps/api/wrangler.toml` is the only Wrangler config; the deployed environments are `[env.preview]` (every merge to `main`) and `[env.production]` (each published release, `0041-release-gated-production-deploys-with-a-preview-environment.md`). The runbook is [Deploying](../operations/deploying.md).
 
 ## Non-Goals

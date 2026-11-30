@@ -79,3 +79,14 @@ describe("wrangler assets config", () => {
     },
   )
 })
+
+describe("wrangler cron triggers", () => {
+  const wrangler = readFileSync("apps/api/wrangler.toml", "utf8")
+
+  it("runs the daily reminder every minute in production only", () => {
+    expect(wrangler.match(/^crons = .*$/gm)).toEqual(['crons = ["* * * * *"]'])
+    expect(wrangler).toMatch(
+      /^\[env\.production\.triggers\]\ncrons = \["\* \* \* \* \*"\]$/m,
+    )
+  })
+})
