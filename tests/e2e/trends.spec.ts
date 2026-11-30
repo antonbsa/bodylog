@@ -180,6 +180,28 @@ test("switching the period changes the data without another request", async ({
   expect(requests()).toBe(1)
 })
 
+test("arrows move through the metric sheet without choosing, Enter chooses and closes", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.goto("/tendencias")
+
+  await picker(page).click()
+  await expect(sheet(page)).toBeVisible()
+  await sheet(page).getByRole("radio", { name: /^Peso/ }).focus()
+
+  await page.keyboard.press("ArrowDown")
+  await expect(
+    sheet(page).getByRole("radio", { name: /^Gordura/ }),
+  ).toBeFocused()
+  await expect(sheet(page)).toBeVisible()
+  await expect(sheet(page).getByRole("radio", { name: /^Peso/ })).toBeChecked()
+
+  await page.keyboard.press("Enter")
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(picker(page)).toHaveAccessibleName("Métrica: Gordura")
+})
+
 test("switching the metric updates the average and chip", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/tendencias")

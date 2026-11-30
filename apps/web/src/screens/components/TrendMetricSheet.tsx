@@ -1,8 +1,8 @@
-import { useState } from "react"
+import { useState, type KeyboardEvent } from "react"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
-import { RadioGroup } from "radix-ui"
 
+import { cn } from "@/lib/utils"
 import {
   Sheet,
   SheetContent,
@@ -25,6 +25,22 @@ type TrendMetricSheetProps = {
   /** Undefined while the trends are loading; the rows then show no values. */
   points: TrendPoint[] | undefined
   unit: TrendUnit
+}
+
+/** Arrows only move focus: choosing a metric closes the sheet, so it stays an explicit Enter, Space or tap. */
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
+
+  if (step === 0) {
+    return
+  }
+
+  event.preventDefault()
+
+  const items = [...event.currentTarget.querySelectorAll("button")]
+  const index = items.indexOf(document.activeElement as HTMLButtonElement)
+
+  items[(index + step + items.length) % items.length]?.focus()
 }
 
 /** Full-width button that opens a bottom sheet listing each metric with its last recorded value. */
@@ -52,10 +68,11 @@ export function TrendMetricSheet({
       </SheetTrigger>
       <SheetContent aria-describedby={undefined}>
         <SheetTitle>Métrica</SheetTitle>
-        <RadioGroup.Root
+        <div
           aria-label="Métrica"
           className="flex flex-col gap-1"
-          value={metricKey}
+          onKeyDown={moveFocus}
+          role="radiogroup"
         >
           {TREND_METRICS.map((item) => {
             const metric = getTrendMetric(item.key, unit)
@@ -63,14 +80,19 @@ export function TrendMetricSheet({
             const isCurrent = item.key === metricKey
 
             return (
-              <RadioGroup.Item
-                className="flex min-h-control items-center gap-3 rounded-md px-3 text-left text-base font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-muted"
+              <button
+                aria-checked={isCurrent}
+                className={cn(
+                  "flex min-h-control items-center gap-3 rounded-md px-3 text-left text-base font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  isCurrent && "bg-muted",
+                )}
                 key={item.key}
                 onClick={() => {
                   onSelect(item.key)
                   setOpen(false)
                 }}
-                value={item.key}
+                role="radio"
+                type="button"
               >
                 <span className="w-6">
                   {isCurrent ? (
@@ -83,10 +105,10 @@ export function TrendMetricSheet({
                     ? "—"
                     : `${formatFixed(value, metric.decimals)} ${metric.unit}`}
                 </span>
-              </RadioGroup.Item>
+              </button>
             )
           })}
-        </RadioGroup.Root>
+        </div>
         <p className="mx-3 text-right text-xs text-muted-foreground">
           Último registro
         </p>
