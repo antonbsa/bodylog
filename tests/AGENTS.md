@@ -33,6 +33,13 @@ npx playwright test tests/e2e/registration.spec.ts -g "for editing"
 
 The screenshot a UI issue is validated with comes from a temporary spec under `tests/e2e` that reuses that tier's mocks, at 390 px width in dark mode (light as well only when the change is about how light mode looks), saved outside the repo; delete the spec before committing. Symptom: the capture stops at the tab bar and cuts off the section you wanted. Why it slips: tab screens scroll inside an inner container under a `100dvh` root, so `fullPage: true` still captures one viewport, and the spec passes either way. Verify by opening each PNG; capture the element with `locator.screenshot()` or scroll it into view first.
 
+Every PNG an agent reads stays in its context and is re-read on each later turn, so the capture budget is part of the check:
+
+- Scale and crop: shoot at `deviceScaleFactor: 1` on both sides, the app (`devices["Desktop Chrome"]` already does) and the prototype (`docs/product/prototype/mobile-redesign.html`). Capture the region the criterion is about with `locator.screenshot()`, or one viewport when the whole screen is the point, and use the same crop on both sides so the pair compares 1:1. Symptom: a prototype PNG twice as wide as the app one. Why it slips: a standalone `chromium.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })` renders fine and the pair still looks comparable, at four times the pixels. Verify: `file <png>` prints the viewport or element width (`390 x ...`), not double it.
+- Shot list: one shot per state an acceptance criterion names. Light theme at 390 px is the default; add dark or 320 px only for a criterion or change that touches theme tokens or a narrow layout.
+- Re-shoot only after a change that affects that shot: reading an unchanged PNG again adds the image to context again. Compare the pair once and write the differences down as text, then work from the text.
+- Image budget in a delegated run: the agent that implements the UI shoots and compares. The reviewer or orchestrator reads only the final app and prototype pair per state, not the iteration shots. Verify by counting the PNG reads in each transcript against the states the criteria name.
+
 ## Loading states
 
 - Hold the response instead of faking a delay: a `page.route` whose handler awaits a promise the test resolves, registered after the mock helper and calling `route.fallback()` once released, so the real mock still answers. Assert `aria-busy`, the blocks' `aria-hidden`, and the heights before and after, then release.
