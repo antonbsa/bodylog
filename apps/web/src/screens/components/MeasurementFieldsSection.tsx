@@ -93,10 +93,7 @@ export function MeasurementFieldsSection() {
           key={group.id}
           role="group"
         >
-          <h3
-            className={cn(groupTitleClass, group.id === "scale" && "pt-0")}
-            id={`fields-group-${group.id}`}
-          >
+          <h3 className={groupTitleClass} id={`fields-group-${group.id}`}>
             {group.title}
           </h3>
           {group.id === "scale" ? (

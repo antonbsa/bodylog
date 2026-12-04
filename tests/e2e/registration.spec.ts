@@ -1,3 +1,4 @@
+import type { OptionalMeasurementField } from "../../types/auth"
 import {
   expect,
   type Page,
@@ -76,16 +77,27 @@ async function mockApi(
     failPut?: boolean
     heightCm?: number | null
     lookupDelayMs?: number
+    measurementFields?: OptionalMeasurementField[]
     putDelayMs?: number
     records?: StoredMeasurement[]
   } = {},
 ): Promise<ApiState> {
   const state: ApiState = { deletedIds: [], listQueries: [], puts: [] }
   const records = options.records ?? []
+  const sessionUser = {
+    ...signedInSession.user,
+    measurementFields:
+      options.measurementFields ?? signedInSession.user.measurementFields,
+  }
 
   await page.route("**/api/auth/session", (route) =>
-    json(route, signedInSession),
+    json(route, { user: sessionUser }),
   )
+  await page.route("**/api/me", (route) => {
+    Object.assign(sessionUser, route.request().postDataJSON())
+
+    return json(route, { user: sessionUser })
+  })
   await page.route("**/api/dashboard/weekly", (route) => {
     const emptyWeek = {
       averages: {
@@ -1199,4 +1211,139 @@ test("the central button follows creating and deleting today's record", async ({
     "aria-label",
     "Registrar medida",
   )
+})
+
+test("hidden fields leave Registro, and their empty sections with them", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    measurementFields: ["musclePercentage", "restingMetabolismKcal", "notes"],
+  })
+  await page.goto("/registro?data=2026-06-10")
+
+  await expect(field(page, "Peso")).toBeVisible()
+  await expect(field(page, "Músculo")).toBeVisible()
+  await expect(field(page, "Metabolismo")).toBeVisible()
+  await expect(page.getByLabel("Notas")).toBeVisible()
+  await expect(field(page, "Gordura")).toHaveCount(0)
+  await expect(field(page, "Cintura")).toHaveCount(0)
+  await expect(field(page, "Sono")).toHaveCount(0)
+  await expect(page.getByRole("radio", { name: "4" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Medidas" })).toHaveCount(0)
+  await expect(
+    page.getByRole("heading", { name: "Como você está" }),
+  ).toHaveCount(0)
+})
+
+test("a section with every field hidden is not rendered, and Notas follows", async ({
+  page,
+}) => {
+  await mockApi(page, { measurementFields: [] })
+  await page.goto("/registro?data=2026-06-10")
+
+  await expect(field(page, "Peso")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Balança" })).toBeVisible()
+  for (const heading of ["Medidas", "Como você está", "Notas"]) {
+    await expect(page.getByRole("heading", { name: heading })).toHaveCount(0)
+  }
+})
+
+test("a record with a value in a hidden field shows it filled and saves it", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    measurementFields: [],
+    records: [existingMeasurement],
+  })
+
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await expect(field(page, "Gordura")).toHaveValue("20,0")
+  await expect(field(page, "Músculo")).toHaveValue("40,0")
+  await expect(field(page, "Cintura")).toHaveValue("80,5")
+  await expect(page.getByLabel("Notas")).toHaveValue("Em jejum")
+
+  const calculated = page.getByRole("group", {
+    name: "Valores calculados, somente leitura",
+  })
+
+  await expect(calculated).toContainText("14,4kg")
+
+  await clearField(page, "Peso")
+  await field(page, "Peso").pressSequentially("731")
+  await page.getByRole("button", { name: "Atualizar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[0].body).toEqual({
+    bodyFatPercentage: 20,
+    disposition: 4,
+    musclePercentage: 40,
+    notes: "Em jejum",
+    restingMetabolismKcal: 1700,
+    sleepHours: 7.5,
+    waistCm: 80.5,
+    weightKg: 73.1,
+  })
+})
+
+test("a new record sends null for hidden fields", async ({ page }) => {
+  const state = await mockApi(page, { measurementFields: [] })
+
+  await page.goto("/registro?data=2026-06-10")
+  await field(page, "Peso").pressSequentially("731")
+  await page.getByRole("button", { name: "Salvar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[0].body).toEqual({
+    bodyFatPercentage: null,
+    disposition: null,
+    musclePercentage: null,
+    notes: null,
+    restingMetabolismKcal: null,
+    sleepHours: null,
+    waistCm: null,
+    weightKg: 73.1,
+  })
+})
+
+test("focus skips hidden fields", async ({ page }) => {
+  await mockApi(page, {
+    measurementFields: ["restingMetabolismKcal", "sleepHours"],
+  })
+  await page.goto("/registro?data=2026-06-10")
+
+  await field(page, "Peso").focus()
+  await page.keyboard.type("1024")
+  await expect(field(page, "Metabolismo")).toBeFocused()
+  await page.keyboard.type("1700")
+  await expect(field(page, "Sono")).toBeFocused()
+  await page.keyboard.type("750")
+  await expect(field(page, "Sono")).toBeFocused()
+})
+
+test("turning Gordura off in Ajustes removes it from Registro, and on brings it back", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/tokens", (route) => json(route, { items: [] }))
+
+  const bodyFatSwitch = page
+    .getByRole("region", { name: "Campos do registro" })
+    .getByRole("switch", { name: "Gordura" })
+
+  await page.goto("/ajustes")
+  await bodyFatSwitch.click()
+  await expect(bodyFatSwitch).not.toBeChecked()
+
+  await page.goto("/registro?data=2026-06-10")
+  await expect(field(page, "Peso")).toBeVisible()
+  await expect(field(page, "Gordura")).toHaveCount(0)
+
+  await page.goto("/ajustes")
+  await expect(bodyFatSwitch).not.toBeChecked()
+  await bodyFatSwitch.click()
+  await expect(bodyFatSwitch).toBeChecked()
+
+  await page.goto("/registro?data=2026-06-10")
+  await expect(field(page, "Gordura")).toBeVisible()
 })

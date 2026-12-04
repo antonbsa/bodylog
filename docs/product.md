@@ -148,6 +148,7 @@ The system must allow the user to create a body measurement for a selected date.
 - `musclePercentage` is optional.
 - `restingMetabolismKcal` is optional.
 - `waistCm`, `sleepHours`, `disposition` (1–5) and `notes` are optional (ADR 0032).
+- Each account can hide any optional field in Ajustes; weight is always shown. A record that holds a value in a hidden field shows it filled and editable, and saving keeps it. Hiding only changes what the screens show: the API, CSV and the agent endpoints keep every field (ADR 0052).
 - The system stores at most one measurement per date.
 - If the selected date has no record, the form is empty and creates a new measurement.
 - If the selected date already has a record, the form loads the existing data for editing.

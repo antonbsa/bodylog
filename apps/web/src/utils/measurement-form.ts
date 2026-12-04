@@ -59,7 +59,7 @@ export const NUMERIC_FIELDS: Record<NumericFieldKey, NumericFieldConfig> = {
 }
 
 /**
- * The field to focus once `key` is full on its first edit; null otherwise and after the last field.
+ * The next shown field to focus once `key` is full on its first edit; null otherwise and after the last shown field.
  * Unchanged digits never advance: the input reports a digit rejected at the cap as a change.
  */
 export function nextFieldToFocus(
@@ -67,6 +67,7 @@ export function nextFieldToFocus(
   previousDigits: string,
   digits: string,
   isFirstEdit: boolean,
+  isShown: (field: NumericFieldKey) => boolean = () => true,
 ): NumericFieldKey | null {
   if (
     !isFirstEdit ||
@@ -76,7 +77,11 @@ export function nextFieldToFocus(
     return null
   }
 
-  return NUMERIC_FIELD_ORDER[NUMERIC_FIELD_ORDER.indexOf(key) + 1] ?? null
+  return (
+    NUMERIC_FIELD_ORDER.slice(NUMERIC_FIELD_ORDER.indexOf(key) + 1).find(
+      isShown,
+    ) ?? null
+  )
 }
 
 export type FormValues = {
