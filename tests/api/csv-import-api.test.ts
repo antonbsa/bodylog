@@ -7,6 +7,7 @@ import { MEASUREMENT_LIMITS } from "../../domain/measurement"
 import {
   createSignedInEnv,
   createTestEnv,
+  type MeasurementSeed,
   SIGNED_IN_COOKIE,
   SIGNED_IN_USER_ID,
 } from "./test-env"
@@ -29,6 +30,7 @@ function setup(
     notes?: string
     weight: number
     waist?: number
+    extra?: Partial<MeasurementSeed>
   }> = [],
 ) {
   const testEnv = createSignedInEnv(
@@ -39,6 +41,7 @@ function setup(
       notes: row.notes,
       waist_cm: row.waist,
       weight_kg: row.weight,
+      ...row.extra,
     })),
   )
   // The owner column is the same on every row here, so assertions leave it out.
@@ -189,6 +192,95 @@ describe("POST /api/import/csv", () => {
       waist_cm: 81.5,
       weight_kg: 72.5,
     })
+  })
+
+  it("imports the body-state fields and reads a flag from every accepted spelling", async () => {
+    const { env, rows } = setup()
+    const response = await post(
+      env,
+      "/api/import/csv",
+      [
+        "Data,Peso,Energia,Dor,Álcool,Fora do protocolo,Doente",
+        "2026-06-10,72,3,0,2,1,sim",
+        "2026-06-11,72,5,5,3,TRUE, X ",
+        "2026-06-12,72,,,,,",
+      ].join("\n"),
+    )
+
+    expect(await response.json()).toEqual({
+      created: 3,
+      skippedInvalid: 0,
+      updated: 0,
+    })
+    expect(rows()[0]).toMatchObject({
+      alcohol: 2,
+      energy: 3,
+      joint_pain: 0,
+      off_protocol: 1,
+      sick: 1,
+    })
+    expect(rows()[1]).toMatchObject({
+      alcohol: 3,
+      energy: 5,
+      joint_pain: 5,
+      off_protocol: 1,
+      sick: 1,
+    })
+    expect(rows()[2]).toMatchObject({
+      alcohol: null,
+      energy: null,
+      joint_pain: null,
+      off_protocol: null,
+      sick: null,
+    })
+  })
+
+  it("keeps stored body-state values and flags when their cells are empty", async () => {
+    const { env, rows } = setup([
+      {
+        date: "2026-06-10",
+        extra: {
+          alcohol: 1,
+          energy: 4,
+          joint_pain: 2,
+          off_protocol: 1,
+          sick: 1,
+        },
+        weight: 70,
+      },
+    ])
+
+    await post(
+      env,
+      "/api/import/csv",
+      "date,weight_kg,energy,off_protocol,sick,dor\n2026-06-10,,2,,,",
+    )
+
+    expect(rows()[0]).toMatchObject({
+      alcohol: 1,
+      energy: 2,
+      joint_pain: 2,
+      off_protocol: 1,
+      sick: 1,
+    })
+  })
+
+  it("rejects an unrecognized flag value in the preview, naming the accepted ones", async () => {
+    const { env } = setup()
+    const response = await post(
+      env,
+      "/api/import/csv/preview",
+      "date,weight_kg,sick,energy\n2026-06-10,72,nao,6",
+    )
+    const body = (await response.json()) as {
+      invalidRows: Array<{ column: string; message: string }>
+    }
+
+    expect(body.invalidRows.map((error) => error.column)).toEqual([
+      "sick",
+      "energy",
+    ])
+    expect(body.invalidRows[0]?.message).toContain("1, true, sim ou x")
   })
 
   it("imports a clean file without skipInvalid", async () => {
@@ -349,6 +441,14 @@ describe("GET /import-format.md", () => {
     for (const { max, min } of Object.values(MEASUREMENT_LIMITS)) {
       expect(text).toContain(`${min} a ${max}`)
     }
+  })
+
+  it("explains the flags and that a CSV can't clear them", async () => {
+    const { text } = await getPage()
+
+    expect(text).toContain("nunca desmarcar")
+    expect(text).toContain("`1`, `true`, `sim` ou `x`")
+    expect(text).toContain("3 muito (5 ou mais)")
   })
 
   it("tells the agent to drop what doesn't fit and never to ask", async () => {

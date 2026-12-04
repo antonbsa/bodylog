@@ -67,6 +67,11 @@ const importableFieldColumns = [
   ["waistCm", "waist_cm"],
   ["sleepHours", "sleep_hours"],
   ["disposition", "disposition"],
+  ["energy", "energy"],
+  ["jointPain", "joint_pain"],
+  ["alcohol", "alcohol"],
+  ["offProtocol", "off_protocol"],
+  ["sick", "sick"],
   ["notes", "notes"],
 ] as const
 
@@ -241,7 +246,9 @@ export class MeasurementRepository {
 
   private prepareImportedUpsert(row: ImportedMeasurementRow) {
     const fieldEntries = importableFieldColumns.flatMap(([field, column]) =>
-      field in row.fields ? [{ column, value: row.fields[field] ?? null }] : [],
+      field in row.fields
+        ? [{ column, value: toColumnValue(row.fields[field]) }]
+        : [],
     )
 
     // Without a weight the date already has a record (the importer checks), and the INSERT would violate NOT NULL.
@@ -361,6 +368,11 @@ export class MeasurementRepository {
   private currentTimestamp(): string {
     return this.now().toISOString()
   }
+}
+
+/** Flags are stored as 1 or NULL. */
+function toColumnValue(value: boolean | number | string | null | undefined) {
+  return typeof value === "boolean" ? (value ? 1 : null) : (value ?? null)
 }
 
 function mapMeasurementRow(row: MeasurementRow): Measurement {

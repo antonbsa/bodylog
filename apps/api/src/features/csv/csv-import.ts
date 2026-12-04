@@ -16,7 +16,7 @@ import type {
 } from "../../../../../types/measurements"
 import { findCsvField, type CsvField } from "./csv-columns"
 import { decodeCsvBytes, detectDelimiter, parseCsvRecords } from "./csv-text"
-import { parseCsvDate, parseCsvNumber } from "./csv-values"
+import { parseCsvDate, parseCsvFlag, parseCsvNumber } from "./csv-values"
 
 type CsvColumn = {
   field: CsvField
@@ -35,6 +35,11 @@ const VALUE_FIELDS: CsvField[] = [
   "waistCm",
   "sleepHours",
   "disposition",
+  "energy",
+  "jointPain",
+  "alcohol",
+  "offProtocol",
+  "sick",
   "notes",
 ]
 
@@ -46,6 +51,9 @@ const NUMERIC_FIELDS = [
   "waistCm",
   "sleepHours",
   "disposition",
+  "energy",
+  "jointPain",
+  "alcohol",
 ] as const satisfies readonly (CsvField & LimitedField)[]
 
 type NumericField = (typeof NUMERIC_FIELDS)[number]
@@ -316,7 +324,7 @@ function parseRowValues(
   updatedAt?: string
   weightKg?: number
 } {
-  const fields: Record<string, number | string | null> = {}
+  const fields: Record<string, boolean | number | string | null> = {}
   const result: ReturnType<typeof parseRowValues> = { fields }
 
   for (const column of columns) {
@@ -336,6 +344,16 @@ function parseRowValues(
         addError(column, "Data e hora inválidas.")
       } else {
         result[column.field] = timestamp
+      }
+    } else if (column.field === "offProtocol" || column.field === "sick") {
+      // A flag can't be cleared by CSV: an empty cell keeps it (ADR 0049), so only "set" is a valid value.
+      if (parseCsvFlag(text)) {
+        fields[column.field] = true
+      } else {
+        addError(
+          column,
+          "Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia.",
+        )
       }
     } else if (isNumericField(column.field)) {
       const value = parseNumericCell(column.field, text)

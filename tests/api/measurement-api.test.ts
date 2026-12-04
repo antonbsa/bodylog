@@ -314,6 +314,10 @@ describe("measurement api", () => {
         waistCm: 81.5,
         sleepHours: 7.5,
         disposition: 4,
+        energy: 3,
+        jointPain: 0,
+        alcohol: 2,
+        offProtocol: 1,
         notes: 'Slept well, "no" coffee',
         weightKg: 72.9,
       }),
@@ -343,9 +347,9 @@ describe("measurement api", () => {
     )
     expect(await response.text()).toBe(
       [
-        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,notes,created_at,updated_at",
-        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
-        "2026-06-09,72.1,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
+        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,joint_pain,alcohol,off_protocol,sick,notes,created_at,updated_at",
+        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,3,0,2,1,,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
+        "2026-06-09,72.1,,,,,,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
       ].join("\n"),
     )
   })
@@ -370,7 +374,7 @@ describe("measurement api", () => {
     )
 
     expect((await response.text()).split("\n")[1]).toMatch(
-      /^2026-06-10,72\.9,14\.5,,,,,,kept,/,
+      /^2026-06-10,72\.9,14\.5,,,,,,,,,,,kept,/,
     )
   })
 
