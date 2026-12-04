@@ -888,12 +888,72 @@ const fieldSwitch = (page: Page, name: string) =>
     .getByRole("region", { name: "Campos do registro" })
     .getByRole("switch", { name })
 
-test("Campos do registro shows a switch per optional field and none for Peso", async ({
+test("Ajustes shows one row with the enabled count that opens the field switches", async ({
   page,
 }) => {
   await mockApi(page)
   await mockProfile(page, { measurementFields: ["bodyFatPercentage", "notes"] })
   await page.goto("/ajustes")
+
+  const row = page.getByRole("link", { name: /^Campos visíveis/ })
+
+  await expect(page.getByRole("switch", { name: "Gordura" })).toHaveCount(0)
+  await expect(row).toContainText("2 de 12")
+
+  await row.click()
+
+  await expect(page).toHaveURL(/\/ajustes\/campos$/)
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Campos do registro" }),
+  ).toBeVisible()
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+})
+
+test("the field screen has four groups and the Ajustes tab stays current", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, {})
+  await page.goto("/ajustes/campos")
+
+  const region = page.getByRole("region", { name: "Campos do registro" })
+
+  await expect(region.getByRole("heading")).toHaveText([
+    "Balança",
+    "Como você está",
+    "Contexto",
+    "Outros",
+  ])
+  await expect(
+    page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Ajustes" }),
+  ).toHaveAttribute("aria-current", "page")
+})
+
+test("Voltar on the field screen returns to Ajustes with the updated count", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { measurementFields: ["bodyFatPercentage"] })
+  await page.goto("/ajustes/campos")
+  await fieldSwitch(page, "Cintura").click()
+  await expect(fieldSwitch(page, "Cintura")).toBeChecked()
+  await page.getByRole("link", { name: "Voltar" }).click()
+
+  await expect(page).toHaveURL(/\/ajustes$/)
+  await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: /^Campos visíveis/ }),
+  ).toContainText("2 de 12")
+})
+
+test("Campos do registro shows a switch per optional field and none for Peso", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { measurementFields: ["bodyFatPercentage", "notes"] })
+  await page.goto("/ajustes/campos")
 
   const region = page.getByRole("region", { name: "Campos do registro" })
 
@@ -911,7 +971,7 @@ test("the body-state fields are off for a default account, in their groups", asy
 }) => {
   await mockApi(page)
   await mockProfile(page, {})
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
 
   const region = page.getByRole("region", { name: "Campos do registro" })
   const text = await region.innerText()
@@ -926,7 +986,7 @@ test("the body-state fields are off for a default account, in their groups", asy
     await expect(fieldSwitch(page, name)).not.toBeChecked()
   }
   await expect(fieldSwitch(page, "Disposição")).toBeChecked()
-  // Como você está lists the three scales after Disposição, then Contexto, then Notas.
+  // Como você está lists the three scales after Disposição, then Contexto, then Outros.
   const order = [
     "Disposição",
     "Energia",
@@ -935,6 +995,8 @@ test("the body-state fields are off for a default account, in their groups", asy
     "Contexto",
     "Medição fora do protocolo",
     "Doente / com sintomas",
+    "Outros",
+    "Cintura",
     "Notas",
   ].map((label) => text.lastIndexOf(label))
 
@@ -949,7 +1011,7 @@ test("turning a body-state field on sends the list in canonical order", async ({
 
   const updates = await mockProfile(page, {})
 
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await fieldSwitch(page, "Doente / com sintomas").click()
   await fieldSwitch(page, "Energia").click()
 
@@ -976,7 +1038,7 @@ test("turning a field off sends the remaining list and keeps it off", async ({
 
   const updates = await mockProfile(page, {})
 
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
   await fieldSwitch(page, "Gordura").click()
 
@@ -1016,7 +1078,7 @@ test("a failed save reverts the switch and shows the error", async ({
       500,
     ),
   )
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await fieldSwitch(page, "Cintura").click()
 
   await expect(failure(page)).toContainText("Não foi possível salvar.")
@@ -1040,7 +1102,7 @@ test("a save that never answers times out, reverts and lets the next toggle save
     await route.fallback()
   })
   await page.clock.install()
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
 
   await fieldSwitch(page, "Gordura").click()
   await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
@@ -1078,7 +1140,7 @@ test("rapid toggles keep every change and the last save carries them all", async
     await new Promise<void>((resolve) => releases.push(resolve))
     await route.fallback()
   })
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
 
   await fieldSwitch(page, "Gordura").click()
@@ -1136,10 +1198,12 @@ test("a failed toggle reverts only the switch and keeps a height saved meanwhile
   await heightDialog(page).getByRole("button", { name: "Salvar" }).click()
   await expect(heightRow(page)).toContainText("172 cm")
 
+  await page.getByRole("link", { name: /^Campos visíveis/ }).click()
   await fieldSwitch(page, "Cintura").click()
 
   await expect(failure(page)).toContainText("Não foi possível salvar.")
   await expect(fieldSwitch(page, "Cintura")).toBeChecked()
+  await page.getByRole("link", { name: "Voltar" }).click()
   await expect(heightRow(page)).toContainText("172 cm")
 })
 
@@ -1163,7 +1227,7 @@ test("a failed toggle superseded by a later one shows no error and keeps both", 
 
     return route.fallback()
   })
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
 
   await fieldSwitch(page, "Gordura").click()
   await fieldSwitch(page, "Cintura").click()

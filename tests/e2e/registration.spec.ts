@@ -1361,7 +1361,7 @@ test("turning Gordura off in Ajustes removes it from Registro, and on brings it 
     .getByRole("region", { name: "Campos do registro" })
     .getByRole("switch", { name: "Gordura" })
 
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await bodyFatSwitch.click()
   await expect(bodyFatSwitch).not.toBeChecked()
 
@@ -1369,7 +1369,7 @@ test("turning Gordura off in Ajustes removes it from Registro, and on brings it 
   await expect(field(page, "Peso")).toBeVisible()
   await expect(field(page, "Gordura")).toHaveCount(0)
 
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await expect(bodyFatSwitch).not.toBeChecked()
   await bodyFatSwitch.click()
   await expect(bodyFatSwitch).toBeChecked()
