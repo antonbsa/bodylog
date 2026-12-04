@@ -6,6 +6,11 @@ export type OptionalMeasurementField =
   | "waistCm"
   | "sleepHours"
   | "disposition"
+  | "energy"
+  | "jointPain"
+  | "alcohol"
+  | "offProtocol"
+  | "sick"
   | "notes"
 
 export type SessionUser = {

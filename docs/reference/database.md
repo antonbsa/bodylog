@@ -59,6 +59,11 @@ erDiagram
         real waist_cm "nullable"
         real sleep_hours "nullable"
         integer disposition "nullable"
+        integer energy "nullable"
+        integer joint_pain "nullable"
+        integer alcohol "nullable"
+        integer off_protocol "nullable"
+        integer sick "nullable"
         text notes "nullable"
         text created_at
         text updated_at

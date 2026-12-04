@@ -15,6 +15,9 @@ export const MEASUREMENT_LIMITS = {
   waistCm: { max: 250, min: 30 },
   sleepHours: { max: 24, min: 0 },
   disposition: { integer: true, max: 5, min: 1 },
+  energy: { integer: true, max: 5, min: 1 },
+  jointPain: { integer: true, max: 5, min: 0 },
+  alcohol: { integer: true, max: 3, min: 0 },
 } as const satisfies Record<string, MeasurementLimit>
 
 /** The user's height in Ajustes, limited like the measurement fields. */

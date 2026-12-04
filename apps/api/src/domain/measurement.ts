@@ -13,6 +13,11 @@ export type MeasurementFields = {
   waistCm: number | null
   sleepHours: number | null
   disposition: number | null
+  energy: number | null
+  jointPain: number | null
+  alcohol: number | null
+  offProtocol: true | null
+  sick: true | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -33,6 +38,11 @@ export class Measurement {
   readonly waistCm: number | null
   readonly sleepHours: number | null
   readonly disposition: number | null
+  readonly energy: number | null
+  readonly jointPain: number | null
+  readonly alcohol: number | null
+  readonly offProtocol: true | null
+  readonly sick: true | null
   readonly notes: string | null
   readonly createdAt: string
   readonly updatedAt: string
@@ -47,6 +57,11 @@ export class Measurement {
     this.waistCm = fields.waistCm
     this.sleepHours = fields.sleepHours
     this.disposition = fields.disposition
+    this.energy = fields.energy
+    this.jointPain = fields.jointPain
+    this.alcohol = fields.alcohol
+    this.offProtocol = fields.offProtocol
+    this.sick = fields.sick
     this.notes = fields.notes
     this.createdAt = fields.createdAt
     this.updatedAt = fields.updatedAt
@@ -67,6 +82,11 @@ export class Measurement {
       waistCm: this.waistCm,
       sleepHours: this.sleepHours,
       disposition: this.disposition,
+      energy: this.energy,
+      jointPain: this.jointPain,
+      alcohol: this.alcohol,
+      offProtocol: this.offProtocol,
+      sick: this.sick,
       notes: this.notes,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,

@@ -48,6 +48,11 @@ function measurement(input: {
   waistCm?: number | null
   sleepHours?: number | null
   disposition?: number | null
+  energy?: number | null
+  jointPain?: number | null
+  alcohol?: number | null
+  offProtocol?: true | null
+  sick?: true | null
   weightKg: number
 }): Measurement {
   return new Measurement({
@@ -60,6 +65,11 @@ function measurement(input: {
     waistCm: input.waistCm ?? null,
     sleepHours: input.sleepHours ?? null,
     disposition: input.disposition ?? null,
+    energy: input.energy ?? null,
+    jointPain: input.jointPain ?? null,
+    alcohol: input.alcohol ?? null,
+    offProtocol: input.offProtocol ?? null,
+    sick: input.sick ?? null,
     notes: null,
     createdAt: "2026-06-10T12:00:00.000Z",
     updatedAt: "2026-06-10T12:00:00.000Z",

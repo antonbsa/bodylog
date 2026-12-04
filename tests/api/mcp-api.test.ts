@@ -315,6 +315,33 @@ describe("POST /mcp", () => {
     })
   })
 
+  it("returns the body-state fields, equal to the HTTP collector", async () => {
+    const testEnv = await setup()
+
+    testEnv.insertMeasurement("ana", {
+      alcohol: 1,
+      date: "2026-06-13",
+      energy: 5,
+      joint_pain: 4,
+      off_protocol: 1,
+      weight_kg: 72,
+    })
+
+    const result = await testEnv.callTool(testEnv.anaToken.token)
+
+    expect(result.isError).toBeUndefined()
+    expect(result.structuredContent?.items.at(-1)).toMatchObject({
+      alcohol: 1,
+      energy: 5,
+      jointPain: 4,
+      offProtocol: true,
+      sick: null,
+    })
+    expect(result.structuredContent).toEqual(
+      await testEnv.collect(testEnv.anaToken.token),
+    )
+  })
+
   it("filters by an inclusive date range", async () => {
     const { anaToken, callTool, collect } = await setup()
     const result = await callTool(anaToken.token, {
