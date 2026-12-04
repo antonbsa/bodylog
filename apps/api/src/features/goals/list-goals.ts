@@ -1,9 +1,7 @@
 import type { GoalListResponse } from "../../../../../types/goals"
+import { isDateOnly } from "../../../../../domain/date"
 import { GoalRepository } from "../../db/repositories/goals"
-import {
-  createValidationError,
-  isDateOnly,
-} from "../../http/request-validation"
+import { createValidationError } from "../../http/request-validation"
 
 type GoalListFilters = {
   from: string | null

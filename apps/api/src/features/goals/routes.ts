@@ -5,9 +5,9 @@ import { GoalRepository } from "../../db/repositories/goals"
 import { createNotFoundError } from "../../http/request-validation"
 import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
-import { addDays } from "../../../../../domain/goal"
+import { addDays } from "../../../../../domain/date"
 import { listGoals } from "./list-goals"
-import { saveGoal } from "./save-goal"
+import { loadStartReference, saveGoal } from "./save-goal"
 
 /** The active goal: `GET`, `PUT` and `DELETE /api/goal`. */
 export const goalRoutes = new Hono<AppEnv>()
@@ -16,9 +16,14 @@ export const goalRoutes = new Hono<AppEnv>()
 export const goalHistoryRoutes = new Hono<AppEnv>()
 
 goalRoutes.get("/", async (c) => {
-  const goal = await new GoalRepository(c.env.DB, c.get("userId")).getActive()
+  const userId = c.get("userId")
+  const { timeZone } = await getUserSettings(c)
+  const [goal, startReference] = await Promise.all([
+    new GoalRepository(c.env.DB, userId).getActive(),
+    loadStartReference(c.env.DB, userId, getCurrentDateOnly(timeZone)),
+  ])
 
-  return c.json({ goal } satisfies GoalResponse)
+  return c.json({ goal, startReference } satisfies GoalResponse)
 })
 
 goalRoutes.put("/", async (c) => {

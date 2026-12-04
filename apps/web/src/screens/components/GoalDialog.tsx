@@ -9,12 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Input, inputClass } from "@/components/ui/input"
 import {
   SegmentedControl,
@@ -23,14 +18,21 @@ import {
 import { cn } from "@/lib/utils"
 
 import type { GoalField } from "../../../../../domain/goal"
-import type { Goal, GoalInput, GoalType } from "../../../../../types/goals"
+import type {
+  Goal,
+  GoalInput,
+  GoalMetricValues,
+  GoalType,
+} from "../../../../../types/goals"
 import { Button } from "../../components/Button"
 import { MaskedNumberInput } from "../../components/MaskedNumberInput"
 import { getTodayIsoDate } from "../../utils/date-format"
 import {
+  GOAL_PACE_HINTS,
   GOAL_PACE_OPTIONS,
   GOAL_RATE_FIELD,
   GOAL_TOLERANCE_FIELD,
+  GOAL_TOLERANCE_HINT,
   GOAL_TYPE_OPTIONS,
   GOAL_WEIGHT_FIELD,
   SECONDARY_TARGETS,
@@ -38,6 +40,8 @@ import {
   availableSecondaryTargets,
   emptyGoalForm,
   goalToForm,
+  maintainBandHint,
+  maskDeadlineInput,
   removeSecondaryTarget,
   setGoalType,
   setPaceChoice,
@@ -53,6 +57,9 @@ type GoalDialogProps = {
   onOpenChange: (open: boolean) => void
   onSave: (input: GoalInput) => void
   open: boolean
+  /** The API's message for the last failed save, shown in the dialog because the modal hides the toast from screen readers. */
+  saveError: string | null
+  startReference: GoalMetricValues | null
 }
 
 /** Defines or edits the weight goal; mounted only while open, so each opening starts from the stored goal. */
@@ -62,6 +69,8 @@ export function GoalDialog({
   onOpenChange,
   onSave,
   open,
+  saveError,
+  startReference,
 }: GoalDialogProps) {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -70,7 +79,13 @@ export function GoalDialog({
           <DialogTitle>{goal ? "Editar meta" : "Definir meta"}</DialogTitle>
         </DialogHeader>
         {open ? (
-          <GoalForm goal={goal} isSaving={isSaving} onSave={onSave} />
+          <GoalForm
+            goal={goal}
+            isSaving={isSaving}
+            onSave={onSave}
+            saveError={saveError}
+            startReference={startReference}
+          />
         ) : null}
       </DialogContent>
     </Dialog>
@@ -81,13 +96,16 @@ function GoalForm({
   goal,
   isSaving,
   onSave,
-}: Pick<GoalDialogProps, "goal" | "isSaving" | "onSave">) {
+  saveError,
+  startReference,
+}: Omit<GoalDialogProps, "onOpenChange" | "open">) {
   const [state, setState] = useState<GoalFormState>(() =>
     goal ? goalToForm(goal) : emptyGoalForm(),
   )
   const [showErrors, setShowErrors] = useState(false)
   const [isAddingTarget, setIsAddingTarget] = useState(false)
-  const result = validateGoalForm(state, getTodayIsoDate())
+  const currentWeightKg = startReference?.weightKg ?? null
+  const result = validateGoalForm(state, getTodayIsoDate(), startReference)
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field ? result.message : ""
   const remainingTargets = availableSecondaryTargets(state)
@@ -108,7 +126,7 @@ function GoalForm({
         <SegmentedControl
           aria-labelledby="goal-type-label"
           onValueChange={(value) =>
-            setState(setGoalType(state, value as GoalType))
+            setState(setGoalType(state, value as GoalType, currentWeightKg))
           }
           value={state.type}
         >
@@ -124,6 +142,7 @@ function GoalForm({
         config={GOAL_WEIGHT_FIELD}
         digits={state.weightDigits}
         error={errorFor("targetWeightKg")}
+        hint={maintainBandHint(state, currentWeightKg)}
         id="goal-weight"
         onDigitsChange={(weightDigits) => setState({ ...state, weightDigits })}
       />
@@ -133,8 +152,10 @@ function GoalForm({
           config={GOAL_TOLERANCE_FIELD}
           digits={state.toleranceDigits}
           error={errorFor("toleranceKg")}
-          hint="O peso fica na faixa entre o alvo menos e mais a tolerância."
+          hint={GOAL_TOLERANCE_HINT}
           id="goal-tolerance"
+          // As tall as the pace control it replaces, so switching to Manter keeps the layout
+          rowClassName="min-h-segmented"
           onDigitsChange={(toleranceDigits) =>
             setState({ ...state, toleranceDigits })
           }
@@ -156,23 +177,32 @@ function GoalForm({
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
+            <FieldMessage error="" hint={GOAL_PACE_HINTS[state.paceChoice]} />
           </Field>
           {state.paceChoice === "deadline" ? (
             <Field>
               <FieldLabel htmlFor="goal-deadline">Data do prazo</FieldLabel>
               <Input
-                aria-describedby="goal-deadline-error"
+                aria-describedby="goal-deadline-message"
                 aria-invalid={errorFor("deadline") ? true : undefined}
+                autoComplete="off"
                 id="goal-deadline"
+                inputMode="numeric"
+                maxLength={10}
                 onChange={(event) =>
-                  setState({ ...state, deadline: event.target.value })
+                  setState({
+                    ...state,
+                    deadline: maskDeadlineInput(event.target.value),
+                  })
                 }
-                type="date"
+                placeholder="dd/mm/aaaa"
+                type="text"
                 value={state.deadline}
               />
-              <FieldError id="goal-deadline-error">
-                {errorFor("deadline")}
-              </FieldError>
+              <FieldMessage
+                error={errorFor("deadline")}
+                id="goal-deadline-message"
+              />
             </Field>
           ) : null}
           {state.paceChoice === "rate" ? (
@@ -243,6 +273,12 @@ function GoalForm({
         </div>
       ) : null}
 
+      {saveError ? (
+        <p className="text-xs text-destructive" role="alert">
+          {saveError}
+        </p>
+      ) : null}
+
       <DialogFooter>
         <DialogClose asChild>
           <Button disabled={isSaving} type="button" variant="secondary">
@@ -267,13 +303,14 @@ type GoalNumberFieldProps = {
   config: NumericFieldConfig
   digits: string
   error: string
-  hint?: string
+  hint?: string | null
   id: string
   onDigitsChange: (digits: string) => void
   onRemove?: { label: string; onClick: () => void }
+  rowClassName?: string
 }
 
-/** A labeled masked number with its unit, an optional hint, a reserved error line and an optional remove button. */
+/** A labeled masked number with its unit, one reserved message line and an optional remove button. */
 function GoalNumberField({
   config,
   digits,
@@ -282,13 +319,14 @@ function GoalNumberField({
   id,
   onDigitsChange,
   onRemove,
+  rowClassName,
 }: GoalNumberFieldProps) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>{config.label}</FieldLabel>
-      <div className="flex items-center gap-2">
+      <div className={cn("flex items-center gap-2", rowClassName)}>
         <MaskedNumberInput
-          aria-describedby={`${id}-error`}
+          aria-describedby={`${id}-message`}
           aria-invalid={error ? true : undefined}
           className={cn("h-control text-right tabular-nums", inputClass)}
           decimals={config.decimals}
@@ -311,8 +349,30 @@ function GoalNumberField({
           </button>
         ) : null}
       </div>
-      {hint ? <FieldDescription>{hint}</FieldDescription> : null}
-      <FieldError id={`${id}-error`}>{error}</FieldError>
+      <FieldMessage error={error} hint={hint} id={`${id}-message`} />
     </Field>
+  )
+}
+
+/** One reserved line under a control: the error while there is one, else the hint, so an error never adds a line. */
+function FieldMessage({
+  error,
+  hint,
+  id,
+}: {
+  error: string
+  hint?: string | null
+  id?: string
+}) {
+  return (
+    <p
+      className={cn(
+        "min-h-4 text-xs",
+        error ? "text-destructive" : "text-muted-foreground",
+      )}
+      id={id}
+    >
+      {error || hint}
+    </p>
   )
 }

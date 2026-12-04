@@ -7,6 +7,8 @@ import {
   formatGoalPace,
   goalSummaryRows,
   goalToForm,
+  maintainBandHint,
+  maskDeadlineInput,
   removeSecondaryTarget,
   setGoalType,
   setPaceChoice,
@@ -65,7 +67,7 @@ describe("goal form state", () => {
         }),
       ),
     ).toEqual({
-      deadline: "2027-03-15",
+      deadline: "15/03/2027",
       paceChoice: "deadline",
       rateDigits: "",
       secondaryDigits: { bodyFatPercentage: "150", waistCm: "855" },
@@ -100,6 +102,22 @@ describe("goal form state", () => {
       setGoalType({ ...maintain, toleranceDigits: "10" }, "maintain")
         .toleranceDigits,
     ).toBe("10")
+  })
+
+  it("sets Manter's target to the current weight when there is one", () => {
+    expect(setGoalType(form(), "maintain", 72.66).weightDigits).toBe("727")
+    expect(setGoalType(form(), "maintain", null).weightDigits).toBe("720")
+    expect(setGoalType(form(), "gain", 72.66).weightDigits).toBe("720")
+  })
+
+  it("masks the deadline as dd/mm/aaaa while typing", () => {
+    expect(maskDeadlineInput("1")).toBe("1")
+    expect(maskDeadlineInput("150")).toBe("15/0")
+    expect(maskDeadlineInput("15/03")).toBe("15/03")
+    expect(maskDeadlineInput("15032027")).toBe("15/03/2027")
+    expect(maskDeadlineInput("15/03/20279")).toBe("15/03/2027")
+    expect(maskDeadlineInput("ab15-03")).toBe("15/03")
+    expect(maskDeadlineInput("")).toBe("")
   })
 
   it("drops the tolerance when switching away from Manter and keeps the pace", () => {
@@ -161,7 +179,7 @@ describe("validateGoalForm", () => {
     expect(
       validateGoalForm(
         form({
-          deadline: "2027-03-15",
+          deadline: "15/03/2027",
           paceChoice: "deadline",
           secondaryDigits: { bodyFatPercentage: "150" },
         }),
@@ -194,13 +212,57 @@ describe("validateGoalForm", () => {
     })
     expect(
       validateGoalForm(
-        form({ deadline: TODAY, paceChoice: "deadline" }),
+        form({ deadline: "10/06/2026", paceChoice: "deadline" }),
         TODAY,
       ),
     ).toMatchObject({
       field: "deadline",
       message: "O prazo precisa ser uma data futura.",
     })
+    expect(
+      validateGoalForm(
+        form({ deadline: "31/02/2027", paceChoice: "deadline" }),
+        TODAY,
+      ),
+    ).toMatchObject({ field: "deadline", message: "Informe um prazo válido." })
+  })
+
+  it("runs the start checks when the start reference is loaded", () => {
+    const start = {
+      bodyFatPercentage: null,
+      musclePercentage: null,
+      waistCm: null,
+      weightKg: 72.66,
+    }
+
+    expect(validateGoalForm(form({ type: "gain" }), TODAY, start)).toEqual({
+      field: "targetWeightKg",
+      message:
+        "Para ganhar peso, a meta precisa ser maior que o peso atual (72,66 kg).",
+      ok: false,
+    })
+    expect(validateGoalForm(form(), TODAY, start)).toMatchObject({ ok: true })
+    expect(validateGoalForm(form({ type: "gain" }), TODAY)).toMatchObject({
+      ok: true,
+    })
+  })
+
+  it("suggests Perder or Ganhar when the current weight is outside Manter's band", () => {
+    const maintain = form({ toleranceDigits: "10", type: "maintain" })
+
+    expect(maintainBandHint(maintain, 72.5)).toBeNull()
+    expect(maintainBandHint(maintain, 73)).toBeNull()
+    expect(maintainBandHint(maintain, 74.2)).toBe(
+      "Atual: 74,2 kg, fora da faixa. Use Perder.",
+    )
+    expect(maintainBandHint(maintain, 70)).toBe(
+      "Atual: 70 kg, fora da faixa. Use Ganhar.",
+    )
+    expect(maintainBandHint({ ...maintain, type: "lose" }, 80)).toBeNull()
+    expect(
+      maintainBandHint({ ...maintain, toleranceDigits: "" }, 80),
+    ).toBeNull()
+    expect(maintainBandHint(maintain, null)).toBeNull()
   })
 
   it("flags a chosen pace or target left empty instead of dropping it", () => {
@@ -232,8 +294,8 @@ describe("goal summary", () => {
     ).toEqual([
       { label: "Objetivo", value: "Perder · 72,0 kg" },
       { label: "Ritmo", value: "Prazo 15/03/2027" },
-      { label: "Alvo de gordura corporal", value: "15,0 %" },
-      { label: "Alvo de cintura", value: "85,0 cm" },
+      { label: "Gordura corporal", value: "15,0 %" },
+      { label: "Cintura", value: "85,0 cm" },
     ])
   })
 

@@ -202,15 +202,23 @@ A goal has this shape in every response; `toleranceKg` is set only for `maintain
 
 ### GET /api/goal
 
-Returns the active goal.
+Returns the active goal and the start reference a goal saved today would get.
 
 #### Response 200
 
 ```json
-{ "goal": null }
+{
+  "goal": null,
+  "startReference": {
+    "weightKg": 80.75,
+    "bodyFatPercentage": null,
+    "musclePercentage": null,
+    "waistCm": 88
+  }
+}
 ```
 
-`goal` is the object above, or `null` when the user has no active goal.
+`goal` is the object above, or `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending today, else the latest recorded value, else `null`; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
 
 ### PUT /api/goal
 

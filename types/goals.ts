@@ -32,8 +32,19 @@ export type GoalInput = {
   targetWaistCm?: number | null
 }
 
-/** Response of `GET /api/goal`. */
-export type GoalResponse = { goal: Goal | null }
+/** The metric values a goal reads from a day or a window; null when there is none. */
+export type GoalMetricValues = {
+  weightKg: number | null
+  bodyFatPercentage: number | null
+  musclePercentage: number | null
+  waistCm: number | null
+}
+
+/** Response of `GET /api/goal`. `startReference` is what a goal saved today would start from, so the form can check and prefill against it. */
+export type GoalResponse = {
+  goal: Goal | null
+  startReference: GoalMetricValues
+}
 
 /** Response of `PUT /api/goal`. */
 export type GoalSaveResponse = { goal: Goal }

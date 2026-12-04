@@ -9,7 +9,7 @@ import {
   normalizeNotes,
 } from "../../../../domain/measurement"
 import { isOptionalMeasurementField } from "../../../../domain/measurement-fields"
-import { isDateOnly as isDateOnlyValue } from "../../../../domain/goal"
+import { isDateOnly } from "../../../../domain/date"
 import { isReminderTime } from "../../../../domain/reminder"
 import type { UpdateProfileRequest } from "../../../../types/auth"
 import type { MeasurementInput } from "../../../../types/measurements"
@@ -387,11 +387,6 @@ export function parseMeasurementListQuery(
     },
     valid: true,
   }
-}
-
-/** Whether the value is a real calendar date in `YYYY-MM-DD`. */
-export function isDateOnly(value: string): boolean {
-  return isDateOnlyValue(value)
 }
 
 function parseOptionalNonNegativeInteger(

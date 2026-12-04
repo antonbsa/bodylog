@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { addDays, daysBetween } from "../../domain/date"
 import {
-  addDays,
-  daysBetween,
   effectiveDeadline,
   expectedValue,
   goalDirection,
@@ -299,6 +298,15 @@ describe("validateGoalAgainstStart", () => {
     ).toMatchObject({
       message:
         "Para perder peso, a meta precisa ser menor que o peso atual (80 kg).",
+    })
+    expect(
+      validateGoalAgainstStart(
+        { type: "gain", targetWeightKg: 70 },
+        { ...start, weightKg: 72.66 },
+      ),
+    ).toMatchObject({
+      message:
+        "Para ganhar peso, a meta precisa ser maior que o peso atual (72,66 kg).",
     })
   })
 

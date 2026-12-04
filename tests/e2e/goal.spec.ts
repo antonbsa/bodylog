@@ -1,4 +1,4 @@
-import type { Goal, GoalInput } from "../../types/goals"
+import type { Goal, GoalInput, GoalMetricValues } from "../../types/goals"
 import {
   expect,
   type Page,
@@ -20,9 +20,19 @@ function json(route: Route, body: unknown, status = 200) {
 /** A stateful `/api/goal` mock (not `/api/goals`, which the glob doesn't match), recording each PUT body. */
 async function mockGoalApi(
   page: Page,
-  options: { initial?: Goal | null; putError?: string } = {},
+  options: {
+    initial?: Goal | null
+    putError?: string
+    startWeightKg?: number
+  } = {},
 ) {
   let goal = options.initial ?? null
+  const startReference: GoalMetricValues = {
+    bodyFatPercentage: 22,
+    musclePercentage: null,
+    waistCm: 90,
+    weightKg: options.startWeightKg ?? 80,
+  }
   const puts: GoalInput[] = []
   let deletes = 0
 
@@ -78,7 +88,7 @@ async function mockGoalApi(
       return json(route, { ok: true })
     }
 
-    return json(route, { goal })
+    return json(route, { goal, startReference })
   })
 
   return { deletes: () => deletes, puts }
@@ -101,7 +111,8 @@ test("defines a Perder goal with a deadline and a secondary target", async ({
 
   await dialog.getByLabel("Peso alvo").pressSequentially("720")
   await dialog.getByRole("radio", { name: "Prazo", exact: true }).click()
-  await dialog.getByLabel("Data do prazo").fill(DEADLINE)
+  await dialog.getByLabel("Data do prazo").pressSequentially("15032099")
+  await expect(dialog.getByLabel("Data do prazo")).toHaveValue("15/03/2099")
   await dialog.getByRole("button", { name: "+ Adicionar alvo" }).click()
   await dialog.getByRole("button", { name: "Gordura corporal" }).click()
   await dialog
@@ -185,8 +196,8 @@ test("Manter asks for a tolerance and hides the pace", async ({ page }) => {
   await dialog.getByRole("radio", { name: "Manter" }).click()
   await expect(dialog.getByRole("radio", { name: "Sem prazo" })).toBeHidden()
   await expect(dialog.getByLabel("Tolerância")).toBeVisible()
+  await expect(dialog.getByLabel("Peso alvo")).toHaveValue("80,0")
 
-  await dialog.getByLabel("Peso alvo").pressSequentially("750")
   await dialog.getByRole("button", { name: "Salvar" }).click()
 
   await expect(
@@ -195,6 +206,20 @@ test("Manter asks for a tolerance and hides the pace", async ({ page }) => {
   expect(mock.puts).toEqual([])
 
   await dialog.getByLabel("Tolerância").pressSequentially("10")
+  await expect(
+    dialog.getByText("Faixa: peso alvo menos e mais a tolerância."),
+  ).toBeVisible()
+
+  const weight = dialog.getByLabel("Peso alvo")
+
+  for (let digit = 0; digit < 3; digit += 1) {
+    await weight.press("Backspace")
+  }
+  await weight.pressSequentially("750")
+  await expect(
+    dialog.getByText("Atual: 80 kg, fora da faixa. Use Perder."),
+  ).toBeVisible()
+
   await dialog.getByRole("button", { name: "Salvar" }).click()
 
   await expect(dialog).toBeHidden()
@@ -242,12 +267,38 @@ test("a secondary target can be added, then removed, and the add list follows", 
   ).toBeVisible()
 })
 
-test("client validation blocks sending, and an API error shows its message", async ({
+test("a target on the wrong side of the current weight is flagged in the field without sending", async ({
   page,
 }) => {
+  const mock = await mockGoalApi(page)
+
+  await page.goto("/ajustes")
+  await section(page).getByRole("button", { name: "Definir meta" }).click()
+
+  const dialog = goalDialog(page)
+
+  await dialog.getByRole("radio", { name: "Ganhar" }).click()
+  await dialog.getByLabel("Peso alvo").pressSequentially("700")
+  await dialog.getByRole("button", { name: "Salvar" }).click()
+
+  await expect(dialog.getByLabel("Peso alvo")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  )
+  await expect(dialog.getByLabel("Peso alvo")).toHaveAccessibleDescription(
+    "Para ganhar peso, a meta precisa ser maior que o peso atual (80 kg).",
+  )
+  expect(mock.puts).toEqual([])
+})
+
+test("client validation blocks sending, and an API error shows inside the dialog", async ({
+  page,
+}) => {
+  // The mock's start weight lets the form pass, so only the API rejects it
   const mock = await mockGoalApi(page, {
     putError:
       "Para perder peso, a meta precisa ser menor que o peso atual (80 kg).",
+    startWeightKg: 90,
   })
 
   await page.goto("/ajustes")
@@ -262,7 +313,10 @@ test("client validation blocks sending, and an API error shows its message", asy
   await dialog.getByLabel("Peso alvo").pressSequentially("850")
   await dialog.getByRole("button", { name: "Salvar" }).click()
 
-  await expect(page.locator('[data-slot="toast-region"]')).toContainText(
+  await expect(dialog.getByRole("alert")).toContainText(
+    "a meta precisa ser menor",
+  )
+  await expect(page.locator('[data-slot="toast-region"]')).not.toContainText(
     "a meta precisa ser menor",
   )
   await expect(dialog).toBeVisible()

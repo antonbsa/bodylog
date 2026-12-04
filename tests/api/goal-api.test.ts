@@ -104,6 +104,29 @@ describe("PUT /api/goal", () => {
     expect(await getGoal(ana)).toBeNull()
   })
 
+  it("returns the start reference a goal saved today would get", async () => {
+    const { ana, insertMeasurement, request } = setup()
+
+    insertMeasurement("ana", {
+      date: "2026-06-01",
+      weight_kg: 90,
+      waist_cm: 88,
+    })
+    insertMeasurement("ana", { date: "2026-06-08", weight_kg: 80 })
+    insertMeasurement("ana", { date: "2026-06-10", weight_kg: 81.5 })
+
+    const body = (await (
+      await request(ana, "/api/goal")
+    ).json()) as GoalResponse
+
+    expect(body.startReference).toEqual({
+      weightKg: 80.75,
+      bodyFatPercentage: null,
+      musclePercentage: null,
+      waistCm: 88,
+    })
+  })
+
   it("creates a goal with 7-day average start references", async () => {
     const { ana, getGoal, insertMeasurement, putGoal } = setup()
 

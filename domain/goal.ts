@@ -3,9 +3,11 @@ import type {
   GoalInput,
   GoalMetric,
   GoalMetricStatus,
+  GoalMetricValues,
   GoalType,
 } from "../types/goals"
 import { MEASUREMENT_LIMITS, isWithinMeasurementLimit } from "./measurement"
+import { addDays, daysBetween, isDateOnly } from "./date"
 import { roundToTwoDecimals } from "./numeric"
 
 /** Margins that absorb daily noise when comparing the current value with the expected one (ADR 0054). */
@@ -18,15 +20,7 @@ export const GOAL_PACE_MARGIN = {
 
 const MIN_WEEKLY_RATE_KG = 0.01
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
-/** The metric values a goal reads from a day or a window; null when there is none. */
-export type GoalMetricValues = {
-  weightKg: number | null
-  bodyFatPercentage: number | null
-  musclePercentage: number | null
-  waistCm: number | null
-}
+export type { GoalMetricValues }
 
 /** The minimal measurement shape the averages read; a full `Measurement` satisfies it. */
 export type GoalRecord = {
@@ -52,31 +46,6 @@ export type GoalValidation =
   | { ok: false; field: GoalField; message: string }
 
 const GOAL_TYPES: readonly GoalType[] = ["lose", "gain", "maintain"]
-
-// Date-only helpers (YYYY-MM-DD, calendar arithmetic in UTC so DST never shifts a day)
-
-function toUtcMs(date: string): number {
-  const [year, month, day] = date.split("-").map(Number)
-
-  return Date.UTC(year, month - 1, day)
-}
-
-export function isDateOnly(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false
-  }
-
-  return new Date(toUtcMs(value)).toISOString().slice(0, 10) === value
-}
-
-export function addDays(date: string, days: number): string {
-  return new Date(toUtcMs(date) + days * DAY_MS).toISOString().slice(0, 10)
-}
-
-/** Whole days from `from` to `to`; negative when `to` is earlier. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS)
-}
 
 // Averages and start reference
 
@@ -174,11 +143,16 @@ function isUnset(value: unknown): boolean {
   return value === undefined || value === null
 }
 
+/** Messages are pt-BR, so decimals use a comma. */
+function decimalComma(value: number): string {
+  return String(value).replace(".", ",")
+}
+
 function limitMessage(
   label: string,
   limit: { min: number; max: number },
 ): string {
-  return `${label} precisa estar entre ${limit.min} e ${limit.max}.`
+  return `${label} precisa estar entre ${decimalComma(limit.min)} e ${decimalComma(limit.max)}.`
 }
 
 /** What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. */
@@ -296,14 +270,14 @@ export function validateGoalAgainstStart(
   if (input.type === "lose" && input.targetWeightKg >= start.weightKg) {
     return fail(
       "targetWeightKg",
-      `Para perder peso, a meta precisa ser menor que o peso atual (${start.weightKg} kg).`,
+      `Para perder peso, a meta precisa ser menor que o peso atual (${decimalComma(start.weightKg)} kg).`,
     )
   }
 
   if (input.type === "gain" && input.targetWeightKg <= start.weightKg) {
     return fail(
       "targetWeightKg",
-      `Para ganhar peso, a meta precisa ser maior que o peso atual (${start.weightKg} kg).`,
+      `Para ganhar peso, a meta precisa ser maior que o peso atual (${decimalComma(start.weightKg)} kg).`,
     )
   }
 
@@ -325,7 +299,7 @@ export function validateGoalAgainstStart(
     if (target === startValue) {
       return fail(
         field,
-        `O alvo de ${label} precisa ser diferente do valor atual (${startValue}).`,
+        `O alvo de ${label} precisa ser diferente do valor atual (${decimalComma(startValue)}).`,
       )
     }
   }

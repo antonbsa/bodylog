@@ -1,5 +1,5 @@
+import { addDays } from "../../../../../domain/date"
 import {
-  addDays,
   startReference,
   validateGoalAgainstStart,
   validateGoalInput,
@@ -35,11 +35,7 @@ export async function saveGoal(
     return active
   }
 
-  // Every record up to today, because the fallback to the latest value can reach back per metric
-  const records = await new MeasurementRepository(db, userId).list({
-    to: today,
-  })
-  const start = startReference(records, today)
+  const start = await loadStartReference(db, userId, today)
   const checked = validateGoalAgainstStart(parsed.value, start)
 
   if (!checked.ok) {
@@ -68,6 +64,20 @@ export async function saveGoal(
   }
 
   return repository.closeAndInsert(active.id, addDays(today, -1), next)
+}
+
+/** The start reference a goal saved on `today` gets. */
+export async function loadStartReference(
+  db: D1Database,
+  userId: string,
+  today: string,
+): Promise<GoalMetricValues> {
+  // Every record up to today, because the fallback to the latest value can reach back per metric
+  const records = await new MeasurementRepository(db, userId).list({
+    to: today,
+  })
+
+  return startReference(records, today)
 }
 
 function toNewGoal(

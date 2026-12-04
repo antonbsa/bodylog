@@ -7,8 +7,8 @@ import type {
 } from "../../../../types/goals"
 import { api } from "./client"
 
-/** The active goal, or null while the user has none. */
-export async function getGoal(): Promise<Goal | null> {
+/** The active goal (null while the user has none) and the start reference a goal saved today would get. */
+export async function getGoal(): Promise<GoalResponse> {
   const response = await api("/api/goal", { method: "GET" })
 
   if (!response.ok) {
@@ -18,7 +18,7 @@ export async function getGoal(): Promise<Goal | null> {
     })
   }
 
-  return ((await response.json()) as GoalResponse).goal
+  return (await response.json()) as GoalResponse
 }
 
 export async function saveGoal(input: GoalInput): Promise<Goal> {

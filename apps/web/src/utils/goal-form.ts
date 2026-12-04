@@ -1,10 +1,11 @@
 import {
+  validateGoalAgainstStart,
   validateGoalInput,
   type GoalField,
   type GoalValidation,
 } from "../../../../domain/goal"
-import type { Goal, GoalType } from "../../../../types/goals"
-import { formatDisplayDateFromIso } from "./date-format"
+import type { Goal, GoalMetricValues, GoalType } from "../../../../types/goals"
+import { formatDisplayDateFromIso, parseDisplayDate } from "./date-format"
 import { NUMERIC_FIELDS, type NumericFieldConfig } from "./measurement-form"
 import { formatFixed, formatPreciseDisplayNumber } from "./number-format"
 import { maskedDigitsToNumber, numberToMaskedDigits } from "./numeric-mask"
@@ -16,7 +17,7 @@ export type SecondaryTargetKey =
   | "musclePercentage"
   | "waistCm"
 
-/** Masked digits per field; a secondary target exists in the form exactly while its key is present. */
+/** Masked digits per field, and the deadline as typed (`dd/mm/aaaa`); a secondary target exists in the form exactly while its key is present. */
 export type GoalFormState = {
   deadline: string
   paceChoice: GoalPaceChoice
@@ -39,8 +40,17 @@ export const GOAL_PACE_OPTIONS: Array<{
 }> = [
   { label: "Sem prazo", value: "none" },
   { label: "Prazo", value: "deadline" },
-  { label: "Ritmo semanal", value: "rate" },
+  { label: "Ritmo", value: "rate" },
 ]
+
+/** The line under the pace choice; it fills the space Manter's tolerance hint takes, so switching type keeps the layout. */
+export const GOAL_PACE_HINTS: Record<GoalPaceChoice, string> = {
+  deadline: "O peso alvo tem uma data para ser atingido.",
+  none: "Acompanha só a distância até o peso alvo.",
+  rate: "Quanto o peso muda por semana até o alvo.",
+}
+
+export const GOAL_TOLERANCE_HINT = "Faixa: peso alvo menos e mais a tolerância."
 
 export const GOAL_WEIGHT_FIELD: NumericFieldConfig = {
   ...NUMERIC_FIELDS.weightKg,
@@ -116,7 +126,7 @@ export function goalToForm(goal: Goal): GoalFormState {
   }
 
   return {
-    deadline: goal.deadline ?? "",
+    deadline: goal.deadline ? formatDisplayDateFromIso(goal.deadline) : "",
     paceChoice:
       goal.deadline !== null
         ? "deadline"
@@ -140,13 +150,27 @@ export function goalToForm(goal: Goal): GoalFormState {
   }
 }
 
-/** Manter has no pace, so choosing it clears the pace; leaving it drops the tolerance, which only Manter uses. */
+/**
+ * Manter has no pace, so choosing it clears the pace and sets the target to the current weight when there is one; leaving it drops the tolerance, which only Manter uses.
+ * @param currentWeightKg the start reference a goal saved today would get
+ */
 export function setGoalType(
   state: GoalFormState,
   type: GoalType,
+  currentWeightKg: number | null = null,
 ): GoalFormState {
   if (type === "maintain") {
-    return { ...state, deadline: "", paceChoice: "none", rateDigits: "", type }
+    return {
+      ...state,
+      deadline: "",
+      paceChoice: "none",
+      rateDigits: "",
+      type,
+      weightDigits:
+        currentWeightKg === null
+          ? state.weightDigits
+          : numberToMaskedDigits(currentWeightKg, GOAL_WEIGHT_FIELD.decimals),
+    }
   }
 
   return { ...state, toleranceDigits: "", type }
@@ -179,6 +203,15 @@ export function removeSecondaryTarget(
   return { ...state, secondaryDigits }
 }
 
+/** Masks typed text as `dd/mm/aaaa`, keeping only the first 8 digits and adding each slash once a digit follows it. */
+export function maskDeadlineInput(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8)
+
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
+    .filter(Boolean)
+    .join("/")
+}
+
 /** The secondary targets the form doesn't hold yet, in their fixed order. */
 export function availableSecondaryTargets(state: GoalFormState) {
   return SECONDARY_TARGETS.filter(
@@ -187,12 +220,13 @@ export function availableSecondaryTargets(state: GoalFormState) {
 }
 
 /**
- * Validates the form with the same rules the API runs and returns the request body on success.
- * A pace or target the user chose but left empty is sent as 0 (or an empty date), so the domain flags it instead of treating it as unset.
+ * Validates the form with the same rules the API runs, including the start checks when the reference is loaded, and returns the request body on success.
+ * A pace or target the user chose but left empty is sent as 0 (or the raw text for a date), so the domain flags it instead of treating it as unset.
  */
 export function validateGoalForm(
   state: GoalFormState,
   today: string,
+  startReference: GoalMetricValues | null = null,
 ): GoalValidation {
   const draft: Record<string, unknown> = {
     targetWeightKg: maskedDigitsToNumber(
@@ -207,7 +241,7 @@ export function validateGoalForm(
   }
 
   if (state.paceChoice === "deadline") {
-    draft.deadline = state.deadline
+    draft.deadline = parseDisplayDate(state.deadline) ?? state.deadline
   } else if (state.paceChoice === "rate") {
     draft.weeklyRateKg =
       maskedDigitsToNumber(state.rateDigits, GOAL_RATE_FIELD.decimals) ?? 0
@@ -221,7 +255,40 @@ export function validateGoalForm(
     }
   }
 
-  return validateGoalInput(draft, today)
+  const result = validateGoalInput(draft, today)
+
+  return result.ok && startReference
+    ? validateGoalAgainstStart(result.value, startReference)
+    : result
+}
+
+/** For Manter: a hint suggesting Perder or Ganhar when the current weight sits outside the target band. */
+export function maintainBandHint(
+  state: GoalFormState,
+  currentWeightKg: number | null,
+): string | null {
+  const target = maskedDigitsToNumber(
+    state.weightDigits,
+    GOAL_WEIGHT_FIELD.decimals,
+  )
+  const tolerance = maskedDigitsToNumber(
+    state.toleranceDigits,
+    GOAL_TOLERANCE_FIELD.decimals,
+  )
+
+  if (
+    state.type !== "maintain" ||
+    currentWeightKg === null ||
+    target === null ||
+    tolerance === null ||
+    Math.abs(currentWeightKg - target) <= tolerance
+  ) {
+    return null
+  }
+
+  const suggestion = target < currentWeightKg ? "Perder" : "Ganhar"
+
+  return `Atual: ${formatPreciseDisplayNumber(currentWeightKg)} kg, fora da faixa. Use ${suggestion}.`
 }
 
 export type GoalSummaryRow = { label: string; value: string }
@@ -244,12 +311,12 @@ export function goalSummaryRows(goal: Goal): GoalSummaryRow[] {
     rows.push({ label: "Ritmo", value: formatGoalPace(goal) })
   }
 
-  for (const { field, goalField, name } of SECONDARY_TARGETS) {
+  for (const { field, goalField } of SECONDARY_TARGETS) {
     const value = goal[goalField]
 
     if (value !== null) {
       rows.push({
-        label: `Alvo de ${name}`,
+        label: field.label,
         value: `${formatFixed(value, 1)} ${field.unit}`,
       })
     }

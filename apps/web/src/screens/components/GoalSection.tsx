@@ -19,14 +19,16 @@ export function GoalSection() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const goalQuery = useQuery({ queryFn: getGoal, queryKey: queryKeys.goal })
-  const goal = goalQuery.data ?? null
+  const goal = goalQuery.data?.goal ?? null
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [isEndDialogOpen, setIsEndDialogOpen] = useState(false)
   const [isEnding, setIsEnding] = useState(false)
 
   function handleSave(input: GoalInput) {
     setIsSaving(true)
+    setSaveError(null)
 
     saveGoal(input)
       .then(async () => {
@@ -34,13 +36,14 @@ export function GoalSection() {
         setIsDialogOpen(false)
         toast.showSuccess("Meta salva.")
       })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
+      .catch((error: unknown) => setSaveError(formatApiErrorMessage(error)))
       .finally(() => setIsSaving(false))
   }
 
   function handleDialogOpenChange(open: boolean) {
     if (!isSaving) {
       setIsDialogOpen(open)
+      setSaveError(null)
     }
   }
 
@@ -127,6 +130,8 @@ export function GoalSection() {
         onOpenChange={handleDialogOpenChange}
         onSave={handleSave}
         open={isDialogOpen}
+        saveError={saveError}
+        startReference={goalQuery.data?.startReference ?? null}
       />
 
       <ConfirmationDialog

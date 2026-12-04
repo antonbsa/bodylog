@@ -129,7 +129,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 ### Set a Weight Goal
 
 1. The user opens the "Meta" section in Ajustes and taps "Definir meta".
-2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance, and Perder and Ganhar can take no pace, a deadline or a weekly rate.
+2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance and starts with the current weight as its target, and Perder and Ganhar can take no pace, a deadline (typed as dd/mm/aaaa) or a weekly rate.
 3. The user can add secondary targets for body fat, muscle and waist, and remove them.
 4. On saving, the system takes the 7-day average of each targeted metric as the start reference; with no measurement yet it asks the user to log one first.
 5. Editing a goal opens a new version from today, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
@@ -404,7 +404,8 @@ The system must let the user define one weight goal with optional secondary targ
 - The goal type is Perder, Ganhar or Manter, with a required target weight. Manter takes a tolerance greater than zero and has no deadline or rate; Perder and Ganhar take no pace, a deadline or a weekly rate, never both.
 - Secondary targets for body fat, muscle and waist can be added and removed; each inherits the deadline and takes its direction from the start reference vs the target.
 - The start reference is the 7-day calendar average ending on the save date, falling back to the latest record; with no measurement a goal can't be created, and the message says so.
-- Invalid goals are rejected with pt-BR messages by the same validation in the form and in the API.
+- Invalid goals are rejected with pt-BR messages by the same validation in the form and in the API; the form also checks the target's side against the start reference, shows each error under its field in place of the hint, and shows an API error inside the dialog.
+- Choosing Manter fills the target weight with the current weight (the start reference), and a Manter band that leaves out the current weight shows a hint suggesting Perder or Ganhar.
 - Saving a change closes the active goal yesterday and opens a new one today; saving a goal created today overwrites it. "Encerrar meta" ends the goal and keeps its history.
 - A user has at most one active goal and never reads or changes another user's goals.
 - `GET /api/goals?from&to` and the MCP tool `list_goals` return the goals in force over the range. The collector endpoint and CSV carry no goals.
