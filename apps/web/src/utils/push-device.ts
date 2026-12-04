@@ -1,4 +1,5 @@
 import { deletePushSubscription } from "../api/push"
+import { saveCachedReminderOn } from "./reminder-cache"
 
 /** This browser's push subscription, or null when it has none or push isn't available. */
 export async function getDeviceSubscription(): Promise<PushSubscription | null> {
@@ -27,4 +28,6 @@ export async function unsubscribeDevice(): Promise<void> {
     () => undefined,
   )
   await subscription.unsubscribe()
+  // Sign-out also lands here, outside Ajustes.
+  saveCachedReminderOn(false)
 }

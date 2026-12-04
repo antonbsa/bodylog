@@ -72,30 +72,37 @@ export function ReminderSection() {
           >
             Lembrar de registrar
           </SettingsRowText>
-          <Switch
-            checked={isOn === true}
-            disabled={!isSupported || isOn === null || isBusy || user === null}
-            id="reminder-switch"
-            onCheckedChange={toggle}
-          />
+          {/* Mounting only once the state is known keeps the switch and time row from animating on load. */}
+          {isOn === null ? (
+            <span aria-hidden className="h-8 w-switch shrink-0" />
+          ) : (
+            <Switch
+              checked={isOn}
+              disabled={!isSupported || isBusy || user === null}
+              id="reminder-switch"
+              onCheckedChange={toggle}
+            />
+          )}
         </Label>
-        <Collapsible open={isOn === true}>
-          <CollapsibleContent>
-            <button
-              className={cn(settingsRowClass, "border-t border-border")}
-              onClick={() => setIsTimeDialogOpen(true)}
-              type="button"
-            >
-              <SettingsRowText note={`Fuso: ${timeZone}`}>
-                Horário
-              </SettingsRowText>
-              <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-                {time}
-                <CaretRight aria-hidden size={20} weight="bold" />
-              </span>
-            </button>
-          </CollapsibleContent>
-        </Collapsible>
+        {isOn !== null && (
+          <Collapsible open={isOn}>
+            <CollapsibleContent>
+              <button
+                className={cn(settingsRowClass, "border-t border-border")}
+                onClick={() => setIsTimeDialogOpen(true)}
+                type="button"
+              >
+                <SettingsRowText note={`Fuso: ${timeZone}`}>
+                  Horário
+                </SettingsRowText>
+                <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
+                  {time}
+                  <CaretRight aria-hidden size={20} weight="bold" />
+                </span>
+              </button>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
       </SettingsSection>
       <ReminderTimeDialog
         isSaving={isSavingTime}

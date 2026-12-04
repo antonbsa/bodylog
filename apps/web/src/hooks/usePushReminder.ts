@@ -9,20 +9,32 @@ import { getVapidPublicKey, savePushSubscription } from "../api/push"
 import { queryKeys } from "../api/queryKeys"
 import { getDeviceSubscription, unsubscribeDevice } from "../utils/push-device"
 import { isPushSupported, urlBase64ToUint8Array } from "../utils/push-support"
+import {
+  getCachedReminderOn,
+  saveCachedReminderOn,
+} from "../utils/reminder-cache"
 import { useSessionUser } from "./useSessionUser"
 import { useToast } from "./useToast"
 
-/** Subscription state of this device; `null` while the browser is still being asked. */
+/** Subscription state of this device: cached until the browser answers; `null` while neither is known. */
 export function usePushReminder() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const isSupported = isPushSupported(window)
-  const [isOn, setIsOn] = useState<boolean | null>(isSupported ? null : false)
+  const [isOn, setIsOn] = useState<boolean | null>(() =>
+    isSupported ? getCachedReminderOn() : false,
+  )
   const [isDenied, setIsDenied] = useState(
     isSupported && Notification.permission === "denied",
   )
   const [isBusy, setIsBusy] = useState(false)
+
+  useEffect(() => {
+    if (isOn !== null) {
+      saveCachedReminderOn(isOn)
+    }
+  }, [isOn])
 
   // A subscription the browser already holds is re-sent silently, so a row the API lost comes back.
   useEffect(() => {
