@@ -2,6 +2,7 @@
 status: Accepted
 area: web
 amends: ["0012"]
+amended-by: ["0054"]
 ---
 
 # 0031 — Use Neutral Variation Color

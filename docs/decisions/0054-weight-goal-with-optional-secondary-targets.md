@@ -1,0 +1,39 @@
+---
+status: Accepted
+area: product
+amends: ["0012", "0030", "0031"]
+---
+
+# 0054 — Weight Goal with Optional Secondary Targets
+
+## Status
+
+Accepted
+
+## Context
+
+The app shows how each metric moves but never relative to what the user is aiming for. `0012-use-neutral-variation-interpretation.md` and `0031-use-neutral-variation-color.md` keep every variation in one neutral tone because no goals exist, so "going up" can't read as progress or regression, and the product lists goals as a non-goal. The user wants to say "72 kg at 15% body fat by March", see whether the current trend is on pace, and know which goal applied to a past period. `0030-allow-charts-in-trends.md` bans "ideal" bands or targets on Tendências, which would also rule out drawing the user's own target.
+
+## Decision
+
+- **Goal model.** Each user has at most one active goal with a type chosen explicitly: Perder (lose), Ganhar (gain) or Manter (maintain), and a required target weight. For Perder and Ganhar the pace is a deadline, a weekly rate (kg/week) or neither; deadline and rate are interchangeable (deadline = distance ÷ rate) and mutually exclusive. With neither, the app shows only the remaining distance and no pace status. The app never suggests a default rate, since that would be a health recommendation.
+- **Manter.** Target weight ± a user-defined tolerance (kg), no deadline and no rate. Status is "Na faixa" or "Fora da faixa".
+- **Secondary targets.** Zero or more of body fat (%), muscle (%) and waist (cm), each holding only a value. They inherit the weight goal's deadline (or the date implied by its rate) and take their direction from the start value vs the target. In a Manter goal they show only the remaining distance.
+- **Start reference and current value.** On creation the start reference of weight and of each targeted metric is the 7-day calendar average ending that day, falling back to the metric's latest record on or before it; with no weight record a goal can't be created. The current value is the 7-day calendar moving average ending today, not the last 7 records, to absorb daily noise.
+- **Expected line and pace status.** The expected value is a straight line from the start point to the target at the deadline, or start ± rate × elapsed weeks. The current value against today's expected value gives "Adiantado", "No ritmo" or "Atrasado", where "No ritmo" is within a fixed margin of ±0.3 kg, ±0.3 pp or ±0.5 cm. The margins are app constants, not user settings.
+- **Status precedence.** "Meta atingida" when the current value reaches or passes the target in the goal's direction; otherwise, when the deadline has passed, "Prazo encerrado" with the remaining distance and no pace label; otherwise the pace status; otherwise only the distance. Status is computed from the data and never stored, and the app never closes or converts a goal on its own.
+- **Versioning by validity periods.** Saving a changed goal closes the active one with `end_date` = yesterday and opens a new one starting today; when the active goal started today, saving overwrites it. "Encerrar meta" sets `end_date` without opening another. Any date resolves to the goal in force then, and past goals stay readable through the history endpoint and the MCP tool.
+- **Storage.** A `goals` table with validity periods and the start references, not a goal snapshot on each measurement. A snapshot would duplicate the goal on every row, miss goal changes on days without a record, and leak goal columns into CSV import/export, validation and MCP. A partial unique index keeps at most one row with no `end_date` per user.
+- **Goal-relative color.** With an active goal, chips and statuses of metrics that have a target are green when moving toward the goal and amber when moving away; "Estável", metrics without a target, and everything when no goal is active stay neutral. Red stays reserved for errors. The arrow and the text always remain, so color is never the only signal, and copy stays factual.
+- **Target line.** A target line (or expected path) on Tendências that the user chose is not an "ideal band" in the sense of `0030-allow-charts-in-trends.md`: the app still draws no band of its own and never interprets the line.
+- **Still no recommendations.** The app gives no health advice, diagnosis or motivational copy, never labels a change "good" or "bad", and never proposes a target, deadline or rate.
+
+## Consequences
+
+- `0012-use-neutral-variation-interpretation.md`: the expected-outcome and "no goals" wording is narrowed; the ban on recommendations and health interpretation remains.
+- `0031-use-neutral-variation-color.md`: neutral tone stays the default; with an active goal, metrics that have a target use goal-relative green and amber.
+- `0030-allow-charts-in-trends.md`: the "no targets" rule yields to a user-chosen target line; bands and interpretation remain out.
+- The API gains `GET/PUT/DELETE /api/goal` and `GET /api/goals?from&to`, and the MCP server gains a read-only `list_goals` tool; the collector endpoint and CSV stay without goals.
+- Goal shapes live in root `types/`, and validation, the 7-day average, the expected line and status rules in root `domain/`, reused by the API, the web app and later the weekly summary.
+- This change delivers the model, the API, the MCP tool and the Ajustes section; the Início 7-day overview and goal-relative chip colors (#125), the Tendências target line (#126) and the weekly push summary (#127) follow in their own issues.
+- Goal phases and goals for sleep, disposição or resting metabolism stay out of scope.

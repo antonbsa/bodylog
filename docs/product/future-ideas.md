@@ -71,9 +71,7 @@ This would help interpret variations later.
 
 ## Configurable Metric Goals
 
-Allow the user to configure whether weight increase, decrease, or maintenance should be visually treated as the desired direction.
-
-Today every variation uses one neutral tone, since no goals are configured (`0031-use-neutral-variation-color.md`).
+Moved into scope with `0054-weight-goal-with-optional-secondary-targets.md`; see FR-017 in [product](../product.md).
 
 ## Internationalization
 

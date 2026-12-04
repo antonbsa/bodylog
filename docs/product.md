@@ -126,6 +126,14 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 4. A user who already has three tokens sees a message to revoke one before creating another.
 5. The user revokes a token after a confirmation, and the system deletes it.
 
+### Set a Weight Goal
+
+1. The user opens the "Meta" section in Ajustes and taps "Definir meta".
+2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance, and Perder and Ganhar can take no pace, a deadline or a weekly rate.
+3. The user can add secondary targets for body fat, muscle and waist, and remove them.
+4. On saving, the system takes the 7-day average of each targeted metric as the start reference; with no measurement yet it asks the user to log one first.
+5. Editing a goal opens a new version from today, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
+
 ### Receive the Daily Reminder
 
 1. The user turns on "Lembrar de registrar" in Ajustes on a device; the system asks for notification permission and, the first time, sets the reminder time to 07:00.
@@ -270,6 +278,7 @@ The system must provide a dashboard as the main screen.
 - The authenticated app uses separate screens (Início, Histórico, Tendências, Ajustes) with a bottom tab bar (ADR 0033).
 - The measurement form is a full-screen route opened from the central add button or from a history row.
 - Charts are limited to the Tendências screen (ADR 0030).
+- With an active weight goal, variations of metrics that have a target are colored by direction toward or away from it instead of one neutral tone (ADR 0054, FR-017).
 
 ---
 
@@ -366,7 +375,7 @@ The system must let AI chat clients read a user's measurements and convert a spr
 
 #### Acceptance Criteria
 
-- `/mcp` answers MCP requests with the tool `list_measurements`, which returns the same data as the collector endpoint (optional inclusive `from`/`to`), and an invalid date is a tool error with a pt-BR message.
+- `/mcp` answers MCP requests with the tool `list_measurements`, which returns the same data as the collector endpoint (optional inclusive `from`/`to`), and the tool `list_goals`, which returns the weight goals in force over an optional date range (FR-017); an invalid date is a tool error with a pt-BR message.
 - The resource `bodylog://import-format` serves the import format Markdown, and the prompt `convert_spreadsheet` gives the agent the conversion instructions with that format embedded.
 - Only a personal API token in `Authorization: Bearer` authorizes it, with the same 401 as the collector; nothing it offers writes data.
 - The "Agentes de IA" group in Ajustes shows the `/mcp` URL of the current origin with a copy button above the API tokens, and a "Como conectar" row opens the steps for a Claude.ai custom connector and the Claude Code command with its own copy button.
@@ -384,6 +393,22 @@ The system must remind the user to log the day's measurement with a Web Push not
 - A subscription the push service reports as gone is deleted, signing out removes the current device's subscription, and a failed send is logged without a retry.
 - With permission denied the switch stays off with a line about allowing notifications; where push is unavailable (for example iOS outside an installed app) the switch is disabled with "Instale o app na tela de início para receber lembretes".
 - Only the daily logging reminder exists: there is no weekly summary, no weekday choice, no snooze and no notification actions, and preview sends nothing.
+
+### FR-017 — Weight Goal
+
+The system must let the user define one weight goal with optional secondary targets, versioned by validity period (`0054-weight-goal-with-optional-secondary-targets.md`).
+
+#### Acceptance Criteria
+
+- Ajustes has a "Meta" section: without a goal it offers "Definir meta"; with one it shows the type, target, tolerance or pace and secondary targets, with "Editar" and "Encerrar meta" after a confirmation.
+- The goal type is Perder, Ganhar or Manter, with a required target weight. Manter takes a tolerance greater than zero and has no deadline or rate; Perder and Ganhar take no pace, a deadline or a weekly rate, never both.
+- Secondary targets for body fat, muscle and waist can be added and removed; each inherits the deadline and takes its direction from the start reference vs the target.
+- The start reference is the 7-day calendar average ending on the save date, falling back to the latest record; with no measurement a goal can't be created, and the message says so.
+- Invalid goals are rejected with pt-BR messages by the same validation in the form and in the API.
+- Saving a change closes the active goal yesterday and opens a new one today; saving a goal created today overwrites it. "Encerrar meta" ends the goal and keeps its history.
+- A user has at most one active goal and never reads or changes another user's goals.
+- `GET /api/goals?from&to` and the MCP tool `list_goals` return the goals in force over the range. The collector endpoint and CSV carry no goals.
+- The Início goal overview, goal-relative colors and the Tendências target line arrive with the follow-up work (ADR 0054); until then Início and Tendências are unchanged.
 
 ## Non-Functional Requirements
 
@@ -465,14 +490,14 @@ The app does not provide:
 - Google Sheets integration or push sync to external services; a read-only pull of a user's measurements with a personal token, through the collector endpoint or the MCP server, is allowed (`0047-read-only-collector-endpoint-authorized-by-personal-tokens.md`, `0048-read-only-mcp-server-authorized-by-personal-tokens.md`);
 - offline-first behavior;
 - charts outside the Tendências screen and advanced chart features (`0030-allow-charts-in-trends.md`);
-- automatic recommendations, health diagnosis or body composition interpretation;
+- automatic recommendations, health diagnosis or body composition interpretation, including suggesting a target, deadline or weekly rate for a goal (`0054-weight-goal-with-optional-secondary-targets.md`);
 - training or diet tracking;
 - desktop-optimized dashboards;
 - a native mobile app;
 - notifications other than the daily logging reminder, such as a weekly progress summary (`0050-daily-logging-reminder-via-web-push.md`);
 - serverless Postgres, a planned later migration.
 
-Ideas outside this scope, such as optional measurement time, offline-first logging, Google Sheets backup, moving averages or goal phases, are in [future ideas](product/future-ideas.md).
+Ideas outside this scope, such as optional measurement time, offline-first logging, Google Sheets backup, moving averages or goal phases (goals themselves are in scope, FR-017), are in [future ideas](product/future-ideas.md).
 
 ## Scope Rule
 

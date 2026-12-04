@@ -1,14 +1,14 @@
 ---
 status: Accepted
 area: product
-amended-by: ["0022", "0031"]
+amended-by: ["0022", "0031", "0054"]
 ---
 
 # 0012 — Avoid Health Interpretation in V1
 
 ## Status
 
-Accepted, amended by `0022-decide-v1-ui-direction.md` and `0031-use-neutral-variation-color.md`
+Accepted, amended by `0022-decide-v1-ui-direction.md`, `0031-use-neutral-variation-color.md` and `0054-weight-goal-with-optional-secondary-targets.md`
 
 ## Context
 
