@@ -16,6 +16,7 @@ Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.m
 - Touch targets are at least 44px. Inputs use 16px or larger text so iOS does not zoom.
 - Zoom is disabled (pinch, double-tap and focus auto-zoom) at the owner's choice, to behave like a native app; form controls stay at 16px or more.
 - Respect `prefers-reduced-motion`.
+- A button that confirms an update of existing data ("Atualizar", or "Salvar" on an existing record) is disabled until a field differs from the stored data, and disables again when the edits are reverted. Buttons that create stay enabled so an empty form shows its validation errors.
 
 ## Navigation
 
@@ -78,7 +79,7 @@ Full-screen route (for example `/registro?data=YYYY-MM-DD`), outside the tab lay
 - Only weight is required.
 - Fields the account hid in Ajustes (ADR 0052) are not drawn, and a section left with no field (Medidas, Como você está, Notas) is not rendered. Balança always shows, since weight can't be hidden. A hidden field shows anyway when the loaded record holds a value in it, filled and editable, so a value is never lost on save; the stored record decides, so the field stays while its value is cleared. The focus chain skips hidden fields.
 - "Excluir medida" appears at the end only in edit mode (see states below).
-- Footer: a full-width submit button fixed at the bottom: "Salvar" when creating and "Atualizar" when editing an existing record ("Salvando…" and "Atualizando…" while submitting). "Atualizar" is disabled until a field differs from the stored record and disables again when the edits are reverted; "Salvar" stays enabled, so an empty form shows the required-weight error.
+- Footer: a full-width submit button fixed at the bottom: "Salvar" when creating and "Atualizar" when editing an existing record ("Salvando…" and "Atualizando…" while submitting). "Salvar" stays enabled, so an empty form shows the required-weight error; "Atualizar" follows the update-button rule in Principles.
 - While the iOS keyboard is open the footer is hidden (the keyboard is detected when the visual viewport is more than 100px shorter than the layout viewport); the user closes the keyboard with "OK" to reach Salvar/Atualizar. iOS PWAs cannot pin elements to the visible area while the keyboard is open without an inner-scroll container, which breaks native focus scrolling and keyboard field navigation, so for the same reason the sticky header can also scroll out of view while the keyboard is open. The page keeps bottom padding equal to the footer height, and iOS scrolls the focused field into view natively; the app adds no scroll of its own on focus.
 
 #### Input patterns
@@ -104,7 +105,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 
 ### Meta
 
-Full-screen route `/meta`, outside the tab layout, opened by "Definir meta" or "Editar" in Ajustes. It follows Registro's frame: a sticky header with "Cancelar", the page title ("Definir meta" or "Editar meta"), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open.
+Full-screen route `/meta`, outside the tab layout, opened by "Definir meta" or "Editar" in Ajustes. It follows Registro's frame: a sticky header with "Cancelar", the page title ("Definir meta" or "Editar meta"), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
 
 - A summary card on top: "Atual" (the start reference weight) → "Alvo", each an `xs` label over an `xl` value with an `xs` unit, and one line below with the distance to the target ("8,0 kg até o alvo") or, for Manter, the band ("Faixa de 79,0 a 81,0 kg"); it updates as the form changes and keeps its height while empty.
 - Objetivo: segmented Perder, Ganhar, Manter. Choosing Manter fills the target with the current weight.
