@@ -22,8 +22,8 @@ import type { OptionalMeasurementField } from "../../../../../types/auth"
 import type { HistoryWeek } from "../../../../../types/history"
 
 const MISSING = "—"
-const NOTE_ICON_SIZE = 16
-const FLAG_ICON_SIZE = 12
+const MARKER_ICON_SIZE = 16
+const DETAILED_FLAG_ICON_SIZE = 12
 
 /** The flags Histórico marks on a day, in display order. */
 const FLAG_MARKERS = [
@@ -332,7 +332,7 @@ function DetailedDate({
         ) : null}
         {flags.map(({ Icon, label }) => (
           <span className="ml-0.5 inline-block align-middle" key={label}>
-            <Icon aria-hidden size={FLAG_ICON_SIZE} />
+            <Icon aria-hidden size={DETAILED_FLAG_ICON_SIZE} />
             <span className="sr-only">{label}</span>
           </span>
         ))}
@@ -428,7 +428,7 @@ export function HistoryWeekCard({
                     <span className="grid size-4.5 place-items-center">
                       {measurement.notes ? (
                         <>
-                          <Note aria-hidden size={NOTE_ICON_SIZE} />
+                          <Note aria-hidden size={MARKER_ICON_SIZE} />
                           <span className="sr-only">Com anotação</span>
                         </>
                       ) : null}
@@ -441,7 +441,7 @@ export function HistoryWeekCard({
                     >
                       {measurement[key] ? (
                         <>
-                          <Icon aria-hidden size={NOTE_ICON_SIZE} />
+                          <Icon aria-hidden size={MARKER_ICON_SIZE} />
                           <span className="sr-only">{label}</span>
                         </>
                       ) : null}
