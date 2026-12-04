@@ -181,6 +181,11 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
   const waistCm = parseOptionalFiniteNumber(body.waistCm)
   const sleepHours = parseOptionalFiniteNumber(body.sleepHours)
   const disposition = parseOptionalFiniteNumber(body.disposition)
+  const energy = parseOptionalFiniteNumber(body.energy)
+  const jointPain = parseOptionalFiniteNumber(body.jointPain)
+  const alcohol = parseOptionalFiniteNumber(body.alcohol)
+  const offProtocol = parseOptionalFlag(body.offProtocol)
+  const sick = parseOptionalFlag(body.sick)
   const notes = parseOptionalNotes(body.notes)
 
   if (
@@ -190,6 +195,11 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
     waistCm === undefined ||
     sleepHours === undefined ||
     disposition === undefined ||
+    energy === undefined ||
+    jointPain === undefined ||
+    alcohol === undefined ||
+    offProtocol === undefined ||
+    sick === undefined ||
     notes === undefined
   ) {
     return invalid
@@ -203,6 +213,9 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
     waistCm,
     sleepHours,
     disposition,
+    energy,
+    jointPain,
+    alcohol,
   }
   const isOutOfLimits = Object.entries(limitedValues).some(
     ([field, value]) =>
@@ -222,6 +235,11 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
       waistCm,
       sleepHours,
       disposition,
+      energy,
+      jointPain,
+      alcohol,
+      offProtocol,
+      sick,
       notes,
       weightKg: body.weightKg,
     },
@@ -429,6 +447,17 @@ function parseOptionalFiniteNumber(value: unknown): number | null | undefined {
   }
 
   return value
+}
+
+/** A flag is true or unset: false and null both mean unset, and any other type is invalid (undefined). */
+function parseOptionalFlag(value: unknown): true | null | undefined {
+  if (value === true) {
+    return true
+  }
+
+  return value === false || value === null || value === undefined
+    ? null
+    : undefined
 }
 
 function parseOptionalNotes(value: unknown): string | null | undefined {

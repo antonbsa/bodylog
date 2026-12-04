@@ -105,6 +105,11 @@ describe("GET /api/collector/measurements", () => {
       date: "2026-06-12",
       derived: { bmi: 22.35, bodyFatKg: 10.28, muscleKg: null },
       disposition: null,
+      energy: null,
+      jointPain: null,
+      alcohol: null,
+      offProtocol: null,
+      sick: null,
       musclePercentage: null,
       notes: null,
       restingMetabolismKcal: null,
@@ -112,6 +117,32 @@ describe("GET /api/collector/measurements", () => {
       updatedAt: "2026-06-02T00:00:00.000Z",
       waistCm: null,
       weightKg: 72.4,
+    })
+  })
+
+  it("returns the body-state fields of a record that sets them", async () => {
+    const testEnv = await setup()
+
+    testEnv.insertMeasurement("ana", {
+      alcohol: 2,
+      date: "2026-06-13",
+      energy: 3,
+      joint_pain: 0,
+      off_protocol: 1,
+      sick: 1,
+      weight_kg: 72,
+    })
+
+    const body = await readBody(
+      await testEnv.collect(bearer(testEnv.anaToken.token)),
+    )
+
+    expect(body.items.at(-1)).toMatchObject({
+      alcohol: 2,
+      energy: 3,
+      jointPain: 0,
+      offProtocol: true,
+      sick: true,
     })
   })
 

@@ -262,3 +262,61 @@ describe("goals migration", () => {
     expect(db.prepare("SELECT * FROM goals").all()).toEqual([])
   })
 })
+
+describe("migration 20261204174523", () => {
+  function migrated(prefixes: string[]) {
+    const db = new DatabaseSync(":memory:")
+
+    for (const prefix of prefixes) {
+      db.exec(readMigration(prefix))
+    }
+
+    return db
+  }
+
+  const base = ["0001", "0002", "0003"]
+
+  it("keeps existing measurements and reads the body-state columns as null", () => {
+    const db = migrated(base)
+
+    db.exec(
+      `INSERT INTO users (id, display_name, created_at, updated_at)
+       VALUES ('a', 'A', 't', 't')`,
+    )
+    db.exec(
+      `INSERT INTO measurements (id, user_id, date, weight_kg, created_at, updated_at)
+       VALUES ('old', 'a', '2026-05-01', 75, 't', 't')`,
+    )
+    db.exec(readMigration("20261204174523"))
+
+    expect(db.prepare("SELECT * FROM measurements").get()).toMatchObject({
+      id: "old",
+      joint_pain: null,
+      energy: null,
+      alcohol: null,
+      off_protocol: null,
+      sick: null,
+    })
+  })
+
+  it("stores the three scales and the two flags", () => {
+    const db = migrated([...base, "20261204174523"])
+
+    db.exec(
+      `INSERT INTO users (id, display_name, created_at, updated_at)
+       VALUES ('a', 'A', 't', 't')`,
+    )
+    db.exec(
+      `INSERT INTO measurements (id, user_id, date, weight_kg, joint_pain, energy, alcohol, off_protocol, sick, created_at, updated_at)
+       VALUES ('m', 'a', '2026-06-01', 72, 0, 3, 2, 1, NULL, 't', 't')`,
+    )
+
+    expect(db.prepare("SELECT * FROM measurements").get()).toMatchObject({
+      joint_pain: 0,
+      energy: 3,
+      alcohol: 2,
+      off_protocol: 1,
+      sick: null,
+    })
+  })
+})

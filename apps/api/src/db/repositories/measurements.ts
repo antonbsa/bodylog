@@ -15,6 +15,11 @@ type MeasurementRow = {
   waist_cm: number | null
   sleep_hours: number | null
   disposition: number | null
+  energy: number | null
+  joint_pain: number | null
+  alcohol: number | null
+  off_protocol: number | null
+  sick: number | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -45,6 +50,11 @@ const measurementColumns = `
   waist_cm,
   sleep_hours,
   disposition,
+  energy,
+  joint_pain,
+  alcohol,
+  off_protocol,
+  sick,
   notes,
   created_at,
   updated_at
@@ -57,6 +67,11 @@ const importableFieldColumns = [
   ["waistCm", "waist_cm"],
   ["sleepHours", "sleep_hours"],
   ["disposition", "disposition"],
+  ["energy", "energy"],
+  ["jointPain", "joint_pain"],
+  ["alcohol", "alcohol"],
+  ["offProtocol", "off_protocol"],
+  ["sick", "sick"],
   ["notes", "notes"],
 ] as const
 
@@ -86,6 +101,11 @@ export class MeasurementRepository {
       waistCm: input.waistCm ?? null,
       sleepHours: input.sleepHours ?? null,
       disposition: input.disposition ?? null,
+      energy: input.energy ?? null,
+      jointPain: input.jointPain ?? null,
+      alcohol: input.alcohol ?? null,
+      offProtocol: input.offProtocol || null,
+      sick: input.sick || null,
       notes: input.notes ?? null,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -105,11 +125,16 @@ export class MeasurementRepository {
             waist_cm,
             sleep_hours,
             disposition,
+            energy,
+            joint_pain,
+            alcohol,
+            off_protocol,
+            sick,
             notes,
             created_at,
             updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
       )
       .bind(
@@ -123,6 +148,11 @@ export class MeasurementRepository {
         measurement.waistCm,
         measurement.sleepHours,
         measurement.disposition,
+        measurement.energy,
+        measurement.jointPain,
+        measurement.alcohol,
+        measurement.offProtocol ? 1 : null,
+        measurement.sick ? 1 : null,
         measurement.notes,
         measurement.createdAt,
         measurement.updatedAt,
@@ -148,6 +178,11 @@ export class MeasurementRepository {
             waist_cm = ?,
             sleep_hours = ?,
             disposition = ?,
+            energy = ?,
+            joint_pain = ?,
+            alcohol = ?,
+            off_protocol = ?,
+            sick = ?,
             notes = ?,
             updated_at = ?
           WHERE user_id = ? AND date = ?
@@ -161,6 +196,11 @@ export class MeasurementRepository {
         input.waistCm ?? null,
         input.sleepHours ?? null,
         input.disposition ?? null,
+        input.energy ?? null,
+        input.jointPain ?? null,
+        input.alcohol ?? null,
+        input.offProtocol ? 1 : null,
+        input.sick ? 1 : null,
         input.notes ?? null,
         this.currentTimestamp(),
         this.userId,
@@ -206,7 +246,9 @@ export class MeasurementRepository {
 
   private prepareImportedUpsert(row: ImportedMeasurementRow) {
     const fieldEntries = importableFieldColumns.flatMap(([field, column]) =>
-      field in row.fields ? [{ column, value: row.fields[field] ?? null }] : [],
+      field in row.fields
+        ? [{ column, value: toColumnValue(row.fields[field]) }]
+        : [],
     )
 
     // Without a weight the date already has a record (the importer checks), and the INSERT would violate NOT NULL.
@@ -328,6 +370,11 @@ export class MeasurementRepository {
   }
 }
 
+/** Flags are stored as 1 or NULL. */
+function toColumnValue(value: boolean | number | string | null | undefined) {
+  return typeof value === "boolean" ? (value ? 1 : null) : (value ?? null)
+}
+
 function mapMeasurementRow(row: MeasurementRow): Measurement {
   return new Measurement({
     id: row.id,
@@ -339,6 +386,11 @@ function mapMeasurementRow(row: MeasurementRow): Measurement {
     waistCm: row.waist_cm,
     sleepHours: row.sleep_hours,
     disposition: row.disposition,
+    energy: row.energy,
+    jointPain: row.joint_pain,
+    alcohol: row.alcohol,
+    offProtocol: row.off_protocol === 1 ? true : null,
+    sick: row.sick === 1 ? true : null,
     notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

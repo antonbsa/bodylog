@@ -13,6 +13,11 @@ type MeasurementRow = {
   waist_cm: number | null
   sleep_hours: number | null
   disposition: number | null
+  energy: number | null
+  joint_pain: number | null
+  alcohol: number | null
+  off_protocol: number | null
+  sick: number | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -106,6 +111,11 @@ describe("measurement api", () => {
         waistCm: null,
         sleepHours: null,
         disposition: null,
+        energy: null,
+        jointPain: null,
+        alcohol: null,
+        offProtocol: null,
+        sick: null,
         notes: null,
         createdAt: "2026-06-09T12:00:00.000Z",
         updatedAt: "2026-06-09T12:00:00.000Z",
@@ -230,6 +240,11 @@ describe("measurement api", () => {
           waistCm: null,
           sleepHours: null,
           disposition: null,
+          energy: null,
+          jointPain: null,
+          alcohol: null,
+          offProtocol: null,
+          sick: null,
           notes: null,
           createdAt: "2026-06-09T12:00:00.000Z",
           updatedAt: "2026-06-09T12:00:00.000Z",
@@ -249,6 +264,11 @@ describe("measurement api", () => {
           waistCm: null,
           sleepHours: null,
           disposition: null,
+          energy: null,
+          jointPain: null,
+          alcohol: null,
+          offProtocol: null,
+          sick: null,
           notes: null,
           createdAt: "2026-06-09T12:00:00.000Z",
           updatedAt: "2026-06-09T12:00:00.000Z",
@@ -294,6 +314,10 @@ describe("measurement api", () => {
         waistCm: 81.5,
         sleepHours: 7.5,
         disposition: 4,
+        energy: 3,
+        jointPain: 0,
+        alcohol: 2,
+        offProtocol: 1,
         notes: 'Slept well, "no" coffee',
         weightKg: 72.9,
       }),
@@ -323,9 +347,9 @@ describe("measurement api", () => {
     )
     expect(await response.text()).toBe(
       [
-        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,notes,created_at,updated_at",
-        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
-        "2026-06-09,72.1,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
+        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,joint_pain,alcohol,off_protocol,sick,notes,created_at,updated_at",
+        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,3,0,2,1,,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
+        "2026-06-09,72.1,,,,,,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
       ].join("\n"),
     )
   })
@@ -350,7 +374,7 @@ describe("measurement api", () => {
     )
 
     expect((await response.text()).split("\n")[1]).toMatch(
-      /^2026-06-10,72\.9,14\.5,,,,,,kept,/,
+      /^2026-06-10,72\.9,14\.5,,,,,,,,,,,kept,/,
     )
   })
 
@@ -400,6 +424,11 @@ describe("measurement api", () => {
     expect(await response.json()).toMatchObject({
       item: {
         disposition: null,
+        energy: null,
+        jointPain: null,
+        alcohol: null,
+        offProtocol: null,
+        sick: null,
         notes: null,
         sleepHours: null,
         waistCm: null,
@@ -415,6 +444,9 @@ describe("measurement api", () => {
     ["waistCm", 30, 250, 29.9, 250.1],
     ["sleepHours", 0, 24, -0.5, 24.5],
     ["disposition", 1, 5, 0, 6],
+    ["energy", 1, 5, 0, 6],
+    ["jointPain", 0, 5, -1, 6],
+    ["alcohol", 0, 3, -1, 4],
   ])(
     "accepts %s at its limits and rejects values outside them",
     async (field, min, max, belowMin, aboveMax) => {
@@ -437,6 +469,111 @@ describe("measurement api", () => {
       }
     },
   )
+
+  it("round-trips the body-state fields through create and edit", async () => {
+    const env = createEnv()
+    const created = await putMeasurement(env, {
+      alcohol: 2,
+      energy: 3,
+      jointPain: 0,
+      offProtocol: true,
+      sick: true,
+      weightKg: 72.9,
+    })
+
+    expect(created.status).toBe(200)
+    expect(await created.json()).toMatchObject({
+      item: {
+        alcohol: 2,
+        energy: 3,
+        jointPain: 0,
+        offProtocol: true,
+        sick: true,
+      },
+    })
+
+    const edited = await putMeasurement(env, {
+      alcohol: 0,
+      energy: 5,
+      jointPain: 5,
+      offProtocol: false,
+      sick: true,
+      weightKg: 72.9,
+    })
+
+    expect(await edited.json()).toMatchObject({
+      item: {
+        alcohol: 0,
+        energy: 5,
+        jointPain: 5,
+        offProtocol: null,
+        sick: true,
+      },
+    })
+
+    const loaded = await app.request(
+      "/api/measurements/by-date/2026-06-10",
+      { headers: { cookie: await createSessionCookieHeader() } },
+      env,
+    )
+
+    expect(await loaded.json()).toMatchObject({
+      item: {
+        alcohol: 0,
+        energy: 5,
+        jointPain: 5,
+        offProtocol: null,
+        sick: true,
+      },
+    })
+  })
+
+  it("clears the body-state fields a PUT omits, like the other optional fields", async () => {
+    const env = createEnv()
+
+    await putMeasurement(env, {
+      energy: 4,
+      offProtocol: true,
+      weightKg: 72.9,
+    })
+
+    const response = await putMeasurement(env, { weightKg: 73 })
+
+    expect(await response.json()).toMatchObject({
+      item: { energy: null, offProtocol: null },
+    })
+  })
+
+  it("reads the body-state fields as null when never set", async () => {
+    const response = await putMeasurement(createEnv(), { weightKg: 72.9 })
+
+    expect(await response.json()).toMatchObject({
+      item: {
+        alcohol: null,
+        energy: null,
+        jointPain: null,
+        offProtocol: null,
+        sick: null,
+      },
+    })
+  })
+
+  it.each([
+    ["energy", 3.5],
+    ["jointPain", "2"],
+    ["alcohol", 1.5],
+    ["offProtocol", "true"],
+    ["offProtocol", 1],
+    ["sick", "sim"],
+    ["sick", 0],
+  ])("rejects %s = %j", async (field, value) => {
+    const response = await putMeasurement(createEnv(), {
+      weightKg: 72.9,
+      [field]: value,
+    })
+
+    expect(response.status).toBe(400)
+  })
 
   it("rejects a non-integer disposition and non-string notes", async () => {
     const disposition = await putMeasurement(createEnv(), {
@@ -547,6 +684,11 @@ function createMeasurementRow(input: {
   waistCm?: number | null
   sleepHours?: number | null
   disposition?: number | null
+  energy?: number | null
+  jointPain?: number | null
+  alcohol?: number | null
+  offProtocol?: number | null
+  sick?: number | null
   notes?: string | null
   weightKg: number
 }): MeasurementRow {
@@ -560,6 +702,11 @@ function createMeasurementRow(input: {
     waist_cm: input.waistCm ?? null,
     sleep_hours: input.sleepHours ?? null,
     disposition: input.disposition ?? null,
+    energy: input.energy ?? null,
+    joint_pain: input.jointPain ?? null,
+    alcohol: input.alcohol ?? null,
+    off_protocol: input.offProtocol ?? null,
+    sick: input.sick ?? null,
     notes: input.notes ?? null,
     created_at: "2026-06-09T12:00:00.000Z",
     updated_at: "2026-06-09T12:00:00.000Z",

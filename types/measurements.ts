@@ -8,6 +8,12 @@ export type Measurement = {
   waistCm: number | null
   sleepHours: number | null
   disposition: number | null
+  energy: number | null
+  jointPain: number | null
+  alcohol: number | null
+  /** True or null, never false: an unchecked flag is unset (ADR 0053). */
+  offProtocol: true | null
+  sick: true | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -26,6 +32,12 @@ export type MeasurementInput = {
   waistCm: number | null
   sleepHours: number | null
   disposition: number | null
+  energy: number | null
+  jointPain: number | null
+  alcohol: number | null
+  /** The API also accepts false and stores it as null. */
+  offProtocol: boolean | null
+  sick: boolean | null
   notes: string | null
   weightKg: number
 }

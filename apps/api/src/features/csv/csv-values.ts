@@ -40,3 +40,10 @@ export function parseCsvNumber(
 
   return /^\d+([.,]\d+)?$/.test(text) ? Number(text.replace(",", ".")) : null
 }
+
+/** A flag cell: `1`, `true`, `sim` or `x` (any case) set it; null for anything else. */
+export function parseCsvFlag(value: string): true | null {
+  return ["1", "true", "sim", "x"].includes(value.trim().toLowerCase())
+    ? true
+    : null
+}

@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from "react"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { useQueryClient } from "@tanstack/react-query"
+import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -11,6 +12,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
+import { OPTIONAL_MEASUREMENT_FIELDS } from "../../../../domain/measurement-fields"
 import { buildImportAgentPrompt } from "../../../../domain/import-agent-prompt"
 import { formatApiErrorMessage } from "../../../../infra/errors"
 import { BusyLabel } from "../components/Button"
@@ -29,7 +31,6 @@ import { CsvFormatDialog } from "./components/CsvFormatDialog"
 import { GoalSection } from "./components/GoalSection"
 import { HeightDialog } from "./components/HeightDialog"
 import { ImportPreviewDialog } from "./components/ImportPreviewDialog"
-import { MeasurementFieldsSection } from "./components/MeasurementFieldsSection"
 import { ReminderSection } from "./components/ReminderSection"
 import {
   SettingsRowText,
@@ -50,6 +51,7 @@ import {
 } from "../utils/calendar-week-start"
 import { formatImportResultMessage } from "../utils/csv-import-summary"
 import { formatHeight } from "../utils/height"
+import { enabledMeasurementFields } from "../utils/measurement-fields"
 
 const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
   { label: "Sistema", value: "system" },
@@ -258,7 +260,17 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
 
       <ReminderSection />
 
-      <MeasurementFieldsSection />
+      <SettingsSection id="measurement-fields-title" title="Campos do registro">
+        <Link className={settingsRowClass} to="/ajustes/campos">
+          Campos visíveis
+          <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
+            {user
+              ? `${enabledMeasurementFields(user).length} de ${OPTIONAL_MEASUREMENT_FIELDS.length}`
+              : "—"}
+            <CaretRight aria-hidden size={20} weight="bold" />
+          </span>
+        </Link>
+      </SettingsSection>
 
       <input
         ref={importFileInputRef}

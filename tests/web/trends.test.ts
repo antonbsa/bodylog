@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { getVariationChip } from "../../apps/web/src/utils/dashboard-summary"
+import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
+import { filterShownMetrics } from "../../apps/web/src/utils/measurement-fields"
 import {
   MIN_TREND_POINTS,
   TREND_METRICS,
@@ -26,6 +28,9 @@ function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
     bodyFatPercentage: null,
     date,
     disposition: null,
+    energy: null,
+    jointPain: null,
+    alcohol: null,
     musclePercentage: null,
     restingMetabolismKcal: null,
     sleepHours: null,
@@ -54,7 +59,7 @@ describe("getMetricPoints", () => {
 })
 
 describe("metrics and units", () => {
-  it("offers the six metrics in screen order", () => {
+  it("offers the metrics in screen order, the body-state scales last and no flag", () => {
     expect(TREND_METRICS.map((item) => item.label)).toEqual([
       "Peso",
       "Gordura",
@@ -62,7 +67,47 @@ describe("metrics and units", () => {
       "Cintura",
       "Sono",
       "Disposição",
+      "Energia",
+      "Dor",
+      "Álcool",
     ])
+    expect(TREND_METRICS.map((item) => item.key)).not.toContain("sick")
+  })
+
+  it("lists the body-state scales only when the account enabled them", () => {
+    const keys = (enabled: Parameters<typeof filterShownMetrics>[1]) =>
+      filterShownMetrics(TREND_METRICS, enabled).map((item) => item.key)
+
+    expect(keys(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("jointPain")
+    expect(keys([...DEFAULT_MEASUREMENT_FIELDS, "energy", "alcohol"])).toEqual(
+      expect.arrayContaining(["energy", "alcohol"]),
+    )
+    expect(keys(["jointPain"])).toEqual(["weightKg", "jointPain"])
+  })
+
+  it("gives the scales one decimal and a points change unit", () => {
+    for (const key of ["energy", "jointPain", "alcohol"] as const) {
+      expect(getTrendMetric(key, "%")).toMatchObject({
+        changeUnit: "pts",
+        decimals: 1,
+      })
+    }
+  })
+
+  it("reads the body-state scales from the points, keeping a 0 value", () => {
+    const points = [
+      point("2026-11-01", { jointPain: 0 }),
+      point("2026-11-02", { alcohol: 3, energy: 4 }),
+      point("2026-11-03"),
+    ]
+
+    expect(getMetricPoints(points, "jointPain")).toEqual(
+      values(["2026-11-01", 0]),
+    )
+    expect(getMetricPoints(points, "alcohol")).toEqual(
+      values(["2026-11-02", 3]),
+    )
+    expect(getMetricPoints(points, "energy")).toEqual(values(["2026-11-02", 4]))
   })
 
   it("shows fat and muscle in kg with a kg change, in % with p.p.", () => {
@@ -310,6 +355,27 @@ describe("getYAxis", () => {
     expect(axis.min).toBeLessThanOrEqual(71.5)
     expect(axis.max).toBeGreaterThanOrEqual(72.5)
     expect(axis.ticks.length).toBeGreaterThan(1)
+  })
+
+  it("starts a 0-based scale at 0", () => {
+    const axis = getYAxis([0, 2, 5])
+
+    expect(axis.min).toBe(0)
+    expect(axis.max).toBeGreaterThanOrEqual(5)
+    expect(axis.ticks[0]).toBe(0)
+  })
+
+  it("keeps an all-zero series from showing a negative tick", () => {
+    const axis = getYAxis([0, 0, 0])
+
+    expect(axis.min).toBe(0)
+    expect(axis.max).toBeGreaterThan(axis.min)
+    expect(axis.ticks.every((tick) => tick >= 0)).toBe(true)
+    expect(axis.ticks.length).toBeGreaterThan(1)
+  })
+
+  it("still lets a series with negative values go below 0", () => {
+    expect(getYAxis([-2, 1]).min).toBeLessThan(0)
   })
 
   it("rounds the range out to the step", () => {
