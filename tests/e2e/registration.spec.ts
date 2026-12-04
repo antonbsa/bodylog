@@ -308,11 +308,16 @@ test("creates a measurement for today and returns to Início", async ({
   expect(state.puts).toEqual([
     {
       body: {
+        alcohol: null,
         bodyFatPercentage: 14.8,
         disposition: 5,
+        energy: null,
+        jointPain: null,
         musclePercentage: null,
+        offProtocol: null,
         notes: "Sem café",
         restingMetabolismKcal: 1700,
+        sick: null,
         sleepHours: null,
         waistCm: 80.5,
         weightKg: 72.4,
@@ -1295,11 +1300,16 @@ test("a new record sends null for hidden fields", async ({ page }) => {
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toEqual({
+    alcohol: null,
     bodyFatPercentage: null,
     disposition: null,
+    energy: null,
+    jointPain: null,
     musclePercentage: null,
     notes: null,
+    offProtocol: null,
     restingMetabolismKcal: null,
+    sick: null,
     sleepHours: null,
     waistCm: null,
     weightKg: 73.1,

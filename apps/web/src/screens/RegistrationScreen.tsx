@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "../components/Button"
 import { LoadingText } from "../components/LoadingText"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
-import { DispositionField } from "./components/DispositionField"
+import { ScaleField, type ScaleOption } from "./components/ScaleField"
 import { NumberField } from "./components/NumberField"
 import { RegistrationDateBar } from "./components/RegistrationDateBar"
 import {
@@ -81,6 +81,11 @@ function badgeClass(neutral: boolean) {
 }
 
 type Dialog = { kind: "delete" } | { kind: "discard"; proceed: () => void }
+
+const DISPOSITION_OPTIONS: ScaleOption[] = [1, 2, 3, 4, 5].map((value) => ({
+  label: String(value),
+  value,
+}))
 
 const BALANCE_OPTIONAL_FIELDS = [
   "bodyFatPercentage",
@@ -458,15 +463,19 @@ export function RegistrationScreen() {
                     />
                   ) : null}
                   {showDisposition ? (
-                    <DispositionField
+                    <ScaleField
+                      endLabels={{ high: "Disposto", low: "Indisposto" }}
                       hint={
                         previous?.disposition != null
                           ? `anterior: ${previous.disposition}`
                           : ""
                       }
+                      id="disposition"
+                      label="Disposição"
                       onChange={(disposition) =>
                         setForm((current) => ({ ...current, disposition }))
                       }
+                      options={DISPOSITION_OPTIONS}
                       value={form.disposition}
                     />
                   ) : null}
