@@ -70,7 +70,7 @@ _Avoid_: last week (ambiguous with the last seven days), baseline
 
 ## Changes
 
-**Variation**: The difference between the Current week's average and the Comparison week's average for one metric, shown with a direction (up, down or stable), never as good or bad. It is neutral in tone, except that with an active Goal a metric that has a target is green toward the Goal and amber away from it. It is stable when the difference rounds to zero at the displayed precision.
+**Variation**: The difference between the Current week's average and the Comparison week's average for one metric, shown with a direction (up, down or stable), never as good or bad. It is neutral in tone; once the goal display ships (ADR 0054), a metric that has a target under an active Goal is green toward the Goal and amber away from it. It is stable when the difference rounds to zero at the displayed precision.
 
 _Avoid_: progress, improvement, delta (in UI copy)
 

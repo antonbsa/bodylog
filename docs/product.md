@@ -278,7 +278,7 @@ The system must provide a dashboard as the main screen.
 - The authenticated app uses separate screens (Início, Histórico, Tendências, Ajustes) with a bottom tab bar (ADR 0033).
 - The measurement form is a full-screen route opened from the central add button or from a history row.
 - Charts are limited to the Tendências screen (ADR 0030).
-- With an active weight goal, variations of metrics that have a target are colored by direction toward or away from it instead of one neutral tone (ADR 0054, FR-017).
+- Goal-relative color, where variations of metrics that have a target are colored by direction toward or away from it while a weight goal is active, arrives with the Início goal work (ADR 0054, FR-017); until then every variation stays neutral.
 
 ---
 
