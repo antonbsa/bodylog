@@ -8,13 +8,14 @@ import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
 } from "../../types/api-tokens"
+import type { GoalListResponse } from "../../types/goals"
 import type { CollectorMeasurementsResponse } from "../../types/measurements"
 import { createTestEnv } from "./test-env"
 
-type ToolResult = {
+type ToolResult<T = CollectorMeasurementsResponse> = {
   content: { text: string; type: string }[]
   isError?: boolean
-  structuredContent?: CollectorMeasurementsResponse
+  structuredContent?: T
 }
 
 /** The stateless legacy (2025) leg frames the JSON-RPC message as one SSE `data:` frame; a plain JSON body is also accepted. */
@@ -97,6 +98,21 @@ async function setup() {
     return body.result
   }
 
+  const callGoalsTool = async (
+    token: string,
+    args: Record<string, unknown> = {},
+  ) => {
+    const response = await rpc(bearer(token), "tools/call", {
+      arguments: args,
+      name: "list_goals",
+    })
+    const body = await readRpc<{ result: ToolResult<GoalListResponse> }>(
+      response,
+    )
+
+    return body.result
+  }
+
   const collect = async (token: string, query = "") =>
     (await (
       await app.request(
@@ -106,7 +122,16 @@ async function setup() {
       )
     ).json()) as CollectorMeasurementsResponse
 
-  return { ...testEnv, anaCookie, anaToken, biaToken, callTool, collect, rpc }
+  return {
+    ...testEnv,
+    anaCookie,
+    anaToken,
+    biaToken,
+    callGoalsTool,
+    callTool,
+    collect,
+    rpc,
+  }
 }
 
 /** Ana hides body fat in Ajustes, the way the app does. */
@@ -162,7 +187,10 @@ describe("POST /mcp", () => {
       }
     }>(await rpc(bearer(anaToken.token), "tools/list"))
 
-    expect(body.result.tools).toHaveLength(1)
+    expect(body.result.tools.map((tool) => tool.name)).toEqual([
+      "list_measurements",
+      "list_goals",
+    ])
     expect(body.result.tools[0]).toMatchObject({
       annotations: { readOnlyHint: true },
       name: "list_measurements",
@@ -173,6 +201,86 @@ describe("POST /mcp", () => {
       "to",
     ])
     expect(body.result.tools[0].outputSchema).toBeDefined()
+  })
+
+  it("lists list_goals as read-only with from and to", async () => {
+    const { anaToken, rpc } = await setup()
+    const body = await readRpc<{
+      result: {
+        tools: {
+          annotations?: { readOnlyHint?: boolean }
+          inputSchema: { properties: Record<string, unknown> }
+          name: string
+          outputSchema?: unknown
+          title: string
+        }[]
+      }
+    }>(await rpc(bearer(anaToken.token), "tools/list"))
+    const tool = body.result.tools.find((item) => item.name === "list_goals")
+
+    expect(tool).toMatchObject({
+      annotations: { readOnlyHint: true },
+      title: "Listar metas",
+    })
+    expect(Object.keys(tool?.inputSchema.properties ?? {})).toEqual([
+      "from",
+      "to",
+    ])
+    expect(tool?.outputSchema).toBeDefined()
+  })
+
+  it("returns the owner's goals in range and never another user's", async () => {
+    const { anaToken, biaToken, callGoalsTool, sqlite } = await setup()
+    const insertGoal = (
+      id: string,
+      userId: string,
+      startDate: string,
+      endDate: string | null,
+    ) =>
+      sqlite
+        .prepare(
+          `INSERT INTO goals (id, user_id, type, target_weight_kg, start_weight_kg, start_date, end_date, created_at, updated_at)
+           VALUES (?, ?, 'lose', 70, 80, ?, ?, 't', 't')`,
+        )
+        .run(id, userId, startDate, endDate)
+
+    insertGoal("ana-old", "ana", "2026-01-01", "2026-02-28")
+    insertGoal("ana-now", "ana", "2026-03-01", null)
+    insertGoal("bia-now", "bia", "2026-03-01", null)
+
+    const all = await callGoalsTool(anaToken.token)
+    const ranged = await callGoalsTool(anaToken.token, {
+      from: "2026-01-01",
+      to: "2026-02-28",
+    })
+    const bia = await callGoalsTool(biaToken.token)
+
+    expect(all.isError).toBeUndefined()
+    expect(all.structuredContent?.items.map((goal) => goal.id)).toEqual([
+      "ana-old",
+      "ana-now",
+    ])
+    expect(JSON.parse(all.content[0].text)).toEqual(all.structuredContent)
+    expect(ranged.structuredContent?.items.map((goal) => goal.id)).toEqual([
+      "ana-old",
+    ])
+    expect(bia.structuredContent?.items.map((goal) => goal.id)).toEqual([
+      "bia-now",
+    ])
+  })
+
+  it("answers an invalid goals range with a pt-BR tool error", async () => {
+    const { anaToken, callGoalsTool } = await setup()
+    const badDate = await callGoalsTool(anaToken.token, { from: "11/06/2026" })
+    const reversed = await callGoalsTool(anaToken.token, {
+      from: "2026-06-02",
+      to: "2026-06-01",
+    })
+
+    expect(badDate.isError).toBe(true)
+    expect(badDate.content[0].text).toContain("Data inválida.")
+    expect(reversed.isError).toBe(true)
+    expect(reversed.content[0].text).toContain("Período inválido.")
   })
 
   it("returns the owner's measurements in date order, equal to the HTTP collector", async () => {

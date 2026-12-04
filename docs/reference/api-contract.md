@@ -897,6 +897,10 @@ The same personal API token as the [collector](#collector), checked for every me
 
 Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [collector response](#get-apicollectormeasurements) as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date returns a tool result with `isError: true` and the text "Data inválida. Use uma data real do calendário no formato YYYY-MM-DD.", not a JSON-RPC error.
 
+#### Tool `list_goals`
+
+Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/goals`](#get-apigoals) body, the goals in force over the range with their start references and validity periods, as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date or `from` after `to` returns a tool result with `isError: true` and the message and action text, for example "Período inválido. Use uma data inicial anterior ou igual à data final.", not a JSON-RPC error.
+
 #### Resource `bodylog://import-format`
 
 `text/markdown`, the body of [`/import-format.md`](#get-import-formatmd).
