@@ -74,7 +74,8 @@ export function ScaleField({
             value={String(option.value)}
           >
             {option.detail ? (
-              <span className="flex flex-col items-center leading-tight">
+              // Word labels like "Moderado" don't fit four columns at base size.
+              <span className="flex flex-col items-center text-sm leading-tight">
                 {option.label}
                 <span className="text-xs font-normal">{option.detail}</span>
               </span>

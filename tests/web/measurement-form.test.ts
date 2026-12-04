@@ -129,6 +129,52 @@ describe("measurement form values", () => {
     })
   })
 
+  it("carries the body-state fields between a stored record and the PUT body", () => {
+    const stored: Measurement = {
+      ...storedMeasurement,
+      alcohol: 0,
+      energy: 2,
+      jointPain: 0,
+      offProtocol: true,
+      sick: null,
+    }
+    const form = formFromMeasurement(stored)
+
+    expect(form).toMatchObject({
+      alcohol: 0,
+      energy: 2,
+      jointPain: 0,
+      offProtocol: true,
+      sick: null,
+    })
+    expect(buildMeasurementInput(form)).toMatchObject({
+      alcohol: 0,
+      energy: 2,
+      jointPain: 0,
+      offProtocol: true,
+      sick: null,
+    })
+  })
+
+  it("sends null for a flag that was unchecked", () => {
+    const form: FormValues = {
+      ...formFromMeasurement({ ...storedMeasurement, sick: true }),
+      sick: null,
+    }
+
+    expect(buildMeasurementInput(form)).toMatchObject({ sick: null })
+  })
+
+  it("starts with every body-state field unset", () => {
+    expect(EMPTY_FORM).toMatchObject({
+      alcohol: null,
+      energy: null,
+      jointPain: null,
+      offProtocol: null,
+      sick: null,
+    })
+  })
+
   it("trims notes and refuses to build input without a weight", () => {
     expect(
       buildMeasurementInput({
@@ -137,6 +183,20 @@ describe("measurement form values", () => {
       }),
     ).toMatchObject({ notes: "ok", weightKg: 72.5 })
     expect(buildMeasurementInput(EMPTY_FORM)).toBeNull()
+  })
+
+  it("sees a changed body-state field as a change", () => {
+    const base = formFromMeasurement(storedMeasurement)
+
+    for (const change of [
+      { alcohol: 1 },
+      { energy: 3 },
+      { jointPain: 2 },
+      { offProtocol: true as const },
+      { sick: true as const },
+    ]) {
+      expect(isSameForm(base, { ...base, ...change })).toBe(false)
+    }
   })
 
   it("compares forms field by field", () => {

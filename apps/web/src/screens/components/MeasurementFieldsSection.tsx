@@ -47,9 +47,20 @@ const GROUPS: Array<{
     fields: [
       { key: "sleepHours", label: "Sono" },
       { key: "disposition", label: "Disposição" },
+      { key: "energy", label: "Energia" },
+      { key: "jointPain", label: "Dor" },
+      { key: "alcohol", label: "Álcool" },
     ],
     id: "state",
     title: "Como você está",
+  },
+  {
+    fields: [
+      { key: "offProtocol", label: "Medição fora do protocolo" },
+      { key: "sick", label: "Doente / com sintomas" },
+    ],
+    id: "context",
+    title: "Contexto",
   },
   { fields: [{ key: "notes", label: "Notas" }], id: "notes", title: "Notas" },
 ]

@@ -66,6 +66,32 @@ describe("isFieldVisible", () => {
     expect(isFieldVisible(enabled, "bodyFatPercentage", record)).toBe(true)
   })
 
+  it("shows a hidden body-state field whose stored value is set, including a scale at 0 and a true flag", () => {
+    expect(
+      isFieldVisible(enabled, "jointPain", { ...record, jointPain: 0 }),
+    ).toBe(true)
+    expect(isFieldVisible(enabled, "alcohol", { ...record, alcohol: 0 })).toBe(
+      true,
+    )
+    expect(
+      isFieldVisible(enabled, "offProtocol", { ...record, offProtocol: true }),
+    ).toBe(true)
+    expect(isFieldVisible(enabled, "sick", record)).toBe(false)
+    expect(isFieldVisible(enabled, "energy", record)).toBe(false)
+  })
+
+  it("keeps the body-state fields out of the default set", () => {
+    for (const field of [
+      "energy",
+      "jointPain",
+      "alcohol",
+      "offProtocol",
+      "sick",
+    ] as const) {
+      expect(isFieldVisible(DEFAULT_MEASUREMENT_FIELDS, field)).toBe(false)
+    }
+  })
+
   it("hides a hidden field whose stored value is null", () => {
     expect(isFieldVisible(enabled, "musclePercentage", record)).toBe(false)
     expect(isFieldVisible(enabled, "bodyFatPercentage", null)).toBe(false)

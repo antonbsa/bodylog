@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "../components/Button"
 import { LoadingText } from "../components/LoadingText"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
+import { FlagField } from "./components/FlagField"
 import { ScaleField, type ScaleOption } from "./components/ScaleField"
 import { NumberField } from "./components/NumberField"
 import { RegistrationDateBar } from "./components/RegistrationDateBar"
@@ -82,10 +83,18 @@ function badgeClass(neutral: boolean) {
 
 type Dialog = { kind: "delete" } | { kind: "discard"; proceed: () => void }
 
-const DISPOSITION_OPTIONS: ScaleOption[] = [1, 2, 3, 4, 5].map((value) => ({
-  label: String(value),
-  value,
-}))
+const numberOptions = (values: number[]): ScaleOption[] =>
+  values.map((value) => ({ label: String(value), value }))
+
+const DISPOSITION_OPTIONS = numberOptions([1, 2, 3, 4, 5])
+const ENERGY_OPTIONS = numberOptions([1, 2, 3, 4, 5])
+const JOINT_PAIN_OPTIONS = numberOptions([0, 1, 2, 3, 4, 5])
+const ALCOHOL_OPTIONS: ScaleOption[] = [
+  { detail: "0", label: "Nenhum", value: 0 },
+  { detail: "1–2", label: "Pouco", value: 1 },
+  { detail: "3–4", label: "Moderado", value: 2 },
+  { detail: "5+", label: "Muito", value: 3 },
+]
 
 const BALANCE_OPTIONAL_FIELDS = [
   "bodyFatPercentage",
@@ -192,6 +201,11 @@ export function RegistrationScreen() {
   const showWaist = isShown("waistCm")
   const showSleep = isShown("sleepHours")
   const showDisposition = isShown("disposition")
+  const showEnergy = isShown("energy")
+  const showJointPain = isShown("jointPain")
+  const showAlcohol = isShown("alcohol")
+  const showOffProtocol = isShown("offProtocol")
+  const showSick = isShown("sick")
   const showNotes = isShown("notes")
 
   function visibleError(key: NumericFieldKey): string {
@@ -438,7 +452,11 @@ export function RegistrationScreen() {
               </>
             ) : null}
 
-            {showSleep || showDisposition ? (
+            {showSleep ||
+            showDisposition ||
+            showEnergy ||
+            showJointPain ||
+            showAlcohol ? (
               <>
                 <h2 className={sectionTitleClass}>Como você está</h2>
                 <Card>
@@ -477,6 +495,87 @@ export function RegistrationScreen() {
                       }
                       options={DISPOSITION_OPTIONS}
                       value={form.disposition}
+                    />
+                  ) : null}
+                  {showEnergy ? (
+                    <ScaleField
+                      caption="ontem (energia e foco)"
+                      endLabels={{ high: "Com energia", low: "Sem energia" }}
+                      hint={
+                        previous?.energy != null
+                          ? `anterior: ${previous.energy}`
+                          : ""
+                      }
+                      id="energy"
+                      label="Energia"
+                      onChange={(energy) =>
+                        setForm((current) => ({ ...current, energy }))
+                      }
+                      options={ENERGY_OPTIONS}
+                      value={form.energy}
+                    />
+                  ) : null}
+                  {showJointPain ? (
+                    <ScaleField
+                      caption="últimas 24h"
+                      endLabels={{ high: "Dor forte", low: "Sem dor" }}
+                      hint={
+                        previous?.jointPain != null
+                          ? `anterior: ${previous.jointPain}`
+                          : ""
+                      }
+                      id="joint-pain"
+                      label="Dor"
+                      onChange={(jointPain) =>
+                        setForm((current) => ({ ...current, jointPain }))
+                      }
+                      options={JOINT_PAIN_OPTIONS}
+                      value={form.jointPain}
+                    />
+                  ) : null}
+                  {showAlcohol ? (
+                    <ScaleField
+                      caption="ontem; 1 dose = lata de cerveja, taça de vinho ou dose de destilado"
+                      hint={
+                        previous?.alcohol != null
+                          ? `anterior: ${ALCOHOL_OPTIONS.find((option) => option.value === previous.alcohol)?.label ?? previous.alcohol}`
+                          : ""
+                      }
+                      id="alcohol"
+                      label="Álcool"
+                      onChange={(alcohol) =>
+                        setForm((current) => ({ ...current, alcohol }))
+                      }
+                      options={ALCOHOL_OPTIONS}
+                      value={form.alcohol}
+                    />
+                  ) : null}
+                </Card>
+              </>
+            ) : null}
+
+            {showOffProtocol || showSick ? (
+              <>
+                <h2 className={sectionTitleClass}>Contexto</h2>
+                <Card>
+                  {showOffProtocol ? (
+                    <FlagField
+                      id="field-off-protocol"
+                      label="Medição fora do protocolo"
+                      onChange={(offProtocol) =>
+                        setForm((current) => ({ ...current, offProtocol }))
+                      }
+                      value={form.offProtocol}
+                    />
+                  ) : null}
+                  {showSick ? (
+                    <FlagField
+                      id="field-sick"
+                      label="Doente / com sintomas"
+                      onChange={(sick) =>
+                        setForm((current) => ({ ...current, sick }))
+                      }
+                      value={form.sick}
                     />
                   ) : null}
                 </Card>

@@ -897,13 +897,76 @@ test("Campos do registro shows a switch per optional field and none for Peso", a
 
   const region = page.getByRole("region", { name: "Campos do registro" })
 
-  await expect(region.getByRole("switch")).toHaveCount(7)
+  await expect(region.getByRole("switch")).toHaveCount(12)
   await expect(region.getByText("Peso")).toBeVisible()
   await expect(region.getByRole("switch", { name: "Peso" })).toHaveCount(0)
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
   await expect(fieldSwitch(page, "Notas")).toBeChecked()
   await expect(fieldSwitch(page, "Músculo")).not.toBeChecked()
   await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+})
+
+test("the body-state fields are off for a default account, in their groups", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, {})
+  await page.goto("/ajustes")
+
+  const region = page.getByRole("region", { name: "Campos do registro" })
+  const text = await region.innerText()
+
+  for (const name of [
+    "Energia",
+    "Dor",
+    "Álcool",
+    "Medição fora do protocolo",
+    "Doente / com sintomas",
+  ]) {
+    await expect(fieldSwitch(page, name)).not.toBeChecked()
+  }
+  await expect(fieldSwitch(page, "Disposição")).toBeChecked()
+  // Como você está lists the three scales after Disposição, then Contexto, then Notas.
+  const order = [
+    "Disposição",
+    "Energia",
+    "Dor",
+    "Álcool",
+    "Contexto",
+    "Medição fora do protocolo",
+    "Doente / com sintomas",
+    "Notas",
+  ].map((label) => text.lastIndexOf(label))
+
+  expect(order).toEqual([...order].sort((a, b) => a - b))
+  expect(order.every((index) => index >= 0)).toBe(true)
+})
+
+test("turning a body-state field on sends the list in canonical order", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const updates = await mockProfile(page, {})
+
+  await page.goto("/ajustes")
+  await fieldSwitch(page, "Doente / com sintomas").click()
+  await fieldSwitch(page, "Energia").click()
+
+  await expect(fieldSwitch(page, "Energia")).toBeChecked()
+  expect(updates.at(-1)).toEqual({
+    measurementFields: [
+      "bodyFatPercentage",
+      "musclePercentage",
+      "restingMetabolismKcal",
+      "waistCm",
+      "sleepHours",
+      "disposition",
+      "energy",
+      "sick",
+      "notes",
+    ],
+  })
 })
 
 test("turning a field off sends the remaining list and keeps it off", async ({
