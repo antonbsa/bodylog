@@ -8,6 +8,7 @@ import {
   isWithinMeasurementLimit,
   normalizeNotes,
 } from "../../../../domain/measurement"
+import { isOptionalMeasurementField } from "../../../../domain/measurement-fields"
 import { isReminderTime } from "../../../../domain/reminder"
 import type { UpdateProfileRequest } from "../../../../types/auth"
 import type { MeasurementInput } from "../../../../types/measurements"
@@ -80,9 +81,8 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
     action: "Revise os filtros de listagem e tente novamente.",
     message: "Parâmetros de listagem inválidos.",
   },
-  // The zone is sent by the app, never typed, so the action speaks only of the height and the reminder time.
   INVALID_PROFILE_INPUT: {
-    action: "Revise a altura e o horário do lembrete e tente novamente.",
+    action: "Revise os dados do perfil e tente novamente.",
     message: "Dados do perfil inválidos.",
   },
   INVALID_PUSH_SUBSCRIPTION: {
@@ -258,7 +258,8 @@ export function parseProfileInput(body: unknown): UpdateProfileRequest | null {
     !isRecord(body) ||
     (!("heightCm" in body) &&
       !("timeZone" in body) &&
-      !("reminderTime" in body))
+      !("reminderTime" in body) &&
+      !("measurementFields" in body))
   ) {
     return null
   }
@@ -294,6 +295,19 @@ export function parseProfileInput(body: unknown): UpdateProfileRequest | null {
     }
 
     update.reminderTime = reminderTime
+  }
+
+  if ("measurementFields" in body) {
+    const { measurementFields } = body
+
+    if (
+      !Array.isArray(measurementFields) ||
+      !measurementFields.every(isOptionalMeasurementField)
+    ) {
+      return null
+    }
+
+    update.measurementFields = measurementFields
   }
 
   return update

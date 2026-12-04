@@ -37,17 +37,24 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
   function createUser(
     id: string,
     displayName = id,
-    options: { heightCm?: number | null; reminderTime?: string | null } = {},
+    options: {
+      heightCm?: number | null
+      measurementFields?: string[] | null
+      reminderTime?: string | null
+    } = {},
   ) {
     sqlite
       .prepare(
-        "INSERT INTO users (id, display_name, email, height_cm, reminder_time, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, 't', 't')",
+        "INSERT INTO users (id, display_name, email, height_cm, reminder_time, measurement_fields, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, 't', 't')",
       )
       .run(
         id,
         displayName,
         options.heightCm ?? null,
         options.reminderTime ?? null,
+        options.measurementFields
+          ? JSON.stringify(options.measurementFields)
+          : null,
       )
 
     return id
@@ -77,8 +84,11 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
   }
 
   /** A user with a live session, for tests that only need "someone signed in". */
-  function signIn(userId = "user-a") {
-    createUser(userId)
+  function signIn(
+    userId = "user-a",
+    options: Parameters<typeof createUser>[2] = {},
+  ) {
+    createUser(userId, userId, options)
 
     return createSession(userId)
   }

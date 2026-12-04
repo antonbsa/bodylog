@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import type { SessionResponse } from "../../types/auth"
 import type { WeeklyDashboard } from "../../types/dashboard"
 import type { HistoryMeasurement, HistoryWeeksPage } from "../../types/history"
@@ -9,7 +10,7 @@ import type { TrendsResponse } from "../../types/trends"
 import { createTestEnv } from "./test-env"
 
 const invalidProfileBody = {
-  action: "Revise a altura e o horário do lembrete e tente novamente.",
+  action: "Revise os dados do perfil e tente novamente.",
   message: "Dados do perfil inválidos.",
   name: "ValidationError",
   statusCode: 400,
@@ -60,6 +61,7 @@ describe("profile", () => {
       email: null,
       heightCm: null,
       id: "ana",
+      measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
       reminderTime: null,
       timeZone: null,
     })
@@ -79,6 +81,7 @@ describe("profile", () => {
         email: null,
         heightCm: 172,
         id: "ana",
+        measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         reminderTime: null,
         timeZone: "Asia/Tokyo",
       },
@@ -136,6 +139,72 @@ describe("profile", () => {
     expect(await session(bia)).toMatchObject({ reminderTime: null })
   })
 
+  it("returns the default measurement fields for an account that never chose", async () => {
+    const { ana, sqlite, session } = setup()
+
+    expect(await session(ana)).toMatchObject({
+      measurementFields: DEFAULT_MEASUREMENT_FIELDS,
+    })
+    expect(
+      sqlite
+        .prepare("SELECT measurement_fields FROM users WHERE id = 'ana'")
+        .get(),
+    ).toEqual({ measurement_fields: null })
+  })
+
+  it("stores the measurement fields in canonical order without duplicates", async () => {
+    const { ana, patchMe, session } = setup()
+    const response = await patchMe(ana, {
+      measurementFields: ["notes", "waistCm", "notes", "bodyFatPercentage"],
+    })
+    const expected = ["bodyFatPercentage", "waistCm", "notes"]
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      user: { measurementFields: expected },
+    })
+    expect(await session(ana)).toMatchObject({ measurementFields: expected })
+  })
+
+  it("accepts an empty measurement field list and keeps the other fields", async () => {
+    const { ana, patchMe, session } = setup()
+
+    await patchMe(ana, { heightCm: 170 })
+
+    const response = await patchMe(ana, { measurementFields: [] })
+
+    expect(response.status).toBe(200)
+    expect(await session(ana)).toMatchObject({
+      heightCm: 170,
+      measurementFields: [],
+    })
+
+    await patchMe(ana, { heightCm: 171 })
+
+    expect(await session(ana)).toMatchObject({ measurementFields: [] })
+  })
+
+  it("never changes another user's measurement fields", async () => {
+    const { ana, bia, patchMe, session } = setup()
+
+    await patchMe(ana, { measurementFields: ["notes"] })
+
+    expect(await session(bia)).toMatchObject({
+      measurementFields: DEFAULT_MEASUREMENT_FIELDS,
+    })
+  })
+
+  it("keeps the stored measurement fields after a rejected body", async () => {
+    const { ana, patchMe, session } = setup()
+
+    await patchMe(ana, { measurementFields: ["notes"] })
+
+    const response = await patchMe(ana, { measurementFields: ["weightKg"] })
+
+    expect(response.status).toBe(400)
+    expect(await session(ana)).toMatchObject({ measurementFields: ["notes"] })
+  })
+
   it("clears the height with null", async () => {
     const { ana, patchMe, session } = setup()
 
@@ -159,6 +228,20 @@ describe("profile", () => {
     ["a reminder time without the leading zero", { reminderTime: "7:00" }],
     ["a reminder time with seconds", { reminderTime: "07:00:00" }],
     ["a reminder time that isn't a string", { reminderTime: 700 }],
+    [
+      "a measurement field list with weight",
+      { measurementFields: ["weightKg"] },
+    ],
+    [
+      "a measurement field list with an unknown key",
+      { measurementFields: ["bodyFatPercentage", "bmi"] },
+    ],
+    ["a measurement field list with a non-string", { measurementFields: [1] }],
+    [
+      "a measurement field list that is not an array",
+      { measurementFields: "notes" },
+    ],
+    ["a null measurement field list", { measurementFields: null }],
     ["a body with neither field", {}],
     ["a body that isn't an object", "168"],
   ])("rejects %s with 400 and keeps the stored profile", async (_, body) => {

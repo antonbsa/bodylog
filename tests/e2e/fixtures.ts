@@ -1,5 +1,6 @@
 import { test as base } from "@playwright/test"
 
+import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import type { SessionResponse } from "../../types/auth"
 
 export { expect, type Page, type Route } from "@playwright/test"
@@ -27,6 +28,7 @@ export const signedInSession: SessionResponse = {
     heightCm: 180,
     id: "user-1",
     reminderTime: null,
+    measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   },
 }

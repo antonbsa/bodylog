@@ -330,6 +330,30 @@ describe("measurement api", () => {
     )
   })
 
+  it("exports every field even when the account has hidden some of them", async () => {
+    const testEnv = createSignedInEnv([
+      createMeasurementRow({
+        bodyFatPercentage: 14.5,
+        date: "2026-06-10",
+        id: "m1",
+        notes: "kept",
+        weightKg: 72.9,
+      }),
+    ])
+
+    testEnv.sqlite.prepare("UPDATE users SET measurement_fields = '[]'").run()
+
+    const response = await app.request(
+      "/api/export/csv",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      testEnv.env,
+    )
+
+    expect((await response.text()).split("\n")[1]).toMatch(
+      /^2026-06-10,72\.9,14\.5,,,,,,kept,/,
+    )
+  })
+
   it("saves and returns waist, sleep, disposition and trimmed notes", async () => {
     const env = createEnv()
     const putResponse = await putMeasurement(env, {
