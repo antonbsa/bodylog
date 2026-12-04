@@ -61,7 +61,10 @@ export async function saveGoal(
 
   // `>=` also covers a goal dated ahead of today after the device's time zone changed
   if (active.startDate >= today) {
-    return repository.overwrite(active.id, next)
+    return repository.overwrite(active.id, {
+      ...next,
+      startDate: active.startDate,
+    })
   }
 
   return repository.closeAndInsert(active.id, addDays(today, -1), next)

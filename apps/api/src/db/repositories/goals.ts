@@ -89,14 +89,14 @@ export class GoalRepository {
     return created
   }
 
-  /** Replaces the targets, start references and start date of the active goal, keeping its id; used when it started today or, after a time-zone change, later. */
+  /** Replaces the targets and start references of the active goal, keeping its id and validity period, so it never overlaps the previous version. */
   async overwrite(id: string, goal: NewGoal): Promise<Goal> {
     await this.db
       .prepare(
         `UPDATE goals SET type = ?, target_weight_kg = ?, tolerance_kg = ?, deadline = ?, weekly_rate_kg = ?,
            target_body_fat_percentage = ?, target_muscle_percentage = ?, target_waist_cm = ?,
            start_weight_kg = ?, start_body_fat_percentage = ?, start_muscle_percentage = ?, start_waist_cm = ?,
-           start_date = ?, updated_at = ?
+           updated_at = ?
          WHERE id = ? AND user_id = ?`,
       )
       .bind(
@@ -112,7 +112,6 @@ export class GoalRepository {
         goal.startBodyFatPercentage,
         goal.startMusclePercentage,
         goal.startWaistCm,
-        goal.startDate,
         this.now().toISOString(),
         id,
         this.userId,

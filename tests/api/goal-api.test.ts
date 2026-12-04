@@ -266,7 +266,7 @@ describe("PUT /api/goal", () => {
     expect(await getGoal(ana)).toEqual(second.goal)
   })
 
-  it("moves an active goal dated ahead of today back to today when it is overwritten", async () => {
+  it("overwrites an active goal dated ahead of today without changing its validity period", async () => {
     const { ana, getGoal, goalRows, insertMeasurement, putGoal, sqlite } =
       setup()
 
@@ -276,11 +276,39 @@ describe("PUT /api/goal", () => {
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
     const { goal } = (await response.json()) as GoalSaveResponse
 
-    expect(goal).toMatchObject({ id: "future", startDate: TODAY })
+    expect(goal).toMatchObject({
+      id: "future",
+      startDate: "2026-06-11",
+      startWeightKg: 80,
+      targetWeightKg: 72,
+    })
     expect(await getGoal(ana)).toEqual(goal)
     expect(goalRows("ana")).toMatchObject([
-      { id: "future", start_date: TODAY, end_date: null },
+      { id: "future", start_date: "2026-06-11", end_date: null },
     ])
+  })
+
+  it("never overlaps the previous version when the time zone moves back and the active goal is overwritten", async () => {
+    const { ana, insertMeasurement, listGoals, putGoal, sqlite } = setup()
+
+    // Version A ended 06-10 and B started 06-11, then today became 06-10 again
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+    seedGoal(sqlite, "ana", "a", "2026-06-01", "2026-06-10")
+    seedGoal(sqlite, "ana", "b", "2026-06-11", null)
+
+    expect(
+      (await putGoal(ana, { type: "lose", targetWeightKg: 72 })).status,
+    ).toBe(200)
+
+    const { items } = await listGoals(ana)
+
+    expect(
+      items.map((goal) => [goal.id, goal.startDate, goal.endDate]),
+    ).toEqual([
+      ["a", "2026-06-01", "2026-06-10"],
+      ["b", "2026-06-11", null],
+    ])
+    expect(items[0].endDate! < items[1].startDate).toBe(true)
   })
 
   it("keeps the active goal when a later save changes nothing", async () => {
