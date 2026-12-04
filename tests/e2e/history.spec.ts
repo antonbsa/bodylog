@@ -3,6 +3,7 @@ import {
   hideMeasurementFields,
   type Page,
   type Route,
+  showMeasurementFields,
   signedInSession,
   test,
 } from "./fixtures"
@@ -19,13 +20,18 @@ type Averages = Partial<{
 
 function createMeasurement(date: string, overrides: object = {}) {
   return {
+    alcohol: null,
     bodyFatPercentage: null,
     createdAt: `${date}T12:00:00.000Z`,
     derived: { bmi: 25, bodyFatKg: null, muscleKg: null },
     disposition: null,
+    energy: null,
     id: `measurement-${date}`,
+    jointPain: null,
     musclePercentage: null,
     notes: null,
+    offProtocol: null,
+    sick: null,
     restingMetabolismKcal: null,
     sleepHours: null,
     updatedAt: `${date}T12:00:00.000Z`,
@@ -762,6 +768,78 @@ test("the detailed view leaves out hidden columns and refits the grid", async ({
     "11/11quaCom anotação72,441,41.8507,54",
     "09/11seg73,0————",
   ])
+})
+
+const flaggedWeek = createWeek(
+  "2026-11-09",
+  "2026-11-15",
+  [
+    createMeasurement("2026-11-11", {
+      bodyFatPercentage: 18.6,
+      musclePercentage: 41.4,
+      notes: "Dormi mal",
+      offProtocol: true,
+      sick: true,
+      weightKg: 72.4,
+    }),
+    createMeasurement("2026-11-09", { weightKg: 73 }),
+  ],
+  { bodyFatPercentage: 18.6, musclePercentage: 41.4, weightKg: 72.7 },
+)
+
+test("a flagged day shows the flag icons next to the note in both views", async ({
+  page,
+}) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
+  await showMeasurementFields(page, ["offProtocol", "sick"])
+  await page.goto("/historico")
+
+  const rows = page.locator('[data-slot="history-row"]')
+
+  await expect(rows.first()).toContainText("Com anotação")
+  await expect(rows.first()).toContainText("Medição fora do protocolo")
+  await expect(rows.first()).toContainText("Doente")
+  await expect(rows.nth(1)).not.toContainText("Medição fora do protocolo")
+  await expect(rows.nth(1)).not.toContainText("Doente")
+
+  // The slots keep their place, so a day with all three markers fits the row.
+  const row = await rows
+    .first()
+    .evaluate((node) => node.scrollWidth <= node.clientWidth)
+
+  expect(row).toBe(true)
+
+  await viewSwitch(page).click()
+  await expect(rows.first()).toContainText("Com anotação")
+  await expect(rows.first()).toContainText("Medição fora do protocolo")
+  await expect(rows.first()).toContainText("Doente")
+  await expect(rows.nth(1)).not.toContainText("Doente")
+  await expect(rows.nth(1)).not.toContainText("Medição fora do protocolo")
+})
+
+test("a flagged day shows no flag icon while the flags are hidden", async ({
+  page,
+}) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
+  await page.goto("/historico")
+
+  await expect(page.getByText("Com anotação")).toHaveCount(1)
+  await expect(page.getByText("Medição fora do protocolo")).toHaveCount(0)
+  await expect(page.getByText("Doente")).toHaveCount(0)
+
+  await viewSwitch(page).click()
+  await expect(page.locator('[data-slot="history-row"]').first()).toBeVisible()
+  await expect(page.getByText("Medição fora do protocolo")).toHaveCount(0)
+  await expect(page.getByText("Doente")).toHaveCount(0)
+})
+
+test("only the enabled flag shows its icon", async ({ page }) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
+  await showMeasurementFields(page, ["sick"])
+  await page.goto("/historico")
+
+  await expect(page.getByText("Doente")).toHaveCount(1)
+  await expect(page.getByText("Medição fora do protocolo")).toHaveCount(0)
 })
 
 test("hiding Notas removes the note indicator in both views", async ({

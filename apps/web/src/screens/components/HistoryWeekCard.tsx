@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
+import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
 import { Note } from "@phosphor-icons/react/dist/csr/Note"
+import { Thermometer } from "@phosphor-icons/react/dist/csr/Thermometer"
 
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
@@ -21,6 +23,15 @@ import type { HistoryWeek } from "../../../../../types/history"
 
 const MISSING = "—"
 const NOTE_ICON_SIZE = 16
+const FLAG_ICON_SIZE = 12
+
+/** The flags Histórico marks on a day, in display order. */
+const FLAG_MARKERS = [
+  { key: "offProtocol", label: "Medição fora do protocolo", Icon: Flag },
+  { key: "sick", label: "Doente", Icon: Thermometer },
+] as const
+
+type FlagMarker = (typeof FLAG_MARKERS)[number]
 
 const cellClass = "text-right tabular-nums"
 const unitClass = "ml-1 text-xs font-normal text-muted-foreground"
@@ -131,16 +142,26 @@ export function getHistoryColumns(
 ) {
   const detailed = filterShownMetrics(DETAILED_COLUMNS, enabled)
   const simple = filterShownMetrics(SIMPLE_OPTIONAL_COLUMNS, enabled)
+  const flags = FLAG_MARKERS.filter((flag) => isMetricShown(enabled, flag.key))
+  // The last simple column keeps one slot per shown marker, so icons line up across days.
+  const markerCount = Math.max(
+    1,
+    flags.length + (isMetricShown(enabled, "notes") ? 1 : 0),
+  )
 
   return {
+    flags,
     detailed,
     detailedStyle: {
       gridTemplateColumns: detailedGridColumns(
         detailed.map((column) => column.gridWeight),
+        flags.length,
       ),
     },
     simple,
-    simpleStyle: { gridTemplateColumns: simpleGridColumns(1 + simple.length) },
+    simpleStyle: {
+      gridTemplateColumns: simpleGridColumns(1 + simple.length, markerCount),
+    },
   }
 }
 
@@ -282,8 +303,16 @@ export function WeekAverages({
   )
 }
 
-/** Day with the weekday under it; a note shows as a dot, with the label kept for screen readers. */
-function DetailedDate({ date, hasNotes }: { date: string; hasNotes: boolean }) {
+/** Day with the weekday under it; a note shows as a dot and a flag as a small icon, with labels kept for screen readers. */
+function DetailedDate({
+  date,
+  flags,
+  hasNotes,
+}: {
+  date: string
+  flags: readonly FlagMarker[]
+  hasNotes: boolean
+}) {
   const [weekday, dayMonth] = formatRowDate(date).split(" ")
 
   return (
@@ -301,6 +330,12 @@ function DetailedDate({ date, hasNotes }: { date: string; hasNotes: boolean }) {
             <span className="sr-only">Com anotação</span>
           </>
         ) : null}
+        {flags.map(({ Icon, label }) => (
+          <span className="ml-0.5 inline-block align-middle" key={label}>
+            <Icon aria-hidden size={FLAG_ICON_SIZE} />
+            <span className="sr-only">{label}</span>
+          </span>
+        ))}
       </small>
     </span>
   )
@@ -355,6 +390,7 @@ export function HistoryWeekCard({
               >
                 <DetailedDate
                   date={measurement.date}
+                  flags={columns.flags.filter((flag) => measurement[flag.key])}
                   hasNotes={showNotes && Boolean(measurement.notes)}
                 />
                 {columns.detailed.map((column, index) => (
@@ -387,13 +423,30 @@ export function HistoryWeekCard({
                     value={measurement[column.key]}
                   />
                 ))}
-                <span className="grid place-items-center text-muted-foreground">
-                  {showNotes && measurement.notes ? (
-                    <>
-                      <Note aria-hidden size={NOTE_ICON_SIZE} />
-                      <span className="sr-only">Com anotação</span>
-                    </>
+                <span className="flex items-center justify-end text-muted-foreground">
+                  {showNotes ? (
+                    <span className="grid size-4.5 place-items-center">
+                      {measurement.notes ? (
+                        <>
+                          <Note aria-hidden size={NOTE_ICON_SIZE} />
+                          <span className="sr-only">Com anotação</span>
+                        </>
+                      ) : null}
+                    </span>
                   ) : null}
+                  {columns.flags.map(({ Icon, key, label }) => (
+                    <span
+                      className="grid size-4.5 place-items-center"
+                      key={key}
+                    >
+                      {measurement[key] ? (
+                        <>
+                          <Icon aria-hidden size={NOTE_ICON_SIZE} />
+                          <span className="sr-only">{label}</span>
+                        </>
+                      ) : null}
+                    </span>
+                  ))}
                 </span>
               </button>
             ),
