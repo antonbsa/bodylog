@@ -145,6 +145,7 @@ function GoalEditor({
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field ? result.message : ""
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
+  const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(state, currentWeightKg)
 
   useKeyboardOpenFlag(footerRef)
@@ -200,7 +201,7 @@ function GoalEditor({
             busy={isSaving}
             busyLabel="Salvando…"
             className="w-full"
-            disabled={isSaving}
+            disabled={isSaving || isUnchangedEdit}
             form="goal-form"
             type="submit"
           >

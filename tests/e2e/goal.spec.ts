@@ -206,9 +206,11 @@ test("editing opens the page prefilled and saves the new values", async ({
   await expect(form(page).getByLabel("Peso alvo")).toHaveValue("72,0")
   await expect(form(page).getByLabel("Ritmo semanal")).toHaveValue("0,50")
   await expect(form(page).getByLabel("Cintura")).toHaveValue("85,0")
+  await expect(save(page)).toBeDisabled()
 
   await form(page).getByLabel("Peso alvo").press("Backspace")
   await form(page).getByLabel("Peso alvo").pressSequentially("5")
+  await expect(save(page)).toBeEnabled()
   await save(page).click()
 
   await expect(page).toHaveURL("/ajustes")
