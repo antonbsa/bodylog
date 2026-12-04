@@ -167,8 +167,10 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
   )
   await page.route("**/api/measurements?*", (route) => {
     const url = new URL(route.request().url())
+    const from = url.searchParams.get("from")
     const to = url.searchParams.get("to")
     const items = measurements
+      .filter((item) => !from || item.date >= from)
       .filter((item) => !to || item.date <= to)
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, Number(url.searchParams.get("limit") ?? "30"))
@@ -187,85 +189,170 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
   return counters
 }
 
-const todayCard = (page: Page) => page.getByRole("region", { name: "Hoje" })
+const overviewCard = (page: Page) =>
+  page.getByRole("region", { name: "Últimos 7 dias" })
 const weekCard = (page: Page) =>
   page.getByRole("region", { name: "Esta semana" })
 
-test("without today's record the card shows the empty state and opens today's registration", async ({
-  page,
-}) => {
-  await mockHome(page, {
-    measurements: [createMeasurement("2026-06-10")],
-  })
+const overviewGoal: Goal = {
+  deadline: "2026-07-01",
+  endDate: null,
+  id: "g1",
+  startBodyFatPercentage: 15,
+  startDate: "2026-06-01",
+  startMusclePercentage: null,
+  startWaistCm: null,
+  startWeightKg: 80,
+  targetBodyFatPercentage: 12,
+  targetMusclePercentage: null,
+  targetWaistCm: null,
+  targetWeightKg: 72,
+  toleranceKg: null,
+  type: "lose",
+  weeklyRateKg: null,
+}
 
-  await page.goto("/")
-
-  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible()
-  await expect(todayCard(page)).toContainText("Hoje · sex, 12 jun")
-  await expect(todayCard(page)).toContainText(
-    "Sem medida hoje. Última: qua, 10 jun · 72,6 kg.",
-  )
-  await expect(
-    todayCard(page).getByRole("button", { name: "Editar" }),
-  ).toHaveCount(0)
-
-  await todayCard(page).getByRole("button", { name: "Registrar hoje" }).click()
-
-  await expect(page).toHaveURL(`/registro?data=${TODAY}`)
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
-})
-
-test("without any record the empty state omits the last record line", async ({
+test("an account without records shows Registrar hoje and opens today's registration", async ({
   page,
 }) => {
   await mockHome(page)
 
   await page.goto("/")
 
-  await expect(todayCard(page)).toContainText("Sem medida hoje.")
-  await expect(todayCard(page)).not.toContainText("Última")
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible()
+  await expect(
+    overviewCard(page).locator('[data-slot="overview-weight"]'),
+  ).toHaveText("—")
+  await expect(overviewCard(page)).toContainText("Sem medidas ainda.")
+  await expect(
+    overviewCard(page).getByRole("button", { name: "Definir meta" }),
+  ).toHaveCount(0)
+
+  await overviewCard(page)
+    .getByRole("button", { name: "Registrar hoje" })
+    .click()
+
+  await expect(page).toHaveURL(`/registro?data=${TODAY}`)
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 })
 
-test("with today's record the card shows its values and Editar opens edit mode", async ({
+test("with records and no goal the card shows the 7-day average and Definir meta opens the goal page", async ({
   page,
 }) => {
   await mockHome(page, {
-    current: currentWeek([TODAY]),
     measurements: [
-      createMeasurement(TODAY, {
-        bodyFatPercentage: 18.6,
-        disposition: 4,
-        musclePercentage: 41.4,
-        restingMetabolismKcal: 1652,
-        sleepHours: null,
-        waistCm: 82,
-        weightKg: 72.4,
-      }),
+      createMeasurement(TODAY, { weightKg: 72.4 }),
+      createMeasurement("2026-06-10", { weightKg: 73 }),
+      // Outside the window: must not count.
+      createMeasurement("2026-06-05", { weightKg: 90 }),
     ],
   })
 
   await page.goto("/")
 
-  const card = todayCard(page)
+  const card = overviewCard(page)
 
-  await expect(card).toContainText("Hoje · sex, 12 jun")
-  await expect(card.locator('[data-slot="today-weight"]')).toHaveText("72,4")
-  await expect(card.locator('[data-slot="today-mini"]')).toHaveText([
-    "Gordura18,6%",
-    "Músculo41,4%",
-    "Metabolismo1652kcal",
-    "Cintura82,0cm",
-    "Sono—",
-    "Disposição4/5",
-  ])
+  await expect(card).toContainText("Últimos 7 dias")
+  await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("72,7")
   await expect(
     card.getByRole("button", { name: "Registrar hoje" }),
   ).toHaveCount(0)
+  await expect(card.getByRole("button", { name: "Editar" })).toHaveCount(0)
+  await expect(card).not.toContainText("Meta")
 
-  await card.getByRole("button", { name: "Editar" }).click()
+  await card.getByRole("button", { name: "Definir meta" }).click()
 
-  await expect(page).toHaveURL(`/registro?data=${TODAY}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
+  await expect(page).toHaveURL("/meta")
+})
+
+test("a window without records shows a dash but no Registrar hoje", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    measurements: [createMeasurement("2026-06-01", { weightKg: 72 })],
+  })
+
+  await page.goto("/")
+
+  const card = overviewCard(page)
+
+  await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("—")
+  await expect(
+    card.getByRole("button", { name: "Registrar hoje" }),
+  ).toHaveCount(0)
+  await expect(card).not.toContainText("Sem medidas ainda.")
+})
+
+test("with a goal the card shows target, remaining, status and secondary rows", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    goal: overviewGoal,
+    measurements: [
+      createMeasurement(TODAY, { bodyFatPercentage: 14.5, weightKg: 76.2 }),
+      createMeasurement("2026-06-10", { weightKg: 75.8 }),
+    ],
+  })
+
+  await page.goto("/")
+
+  const card = overviewCard(page)
+
+  await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("76,0")
+  await expect(card).toContainText("Meta 72,0 kg")
+  await expect(card).toContainText("Faltam 4,0 kg")
+  await expect(
+    card.locator('[data-slot="overview-status"]').first(),
+  ).toHaveText("Adiantado")
+  await expect(
+    card.locator('[data-slot="overview-status"]').first(),
+  ).toHaveAttribute("data-tone", "toward")
+
+  const secondary = card.locator('[data-slot="overview-secondary"]')
+
+  await expect(secondary).toHaveCount(1)
+  await expect(secondary).toContainText("Gordura · meta 12,0 %")
+  await expect(secondary).toContainText("14,5")
+  await expect(secondary).toContainText("Faltam 2,5 p.p.")
+  await expect(secondary.locator('[data-slot="overview-status"]')).toHaveText(
+    "Atrasado",
+  )
+  await expect(
+    secondary.locator('[data-slot="overview-status"]'),
+  ).toHaveAttribute("data-tone", "away")
+  await expect(card.getByRole("button", { name: "Definir meta" })).toHaveCount(
+    0,
+  )
+})
+
+test("a failed request shows the error in the card and Tentar de novo reloads it", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    measurements: [createMeasurement(TODAY, { weightKg: 72.4 })],
+  })
+
+  let failGoal = true
+
+  await page.route("**/api/goal", (route) =>
+    failGoal
+      ? json(route, { message: "Falha ao carregar." }, 500)
+      : route.fallback(),
+  )
+
+  await page.goto("/")
+
+  await expect(overviewCard(page).getByRole("alert")).toBeVisible()
+
+  failGoal = false
+  await overviewCard(page)
+    .getByRole("button", { name: "Tentar de novo" })
+    .click()
+
+  await expect(
+    overviewCard(page).locator('[data-slot="overview-weight"]'),
+  ).toHaveText("72,4")
+  await expect(overviewCard(page).getByRole("alert")).toHaveCount(0)
 })
 
 test("week dots show recorded, missing and future days and mark today", async ({
@@ -588,7 +675,8 @@ async function gateHome(page: Page) {
   })
 
   for (const url of [
-    "**/api/measurements/by-date/*",
+    "**/api/measurements?*",
+    "**/api/goal",
     "**/api/dashboard/weekly",
   ]) {
     await page.route(url, async (route) => {
@@ -605,14 +693,14 @@ test("the cards show skeletons instead of dashes while loading, without shifting
 }) => {
   await mockHome(page, {
     current: currentWeek([TODAY]),
-    measurements: [createMeasurement(TODAY, { sleepHours: null })],
+    measurements: [createMeasurement(TODAY, { weightKg: 72.6 })],
   })
 
   const release = await gateHome(page)
 
   await page.goto("/")
 
-  for (const card of [todayCard(page), weekCard(page)]) {
+  for (const card of [overviewCard(page), weekCard(page)]) {
     await expect(card).toHaveAttribute("aria-busy", "true")
     await expect(card).not.toContainText("—")
     await expect(card.locator('[data-slot="skeleton"]').first()).toBeVisible()
@@ -622,23 +710,20 @@ test("the cards show skeletons instead of dashes while loading, without shifting
     }
   }
 
-  const todayHeight = (await todayCard(page).boundingBox())?.height ?? 0
+  const todayHeight = (await overviewCard(page).boundingBox())?.height ?? 0
   const weekHeight = (await weekCard(page).boundingBox())?.height ?? 0
 
   release()
   await expect(
-    todayCard(page).locator('[data-slot="today-weight"]'),
+    overviewCard(page).locator('[data-slot="overview-weight"]'),
   ).toHaveText("72,6")
   await expect(
     weekCard(page).locator('[data-slot="week-row"]').first(),
   ).toBeVisible()
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
-  await expect(
-    todayCard(page).locator('[data-slot="today-mini"]').nth(4),
-  ).toHaveText("Sono—")
 
-  const loadedToday = (await todayCard(page).boundingBox())?.height ?? 0
+  const loadedToday = (await overviewCard(page).boundingBox())?.height ?? 0
   const loadedWeek = (await weekCard(page).boundingBox())?.height ?? 0
 
   expect(Math.abs(loadedToday - todayHeight)).toBeLessThan(3)
@@ -655,7 +740,7 @@ test("the Início skeletons are static with reduced motion", async ({
 
   await page.goto("/")
 
-  const block = todayCard(page).locator('[data-slot="skeleton"]').first()
+  const block = overviewCard(page).locator('[data-slot="skeleton"]').first()
 
   await expect(block).toBeVisible()
   await expect(block).toHaveCSS("animation-name", "none")
@@ -685,12 +770,6 @@ test("Início leaves out the metrics the account hid", async ({ page }) => {
 
   await page.goto("/")
 
-  await expect(todayCard(page).locator('[data-slot="today-mini"]')).toHaveText([
-    "Músculo41,4%",
-    "Metabolismo1652kcal",
-    "Sono7,0h",
-    "Disposição4/5",
-  ])
   await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveText([
     /^Peso/,
     /^Músculo/,
@@ -777,10 +856,7 @@ test("Início with every optional metric hidden shows only the weight", async ({
   await page.goto("/")
 
   await expect(
-    todayCard(page).locator('[data-slot="today-weight"]'),
+    overviewCard(page).locator('[data-slot="overview-weight"]'),
   ).toHaveText("72,4")
-  await expect(todayCard(page).locator('[data-slot="today-mini"]')).toHaveCount(
-    0,
-  )
   await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveCount(1)
 })

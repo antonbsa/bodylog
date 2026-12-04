@@ -38,18 +38,20 @@ The "BodyLog" eyebrow, the "Entrar" title, one line of intro and an "Entrar com 
 
 ### Início
 
-1. Today card, titled "Hoje · qui, 12 nov".
-   - Without a record: "Sem medida hoje." with the last record ("Última: ter, 10 nov · 72,6 kg.") and a full-width "Registrar hoje" button.
-   - With a record: a ghost "Editar" button, today's weight as a large value, and a three-column grid with gordura, músculo, metabolismo, cintura, sono and disposição, minus the fields the account hid in Ajustes (ADR 0052; the grid is left out when none is shown), with an em dash when a value is missing.
+1. "Últimos 7 dias" card.
+   - The 7-day weight average (today and the six days before it) as a large value, an em dash when the window has no record.
+   - Without a goal: a discreet "Definir meta" text link to the goal page (ADR 0054).
+   - With an active goal: below a divider, "Meta 72,0 kg", the remaining distance ("Faltam 4,0 kg") and the status in text: Adiantado, No ritmo, Atrasado, Na faixa, Fora da faixa, "Prazo encerrado · faltam 3,0 kg", Meta atingida, or only the distance. The status is green when toward the goal, amber when away and muted otherwise; the words carry the meaning, color only reinforces it. Each secondary target (gordura, músculo, cintura) gets a smaller row with its 7-day average, its target and its status, even for fields the account hid in Ajustes (the goal defines what is tracked).
+   - An account with no record at all: an em dash, a short message and a full-width "Registrar hoje" button. Otherwise the card has no Registrar or Editar button; the central add button opens the registration.
 2. "Esta semana" card.
    - Header with the count of recorded days up to today as `4/7`. Below it, seven day dots with the letters S T Q Q S S D (Monday to Sunday): filled means recorded, hollow means missing, dimmed means future.
    - The current day has its letter in the accent color (bold) and an accent ring around its dot, separated from the dot by a surface-colored gap.
    - A line with the comparison week and its count: "vs 2–8 nov · 6/7".
    - One row per metric, in this order: peso, gordura, músculo, cintura, sono, disposição, energia, álcool, then (with "Dor articular" on) one "Dor · Joelho direito" row per joint with a level in either week compared, in catalog order, without the ones the account hid in Ajustes (peso always shows) and the two body-state scales until the account turns them on (ADR 0053). Each row shows the weekly average (partial current week) and a variation chip against the previous full week (neutral, or green and amber against an active goal, see Variation display).
 
-While the first load is pending, Início draws both cards with skeleton blocks where the values, the count, the day dots and the chips go, so nothing shifts (a loaded field with no data keeps its muted dash); a failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
+While the first load is pending, Início draws both cards with skeleton blocks where the average, the count, the day dots and the chips go, so nothing shifts; a loaded field with no data keeps its muted dash. The overview card reserves its no-goal height, so an active goal's rows appear below it once loaded. A failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
 
-The weekly block has no metabolism or derived values: metabolism shows only in the Today card and the registration screen, BMI in edit mode, and fat kg and muscle kg in edit mode and Tendências (the kg unit of Gordura and Músculo).
+The weekly block has no metabolism or derived values: metabolism shows only in the registration screen, BMI in edit mode, and fat kg and muscle kg in edit mode and Tendências (the kg unit of Gordura and Músculo).
 
 ### Histórico
 
@@ -103,7 +105,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 - Changing the date (arrows or date picker) or tapping "Cancelar" with unsaved changes opens a dialog: "Descartar alterações?" / "Os valores digitados nesta medida serão perdidos.", with "Continuar editando" (initial focus, also what Escape does) and a danger "Descartar". Without changes the date loads or the screen closes immediately. Cancel returns to the tab the user came from.
 - "Excluir medida" opens "Excluir medida de DD/MM?" / "Esta medida será removida do histórico.", with "Cancelar" (initial focus, also Escape) and a danger "Excluir". Confirming deletes, returns to Início and shows the toast "Medida de DD/MM excluída".
 - Dialogs are `alertdialog` with a scrim, trapped focus, the page behind marked inert, and focus returned to the opener.
-- Saving returns to Início and shows the toast "Medida de DD/MM salva"; the Today card reflects the new values.
+- Saving returns to Início and shows the toast "Medida de DD/MM salva"; the "Últimos 7 dias" average reflects the new values.
 
 ### Meta
 
