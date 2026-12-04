@@ -1,11 +1,9 @@
+import { isDateOnly } from "../../../../../domain/date"
 import { UnauthorizedError } from "../../../../../infra/errors"
 import type { CollectorMeasurementsResponse } from "../../../../../types/measurements"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import { UserRepository } from "../../db/repositories/users"
-import {
-  createValidationError,
-  isDateOnly,
-} from "../../http/request-validation"
+import { createValidationError } from "../../http/request-validation"
 
 type CollectorMeasurementsFilters = {
   from: string | null

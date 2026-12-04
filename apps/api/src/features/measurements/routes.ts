@@ -1,10 +1,10 @@
 import { Hono } from "hono"
 
+import { isDateOnly } from "../../../../../domain/date"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   createNotFoundError,
   createValidationError,
-  isDateOnly,
   parseMeasurementInput,
   parseMeasurementListQuery,
 } from "../../http/request-validation"

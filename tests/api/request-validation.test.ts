@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  isDateOnly,
-  parseProfileInput,
-} from "../../apps/api/src/http/request-validation"
+import { parseProfileInput } from "../../apps/api/src/http/request-validation"
+import { isDateOnly } from "../../domain/date"
 
 describe("isDateOnly", () => {
   it.each(["2026-02-28", "2024-02-29"])("accepts %s", (value) => {

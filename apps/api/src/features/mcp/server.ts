@@ -3,8 +3,10 @@ import * as z from "zod"
 
 import { buildImportAgentPrompt } from "../../../../../domain/import-agent-prompt"
 import { ValidationError } from "../../../../../infra/errors"
+import type { GoalListResponse } from "../../../../../types/goals"
 import type { CollectorMeasurementsResponse } from "../../../../../types/measurements"
 import { listCollectorMeasurements } from "../collector/list-measurements"
+import { listGoals } from "../goals/list-goals"
 import { renderImportFormat } from "../import-format/render-import-format"
 
 const IMPORT_FORMAT_URI = "bodylog://import-format"
@@ -41,6 +43,29 @@ export const collectorMeasurementsOutputSchema: z.ZodType<CollectorMeasurementsR
       }),
     ),
   })
+
+/** Mirrors `GoalListResponse`; the type annotation fails to compile when the schema lacks a field of the response. */
+export const goalListOutputSchema: z.ZodType<GoalListResponse> = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      type: z.enum(["lose", "gain", "maintain"]),
+      targetWeightKg: z.number(),
+      toleranceKg: nullableNumber,
+      deadline: z.string().nullable(),
+      weeklyRateKg: nullableNumber,
+      targetBodyFatPercentage: nullableNumber,
+      targetMusclePercentage: nullableNumber,
+      targetWaistCm: nullableNumber,
+      startWeightKg: z.number(),
+      startBodyFatPercentage: nullableNumber,
+      startMusclePercentage: nullableNumber,
+      startWaistCm: nullableNumber,
+      startDate: z.string(),
+      endDate: z.string().nullable(),
+    }),
+  ),
+})
 
 /** Builds the read-only server for one request; the tools only ever see the data of `userId`. */
 export function createMcpServer(db: D1Database, userId: string): McpServer {
@@ -84,6 +109,52 @@ export function createMcpServer(db: D1Database, userId: string): McpServer {
         }
       } catch (error) {
         // A bad date is the caller's mistake, so the model gets to read it and retry instead of seeing a protocol error.
+        if (error instanceof ValidationError) {
+          return {
+            content: [
+              { type: "text", text: `${error.message} ${error.action}` },
+            ],
+            isError: true,
+          }
+        }
+
+        throw error
+      }
+    },
+  )
+
+  server.registerTool(
+    "list_goals",
+    {
+      title: "Listar metas",
+      description:
+        "Lista as metas de peso do usuário em vigor no período, em ordem crescente de início, com os alvos, o ritmo, as referências iniciais e o período de validade de cada uma. Sem filtros, devolve todas.",
+      inputSchema: z.object({
+        from: z
+          .string()
+          .optional()
+          .describe("Data inicial, inclusiva, no formato YYYY-MM-DD."),
+        to: z
+          .string()
+          .optional()
+          .describe("Data final, inclusiva, no formato YYYY-MM-DD."),
+      }),
+      outputSchema: goalListOutputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ from, to }) => {
+      try {
+        const body = await listGoals(db, userId, {
+          from: from ?? null,
+          to: to ?? null,
+        })
+
+        return {
+          content: [{ type: "text", text: JSON.stringify(body) }],
+          structuredContent: body,
+        }
+      } catch (error) {
+        // Same as list_measurements: a bad range is the caller's mistake, so the model reads it and retries.
         if (error instanceof ValidationError) {
           return {
             content: [

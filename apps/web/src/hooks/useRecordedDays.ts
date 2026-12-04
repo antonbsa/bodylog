@@ -20,9 +20,12 @@ export function recordedDaysQuery(monthStart: string) {
   }
 }
 
-/** Days with a record in the given month; empty while loading or when the lookup fails. */
-export function useRecordedDays(monthStart: string): ReadonlySet<string> {
-  const { data } = useQuery(recordedDaysQuery(monthStart))
+/** Days with a record in the given month; empty while loading, when the lookup fails or when disabled. */
+export function useRecordedDays(
+  monthStart: string,
+  enabled = true,
+): ReadonlySet<string> {
+  const { data } = useQuery({ ...recordedDaysQuery(monthStart), enabled })
 
   return data ?? EMPTY_SET
 }

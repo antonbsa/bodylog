@@ -9,6 +9,7 @@ import {
   normalizeNotes,
 } from "../../../../domain/measurement"
 import { isOptionalMeasurementField } from "../../../../domain/measurement-fields"
+import { isDateOnly } from "../../../../domain/date"
 import { isReminderTime } from "../../../../domain/reminder"
 import type { UpdateProfileRequest } from "../../../../types/auth"
 import type { MeasurementInput } from "../../../../types/measurements"
@@ -48,13 +49,17 @@ type ValidationErrorCode =
   | "DUPLICATE_API_TOKEN_NAME"
   | "INVALID_API_TOKEN_NAME"
   | "INVALID_DATE"
+  | "INVALID_GOALS_RANGE"
   | "INVALID_MEASUREMENT_ID"
   | "INVALID_MEASUREMENT_INPUT"
   | "INVALID_MEASUREMENTS_QUERY"
   | "INVALID_PROFILE_INPUT"
   | "INVALID_PUSH_SUBSCRIPTION"
 
-type NotFoundErrorCode = "API_TOKEN_NOT_FOUND" | "MEASUREMENT_NOT_FOUND"
+type NotFoundErrorCode =
+  | "API_TOKEN_NOT_FOUND"
+  | "GOAL_NOT_FOUND"
+  | "MEASUREMENT_NOT_FOUND"
 
 const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   DUPLICATE_API_TOKEN_NAME: {
@@ -68,6 +73,10 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   INVALID_DATE: {
     action: "Use uma data real do calendário no formato YYYY-MM-DD.",
     message: "Data inválida.",
+  },
+  INVALID_GOALS_RANGE: {
+    action: "Use uma data inicial anterior ou igual à data final.",
+    message: "Período inválido.",
   },
   INVALID_MEASUREMENT_ID: {
     action: "Atualize o histórico e tente novamente.",
@@ -96,6 +105,10 @@ const NOT_FOUND_ERROR_DETAILS: Record<NotFoundErrorCode, ErrorDetails> = {
     action: "Atualize a lista de tokens e tente novamente.",
     message: "Token não encontrado.",
   },
+  GOAL_NOT_FOUND: {
+    action: "Defina uma meta e tente novamente.",
+    message: "Você não tem uma meta ativa.",
+  },
   MEASUREMENT_NOT_FOUND: {
     action: "Atualize o histórico e tente novamente.",
     message: "Medida não encontrada.",
@@ -110,6 +123,14 @@ export function createValidationError(
 
 export function createNotFoundError(code: NotFoundErrorCode): NotFoundError {
   return new NotFoundError(NOT_FOUND_ERROR_DETAILS[code])
+}
+
+/** A goal the domain rules refuse; `message` is the domain's own pt-BR text. */
+export function createGoalValidationError(message: string): ValidationError {
+  return new ValidationError({
+    action: "Revise os dados da meta e tente novamente.",
+    message,
+  })
 }
 
 export function createCsvFileError(
@@ -366,23 +387,6 @@ export function parseMeasurementListQuery(
     },
     valid: true,
   }
-}
-
-/** Whether the value is a real calendar date in `YYYY-MM-DD`. */
-export function isDateOnly(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false
-  }
-
-  const [year, month, day] = value.split("-").map(Number)
-  const date = new Date(Date.UTC(year, month - 1, day))
-
-  // Date.UTC rolls impossible dates over (Feb 31 becomes Mar 3), so compare the parts back
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  )
 }
 
 function parseOptionalNonNegativeInteger(

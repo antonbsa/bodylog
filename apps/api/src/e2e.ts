@@ -1,5 +1,6 @@
 import { Hono } from "hono"
 
+import { isDateOnly } from "../../../domain/date"
 import type { SessionResponse } from "../../../types/auth"
 import { app, handleAppError, handleNotFound } from "./app"
 import { MeasurementRepository } from "./db/repositories/measurements"
@@ -7,7 +8,6 @@ import { UserRepository } from "./db/repositories/users"
 import { startSession } from "./features/auth/session"
 import {
   createValidationError,
-  isDateOnly,
   parseMeasurementInput,
 } from "./http/request-validation"
 import type { AppEnv, CreateMeasurementInput } from "./types"

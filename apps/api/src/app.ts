@@ -10,6 +10,7 @@ import { authRoutes } from "./features/auth/routes"
 import { collectorRoutes } from "./features/collector/routes"
 import { csvExportRoutes, csvImportRoutes } from "./features/csv/routes"
 import { dashboardRoutes } from "./features/dashboard/routes"
+import { goalHistoryRoutes, goalRoutes } from "./features/goals/routes"
 import { historyRoutes } from "./features/history/routes"
 import { importFormatRoutes } from "./features/import-format/routes"
 import { mcpRoutes } from "./features/mcp/routes"
@@ -64,6 +65,8 @@ const protectedApi = new Hono<AppEnv>()
 for (const [prefix, routes] of [
   ["/measurements", measurementRoutes],
   ["/dashboard", dashboardRoutes],
+  ["/goal", goalRoutes],
+  ["/goals", goalHistoryRoutes],
   ["/history", historyRoutes],
   ["/trends", trendsRoutes],
   ["/export", csvExportRoutes],

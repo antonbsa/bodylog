@@ -35,7 +35,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0009 — Require Only Weight in V1](0009-require-only-weight-v1.md) · Accepted
 - [0010 — Use Monday Week Start](0010-use-monday-week-start.md) · Accepted
 - [0011 — Compare Partial Current Week to Previous Full Week](0011-compare-partial-current-week-to-previous-full-week.md) · Accepted
-- [0012 — Avoid Health Interpretation in V1](0012-use-neutral-variation-interpretation.md) · Accepted · amended by 0022, 0031
+- [0012 — Avoid Health Interpretation in V1](0012-use-neutral-variation-interpretation.md) · Accepted · amended by 0022, 0031, 0054
 - [0029 — Include Offline-first Logging in V2](0029-include-offline-first-logging-v2.md) · Accepted
 - [0032 — Add Waist, Sleep, Disposition and Notes Fields](0032-add-waist-sleep-disposition-and-notes-fields.md) · Accepted
 - [0035 — Use Seven-day Weekly Target](0035-use-seven-day-weekly-target.md) · Accepted
@@ -43,6 +43,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0049 — Empty CSV Cell Keeps the Stored Value](0049-empty-csv-cell-keeps-the-stored-value.md) · Accepted · amends 0043
 - [0050 — Daily Logging Reminder via Web Push](0050-daily-logging-reminder-via-web-push.md) · Accepted · amends 0046
 - [0052 — Hideable Optional Measurement Fields](0052-hideable-optional-measurement-fields.md) · Accepted
+- [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031
 
 ### Platform
 
@@ -65,8 +66,8 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0018 — Include Basic PWA in V1](0018-include-basic-pwa-v1.md) · Accepted
 - [0022 — Decide V1 UI Direction](0022-decide-v1-ui-direction.md) · Accepted · amends 0012 · amended by 0030, 0033, 0034
 - [0026 — Use Radix UI Components](0026-use-radix-ui-components.md) · Superseded · superseded by 0051
-- [0030 — Allow Charts in Trends](0030-allow-charts-in-trends.md) · Accepted · amends 0022
-- [0031 — Use Neutral Variation Color](0031-use-neutral-variation-color.md) · Accepted · amends 0012
+- [0030 — Allow Charts in Trends](0030-allow-charts-in-trends.md) · Accepted · amends 0022 · amended by 0054
+- [0031 — Use Neutral Variation Color](0031-use-neutral-variation-color.md) · Accepted · amends 0012 · amended by 0054
 - [0033 — Use Bottom Navigation](0033-use-bottom-navigation.md) · Accepted · amends 0022
 - [0034 — Support Light, Dark and System Themes](0034-support-light-dark-and-system-themes.md) · Accepted · amends 0022 · amended by 0051
 - [0037 — Use TanStack Query for Server State](0037-use-tanstack-query-for-server-state.md) · Accepted

@@ -26,6 +26,7 @@ import type { CsvImportPreview } from "../../../../types/measurements"
 import { AiAgentsSection } from "./components/AiAgentsSection"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
 import { CsvFormatDialog } from "./components/CsvFormatDialog"
+import { GoalSection } from "./components/GoalSection"
 import { HeightDialog } from "./components/HeightDialog"
 import { ImportPreviewDialog } from "./components/ImportPreviewDialog"
 import { MeasurementFieldsSection } from "./components/MeasurementFieldsSection"
@@ -252,6 +253,8 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
           </span>
         </button>
       </Card>
+
+      <GoalSection />
 
       <ReminderSection />
 

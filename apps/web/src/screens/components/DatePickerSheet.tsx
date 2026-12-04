@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
@@ -22,8 +22,12 @@ import {
   formatDayLabel,
   getMonthRange,
   parseIsoDate,
+  shiftIsoDate,
   toIsoDate,
 } from "../../utils/date-format"
+
+/** "past" picks a measurement date (up to today, marking days with a record); "future" picks a deadline (after today). */
+export type CalendarRange = "past" | "future"
 
 type DatePickerSheetProps = {
   date: string
@@ -37,11 +41,13 @@ export function DatePickerSheet({
   onDateChange,
   today,
 }: DatePickerSheetProps) {
-  const [open, setOpen] = useState(false)
-
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
+    <CalendarSheet
+      date={date}
+      onSelect={onDateChange}
+      range="past"
+      today={today}
+      trigger={
         <button
           aria-haspopup="dialog"
           aria-label={`Data da medida, ${formatDayLabel(date)}, abrir calendário`}
@@ -51,15 +57,42 @@ export function DatePickerSheet({
           {formatDayLabel(date)}
           <CaretDown aria-hidden="true" size={16} weight="bold" />
         </button>
-      </SheetTrigger>
+      }
+    />
+  )
+}
+
+type CalendarSheetProps = {
+  date: string | null
+  onSelect: (date: string) => void
+  range: CalendarRange
+  today: string
+  /** A button; the sheet opens when it is tapped. */
+  trigger: ReactNode
+}
+
+/** A bottom-sheet calendar that closes on choosing a day. */
+export function CalendarSheet({
+  date,
+  onSelect,
+  range,
+  today,
+  trigger,
+}: CalendarSheetProps) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent aria-describedby={undefined}>
         <SheetTitle className="sr-only">Escolher data</SheetTitle>
         <Calendar
           date={date}
           onSelect={(next) => {
             setOpen(false)
-            onDateChange(next)
+            onSelect(next)
           }}
+          range={range}
           today={today}
         />
       </SheetContent>
@@ -111,14 +144,19 @@ const navButtonClass =
 function Calendar({
   date,
   onSelect,
+  range,
   today,
 }: {
-  date: string
+  date: string | null
   onSelect: (date: string) => void
+  range: CalendarRange
   today: string
 }) {
-  const [month, setMonth] = useState(() => parseIsoDate(date))
-  const recorded = useRecordedDays(getMonthRange(month).from)
+  const isPast = range === "past"
+  const [month, setMonth] = useState(() =>
+    parseIsoDate(date ?? (isPast ? today : shiftIsoDate(today, 1))),
+  )
+  const recorded = useRecordedDays(getMonthRange(month).from, isPast)
   const todayDate = parseIsoDate(today)
   // Only the grid's first column follows this; weekly calculations stay Monday to Sunday.
   const weekStart = getCalendarWeekStart()
@@ -146,8 +184,13 @@ function Calendar({
             <CaretRight aria-hidden="true" size={20} weight="bold" />
           ),
       }}
-      disabled={{ after: todayDate }}
-      endMonth={todayDate}
+      disabled={
+        isPast
+          ? { after: todayDate }
+          : { before: parseIsoDate(shiftIsoDate(today, 1)) }
+      }
+      endMonth={isPast ? todayDate : undefined}
+      startMonth={isPast ? undefined : todayDate}
       labels={{
         // The default label prefixes English "Today, " and "selected" that the locale does not translate.
         labelDayButton: (day, modifiers, options, dateLib) =>
@@ -167,7 +210,7 @@ function Calendar({
           onSelect(toIsoDate(day))
         }
       }}
-      selected={parseIsoDate(date)}
+      selected={date ? parseIsoDate(date) : undefined}
       weekStartsOn={weekStart === "sunday" ? 0 : 1}
     />
   )

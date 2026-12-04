@@ -26,6 +26,24 @@ _Avoid_: API key, access token, session token
 
 _Avoid_: alert, notification (for this feature in general), alarm
 
+## Goals
+
+**Goal**: The User's weight target, of type Perder, Ganhar or Manter, with an optional pace (a deadline or a weekly rate) and optional Secondary targets. A User has at most one active Goal; saving a change closes it yesterday and opens a new one today, so any date resolves to the Goal in force then. Whether it is reached is computed, never stored.
+
+_Avoid_: objective, plan, diet
+
+**Secondary target**: A target value for body fat (%), muscle (%) or waist (cm) inside a Goal. It inherits the Goal's deadline and takes its direction from the Start reference vs the target.
+
+_Avoid_: sub-goal, extra goal
+
+**Start reference**: The value of a metric when a Goal was saved: the 7-day calendar average ending that day, or the latest record when that window is empty. The expected line runs from it to the target.
+
+_Avoid_: baseline, initial weight
+
+**Pace status**: How the current 7-day average compares with the value expected today on the line to the target: "Adiantado", "No ritmo" (within ±0.3 kg, ±0.3 p.p. or ±0.5 cm) or "Atrasado". Manter uses "Na faixa" / "Fora da faixa"; "Prazo encerrado" and "Meta atingida" take precedence.
+
+_Avoid_: score, grade, performance
+
 ## Measurements
 
 **Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes. Each User has at most one per date; selecting a date with a Measurement edits it.
@@ -52,7 +70,7 @@ _Avoid_: last week (ambiguous with the last seven days), baseline
 
 ## Changes
 
-**Variation**: The difference between the Current week's average and the Comparison week's average for one metric, shown with a direction (up, down or stable) in one neutral tone, never as good or bad. It is stable when the difference rounds to zero at the displayed precision.
+**Variation**: The difference between the Current week's average and the Comparison week's average for one metric, shown with a direction (up, down or stable), never as good or bad. It is neutral in tone; once the goal display ships (ADR 0054), a metric that has a target under an active Goal is green toward the Goal and amber away from it. It is stable when the difference rounds to zero at the displayed precision.
 
 _Avoid_: progress, improvement, delta (in UI copy)
 
