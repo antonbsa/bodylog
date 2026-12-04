@@ -38,6 +38,11 @@ import {
 } from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
 import { Button } from "../components/Button"
+import { useSessionUser } from "../hooks/useSessionUser"
+import {
+  enabledMeasurementFields,
+  isMetricShown,
+} from "../utils/measurement-fields"
 import { Skeleton } from "../components/Skeleton"
 import { PageTitle } from "./components/PageTitle"
 import { VariationBadge } from "./components/VariationBadge"
@@ -45,7 +50,12 @@ import { TrendChart } from "./components/TrendChart"
 import { TrendMetricSheet } from "./components/TrendMetricSheet"
 
 export function TrendsScreen() {
-  const [metricKey, setMetricKey] = useState<TrendMetricKey>("weightKg")
+  const [selectedKey, setMetricKey] = useState<TrendMetricKey>("weightKg")
+  const enabledFields = enabledMeasurementFields(useSessionUser().data)
+  // A metric hidden after it was picked falls back to weight.
+  const metricKey = isMetricShown(enabledFields, selectedKey)
+    ? selectedKey
+    : "weightKg"
   const [unit, setUnit] = useState<TrendUnit>("%")
   const [period, setPeriod] = useState<TrendPeriod>("30")
   const query = useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
@@ -68,6 +78,7 @@ export function TrendsScreen() {
 
       <div className="grid gap-3">
         <TrendMetricSheet
+          enabledFields={enabledFields}
           metricKey={metricKey}
           onSelect={setMetricKey}
           points={points}

@@ -28,17 +28,6 @@
   padding-bottom: calc(var(--reg-foot-h, 0px) + var(--spacing-4));
 }
 
-/* Histórico columns: date, three values and the note icon in the simple view; date plus seven values in the detailed one. */
-@utility grid-cols-history {
-  grid-template-columns: 80px repeat(3, minmax(0, 1fr)) 18px;
-}
-
-@utility grid-cols-history-detailed {
-  grid-template-columns:
-    36px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr)
-    minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr);
-}
-
 /* Tab bar insets: the home indicator below, the notch or rounded corners at the sides. */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);

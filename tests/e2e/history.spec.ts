@@ -1,5 +1,6 @@
 import {
   expect,
+  hideMeasurementFields,
   type Page,
   type Route,
   signedInSession,
@@ -728,4 +729,37 @@ test("the history skeleton is static with reduced motion", async ({ page }) => {
   await expect(block).toBeVisible()
   await expect(block).toHaveCSS("animation-name", "none")
   release()
+})
+
+test("the simple view leaves out the hidden fat column", async ({ page }) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+  await hideMeasurementFields(page, ["bodyFatPercentage"])
+  await page.goto("/historico")
+
+  await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
+    "PesoMúsculo",
+  )
+  await expect(page.locator('[data-slot="history-row"]').first()).toHaveText(
+    "qua 11/1172,4kg41,4%Com anotação",
+  )
+})
+
+test("the detailed view leaves out hidden columns and refits the grid", async ({
+  page,
+}) => {
+  await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
+  await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"])
+  await page.goto("/historico")
+  await viewSwitch(page).click()
+
+  await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
+    "PesokgMúsc.%Metab.kcalSonohDisp.1–5",
+  )
+  await expect(page.locator('[data-slot="history-average-values"]')).toHaveText(
+    "Média72,741,41.8507,54,0",
+  )
+  await expect(page.locator('[data-slot="history-row"]')).toHaveText([
+    "11/11quaCom anotação72,441,41.8507,54",
+    "09/11seg73,0————",
+  ])
 })

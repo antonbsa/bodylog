@@ -1,7 +1,12 @@
 import { test as base } from "@playwright/test"
 
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
-import type { SessionResponse } from "../../types/auth"
+import type {
+  OptionalMeasurementField,
+  SessionResponse,
+} from "../../types/auth"
+
+import type { Page } from "@playwright/test"
 
 export { expect, type Page, type Route } from "@playwright/test"
 
@@ -31,4 +36,24 @@ export const signedInSession: SessionResponse = {
     measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   },
+}
+
+/** Answers the session with the default fields minus `hidden`; call after the spec's own mock so it takes precedence. */
+export async function hideMeasurementFields(
+  page: Page,
+  hidden: OptionalMeasurementField[],
+) {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      body: JSON.stringify({
+        user: {
+          ...signedInSession.user,
+          measurementFields: DEFAULT_MEASUREMENT_FIELDS.filter(
+            (field) => !hidden.includes(field),
+          ),
+        },
+      }),
+      contentType: "application/json",
+    }),
+  )
 }

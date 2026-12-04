@@ -1,5 +1,6 @@
 import {
   expect,
+  hideMeasurementFields,
   type Page,
   type Route,
   signedInSession,
@@ -537,4 +538,17 @@ test("the selection follows refetched data and clears when its day disappears", 
   await page.evaluate(() => window.dispatchEvent(new Event("focus")))
   await expect(readout).toHaveText("Toque no gráfico para ver os valores.")
   await expect(page.getByTestId("trend-marker")).toHaveCount(0)
+})
+
+test("the picker lists only weight and the metrics the account shows", async ({
+  page,
+}) => {
+  await mockTrends(page, [], { points: bodyPoints })
+  await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"])
+  await page.goto("/tendencias")
+  await openPicker(page)
+
+  await expect(
+    sheet(page).getByRole("radiogroup", { name: "Métrica" }).getByRole("radio"),
+  ).toHaveText(["Peso78,0 kg", "Músculo42,0 %", "Sono—", "Disposição—"])
 })

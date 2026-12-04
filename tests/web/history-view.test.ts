@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
+  detailedGridColumns,
   getHistoryView,
   saveHistoryView,
+  simpleGridColumns,
 } from "../../apps/web/src/utils/history-view"
 
 const KEY = "bodylog-history-view"
@@ -63,5 +65,22 @@ describe("saveHistoryView", () => {
     stubStorage(throwingStorage())
 
     expect(() => saveHistoryView("detailed")).not.toThrow()
+  })
+})
+
+describe("grid columns", () => {
+  it("keeps today's detailed grid for the full set of seven columns", () => {
+    expect(detailedGridColumns([1, 1, 1.05, 1.1, 1.3, 0.9, 1])).toBe(
+      "36px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr)",
+    )
+  })
+
+  it("shrinks the detailed grid to the columns shown", () => {
+    expect(detailedGridColumns([1])).toBe("36px minmax(0, 1fr)")
+  })
+
+  it("keeps today's simple grid with weight, fat and muscle", () => {
+    expect(simpleGridColumns(3)).toBe("80px repeat(3, minmax(0, 1fr)) 18px")
+    expect(simpleGridColumns(1)).toBe("80px repeat(1, minmax(0, 1fr)) 18px")
   })
 })

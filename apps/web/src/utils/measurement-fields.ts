@@ -34,3 +34,19 @@ export function toggleMeasurementField(
     on ? [...enabled, field] : enabled.filter((item) => item !== field),
   )
 }
+
+/** Whether a screen with a metric of this key shows it: weight always, the rest when enabled (no stored-value exception outside Registro). */
+export function isMetricShown(
+  enabled: readonly OptionalMeasurementField[],
+  key: string,
+): boolean {
+  return key === "weightKg" || (enabled as readonly string[]).includes(key)
+}
+
+/** The metrics a screen lists for the account, keeping their order. */
+export function filterShownMetrics<T extends { key: string }>(
+  metrics: readonly T[],
+  enabled: readonly OptionalMeasurementField[],
+): T[] {
+  return metrics.filter((metric) => isMetricShown(enabled, metric.key))
+}

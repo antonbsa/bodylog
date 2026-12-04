@@ -5,7 +5,9 @@ import type { SessionUser } from "../../types/auth"
 import type { Measurement } from "../../types/measurements"
 import {
   enabledMeasurementFields,
+  filterShownMetrics,
   isFieldVisible,
+  isMetricShown,
   toggleMeasurementField,
 } from "../../apps/web/src/utils/measurement-fields"
 
@@ -80,5 +82,34 @@ describe("toggleMeasurementField", () => {
     expect(
       toggleMeasurementField(["notes", "waistCm"], "bodyFatPercentage", true),
     ).toEqual(["bodyFatPercentage", "waistCm", "notes"])
+  })
+})
+
+describe("isMetricShown and filterShownMetrics", () => {
+  const metrics = [
+    { key: "weightKg" },
+    { key: "bodyFatPercentage" },
+    { key: "waistCm" },
+    { key: "sleepHours" },
+  ]
+
+  it("always keeps weight and keeps the enabled metrics in order", () => {
+    expect(filterShownMetrics(metrics, ["sleepHours", "waistCm"])).toEqual([
+      { key: "weightKg" },
+      { key: "waistCm" },
+      { key: "sleepHours" },
+    ])
+  })
+
+  it("keeps only weight when nothing is enabled", () => {
+    expect(filterShownMetrics(metrics, [])).toEqual([{ key: "weightKg" }])
+    expect(isMetricShown([], "weightKg")).toBe(true)
+    expect(isMetricShown([], "bodyFatPercentage")).toBe(false)
+  })
+
+  it("shows every metric with the default set", () => {
+    expect(filterShownMetrics(metrics, DEFAULT_MEASUREMENT_FIELDS)).toEqual(
+      metrics,
+    )
   })
 })

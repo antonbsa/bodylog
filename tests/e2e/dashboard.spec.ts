@@ -1,5 +1,6 @@
 import {
   expect,
+  hideMeasurementFields,
   type Page,
   type Route,
   signedInSession,
@@ -541,4 +542,69 @@ test("the Início skeletons are static with reduced motion", async ({
   await expect(block).toBeVisible()
   await expect(block).toHaveCSS("animation-name", "none")
   release()
+})
+
+test("Início leaves out the metrics the account hid", async ({ page }) => {
+  await mockHome(page, {
+    current: currentWeek([TODAY], {
+      bodyFatPercentage: 14.2,
+      waistCm: 81,
+      weightKg: 73.4,
+    }),
+    measurements: [
+      createMeasurement(TODAY, {
+        bodyFatPercentage: 18.6,
+        disposition: 4,
+        musclePercentage: 41.4,
+        restingMetabolismKcal: 1652,
+        sleepHours: 7,
+        waistCm: 82,
+        weightKg: 72.4,
+      }),
+    ],
+  })
+  await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"])
+
+  await page.goto("/")
+
+  await expect(todayCard(page).locator('[data-slot="today-mini"]')).toHaveText([
+    "Músculo41,4%",
+    "Metabolismo1652kcal",
+    "Sono7,0h",
+    "Disposição4/5",
+  ])
+  await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveText([
+    /^Peso/,
+    /^Músculo/,
+    /^Sono/,
+    /^Disposição/,
+  ])
+})
+
+test("Início with every optional metric hidden shows only the weight", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    current: currentWeek([TODAY]),
+    measurements: [createMeasurement(TODAY, { weightKg: 72.4 })],
+  })
+  await hideMeasurementFields(page, [
+    "bodyFatPercentage",
+    "musclePercentage",
+    "restingMetabolismKcal",
+    "waistCm",
+    "sleepHours",
+    "disposition",
+    "notes",
+  ])
+
+  await page.goto("/")
+
+  await expect(
+    todayCard(page).locator('[data-slot="today-weight"]'),
+  ).toHaveText("72,4")
+  await expect(todayCard(page).locator('[data-slot="today-mini"]')).toHaveCount(
+    0,
+  )
+  await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveCount(1)
 })

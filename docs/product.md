@@ -189,8 +189,8 @@ The system must display recorded measurements.
 
 - Histórico groups recorded days into week cards, newest week first, and within a card lists days newest first.
 - Each week card shows its period, its count of recorded days and a "Média" row with the week's average weight, body fat and muscle.
-- Each day row shows the date with weekday, weight, body fat percentage and muscle percentage, with an em dash for a missing value.
-- A "Simples / Detalhado" switch next to the title toggles the view for every card with one tap anywhere on it. Simples is the default and shows the fields above; Detalhado is a compact table with one line per day and seven columns (weight, body fat, muscle, waist, resting metabolism, sleep, disposition), the same columns in the "Média" row, an em dash for a missing value, and no horizontal scroll from 320 px.
+- Each day row shows the date with weekday, weight, body fat percentage and muscle percentage, with an em dash for a missing value. A field the account hid in Ajustes has no column in either view (ADR 0052).
+- A "Simples / Detalhado" switch next to the title toggles the view for every card with one tap anywhere on it. Simples is the default and shows the fields above; Detalhado is a compact table with one line per day and a column for weight plus each field the account shows (up to body fat, muscle, waist, resting metabolism, sleep and disposition), the same columns in the "Média" row, an em dash for a missing value, and no horizontal scroll from 320 px.
 - The chosen view is kept on the device, and a storage failure falls back to Simples without an error.
 - A day row shows a note icon when the record has notes.
 - Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; BMI appears only in the registration screen in edit mode, and body fat and muscle mass appear there and in Tendências (as kg).
@@ -207,6 +207,7 @@ The system must calculate derived body metrics from the stored values.
 - BMI is calculated from weight and the height the user sets in Ajustes; while no height is set, BMI shows "—" and Ajustes says the height is missing.
 - Body fat mass is calculated when weight and body fat percentage are available.
 - Muscle mass is calculated when weight and muscle percentage are available.
+- Tendências lists weight and the metrics the account shows; a selected metric that gets hidden falls back to weight (ADR 0052).
 - Tendências shows body fat and muscle in % or kg, the kg per record calculated from weight and the percentage.
 - Derived values are not required to be stored in the database.
 
@@ -233,7 +234,7 @@ The system must group measurements by week and calculate weekly averages.
 - The system shows how many measurements were used in the current week.
 - The UI shows the current week registration count against a 7-day target, with the recorded days (ADR 0035).
 - The API returns weekly averages for all ten recorded metrics.
-- Início shows six of them: weight, body fat, muscle, waist, sleep and disposition; metabolism and derived values are not shown there.
+- Início shows up to six of them: weight, body fat, muscle, waist, sleep and disposition, leaving out the ones the account hid in Ajustes (ADR 0052); metabolism and derived values are not shown in the weekly block.
 
 ---
 
@@ -261,7 +262,7 @@ The system must provide a dashboard as the main screen.
 #### Acceptance Criteria
 
 - The dashboard is the initial authenticated screen.
-- The dashboard shows current week averages for weight, body fat, muscle, waist, sleep and disposition.
+- The dashboard shows current week averages for weight and for each of body fat, muscle, waist, sleep and disposition that the account shows (ADR 0052).
 - If the current week has no records yet, the dashboard summary cards show empty values (`-`) instead of another week's metrics.
 - The dashboard shows comparison against the previous week.
 - The dashboard includes a button to open the measurement form.

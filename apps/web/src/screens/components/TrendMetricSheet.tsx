@@ -9,7 +9,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import type { OptionalMeasurementField } from "../../../../../types/auth"
 import type { TrendPoint } from "../../../../../types/trends"
+import { filterShownMetrics } from "../../utils/measurement-fields"
 import { formatFixed } from "../../utils/number-format"
 import {
   TREND_METRICS,
@@ -20,6 +22,7 @@ import {
 } from "../../utils/trends"
 
 type TrendMetricSheetProps = {
+  enabledFields: readonly OptionalMeasurementField[]
   metricKey: TrendMetricKey
   onSelect: (key: TrendMetricKey) => void
   /** Undefined while the trends are loading; the rows then show no values. */
@@ -45,6 +48,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 
 /** Full-width button that opens a bottom sheet listing each metric with its last recorded value. */
 export function TrendMetricSheet({
+  enabledFields,
   metricKey,
   onSelect,
   points,
@@ -74,7 +78,7 @@ export function TrendMetricSheet({
           onKeyDown={moveFocus}
           role="radiogroup"
         >
-          {TREND_METRICS.map((item) => {
+          {filterShownMetrics(TREND_METRICS, enabledFields).map((item) => {
             const metric = getTrendMetric(item.key, unit)
             const value = points ? getLastValue(points, item.key, unit) : null
             const isCurrent = item.key === metricKey

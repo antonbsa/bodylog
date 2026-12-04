@@ -3,15 +3,18 @@ import { useState } from "react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import {
-  DETAILED_COLUMNS,
   HistoryWeekCard,
   WeekAverages,
   WeekTitle,
+  getHistoryColumns,
   rowClass,
 } from "./components/HistoryWeekCard"
 import { Button } from "../components/Button"
 import { Skeleton } from "../components/Skeleton"
 import { PageTitle } from "./components/PageTitle"
+import { useSessionUser } from "../hooks/useSessionUser"
+import { enabledMeasurementFields } from "../utils/measurement-fields"
+import type { OptionalMeasurementField } from "../../../../types/auth"
 import { useHistoryWeeks } from "../hooks/useHistoryWeeks"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
 import { useTabNavigate } from "../hooks/useTabNavigate"
@@ -30,15 +33,18 @@ const PLACEHOLDER_ROWS = 5
 
 /** Stands in for a week card while loading or after a failed load, so the screen keeps its height. */
 function PlaceholderWeek({
+  enabled,
   error,
   onRetry,
   view,
 }: {
+  enabled: readonly OptionalMeasurementField[]
   error: string | null
   onRetry: () => void
   view: HistoryView
 }) {
   const detailed = view === "detailed"
+  const columns = getHistoryColumns(enabled)
 
   return (
     <section aria-busy={error === null} aria-label="Semana">
@@ -74,35 +80,37 @@ function PlaceholderWeek({
           </div>
         ) : (
           <>
-            <WeekAverages averages={null} view={view} />
+            <WeekAverages averages={null} enabled={enabled} view={view} />
             <div className="divide-y divide-border">
               {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) =>
                 detailed ? (
                   <div
-                    className={cn(
-                      rowClass,
-                      "grid grid-cols-history-detailed px-1",
-                    )}
+                    className={cn(rowClass, "grid px-1")}
                     data-slot="history-row"
                     data-view="detailed"
                     key={index}
+                    style={columns.detailedStyle}
                   >
                     <Skeleton className="h-4 w-full" />
-                    {DETAILED_COLUMNS.map((column) => (
+                    {columns.detailed.map((column) => (
                       <Skeleton className="h-4 w-full" key={column.key} />
                     ))}
                   </div>
                 ) : (
                   <div
-                    className={cn(rowClass, "grid grid-cols-history gap-x-1")}
+                    className={cn(rowClass, "grid gap-x-1")}
                     data-slot="history-row"
                     data-view="simple"
                     key={index}
+                    style={columns.simpleStyle}
                   >
                     <Skeleton className="h-4 w-1/2" />
-                    <Skeleton className="h-6 w-full" />
-                    <Skeleton className="h-6 w-full" />
-                    <Skeleton className="h-6 w-full" />
+                    {Array.from(
+                      { length: 1 + columns.simple.length },
+                      (_, i) => (
+                        <Skeleton className="h-6 w-full" key={i} />
+                      ),
+                    )}
                     <span />
                   </div>
                 ),
@@ -119,6 +127,7 @@ export function HistoryScreen() {
   const { loadMore, reload, state } = useHistoryWeeks()
   const { navigate } = useTabNavigate()
   const [view, setView] = useState(getHistoryView)
+  const enabled = enabledMeasurementFields(useSessionUser().data)
 
   useRefreshOnResume(reload)
 
@@ -186,6 +195,7 @@ export function HistoryScreen() {
           {state.status === "loaded" ? (
             state.weeks.map((week) => (
               <HistoryWeekCard
+                enabled={enabled}
                 key={week.summary.weekStartDate}
                 onOpenDate={openDate}
                 view={view}
@@ -194,6 +204,7 @@ export function HistoryScreen() {
             ))
           ) : (
             <PlaceholderWeek
+              enabled={enabled}
               error={state.message}
               onRetry={reload}
               view={view}
