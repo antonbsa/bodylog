@@ -959,6 +959,48 @@ test("a failed save reverts the switch and shows the error", async ({
   await expect(fieldSwitch(page, "Cintura")).toBeChecked()
 })
 
+test("a save that never answers times out, reverts and lets the next toggle save", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const updates = await mockProfile(page, {})
+  let held = 0
+
+  // The first PATCH never answers; later ones reach the profile mock.
+  await page.route("**/api/me", async (route) => {
+    if (held++ === 0) {
+      return
+    }
+
+    await route.fallback()
+  })
+  await page.clock.install()
+  await page.goto("/ajustes")
+
+  await fieldSwitch(page, "Gordura").click()
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect.poll(() => held).toBe(1)
+
+  await page.clock.runFor(15_000)
+  await expect(failure(page)).toContainText("Não foi possível concluir a ação.")
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+
+  await fieldSwitch(page, "Cintura").click()
+  await expect.poll(() => updates.length).toBe(1)
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  expect(updates[0]).toEqual({
+    measurementFields: [
+      "bodyFatPercentage",
+      "musclePercentage",
+      "restingMetabolismKcal",
+      "sleepHours",
+      "disposition",
+      "notes",
+    ],
+  })
+})
+
 test("rapid toggles keep every change and the last save carries them all", async ({
   page,
 }) => {

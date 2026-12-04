@@ -35,11 +35,13 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
 export async function updateProfile(
   update: UpdateProfileRequest,
+  signal?: AbortSignal,
 ): Promise<SessionUser> {
   const response = await api("/api/me", {
     body: JSON.stringify(update),
     headers: { "content-type": "application/json" },
     method: "PATCH",
+    signal,
   })
 
   if (!response.ok) {

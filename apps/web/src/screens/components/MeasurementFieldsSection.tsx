@@ -54,6 +54,9 @@ const GROUPS: Array<{
   { fields: [{ key: "notes", label: "Notas" }], id: "notes", title: "Notas" },
 ]
 
+// A request that never answers would hold every later save in the queue behind it.
+const SAVE_TIMEOUT_MS = 15_000
+
 const groupTitleClass = "pt-3 text-xs font-semibold text-muted-foreground"
 
 /** Ajustes group that picks which optional fields Registro, Início, Tendências and Histórico show (ADR 0052); each switch saves at once. */
@@ -91,7 +94,10 @@ export function MeasurementFieldsSection() {
     })
 
     saveQueue.current = saveQueue.current.then(() =>
-      updateProfile({ measurementFields: next })
+      updateProfile(
+        { measurementFields: next },
+        AbortSignal.timeout(SAVE_TIMEOUT_MS),
+      )
         .then((updated) => {
           confirmedFields.current = updated.measurementFields
 
