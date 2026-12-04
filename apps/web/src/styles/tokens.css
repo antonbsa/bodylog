@@ -184,8 +184,6 @@
   /* Control height: the one button size. */
   --spacing-control: 48px;
   --spacing-tap: 44px;
-  /* Segmented control height: a tap-height item plus 4px padding on each side. */
-  --spacing-segmented: 52px;
   --container-switch: 56px;
   --container-dialog: 340px;
   /* Dialogs whose content is reading text (steps, commands). */

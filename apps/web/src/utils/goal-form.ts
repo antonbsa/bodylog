@@ -5,10 +5,14 @@ import {
   type GoalValidation,
 } from "../../../../domain/goal"
 import type { Goal, GoalMetricValues, GoalType } from "../../../../types/goals"
-import { formatDisplayDateFromIso, parseDisplayDate } from "./date-format"
+import { formatDisplayDateFromIso } from "./date-format"
 import { NUMERIC_FIELDS, type NumericFieldConfig } from "./measurement-form"
 import { formatFixed, formatPreciseDisplayNumber } from "./number-format"
-import { maskedDigitsToNumber, numberToMaskedDigits } from "./numeric-mask"
+import {
+  formatMaskedDigits,
+  maskedDigitsToNumber,
+  numberToMaskedDigits,
+} from "./numeric-mask"
 
 export type GoalPaceChoice = "none" | "deadline" | "rate"
 
@@ -17,12 +21,12 @@ export type SecondaryTargetKey =
   | "musclePercentage"
   | "waistCm"
 
-/** Masked digits per field, and the deadline as typed (`dd/mm/aaaa`); a secondary target exists in the form exactly while its key is present. */
+/** Masked digits per field and the deadline as an ISO date, "" when unset; an empty secondary target means none. */
 export type GoalFormState = {
   deadline: string
   paceChoice: GoalPaceChoice
   rateDigits: string
-  secondaryDigits: Partial<Record<SecondaryTargetKey, string>>
+  secondaryDigits: Record<SecondaryTargetKey, string>
   toleranceDigits: string
   type: GoalType
   weightDigits: string
@@ -38,19 +42,19 @@ export const GOAL_PACE_OPTIONS: Array<{
   label: string
   value: GoalPaceChoice
 }> = [
-  { label: "Sem prazo", value: "none" },
+  // "Sem prazo" wraps at 320 px; the summary still reads "Sem prazo"
+  { label: "Nenhum", value: "none" },
   { label: "Prazo", value: "deadline" },
   { label: "Ritmo", value: "rate" },
 ]
 
-/** The line under the pace choice; it fills the space Manter's tolerance hint takes, so switching type keeps the layout. */
 export const GOAL_PACE_HINTS: Record<GoalPaceChoice, string> = {
   deadline: "O peso alvo tem uma data para ser atingido.",
   none: "Acompanha só a distância até o peso alvo.",
   rate: "Quanto o peso muda por semana até o alvo.",
 }
 
-export const GOAL_TOLERANCE_HINT = "Faixa: peso alvo menos e mais a tolerância."
+export const GOAL_TOLERANCE_HINT = "Para cada lado do alvo."
 
 export const GOAL_WEIGHT_FIELD: NumericFieldConfig = {
   ...NUMERIC_FIELDS.weightKg,
@@ -64,11 +68,12 @@ export const GOAL_TOLERANCE_FIELD: NumericFieldConfig = {
   unit: "kg",
 }
 
+// "kg" alone fits the unit column; the label says it is per week
 export const GOAL_RATE_FIELD: NumericFieldConfig = {
   decimals: 2,
   label: "Ritmo semanal",
   maxDigits: 3,
-  unit: "kg/semana",
+  unit: "kg",
 }
 
 export const SECONDARY_TARGETS: Array<{
@@ -106,7 +111,11 @@ export function emptyGoalForm(): GoalFormState {
     deadline: "",
     paceChoice: "none",
     rateDigits: "",
-    secondaryDigits: {},
+    secondaryDigits: {
+      bodyFatPercentage: "",
+      musclePercentage: "",
+      waistCm: "",
+    },
     toleranceDigits: "",
     type: "lose",
     weightDigits: "",
@@ -115,18 +124,14 @@ export function emptyGoalForm(): GoalFormState {
 
 /** The form's starting state for editing an existing goal. */
 export function goalToForm(goal: Goal): GoalFormState {
-  const secondaryDigits: GoalFormState["secondaryDigits"] = {}
+  const secondaryDigits = emptyGoalForm().secondaryDigits
 
   for (const { field, goalField, key } of SECONDARY_TARGETS) {
-    const value = goal[goalField]
-
-    if (value !== null) {
-      secondaryDigits[key] = numberToMaskedDigits(value, field.decimals)
-    }
+    secondaryDigits[key] = numberToMaskedDigits(goal[goalField], field.decimals)
   }
 
   return {
-    deadline: goal.deadline ? formatDisplayDateFromIso(goal.deadline) : "",
+    deadline: goal.deadline ?? "",
     paceChoice:
       goal.deadline !== null
         ? "deadline"
@@ -183,45 +188,9 @@ export function setPaceChoice(
   return { ...state, paceChoice }
 }
 
-export function addSecondaryTarget(
-  state: GoalFormState,
-  key: SecondaryTargetKey,
-): GoalFormState {
-  return state.secondaryDigits[key] === undefined
-    ? { ...state, secondaryDigits: { ...state.secondaryDigits, [key]: "" } }
-    : state
-}
-
-export function removeSecondaryTarget(
-  state: GoalFormState,
-  key: SecondaryTargetKey,
-): GoalFormState {
-  const secondaryDigits = { ...state.secondaryDigits }
-
-  delete secondaryDigits[key]
-
-  return { ...state, secondaryDigits }
-}
-
-/** Masks typed text as `dd/mm/aaaa`, keeping only the first 8 digits and adding each slash once a digit follows it. */
-export function maskDeadlineInput(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 8)
-
-  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
-    .filter(Boolean)
-    .join("/")
-}
-
-/** The secondary targets the form doesn't hold yet, in their fixed order. */
-export function availableSecondaryTargets(state: GoalFormState) {
-  return SECONDARY_TARGETS.filter(
-    ({ key }) => state.secondaryDigits[key] === undefined,
-  )
-}
-
 /**
  * Validates the form with the same rules the API runs, including the start checks when the reference is loaded, and returns the request body on success.
- * A pace or target the user chose but left empty is sent as 0 (or the raw text for a date), so the domain flags it instead of treating it as unset.
+ * A pace the user chose but left empty is sent as 0, so the domain flags it instead of treating it as unset; an empty secondary target is none.
  */
 export function validateGoalForm(
   state: GoalFormState,
@@ -241,18 +210,25 @@ export function validateGoalForm(
   }
 
   if (state.paceChoice === "deadline") {
-    draft.deadline = parseDisplayDate(state.deadline) ?? state.deadline
+    if (state.deadline === "") {
+      return {
+        field: "deadline",
+        message: "Escolha a data do prazo.",
+        ok: false,
+      }
+    }
+
+    draft.deadline = state.deadline
   } else if (state.paceChoice === "rate") {
     draft.weeklyRateKg =
       maskedDigitsToNumber(state.rateDigits, GOAL_RATE_FIELD.decimals) ?? 0
   }
 
   for (const { field, goalField, key } of SECONDARY_TARGETS) {
-    const digits = state.secondaryDigits[key]
-
-    if (digits !== undefined) {
-      draft[goalField] = maskedDigitsToNumber(digits, field.decimals) ?? 0
-    }
+    draft[goalField] = maskedDigitsToNumber(
+      state.secondaryDigits[key],
+      field.decimals,
+    )
   }
 
   const result = validateGoalInput(draft, today)
@@ -289,6 +265,55 @@ export function maintainBandHint(
   const suggestion = target < currentWeightKg ? "Perder" : "Ganhar"
 
   return `Atual: ${formatPreciseDisplayNumber(currentWeightKg)} kg, fora da faixa. Use ${suggestion}.`
+}
+
+/** The current value under a goal field, like Registro's "anterior:" hint; "" without one. */
+export function currentValueHint(
+  value: number | null | undefined,
+  decimals: number,
+): string {
+  return value == null
+    ? ""
+    : `atual: ${formatMaskedDigits(numberToMaskedDigits(value, decimals), decimals)}`
+}
+
+export type GoalPreview = {
+  current: string
+  /** The distance to the target, or Manter's band; null until both ends are known. */
+  detail: string | null
+  target: string
+}
+
+/** The "Atual → Alvo" summary at the top of the goal page, recomputed as the form changes. */
+export function goalPreview(
+  state: GoalFormState,
+  currentWeightKg: number | null,
+): GoalPreview {
+  const target = maskedDigitsToNumber(
+    state.weightDigits,
+    GOAL_WEIGHT_FIELD.decimals,
+  )
+  const tolerance = maskedDigitsToNumber(
+    state.toleranceDigits,
+    GOAL_TOLERANCE_FIELD.decimals,
+  )
+  const format = (value: number | null) =>
+    value === null ? "—" : formatFixed(value, 1)
+  let detail: string | null = null
+
+  if (state.type === "maintain") {
+    if (target !== null && tolerance !== null && tolerance > 0) {
+      detail = `Faixa de ${formatFixed(target - tolerance, 1)} a ${formatFixed(target + tolerance, 1)} kg`
+    }
+  } else if (target !== null && currentWeightKg !== null) {
+    detail = `${formatFixed(Math.abs(target - currentWeightKg), 1)} kg até o alvo`
+  }
+
+  return {
+    current: format(currentWeightKg),
+    detail,
+    target: format(target),
+  }
 }
 
 export type GoalSummaryRow = { label: string; value: string }

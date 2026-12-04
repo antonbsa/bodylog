@@ -4,48 +4,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "../../../../../infra/errors"
-import type { GoalInput } from "../../../../../types/goals"
-import { endGoal, getGoal, saveGoal } from "../../api/goal"
+import { endGoal, getGoal } from "../../api/goal"
 import { queryKeys } from "../../api/queryKeys"
 import { LoadingText } from "../../components/LoadingText"
+import { useTabNavigate } from "../../hooks/useTabNavigate"
 import { useToast } from "../../hooks/useToast"
 import { goalSummaryRows } from "../../utils/goal-form"
 import { ConfirmationDialog } from "./ConfirmationDialog"
-import { GoalDialog } from "./GoalDialog"
 import { SettingsSection, settingsRowClass } from "./SettingsRow"
 
-/** Ajustes group for the weight goal: define it, read its summary, edit it or end it (ADR 0054). */
+/** Ajustes group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
 export function GoalSection() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const goalQuery = useQuery({ queryFn: getGoal, queryKey: queryKeys.goal })
   const goal = goalQuery.data?.goal ?? null
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const { navigate } = useTabNavigate()
   const [isEndDialogOpen, setIsEndDialogOpen] = useState(false)
   const [isEnding, setIsEnding] = useState(false)
-
-  function handleSave(input: GoalInput) {
-    setIsSaving(true)
-    setSaveError(null)
-
-    saveGoal(input)
-      .then(async () => {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.goal })
-        setIsDialogOpen(false)
-        toast.showSuccess("Meta salva.")
-      })
-      .catch((error: unknown) => setSaveError(formatApiErrorMessage(error)))
-      .finally(() => setIsSaving(false))
-  }
-
-  function handleDialogOpenChange(open: boolean) {
-    if (!isSaving) {
-      setIsDialogOpen(open)
-      setSaveError(null)
-    }
-  }
 
   function handleConfirmEnd() {
     setIsEnding(true)
@@ -85,7 +61,7 @@ export function GoalSection() {
         {goalQuery.isSuccess && goal === null && (
           <button
             className={cn(settingsRowClass, "text-primary")}
-            onClick={() => setIsDialogOpen(true)}
+            onClick={() => navigate("/meta")}
             type="button"
           >
             Definir meta
@@ -108,7 +84,7 @@ export function GoalSection() {
           <>
             <button
               className={cn(settingsRowClass, "text-primary")}
-              onClick={() => setIsDialogOpen(true)}
+              onClick={() => navigate("/meta")}
               type="button"
             >
               Editar
@@ -123,16 +99,6 @@ export function GoalSection() {
           </>
         )}
       </SettingsSection>
-
-      <GoalDialog
-        goal={goal}
-        isSaving={isSaving}
-        onOpenChange={handleDialogOpenChange}
-        onSave={handleSave}
-        open={isDialogOpen}
-        saveError={saveError}
-        startReference={goalQuery.data?.startReference ?? null}
-      />
 
       <ConfirmationDialog
         confirmLabel="Encerrar"

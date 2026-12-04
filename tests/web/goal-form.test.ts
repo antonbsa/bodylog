@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  addSecondaryTarget,
-  availableSecondaryTargets,
+  currentValueHint,
   emptyGoalForm,
   formatGoalPace,
+  goalPreview,
   goalSummaryRows,
   goalToForm,
   maintainBandHint,
-  maskDeadlineInput,
-  removeSecondaryTarget,
   setGoalType,
-  setPaceChoice,
   validateGoalForm,
   type GoalFormState,
 } from "../../apps/web/src/utils/goal-form"
@@ -40,6 +37,12 @@ function goal(overrides: Partial<Goal> = {}): Goal {
   }
 }
 
+const NO_SECONDARY = {
+  bodyFatPercentage: "",
+  musclePercentage: "",
+  waistCm: "",
+}
+
 function form(overrides: Partial<GoalFormState> = {}): GoalFormState {
   return { ...emptyGoalForm(), weightDigits: "720", ...overrides }
 }
@@ -50,7 +53,7 @@ describe("goal form state", () => {
       deadline: "",
       paceChoice: "none",
       rateDigits: "",
-      secondaryDigits: {},
+      secondaryDigits: NO_SECONDARY,
       toleranceDigits: "",
       type: "lose",
       weightDigits: "",
@@ -67,10 +70,14 @@ describe("goal form state", () => {
         }),
       ),
     ).toEqual({
-      deadline: "15/03/2027",
+      deadline: "2027-03-15",
       paceChoice: "deadline",
       rateDigits: "",
-      secondaryDigits: { bodyFatPercentage: "150", waistCm: "855" },
+      secondaryDigits: {
+        bodyFatPercentage: "150",
+        musclePercentage: "",
+        waistCm: "855",
+      },
       toleranceDigits: "",
       type: "lose",
       weightDigits: "720",
@@ -110,16 +117,6 @@ describe("goal form state", () => {
     expect(setGoalType(form(), "gain", 72.66).weightDigits).toBe("720")
   })
 
-  it("masks the deadline as dd/mm/aaaa while typing", () => {
-    expect(maskDeadlineInput("1")).toBe("1")
-    expect(maskDeadlineInput("150")).toBe("15/0")
-    expect(maskDeadlineInput("15/03")).toBe("15/03")
-    expect(maskDeadlineInput("15032027")).toBe("15/03/2027")
-    expect(maskDeadlineInput("15/03/20279")).toBe("15/03/2027")
-    expect(maskDeadlineInput("ab15-03")).toBe("15/03")
-    expect(maskDeadlineInput("")).toBe("")
-  })
-
   it("drops the tolerance when switching away from Manter and keeps the pace", () => {
     const state = form({
       paceChoice: "rate",
@@ -137,24 +134,26 @@ describe("goal form state", () => {
     ).toMatchObject({ paceChoice: "rate", rateDigits: "50" })
   })
 
-  it("adds and removes secondary targets and offers only the ones not added", () => {
-    let state = form()
+  it("shows the current value under a secondary target", () => {
+    expect(currentValueHint(24.06, 1)).toBe("atual: 24,1")
+    expect(currentValueHint(null, 1)).toBe("")
+  })
 
-    expect(availableSecondaryTargets(state).map(({ key }) => key)).toEqual([
-      "bodyFatPercentage",
-      "musclePercentage",
-      "waistCm",
-    ])
-
-    state = addSecondaryTarget(state, "waistCm")
-    state = addSecondaryTarget(setPaceChoice(state, "none"), "waistCm")
-
-    expect(state.secondaryDigits).toEqual({ waistCm: "" })
-    expect(availableSecondaryTargets(state).map(({ key }) => key)).toEqual([
-      "bodyFatPercentage",
-      "musclePercentage",
-    ])
-    expect(removeSecondaryTarget(state, "waistCm").secondaryDigits).toEqual({})
+  it("previews the distance to the target, or Manter's band", () => {
+    expect(goalPreview(form(), 80.25)).toEqual({
+      current: "80,3",
+      detail: "8,3 kg até o alvo",
+      target: "72,0",
+    })
+    expect(
+      goalPreview(form({ toleranceDigits: "10", type: "maintain" }), 72),
+    ).toMatchObject({ detail: "Faixa de 71,0 a 73,0 kg" })
+    expect(goalPreview(form({ weightDigits: "" }), null)).toEqual({
+      current: "—",
+      detail: null,
+      target: "—",
+    })
+    expect(goalPreview(form({ type: "maintain" }), 72).detail).toBeNull()
   })
 })
 
@@ -175,13 +174,13 @@ describe("validateGoalForm", () => {
     })
   })
 
-  it("sends the chosen pace, the Manter tolerance and the added targets", () => {
+  it("sends the chosen pace, the Manter tolerance and the filled targets", () => {
     expect(
       validateGoalForm(
         form({
-          deadline: "15/03/2027",
+          deadline: "2027-03-15",
           paceChoice: "deadline",
-          secondaryDigits: { bodyFatPercentage: "150" },
+          secondaryDigits: { ...NO_SECONDARY, bodyFatPercentage: "150" },
         }),
         TODAY,
       ),
@@ -212,7 +211,7 @@ describe("validateGoalForm", () => {
     })
     expect(
       validateGoalForm(
-        form({ deadline: "10/06/2026", paceChoice: "deadline" }),
+        form({ deadline: "2026-06-10", paceChoice: "deadline" }),
         TODAY,
       ),
     ).toMatchObject({
@@ -220,11 +219,8 @@ describe("validateGoalForm", () => {
       message: "O prazo precisa ser uma data futura.",
     })
     expect(
-      validateGoalForm(
-        form({ deadline: "31/02/2027", paceChoice: "deadline" }),
-        TODAY,
-      ),
-    ).toMatchObject({ field: "deadline", message: "Informe um prazo válido." })
+      validateGoalForm(form({ deadline: "", paceChoice: "deadline" }), TODAY),
+    ).toMatchObject({ field: "deadline", message: "Escolha a data do prazo." })
   })
 
   it("runs the start checks when the start reference is loaded", () => {
@@ -265,19 +261,17 @@ describe("validateGoalForm", () => {
     expect(maintainBandHint(maintain, null)).toBeNull()
   })
 
-  it("flags a chosen pace or target left empty instead of dropping it", () => {
-    expect(
-      validateGoalForm(form({ paceChoice: "deadline" }), TODAY),
-    ).toMatchObject({ field: "deadline", ok: false })
+  it("flags a chosen pace left empty, while an empty secondary target is none", () => {
     expect(validateGoalForm(form({ paceChoice: "rate" }), TODAY)).toMatchObject(
       {
         field: "weeklyRateKg",
         ok: false,
       },
     )
-    expect(
-      validateGoalForm(form({ secondaryDigits: { waistCm: "" } }), TODAY),
-    ).toMatchObject({ field: "targetWaistCm", ok: false })
+    expect(validateGoalForm(form(), TODAY)).toMatchObject({
+      ok: true,
+      value: { targetWaistCm: null },
+    })
   })
 })
 

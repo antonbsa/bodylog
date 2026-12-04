@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { getSessionUser, logout, updateProfile } from "./api/auth"
 import { queryKeys } from "./api/queryKeys"
 import { LoadingText } from "./components/LoadingText"
+import { GoalScreen } from "./screens/GoalScreen"
 import { HistoryScreen } from "./screens/HistoryScreen"
 import { HomeScreen } from "./screens/HomeScreen"
 import { LoginScreen } from "./screens/LoginScreen"
@@ -102,6 +103,7 @@ export function App() {
           />
         </Route>
         <Route path="registro" element={<RegistrationScreen />} />
+        <Route path="meta" element={<GoalScreen />} />
       </Route>
       <Route path="privacidade" element={<PrivacyScreen />} />
       <Route path="*" element={<NotFoundScreen />} />
