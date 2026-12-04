@@ -150,6 +150,11 @@
   }
 }
 
+/* Reserves the classic desktop scrollbar's width even when nothing scrolls, so tabs with and without overflow share one column. */
+@utility scrollbar-gutter-stable {
+  scrollbar-gutter: stable;
+}
+
 /* Toasts sit above the pinned bar of the current screen: Registro's footer, else the tab bar, else the home indicator. */
 @utility bottom-above-bars {
   bottom: calc(
