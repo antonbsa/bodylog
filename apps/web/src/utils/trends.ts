@@ -57,6 +57,27 @@ export const TREND_METRICS: TrendMetric[] = [
     label: "Disposição",
     unit: "/5",
   },
+  {
+    changeUnit: "pts",
+    decimals: 1,
+    key: "energy",
+    label: "Energia",
+    unit: "/5",
+  },
+  {
+    changeUnit: "pts",
+    decimals: 1,
+    key: "jointPain",
+    label: "Dor",
+    unit: "/5",
+  },
+  {
+    changeUnit: "pts",
+    decimals: 1,
+    key: "alcohol",
+    label: "Álcool",
+    unit: "/3",
+  },
 ]
 
 /** The metric as shown for the unit; kg only applies to body fat and muscle. */
@@ -266,6 +287,8 @@ export function getYAxis(values: number[]): {
 } {
   let min = Math.min(...values)
   let max = Math.max(...values)
+  // Widening a flat series must not push a non-negative one (pain, alcohol) below 0.
+  const isNonNegative = min >= 0
 
   if (max - min < 0.5) {
     max += 0.5
@@ -273,7 +296,10 @@ export function getYAxis(values: number[]): {
   }
 
   const step = getNiceStep((max - min) / 4)
-  const tickMin = Math.floor(min / step + 1e-9) * step
+  const tickMin = Math.max(
+    Math.floor(min / step + 1e-9) * step,
+    isNonNegative ? 0 : -Infinity,
+  )
   const tickMax = Math.ceil(max / step - 1e-9) * step
   const ticks: number[] = []
 

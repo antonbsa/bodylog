@@ -1,6 +1,9 @@
 import { test as base } from "@playwright/test"
 
-import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
+import {
+  DEFAULT_MEASUREMENT_FIELDS,
+  normalizeMeasurementFields,
+} from "../../domain/measurement-fields"
 import type {
   OptionalMeasurementField,
   SessionResponse,
@@ -51,6 +54,27 @@ export async function hideMeasurementFields(
           measurementFields: DEFAULT_MEASUREMENT_FIELDS.filter(
             (field) => !hidden.includes(field),
           ),
+        },
+      }),
+      contentType: "application/json",
+    }),
+  )
+}
+
+/** Answers the session with the default fields plus `shown`; call after the spec's own mock so it takes precedence. */
+export async function showMeasurementFields(
+  page: Page,
+  shown: OptionalMeasurementField[],
+) {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      body: JSON.stringify({
+        user: {
+          ...signedInSession.user,
+          measurementFields: normalizeMeasurementFields([
+            ...DEFAULT_MEASUREMENT_FIELDS,
+            ...shown,
+          ]),
         },
       }),
       contentType: "application/json",
