@@ -958,3 +958,46 @@ test("a failed save reverts the switch and shows the error", async ({
   await expect(failure(page)).toContainText("Não foi possível salvar.")
   await expect(fieldSwitch(page, "Cintura")).toBeChecked()
 })
+
+test("rapid toggles keep every change and the last save carries them all", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const updates = await mockProfile(page, {})
+  const releases: Array<() => void> = []
+
+  // Holds each PATCH until released, then lets the profile mock answer it.
+  await page.route("**/api/me", async (route) => {
+    await new Promise<void>((resolve) => releases.push(resolve))
+    await route.fallback()
+  })
+  await page.goto("/ajustes")
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+
+  await fieldSwitch(page, "Gordura").click()
+  await fieldSwitch(page, "Cintura").click()
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+
+  // Saves run in order, so the second request only leaves once the first is answered.
+  await expect.poll(() => releases.length).toBe(1)
+  releases[0]()
+  await expect.poll(() => releases.length).toBe(2)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  releases[1]()
+
+  await expect.poll(() => updates.length).toBe(2)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  expect(updates.at(-1)).toEqual({
+    measurementFields: [
+      "musclePercentage",
+      "restingMetabolismKcal",
+      "sleepHours",
+      "disposition",
+      "notes",
+    ],
+  })
+})

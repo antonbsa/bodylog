@@ -11,7 +11,10 @@ import {
   simpleGridColumns,
   type HistoryView,
 } from "../../utils/history-view"
-import { filterShownMetrics } from "../../utils/measurement-fields"
+import {
+  filterShownMetrics,
+  isMetricShown,
+} from "../../utils/measurement-fields"
 import { formatFixed, formatOneDecimal } from "../../utils/number-format"
 import type { OptionalMeasurementField } from "../../../../../types/auth"
 import type { HistoryWeek } from "../../../../../types/history"
@@ -322,6 +325,7 @@ export function HistoryWeekCard({
     week.summary
   const titleId = `history-week-${weekStartDate}`
   const columns = getHistoryColumns(enabled)
+  const showNotes = isMetricShown(enabled, "notes")
 
   return (
     <section aria-labelledby={titleId}>
@@ -351,7 +355,7 @@ export function HistoryWeekCard({
               >
                 <DetailedDate
                   date={measurement.date}
-                  hasNotes={Boolean(measurement.notes)}
+                  hasNotes={showNotes && Boolean(measurement.notes)}
                 />
                 {columns.detailed.map((column, index) => (
                   <DetailedValue
@@ -384,7 +388,7 @@ export function HistoryWeekCard({
                   />
                 ))}
                 <span className="grid place-items-center text-muted-foreground">
-                  {measurement.notes ? (
+                  {showNotes && measurement.notes ? (
                     <>
                       <Note aria-hidden size={NOTE_ICON_SIZE} />
                       <span className="sr-only">Com anotação</span>

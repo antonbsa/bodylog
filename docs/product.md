@@ -192,7 +192,7 @@ The system must display recorded measurements.
 - Each day row shows the date with weekday, weight, body fat percentage and muscle percentage, with an em dash for a missing value. A field the account hid in Ajustes has no column in either view (ADR 0052).
 - A "Simples / Detalhado" switch next to the title toggles the view for every card with one tap anywhere on it. Simples is the default and shows the fields above; Detalhado is a compact table with one line per day and a column for weight plus each field the account shows (up to body fat, muscle, waist, resting metabolism, sleep and disposition), the same columns in the "Média" row, an em dash for a missing value, and no horizontal scroll from 320 px.
 - The chosen view is kept on the device, and a storage failure falls back to Simples without an error.
-- A day row shows a note icon when the record has notes.
+- A day row shows a note icon when the record has notes, unless the account hid Notas.
 - Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; BMI appears only in the registration screen in edit mode, and body fat and muscle mass appear there and in Tendências (as kg).
 - The list is usable on mobile.
 

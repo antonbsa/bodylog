@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { Label } from "@/components/ui/label"
@@ -5,7 +6,10 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "../../../../../infra/errors"
-import type { OptionalMeasurementField } from "../../../../../types/auth"
+import type {
+  OptionalMeasurementField,
+  SessionUser,
+} from "../../../../../types/auth"
 import { updateProfile } from "../../api/auth"
 import { queryKeys } from "../../api/queryKeys"
 import { useSessionUser } from "../../hooks/useSessionUser"
@@ -58,27 +62,54 @@ export function MeasurementFieldsSection() {
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const enabled = enabledMeasurementFields(user)
+  // Saves run one after another so the server applies them in click order; only the latest one writes the cache.
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
+  const latestSave = useRef(0)
+  const confirmedUser = useRef(user)
+
+  if (user && confirmedUser.current === null) {
+    confirmedUser.current = user
+  }
 
   function handleToggle(field: OptionalMeasurementField, on: boolean) {
-    if (!user) {
+    const current = queryClient.getQueryData<SessionUser>(queryKeys.sessionUser)
+
+    if (!current) {
       return
     }
 
-    const next = toggleMeasurementField(enabled, field, on)
+    const next = toggleMeasurementField(
+      enabledMeasurementFields(current),
+      field,
+      on,
+    )
+    const save = ++latestSave.current
 
     queryClient.setQueryData(queryKeys.sessionUser, {
-      ...user,
+      ...current,
       measurementFields: next,
     })
 
-    updateProfile({ measurementFields: next })
-      .then((updated) =>
-        queryClient.setQueryData(queryKeys.sessionUser, updated),
-      )
-      .catch((error: unknown) => {
-        queryClient.setQueryData(queryKeys.sessionUser, user)
-        toast.showError(formatApiErrorMessage(error))
-      })
+    saveQueue.current = saveQueue.current.then(() =>
+      updateProfile({ measurementFields: next })
+        .then((updated) => {
+          confirmedUser.current = updated
+
+          if (save === latestSave.current) {
+            queryClient.setQueryData(queryKeys.sessionUser, updated)
+          }
+        })
+        .catch((error: unknown) => {
+          if (save === latestSave.current) {
+            queryClient.setQueryData(
+              queryKeys.sessionUser,
+              confirmedUser.current,
+            )
+          }
+
+          toast.showError(formatApiErrorMessage(error))
+        }),
+    )
   }
 
   return (
