@@ -1001,3 +1001,80 @@ test("rapid toggles keep every change and the last save carries them all", async
     ],
   })
 })
+
+const saveFailure = {
+  action: "Tente novamente.",
+  message: "Não foi possível salvar.",
+  name: "InternalServerError",
+  statusCode: 500,
+}
+
+test("a failed toggle reverts only the switch and keeps a height saved meanwhile", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { heightCm: 180 })
+  await page.route("**/api/me", (route) =>
+    "measurementFields" in (route.request().postDataJSON() as object)
+      ? json(route, saveFailure, 500)
+      : route.fallback(),
+  )
+  await page.goto("/ajustes")
+
+  await heightRow(page).click()
+
+  const field = heightDialog(page).getByLabel("Altura")
+
+  await clearHeight(field)
+  await field.pressSequentially("172")
+  await heightDialog(page).getByRole("button", { name: "Salvar" }).click()
+  await expect(heightRow(page)).toContainText("172 cm")
+
+  await fieldSwitch(page, "Cintura").click()
+
+  await expect(failure(page)).toContainText("Não foi possível salvar.")
+  await expect(fieldSwitch(page, "Cintura")).toBeChecked()
+  await expect(heightRow(page)).toContainText("172 cm")
+})
+
+test("a failed toggle superseded by a later one shows no error and keeps both", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, {})
+
+  let fieldRequests = 0
+
+  await page.route("**/api/me", async (route) => {
+    fieldRequests += 1
+
+    if (fieldRequests === 1) {
+      // Lets the second click land before this request fails.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+
+      return json(route, saveFailure, 500)
+    }
+
+    return route.fallback()
+  })
+  await page.goto("/ajustes")
+
+  await fieldSwitch(page, "Gordura").click()
+  await fieldSwitch(page, "Cintura").click()
+
+  await expect.poll(() => fieldRequests).toBe(2)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  await page.waitForTimeout(500)
+  await expect(failure(page)).toHaveCount(0)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+})
+
+async function clearHeight(input: import("@playwright/test").Locator) {
+  const length = (await input.inputValue()).length
+
+  for (let i = 0; i < length; i++) {
+    await input.press("Backspace")
+  }
+}

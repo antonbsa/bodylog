@@ -65,10 +65,10 @@ export function MeasurementFieldsSection() {
   // Saves run one after another so the server applies them in click order; only the latest one writes the cache.
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
   const latestSave = useRef(0)
-  const confirmedUser = useRef(user)
+  const confirmedFields = useRef(user?.measurementFields ?? null)
 
-  if (user && confirmedUser.current === null) {
-    confirmedUser.current = user
+  if (user && confirmedFields.current === null) {
+    confirmedFields.current = user.measurementFields
   }
 
   function handleToggle(field: OptionalMeasurementField, on: boolean) {
@@ -93,20 +93,27 @@ export function MeasurementFieldsSection() {
     saveQueue.current = saveQueue.current.then(() =>
       updateProfile({ measurementFields: next })
         .then((updated) => {
-          confirmedUser.current = updated
+          confirmedFields.current = updated.measurementFields
 
           if (save === latestSave.current) {
             queryClient.setQueryData(queryKeys.sessionUser, updated)
           }
         })
         .catch((error: unknown) => {
-          if (save === latestSave.current) {
-            queryClient.setQueryData(
-              queryKeys.sessionUser,
-              confirmedUser.current,
-            )
+          // A superseded failure stays silent: the later save carries its change.
+          if (save !== latestSave.current) {
+            return
           }
 
+          // Only the field list reverts; other profile edits made since stay.
+          queryClient.setQueryData<SessionUser>(
+            queryKeys.sessionUser,
+            (cached) =>
+              cached && {
+                ...cached,
+                measurementFields: confirmedFields.current ?? [],
+              },
+          )
           toast.showError(formatApiErrorMessage(error))
         }),
     )
