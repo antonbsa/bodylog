@@ -57,6 +57,8 @@ test("saves the body-state fields and reopens them filled", async ({
   expect(enable.ok()).toBe(true)
 
   await page.goto("/registro?data=2026-06-10")
+  // The form resets when the day's lookup answers, wiping anything typed before.
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await page.getByLabel("Peso", { exact: true }).pressSequentially("724")
   await page
     .getByRole("radiogroup", { name: "Energia" })
