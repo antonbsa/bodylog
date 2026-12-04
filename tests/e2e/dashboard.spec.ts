@@ -11,6 +11,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import type { Goal } from "../../types/goals"
 
 const TODAY = "2026-06-12"
 
@@ -122,6 +123,7 @@ function toWeek(week: Week, isCurrent: boolean) {
 type HomeMocks = {
   current?: Week
   dashboardStatuses?: number[]
+  goal?: Goal | null
   measurements?: ReturnType<typeof createMeasurement>[]
   previous?: Week
 }
@@ -152,6 +154,17 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
       previous: toWeek(previous, false),
     })
   })
+  await page.route("**/api/goal", (route) =>
+    json(route, {
+      goal: mocks.goal ?? null,
+      startReference: {
+        bodyFatPercentage: null,
+        musclePercentage: null,
+        waistCm: null,
+        weightKg: null,
+      },
+    }),
+  )
   await page.route("**/api/measurements?*", (route) => {
     const url = new URL(route.request().url())
     const to = url.searchParams.get("to")
@@ -342,6 +355,92 @@ test("rows show weekly averages with neutral chips and Sem comparação", async 
     "Sono—Sem comparação",
     "Disposição4,0/5Subiu 1,0 pts",
   ])
+})
+
+const loseGoal: Goal = {
+  deadline: null,
+  endDate: null,
+  id: "g1",
+  startBodyFatPercentage: 15,
+  startDate: "2026-06-01",
+  startMusclePercentage: null,
+  startWaistCm: null,
+  startWeightKg: 80,
+  targetBodyFatPercentage: 12,
+  targetMusclePercentage: null,
+  targetWaistCm: null,
+  targetWeightKg: 72,
+  toleranceKg: null,
+  type: "lose",
+  weeklyRateKg: null,
+}
+
+const toneWeeks = {
+  current: currentWeek(["2026-06-08", TODAY], {
+    bodyFatPercentage: 14.2,
+    disposition: 4,
+    musclePercentage: 44,
+    weightKg: 73.4,
+  }),
+  previous: previousWeek({
+    bodyFatPercentage: 14.5,
+    disposition: 3,
+    musclePercentage: 44.04,
+    weightKg: 73,
+  }),
+}
+
+test("with a goal the chips of targeted metrics are toward or away and the rest stay neutral", async ({
+  page,
+}) => {
+  await mockHome(page, { ...toneWeeks, goal: loseGoal })
+
+  await page.goto("/")
+
+  // Peso rises on Perder, Gordura falls toward its target, Músculo is Estável, Disposição has no target.
+  await expect(
+    weekCard(page).getByText("Subiu 0,4 kg", { exact: true }),
+  ).toHaveAttribute("data-tone", "away")
+  await expect(
+    weekCard(page).getByText("Caiu 0,3 p.p.", { exact: true }),
+  ).toHaveAttribute("data-tone", "toward")
+  await expect(
+    weekCard(page).getByText("Estável", { exact: true }),
+  ).toHaveAttribute("data-tone", "neutral")
+  await expect(
+    weekCard(page).getByText("Subiu 1,0 pts", { exact: true }),
+  ).toHaveAttribute("data-tone", "neutral")
+})
+
+test("without a goal every weekly chip is neutral", async ({ page }) => {
+  await mockHome(page, toneWeeks)
+
+  await page.goto("/")
+
+  const chips = weekCard(page).locator('[data-slot="week-row"] [data-tone]')
+
+  await expect(chips).toHaveCount(6)
+  await expect(
+    weekCard(page).locator('[data-tone]:not([data-tone="neutral"])'),
+  ).toHaveCount(0)
+})
+
+test("a failed goal request leaves the weekly chips neutral", async ({
+  page,
+}) => {
+  await mockHome(page, { ...toneWeeks, goal: loseGoal })
+  await page.route("**/api/goal", (route) =>
+    json(route, { message: "Falha ao carregar." }, 500),
+  )
+
+  await page.goto("/")
+
+  await expect(
+    weekCard(page).getByText("Subiu 0,4 kg", { exact: true }),
+  ).toHaveAttribute("data-tone", "neutral")
+  await expect(
+    weekCard(page).locator('[data-tone]:not([data-tone="neutral"])'),
+  ).toHaveCount(0)
 })
 
 test("a failed weekly request shows a text error with retry inside the card", async ({

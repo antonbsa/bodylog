@@ -254,6 +254,11 @@
   --color-accent: var(--muted);
   --color-accent-foreground: var(--secondary-foreground);
   --color-destructive: var(--destructive);
+  /* Goal-relative tones (ADR 0054): text on the matching -muted surface, also readable on the card. */
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -279,6 +284,10 @@
   --muted: oklch(0.94 0 0);
   --muted-foreground: oklch(0.5 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --success: oklch(0.4 0.11 150);
+  --success-muted: oklch(0.94 0.06 150);
+  --warning: oklch(0.45 0.11 70);
+  --warning-muted: oklch(0.95 0.07 85);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: #0969da;
@@ -303,6 +312,10 @@
     --muted: oklch(0.269 0 0);
     --muted-foreground: oklch(0.708 0 0);
     --destructive: oklch(0.704 0.191 22.216);
+    --success: oklch(0.85 0.13 150);
+    --success-muted: oklch(0.32 0.07 150);
+    --warning: oklch(0.88 0.13 85);
+    --warning-muted: oklch(0.34 0.07 75);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: #58a6ff;
@@ -327,6 +340,10 @@
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.85 0.13 150);
+  --success-muted: oklch(0.32 0.07 150);
+  --warning: oklch(0.88 0.13 85);
+  --warning-muted: oklch(0.34 0.07 75);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #58a6ff;

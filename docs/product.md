@@ -60,7 +60,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 
 1. The authenticated user opens the app on Início.
 2. The Today card shows today's values with "Editar", or a "Registrar hoje" action when today has no record.
-3. The "Esta semana" block shows the current week averages and their variation against the previous full week, in one neutral tone (`0031-use-neutral-variation-color.md`).
+3. The "Esta semana" block shows the current week averages and their variation against the previous full week, in a neutral tone, or green and amber against an active goal (`0031-use-neutral-variation-color.md`, ADR 0054).
 4. Its header shows the recorded days as seven day dots and the count against the 7-day target, plus the comparison week and its count (`0035-use-seven-day-weekly-target.md`).
 
 ### Create a Daily Measurement
@@ -263,7 +263,7 @@ The system must compare the current week against the previous week.
 - Percentage-based metrics display absolute changes in percentage points.
 - The system indicates whether each metric moved up, down, or stayed stable.
 - A metric is stable when its change rounds to zero at the displayed precision (ADR 0039).
-- The UI shows variations in one neutral tone, without health advice, diagnosis, recommendations, or motivational interpretation (ADR 0031).
+- The UI shows variations in a neutral tone by default, and green or amber only for metrics an active goal targets (ADR 0031, ADR 0054), without health advice, diagnosis, recommendations, or motivational interpretation.
 
 ---
 
@@ -282,7 +282,7 @@ The system must provide a dashboard as the main screen.
 - The authenticated app uses separate screens (Início, Histórico, Tendências, Ajustes) with a bottom tab bar (ADR 0033).
 - The measurement form is a full-screen route opened from the central add button or from a history row.
 - Charts are limited to the Tendências screen (ADR 0030).
-- Goal-relative color, where variations of metrics that have a target are colored by direction toward or away from it while a weight goal is active, arrives with the Início goal work (ADR 0054, FR-017); until then every variation stays neutral.
+- Goal-relative color, where variations of metrics that have a target are colored by direction toward or away from it while a weight goal is active, applies to the Início weekly chips (ADR 0054, FR-017); Tendências chips stay neutral.
 
 ---
 
@@ -465,7 +465,7 @@ The data access layer should be isolated enough to support a future migration fr
 - Weeks run Monday to Sunday; the current week can be partial.
 - Compare the partial current week against the previous full week.
 - Show weekly averages, absolute variation, and percentage-point variation for percentage metrics.
-- Show metric direction as up/down/stable, in one neutral tone, without health advice, diagnosis, recommendations, or motivational interpretation (`0031-use-neutral-variation-color.md`).
+- Show metric direction as up/down/stable, in a neutral tone, or goal-relative green and amber for targeted metrics (`0031-use-neutral-variation-color.md`, ADR 0054), without health advice, diagnosis, recommendations, or motivational interpretation.
 - Show the weekly registration count against a 7-day target, with the recorded days (`0035-use-seven-day-weekly-target.md`).
 - Show trend charts in the Tendências screen only (`0030-allow-charts-in-trends.md`).
 

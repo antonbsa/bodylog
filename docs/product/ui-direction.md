@@ -45,7 +45,7 @@ The "BodyLog" eyebrow, the "Entrar" title, one line of intro and an "Entrar com 
    - Header with the count of recorded days up to today as `4/7`. Below it, seven day dots with the letters S T Q Q S S D (Monday to Sunday): filled means recorded, hollow means missing, dimmed means future.
    - The current day has its letter in the accent color (bold) and an accent ring around its dot, separated from the dot by a surface-colored gap.
    - A line with the comparison week and its count: "vs 2–8 nov · 6/7".
-   - One row per metric, in this order: peso, gordura, músculo, cintura, sono, disposição, energia, álcool, then (with "Dor articular" on) one "Dor · Joelho direito" row per joint with a level in either week compared, in catalog order, without the ones the account hid in Ajustes (peso always shows) and the two body-state scales until the account turns them on (ADR 0053). Each row shows the weekly average (partial current week) and a neutral variation chip against the previous full week.
+   - One row per metric, in this order: peso, gordura, músculo, cintura, sono, disposição, energia, álcool, then (with "Dor articular" on) one "Dor · Joelho direito" row per joint with a level in either week compared, in catalog order, without the ones the account hid in Ajustes (peso always shows) and the two body-state scales until the account turns them on (ADR 0053). Each row shows the weekly average (partial current week) and a variation chip against the previous full week (neutral, or green and amber against an active goal, see Variation display).
 
 While the first load is pending, Início draws both cards with skeleton blocks where the values, the count, the day dots and the chips go, so nothing shifts (a loaded field with no data keeps its muted dash); a failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
 
@@ -145,7 +145,7 @@ Grouped cards, in this order. Status feedback uses toasts (for example "CSV expo
 
 (`0031-use-neutral-variation-color.md`)
 
-A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p.p.", "Estável" (an equals icon), or "Sem comparação" when either week has no value. "Estável" means the change rounds to zero at the displayed precision (one decimal), with no per-metric thresholds; the magnitude is the difference of the rounded averages. Units: kg (also for body fat and muscle shown in kg), p.p. for body fat and muscle percentages, cm, h and pts for disposição. The chip is gray on every metric; it never uses green or red, and the accent is never used for variations or data values.
+A chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p.p.", "Estável" (an equals icon), or "Sem comparação" when either week has no value. "Estável" means the change rounds to zero at the displayed precision (one decimal), with no per-metric thresholds; the magnitude is the difference of the rounded averages. Units: kg (also for body fat and muscle shown in kg), p.p. for body fat and muscle percentages, cm, h and pts for disposição. The chip is gray by default. With an active goal (ADR 0054), the Início chip of a metric the goal targets is green when it moves toward the goal and amber when it moves away (for Manter weight: closer to or farther from the target); "Estável", "Sem comparação", untargeted metrics (sono, disposição, and any secondary without a target) and every chip without a goal stay gray, as do all Tendências chips. Color is never the only signal: the arrow and the text stay. Red is reserved for errors, and the accent is never used for variations or data values.
 
 ## Visual system
 
@@ -159,7 +159,7 @@ Dark uses neutral grays (no blue tint). Cards are separated from the page by fil
 
 ### Accent
 
-The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is the `primary` color of the theme, so it changes in one place.
+The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is the `primary` color of the theme, so it changes in one place. Green (`success`) and amber (`warning`) are the only other hues, reserved for goal-relative tones (toward and away, ADR 0054): text on a soft tinted fill, at least 4.5:1 in light and dark.
 
 ### Typography
 

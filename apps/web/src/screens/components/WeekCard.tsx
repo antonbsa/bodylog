@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { Button } from "../../components/Button"
 import { Skeleton } from "../../components/Skeleton"
+import { useGoal } from "../../hooks/useGoal"
 import { useSessionUser } from "../../hooks/useSessionUser"
 import { VariationBadge } from "./VariationBadge"
 import {
@@ -12,6 +13,7 @@ import {
   getVariationChip,
   getWeekDays,
 } from "../../utils/dashboard-summary"
+import { getChipTone } from "../../utils/goal-tone"
 import { formatWeekRange } from "../../utils/date-format"
 import {
   enabledMeasurementFields,
@@ -33,6 +35,8 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
     [...WEEKLY_METRICS, ...getJointWeeklyMetrics(dashboard)],
     enabledMeasurementFields(useSessionUser().data),
   )
+  // A goal that is loading or failed to load leaves every chip neutral.
+  const goal = useGoal().data?.goal
 
   return (
     <>
@@ -78,7 +82,16 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
               </span>
             </div>
             {chip ? (
-              <VariationBadge chip={chip} />
+              <VariationBadge
+                chip={chip}
+                tone={getChipTone(
+                  metric.key,
+                  chip,
+                  average,
+                  dashboard?.previous.averages[metric.key] ?? null,
+                  goal,
+                )}
+              />
             ) : dashboard === null ? (
               <Skeleton className="h-6 w-field rounded-full" />
             ) : null}
