@@ -87,6 +87,7 @@ async function mockApi(
   options: {
     failPut?: boolean
     heightCm?: number | null
+    listDelayAfterSaveMs?: number
     lookupDelayMs?: number
     measurementFields?: OptionalMeasurementField[]
     putDelayMs?: number
@@ -143,10 +144,16 @@ async function mockApi(
       status: 200,
     }),
   )
-  await page.route("**/api/measurements?*", (route) => {
+  await page.route("**/api/measurements?*", async (route) => {
     const url = new URL(route.request().url())
 
     state.listQueries.push(url.search)
+
+    if (options.listDelayAfterSaveMs && state.puts.length > 0) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, options.listDelayAfterSaveMs),
+      )
+    }
 
     const from = url.searchParams.get("from")
     const to = url.searchParams.get("to")
@@ -346,7 +353,12 @@ test("Início shows the updated 7-day average right after saving, without a stal
   page,
 }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
-  await mockApi(page, { lookupDelayMs: 400, records: [previousMeasurement] })
+  // The post-save list is slow, so Início showing the pre-save cache would be visible.
+  await mockApi(page, {
+    listDelayAfterSaveMs: 600,
+    lookupDelayMs: 400,
+    records: [previousMeasurement],
+  })
 
   await page.goto("/")
   await expect(
@@ -365,6 +377,7 @@ test("Início shows the updated 7-day average right after saving, without a stal
     .innerText()
 
   // The 7-day average now includes the new record (72,6 and 72,4).
+  expect(overview).not.toContain("72,6")
   expect(overview).toContain("72,5")
 })
 

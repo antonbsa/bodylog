@@ -62,11 +62,7 @@ async function refreshHomeData(queryClient: QueryClient) {
   // Invalidation refetches only active queries; Início's queries are inactive while Registro is open.
   await Promise.all([
     invalidateMeasurementData(queryClient),
-    ...[
-      queryKeys.dashboard,
-      queryKeys.measurementByDate(today),
-      queryKeys.previousMeasurement(today),
-    ].map((queryKey) =>
+    ...[queryKeys.dashboard, queryKeys.sevenDays(today)].map((queryKey) =>
       queryClient.refetchQueries({ exact: true, queryKey, type: "inactive" }),
     ),
   ])
