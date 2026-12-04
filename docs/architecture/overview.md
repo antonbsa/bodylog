@@ -108,7 +108,7 @@ apps/api/src/
   app.ts                builds the Hono app: error and 404 handlers, health route, router mounts
   config.ts             env-derived settings (GitHub and Google OAuth clients, VAPID keys, dev login flag)
   types.ts              API-only bindings and input types
-  features/<name>/      routes.ts plus that feature's services (auth, me, measurements, dashboard, history, trends, csv, api-tokens, collector, import-format, mcp, push, reminders)
+  features/<name>/      routes.ts plus that feature's services (auth, me, measurements, dashboard, history, trends, goals, csv, api-tokens, collector, import-format, mcp, push, reminders)
   db/repositories/      D1 access, one file per table
   http/                 cross-feature HTTP helpers (request validation, session and API token guards, the user's height and zone, secret generation and hashing)
   domain/               API domain objects (Measurement, week range, week summary)

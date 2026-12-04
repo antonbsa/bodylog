@@ -4,10 +4,10 @@ The D1 (SQLite) schema: what each table holds, how the tables relate, which uniq
 
 ## Conventions
 
-- **Ids** are random UUIDs in text columns (`crypto.randomUUID()` in the repositories). `user_identities` is keyed by the provider's own account id instead, and `sessions` by a hash of the cookie's id. `api_tokens` has a UUID id and stores a hash of the token, like `sessions`. `push_subscriptions` has a UUID id too.
+- **Ids** are random UUIDs in text columns (`crypto.randomUUID()` in the repositories). `user_identities` is keyed by the provider's own account id instead, and `sessions` by a hash of the cookie's id. `api_tokens` has a UUID id and stores a hash of the token, like `sessions`. `push_subscriptions` and `goals` have a UUID id too.
 - **Timestamps** are ISO 8601 UTC strings in `*_at` text columns, so comparing them as text compares them in time; dates (`measurements.date`) are `YYYY-MM-DD`.
-- **Every row belongs to a user.** Each table references `users(id)` with `ON DELETE CASCADE`, so deleting a user deletes their identities, sessions, measurements, API tokens and push subscriptions ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)). Every measurement, API token and push subscription query filters by `user_id`, except the daily reminder job, which reads across users on purpose.
-- **Rows are hard-deleted.** No table has a soft-delete column: a deleted measurement, an ended or expired session and a revoked API token and a push subscription (turned off, signed out, or refused by the push service) are removed.
+- **Every row belongs to a user.** Each table references `users(id)` with `ON DELETE CASCADE`, so deleting a user deletes their identities, sessions, measurements, API tokens, push subscriptions and goals ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)). Every measurement, API token, push subscription and goal query filters by `user_id`, except the daily reminder job, which reads across users on purpose.
+- **Rows are hard-deleted.** No table has a soft-delete column: a deleted measurement, an ended or expired session and a revoked API token and a push subscription (turned off, signed out, or refused by the push service) are removed. A goal is the exception: ending it keeps the row with an `end_date`, and only a goal that started today is deleted instead (see [Lifecycles](#lifecycles)).
 - **Enumerations are checked in TypeScript, not by the database.** `user_identities.provider` is plain text with no `CHECK` constraint; its values are listed under [Lifecycles](#lifecycles).
 
 ## Diagram
@@ -21,6 +21,7 @@ erDiagram
     users ||--o{ measurements : "records"
     users ||--o{ api_tokens : "creates"
     users ||--o{ push_subscriptions : "subscribes"
+    users ||--o{ goals : "sets"
 
     users {
         text id PK
@@ -79,6 +80,26 @@ erDiagram
         text auth
         text created_at
     }
+    goals {
+        text id PK
+        text user_id FK, UK
+        text type
+        real target_weight_kg
+        real tolerance_kg "nullable"
+        text deadline "nullable"
+        real weekly_rate_kg "nullable"
+        real target_body_fat_percentage "nullable"
+        real target_muscle_percentage "nullable"
+        real target_waist_cm "nullable"
+        real start_weight_kg
+        real start_body_fat_percentage "nullable"
+        real start_muscle_percentage "nullable"
+        real start_waist_cm "nullable"
+        text start_date
+        text end_date "nullable"
+        text created_at
+        text updated_at
+    }
 ```
 
 `UK` marks a column that is part of a unique key; the keys, including composite ones, are listed under [Unique Keys](#unique-keys).
@@ -92,26 +113,30 @@ erDiagram
 | `sessions`           | signed-in browser               | The SHA-256 (hex) of the cookie's random id, never the id itself, plus the expiry and the hard limit on renewal ([auth](../architecture/overview.md#authentication)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `measurements`       | user and date                   | One day's body metrics: weight plus the optional metrics and notes described in [Measurements](measurements.md#fields).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `api_tokens`         | personal API token              | The user's name for the token, the SHA-256 (hex) of the token and its last four characters, never the token itself, and when it was created and last used.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `goals`              | goal version                    | One version of a user's weight goal ([ADR 0054](../decisions/0054-weight-goal-with-optional-secondary-targets.md)): the type, the target weight, the tolerance (Manter only), the deadline or the weekly rate, the optional body fat, muscle and waist targets, the start references of weight and of each target, and the validity period (`start_date` to `end_date`, null while active). Start references are stored so a goal reads the same whatever is recorded later.                                                                                                                                                                                   |
 | `push_subscriptions` | device with the reminder on     | The push service endpoint and the keys to encrypt a message for it ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)); a device has a row exactly while its reminder is on. The reminder time itself is `users.reminder_time`, shared by the account's devices.                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Unique Keys
 
 The write rules lean on these keys: a write that would duplicate one updates the existing row instead, so saving a date again or re-importing a CSV changes values rather than adding rows.
 
-| Table                | Unique key                                 | Guarantees                                                                                              |
-| -------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `user_identities`    | `provider, provider_user_id` (primary key) | A provider account maps to one user; signing in again finds it and refreshes the profile.               |
-| `measurements`       | `user_id, date`                            | One measurement per date per user; saving a date that has one edits it, and CSV import upserts by date. |
-| `api_tokens`         | `user_id, name`                            | A user's token names are unique; creating a token with a name the user already has is rejected.         |
-| `api_tokens`         | `token_hash`                               | A token resolves to exactly one row, and so to one user.                                                |
-| `push_subscriptions` | `endpoint`                                 | An endpoint is one device and belongs to one account; subscribing again from another account moves it.  |
+| Table                | Unique key                                 | Guarantees                                                                                                  |
+| -------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `user_identities`    | `provider, provider_user_id` (primary key) | A provider account maps to one user; signing in again finds it and refreshes the profile.                   |
+| `measurements`       | `user_id, date`                            | One measurement per date per user; saving a date that has one edits it, and CSV import upserts by date.     |
+| `api_tokens`         | `user_id, name`                            | A user's token names are unique; creating a token with a name the user already has is rejected.             |
+| `api_tokens`         | `token_hash`                               | A token resolves to exactly one row, and so to one user.                                                    |
+| `goals`              | `user_id` where `end_date IS NULL`         | A user has at most one active goal; a partial unique index, so any number of ended goals can sit beside it. |
+| `push_subscriptions` | `endpoint`                                 | An endpoint is one device and belongs to one account; subscribing again from another account moves it.      |
 
 ## Lifecycles
 
-| Column                     | Values                           | Transitions                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `user_identities.provider` | `github`, `google`, `dev`, `e2e` | Set once on first sign-in. `dev` is the local passwordless user, signed in only where `DEV_LOGIN_ENABLED` is `true`. `e2e` is written only by `POST /api/test/session` in the local `e2e` Worker.                                                                                                                                              |
-| `sessions.expires_at`      | a timestamp                      | Sign-in sets it 30 days out. A request in the session's last 7 days moves it to 30 days from now, never past `max_expires_at` (180 days after sign-in). A request that arrives after it deletes the row, and every sign-in sweeps expired rows, so no cron is needed. Signing out, or signing in again from the same browser, deletes the row. |
+| Column                     | Values                           | Transitions                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user_identities.provider` | `github`, `google`, `dev`, `e2e` | Set once on first sign-in. `dev` is the local passwordless user, signed in only where `DEV_LOGIN_ENABLED` is `true`. `e2e` is written only by `POST /api/test/session` in the local `e2e` Worker.                                                                                                                                                                                |
+| `sessions.expires_at`      | a timestamp                      | Sign-in sets it 30 days out. A request in the session's last 7 days moves it to 30 days from now, never past `max_expires_at` (180 days after sign-in). A request that arrives after it deletes the row, and every sign-in sweeps expired rows, so no cron is needed. Signing out, or signing in again from the same browser, deletes the row.                                   |
+| `goals.type`               | `lose`, `gain`, `maintain`       | Set when a version is created; changing the type opens a new version like any other change.                                                                                                                                                                                                                                                                                      |
+| `goals.end_date`           | null or a date                   | Null while the goal is active. Saving a changed goal sets the active one's `end_date` to the day before today and inserts a new one starting today; saving a goal that started today overwrites it. Ending a goal sets `end_date` to yesterday, or deletes the row when it started today. The app never ends a goal on its own, and reaching the target is computed, not stored. |
 
 ## Changing the Schema
 

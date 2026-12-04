@@ -241,6 +241,46 @@ describe("per-user data", () => {
     ).toEqual([{ user_id: "ana" }, { user_id: "bia" }])
   })
 
+  it("reads, changes and ends only the caller's goal", async () => {
+    const { ana, bia, request, sqlite } = setup()
+    const putGoal = (cookie: string, targetWeightKg: number) =>
+      request(cookie, "/api/goal", {
+        body: JSON.stringify({ type: "lose", targetWeightKg }),
+        headers: { "content-type": "application/json" },
+        method: "PUT",
+      })
+    const activeTargets = () =>
+      sqlite
+        .prepare(
+          "SELECT user_id, target_weight_kg FROM goals WHERE end_date IS NULL ORDER BY user_id",
+        )
+        .all()
+
+    expect((await putGoal(ana, 55)).status).toBe(200)
+    expect(await (await request(bia, "/api/goal")).json()).toEqual({
+      goal: null,
+    })
+    expect(await (await request(bia, "/api/goals")).json()).toEqual({
+      items: [],
+    })
+    expect((await request(bia, "/api/goal", { method: "DELETE" })).status).toBe(
+      404,
+    )
+
+    // Same day, so each save overwrites its own user's goal in place
+    expect((await putGoal(bia, 85)).status).toBe(200)
+    expect((await putGoal(ana, 56)).status).toBe(200)
+    expect(activeTargets()).toEqual([
+      { target_weight_kg: 56, user_id: "ana" },
+      { target_weight_kg: 85, user_id: "bia" },
+    ])
+
+    expect((await request(ana, "/api/goal", { method: "DELETE" })).status).toBe(
+      200,
+    )
+    expect(activeTargets()).toEqual([{ target_weight_kg: 85, user_id: "bia" }])
+  })
+
   it("serves each token's owner only their own measurements through /mcp", async () => {
     const { ana, bia, env, request } = setup()
     const createToken = async (cookie: string) =>

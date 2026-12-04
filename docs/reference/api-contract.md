@@ -174,6 +174,117 @@ The `GET /api/auth/session` body with the updated user.
 }
 ```
 
+## Goals
+
+The user's weight goal with optional secondary targets, versioned by validity period (ADR 0054). These routes need the session cookie like every data route, and each sees only the caller's goals. Dates are `YYYY-MM-DD`, "today" and "yesterday" are in the user's time zone, and no other route (the collector, CSV, `/mcp` besides `list_goals`) carries goals.
+
+A goal has this shape in every response; `toleranceKg` is set only for `maintain`, at most one of `deadline` and `weeklyRateKg` is set, and `endDate` is `null` while the goal is active. The `start*` fields are the start references the server took when the version was created.
+
+```json
+{
+  "id": "0b5c5d0e-2f4e-4a51-9a34-7d1b0c2f9e11",
+  "type": "lose",
+  "targetWeightKg": 72,
+  "toleranceKg": null,
+  "deadline": "2026-12-31",
+  "weeklyRateKg": null,
+  "targetBodyFatPercentage": 15,
+  "targetMusclePercentage": null,
+  "targetWaistCm": null,
+  "startWeightKg": 80.5,
+  "startBodyFatPercentage": 22,
+  "startMusclePercentage": null,
+  "startWaistCm": null,
+  "startDate": "2026-06-10",
+  "endDate": null
+}
+```
+
+### GET /api/goal
+
+Returns the active goal.
+
+#### Response 200
+
+```json
+{ "goal": null }
+```
+
+`goal` is the object above, or `null` when the user has no active goal.
+
+### PUT /api/goal
+
+Creates the active goal or changes it.
+
+#### Request
+
+```json
+{
+  "type": "lose",
+  "targetWeightKg": 72,
+  "deadline": "2026-12-31",
+  "targetBodyFatPercentage": 15
+}
+```
+
+`type` is `lose`, `gain` or `maintain`. `toleranceKg`, `deadline`, `weeklyRateKg`, `targetBodyFatPercentage`, `targetMusclePercentage` and `targetWaistCm` are optional, and absent or `null` means unset.
+
+#### Rules
+
+- `targetWeightKg` is required and within the weight limit; each secondary target is within its metric's limit ([Measurements](measurements.md#fields)).
+- `maintain` requires `toleranceKg` greater than zero and allows neither `deadline` nor `weeklyRateKg`. `toleranceKg` sent with `lose` or `gain` is ignored.
+- `deadline` is a date after today; `weeklyRateKg` is greater than zero; sending both is rejected. There is no other bound on either.
+- The server takes the start references on the save date: per metric, the average of the 7 calendar days ending today, else the latest recorded value up to today. With no weight record the goal is rejected.
+- `lose` needs a target below the start weight and `gain` above it. A secondary target must differ from its start reference and needs at least one record of that metric.
+- With no active goal, the goal starts today. When the active goal started today, it is overwritten in place with the start references recomputed. When it started earlier and the sent targets and pace are identical, it is returned unchanged; otherwise its `endDate` becomes yesterday and a new goal starts today, in one transaction.
+- An invalid request changes nothing.
+
+#### Response 200
+
+```json
+{ "goal": { "id": "0b5c5d0e-2f4e-4a51-9a34-7d1b0c2f9e11", "...": "..." } }
+```
+
+#### Response 400
+
+A `ValidationError` whose `message` is the rule that failed, in Portuguese (for example "O prazo precisa ser uma data futura.", "Informe uma tolerância maior que zero." or "Registre uma medida antes de definir uma meta.") and whose `action` is "Revise os dados da meta e tente novamente.".
+
+### DELETE /api/goal
+
+Ends the active goal and keeps it in the history: its `endDate` becomes yesterday. A goal that started today is deleted instead, since it would end before it started.
+
+#### Response 200
+
+```json
+{ "ok": true }
+```
+
+#### Response 404
+
+A `NotFoundError` with `message` "Você não tem uma meta ativa.".
+
+### GET /api/goals
+
+Returns the goals whose validity overlaps the range, oldest start first. The MCP tool `list_goals` returns the same body.
+
+#### Optional query params
+
+```txt
+from=YYYY-MM-DD
+to=YYYY-MM-DD
+```
+
+#### Response 200
+
+```json
+{ "items": [{ "id": "0b5c5d0e-2f4e-4a51-9a34-7d1b0c2f9e11", "...": "..." }] }
+```
+
+#### Rules
+
+- A goal overlaps when `startDate <= to` and (`endDate` is `null` or `endDate >= from`), so both bounds are inclusive and the active goal always matches an open or later `to`. An omitted bound is open; with neither, every goal is returned.
+- A malformed or impossible date returns a 400 `ValidationError` with `message` "Data inválida.", and `from` after `to` one with `message` "Período inválido.", unlike the collector, which returns an empty list.
+
 ## Push
 
 Routes behind the Web Push reminder ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). They need the session cookie and touch only the caller's rows.

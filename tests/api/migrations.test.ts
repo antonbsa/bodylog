@@ -221,3 +221,44 @@ describe("api_tokens migration", () => {
     expect(db.prepare("SELECT * FROM api_tokens").all()).toEqual([])
   })
 })
+
+describe("goals migration", () => {
+  function migratedDb() {
+    const db = new DatabaseSync(":memory:")
+
+    for (const name of readdirSync(migrationsDir).sort()) {
+      db.exec(readFileSync(new URL(name, migrationsDir), "utf8"))
+    }
+
+    db.exec(
+      `INSERT INTO users (id, display_name, created_at, updated_at)
+       VALUES ('a', 'A', 't', 't'), ('b', 'B', 't', 't')`,
+    )
+
+    return db
+  }
+
+  const insert = (id: string, userId: string, endDate: string | null) =>
+    `INSERT INTO goals (id, user_id, type, target_weight_kg, start_weight_kg, start_date, end_date, created_at, updated_at)
+     VALUES ('${id}', '${userId}', 'lose', 70, 80, '2026-06-01', ${endDate === null ? "NULL" : `'${endDate}'`}, 't', 't')`
+
+  it("allows one active goal per user next to any number of ended ones", () => {
+    const db = migratedDb()
+
+    db.exec(insert("a1", "a", "2026-06-10"))
+    db.exec(insert("a2", "a", "2026-06-20"))
+    db.exec(insert("a3", "a", null))
+    db.exec(insert("b1", "b", null))
+
+    expect(() => db.exec(insert("a4", "a", null))).toThrow(/UNIQUE/)
+  })
+
+  it("deletes a user's goals with the user", () => {
+    const db = migratedDb()
+
+    db.exec(insert("a1", "a", null))
+    db.exec("DELETE FROM users WHERE id = 'a'")
+
+    expect(db.prepare("SELECT * FROM goals").all()).toEqual([])
+  })
+})
