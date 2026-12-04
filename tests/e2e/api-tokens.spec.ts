@@ -34,6 +34,7 @@ async function mockTokensApi(page: Page, initial: ApiTokenSummary[] = []) {
   await page.route("**/api/auth/session", (route) =>
     json(route, signedInSession),
   )
+  await page.route("**/api/goal", (route) => json(route, { goal: null }))
   await page.route("**/api/tokens", async (route) => {
     if (route.request().method() === "GET") {
       return json(route, { items: tokens })

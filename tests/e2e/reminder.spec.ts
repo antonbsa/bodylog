@@ -131,6 +131,7 @@ async function mockApi(page: Page, reminderTime: string | null = null) {
   await page.route("**/api/auth/session", (route) => json(route, { user }))
   await page.route("**/api/auth/logout", (route) => json(route, { ok: true }))
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
+  await page.route("**/api/goal", (route) => json(route, { goal: null }))
   await page.route("**/api/push/vapid-public-key", (route) =>
     json(route, { publicKey: "AQID" }),
   )
