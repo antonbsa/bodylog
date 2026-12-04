@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
 import { createTestEnv } from "./test-env"
 
@@ -61,6 +62,7 @@ describe("auth session", () => {
         heightCm: null,
         id: "u1",
         reminderTime: null,
+        measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         timeZone: null,
       },
     })
@@ -264,6 +266,7 @@ describe("dev login", () => {
         heightCm: null,
         id: expect.any(String),
         reminderTime: null,
+        measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         timeZone: null,
       },
     })

@@ -1,3 +1,10 @@
+import {
+  DEFAULT_MEASUREMENT_FIELDS,
+  isOptionalMeasurementField,
+  normalizeMeasurementFields,
+} from "../../../../../domain/measurement-fields"
+import type { OptionalMeasurementField } from "../../../../../types/auth"
+
 export type User = {
   id: string
   displayName: string
@@ -5,6 +12,7 @@ export type User = {
   heightCm: number | null
   timeZone: string | null
   reminderTime: string | null
+  measurementFields: OptionalMeasurementField[]
 }
 
 /** The fields `PATCH /api/me` may change; an absent key keeps the stored value. */
@@ -12,6 +20,7 @@ export type ProfileUpdate = {
   heightCm?: number | null
   timeZone?: string
   reminderTime?: string | null
+  measurementFields?: OptionalMeasurementField[]
 }
 
 /** What a provider says about the person signing in; `email` is set only when the provider verified it. */
@@ -29,10 +38,11 @@ type UserRow = {
   height_cm: number | null
   time_zone: string | null
   reminder_time: string | null
+  measurement_fields: string | null
 }
 
 const USER_COLUMNS =
-  "id, display_name, email, height_cm, time_zone, reminder_time"
+  "id, display_name, email, height_cm, time_zone, reminder_time, measurement_fields"
 
 type UserRepositoryOptions = {
   createId?: () => string
@@ -77,6 +87,13 @@ export class UserRepository {
     if (update.reminderTime !== undefined) {
       assignments.push("reminder_time = ?")
       values.push(update.reminderTime)
+    }
+
+    if (update.measurementFields !== undefined) {
+      assignments.push("measurement_fields = ?")
+      values.push(
+        JSON.stringify(normalizeMeasurementFields(update.measurementFields)),
+      )
     }
 
     const row = await this.db
@@ -187,6 +204,7 @@ export class UserRepository {
       heightCm: null,
       timeZone: null,
       reminderTime: null,
+      measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
     }
   }
 }
@@ -199,5 +217,21 @@ function mapUserRow(row: UserRow): User {
     heightCm: row.height_cm,
     timeZone: row.time_zone,
     reminderTime: row.reminder_time,
+    measurementFields: parseMeasurementFields(row.measurement_fields),
   }
+}
+
+/** A NULL column is the default set; unknown keys are dropped so a stale value can't reach the clients. */
+function parseMeasurementFields(
+  stored: string | null,
+): OptionalMeasurementField[] {
+  if (stored === null) {
+    return [...DEFAULT_MEASUREMENT_FIELDS]
+  }
+
+  const parsed: unknown = JSON.parse(stored)
+
+  return normalizeMeasurementFields(
+    Array.isArray(parsed) ? parsed.filter(isOptionalMeasurementField) : [],
+  )
 }

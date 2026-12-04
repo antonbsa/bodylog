@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { Button } from "../../components/Button"
 import { Skeleton } from "../../components/Skeleton"
+import { useSessionUser } from "../../hooks/useSessionUser"
 import { VariationBadge } from "./VariationBadge"
 import {
   WEEKLY_METRICS,
@@ -10,6 +11,10 @@ import {
   getWeekDays,
 } from "../../utils/dashboard-summary"
 import { formatWeekRange } from "../../utils/date-format"
+import {
+  enabledMeasurementFields,
+  filterShownMetrics,
+} from "../../utils/measurement-fields"
 import { formatOneDecimal } from "../../utils/number-format"
 import type { WeeklyDashboard } from "../../../../../types/dashboard"
 
@@ -22,9 +27,14 @@ const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
 const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
+  const metrics = filterShownMetrics(
+    WEEKLY_METRICS,
+    enabledMeasurementFields(useSessionUser().data),
+  )
+
   return (
     <>
-      {WEEKLY_METRICS.map((metric) => {
+      {metrics.map((metric) => {
         const average = dashboard?.current.averages[metric.key] ?? null
         const chip = dashboard
           ? getVariationChip(

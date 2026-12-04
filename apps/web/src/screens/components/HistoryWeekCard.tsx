@@ -6,8 +6,17 @@ import { cn } from "@/lib/utils"
 import { Skeleton } from "../../components/Skeleton"
 import { WEEKLY_TARGET_DAYS } from "../../utils/dashboard-summary"
 import { formatRowDate, formatWeekRange } from "../../utils/date-format"
-import type { HistoryView } from "../../utils/history-view"
+import {
+  detailedGridColumns,
+  simpleGridColumns,
+  type HistoryView,
+} from "../../utils/history-view"
+import {
+  filterShownMetrics,
+  isMetricShown,
+} from "../../utils/measurement-fields"
 import { formatFixed, formatOneDecimal } from "../../utils/number-format"
+import type { OptionalMeasurementField } from "../../../../../types/auth"
 import type { HistoryWeek } from "../../../../../types/history"
 
 const MISSING = "—"
@@ -47,6 +56,8 @@ type DetailedValues = Pick<
 export const DETAILED_COLUMNS: Array<{
   averageDecimals: number
   dayDecimals: number
+  /** Relative width (fr) of the column in the detailed grid. */
+  gridWeight: number
   key: keyof DetailedValues
   label: string
   unit: string
@@ -54,6 +65,7 @@ export const DETAILED_COLUMNS: Array<{
   {
     averageDecimals: 1,
     dayDecimals: 1,
+    gridWeight: 1,
     key: "weightKg",
     label: "Peso",
     unit: "kg",
@@ -61,6 +73,7 @@ export const DETAILED_COLUMNS: Array<{
   {
     averageDecimals: 1,
     dayDecimals: 1,
+    gridWeight: 1,
     key: "bodyFatPercentage",
     label: "Gord.",
     unit: "%",
@@ -68,6 +81,7 @@ export const DETAILED_COLUMNS: Array<{
   {
     averageDecimals: 1,
     dayDecimals: 1,
+    gridWeight: 1.05,
     key: "musclePercentage",
     label: "Músc.",
     unit: "%",
@@ -75,6 +89,7 @@ export const DETAILED_COLUMNS: Array<{
   {
     averageDecimals: 1,
     dayDecimals: 1,
+    gridWeight: 1.1,
     key: "waistCm",
     label: "Cint.",
     unit: "cm",
@@ -82,6 +97,7 @@ export const DETAILED_COLUMNS: Array<{
   {
     averageDecimals: 0,
     dayDecimals: 0,
+    gridWeight: 1.3,
     key: "restingMetabolismKcal",
     label: "Metab.",
     unit: "kcal",
@@ -89,6 +105,7 @@ export const DETAILED_COLUMNS: Array<{
   {
     averageDecimals: 1,
     dayDecimals: 1,
+    gridWeight: 0.9,
     key: "sleepHours",
     label: "Sono",
     unit: "h",
@@ -96,11 +113,36 @@ export const DETAILED_COLUMNS: Array<{
   {
     averageDecimals: 1,
     dayDecimals: 0,
+    gridWeight: 1,
     key: "disposition",
     label: "Disp.",
     unit: "1–5",
   },
 ]
+
+const SIMPLE_OPTIONAL_COLUMNS = [
+  { key: "bodyFatPercentage", label: "Gordura" },
+  { key: "musclePercentage", label: "Músculo" },
+] as const
+
+/** The columns the account sees in each view, with the grid that fits them. */
+export function getHistoryColumns(
+  enabled: readonly OptionalMeasurementField[],
+) {
+  const detailed = filterShownMetrics(DETAILED_COLUMNS, enabled)
+  const simple = filterShownMetrics(SIMPLE_OPTIONAL_COLUMNS, enabled)
+
+  return {
+    detailed,
+    detailedStyle: {
+      gridTemplateColumns: detailedGridColumns(
+        detailed.map((column) => column.gridWeight),
+      ),
+    },
+    simple,
+    simpleStyle: { gridTemplateColumns: simpleGridColumns(1 + simple.length) },
+  }
+}
 
 /** One detailed value; the unit lives in the column heading. */
 function DetailedValue({
@@ -128,15 +170,17 @@ function DetailedValue({
 /** Pinned "Média" block; it carries the column headings so they stay next to their values while scrolling. `averages` null means loading: values become skeletons. */
 export function WeekAverages({
   averages,
+  enabled,
   view,
 }: {
   averages: DetailedValues | null
+  enabled: readonly OptionalMeasurementField[]
   view: HistoryView
 }) {
   const detailed = view === "detailed"
-  const gridClass = detailed
-    ? "grid-cols-history-detailed"
-    : "grid-cols-history gap-x-1"
+  const columns = getHistoryColumns(enabled)
+  const gridStyle = detailed ? columns.detailedStyle : columns.simpleStyle
+  const gridClass = detailed ? "" : "gap-x-1"
   // Pads so the values line up with the day rows below (the rows pad 8px detailed, 16px simple).
   const padClass = detailed ? "" : "px-2"
 
@@ -152,12 +196,13 @@ export function WeekAverages({
           aria-hidden
           className={cn("grid text-xs text-muted-foreground", gridClass)}
           data-slot="history-columns"
+          style={gridStyle}
           data-view={view}
         >
           {detailed ? (
             <>
               <span />
-              {DETAILED_COLUMNS.map((column) => (
+              {columns.detailed.map((column) => (
                 <span
                   className="text-right font-medium whitespace-nowrap"
                   key={column.key}
@@ -173,8 +218,11 @@ export function WeekAverages({
             <>
               <span />
               <span className="text-right">Peso</span>
-              <span className="text-right">Gordura</span>
-              <span className="text-right">Músculo</span>
+              {columns.simple.map((column) => (
+                <span className="text-right" key={column.key}>
+                  {column.label}
+                </span>
+              ))}
               <span />
             </>
           )}
@@ -187,6 +235,7 @@ export function WeekAverages({
           )}
           data-slot="history-average-values"
           data-view={view}
+          style={gridStyle}
         >
           <span
             className={cn(
@@ -197,7 +246,7 @@ export function WeekAverages({
             Média
           </span>
           {detailed
-            ? DETAILED_COLUMNS.map((column) =>
+            ? columns.detailed.map((column) =>
                 averages ? (
                   <DetailedValue
                     decimals={column.averageDecimals}
@@ -211,14 +260,20 @@ export function WeekAverages({
             : averages
               ? [
                   <Cell key="w" unit="kg" value={averages.weightKg} />,
-                  <Cell key="f" unit="%" value={averages.bodyFatPercentage} />,
-                  <Cell key="m" unit="%" value={averages.musclePercentage} />,
+                  ...columns.simple.map((column) => (
+                    <Cell
+                      key={column.key}
+                      unit="%"
+                      value={averages[column.key]}
+                    />
+                  )),
                   <span key="n" />,
                 ]
               : [
                   <Skeleton className="h-6 bg-card" key="w" />,
-                  <Skeleton className="h-6 bg-card" key="f" />,
-                  <Skeleton className="h-6 bg-card" key="m" />,
+                  ...columns.simple.map((column) => (
+                    <Skeleton className="h-6 bg-card" key={column.key} />
+                  )),
                   <span key="n" />,
                 ]}
         </div>
@@ -256,10 +311,12 @@ export const rowClass =
   "min-h-control w-full items-center rounded-md px-4 text-left text-base"
 
 export function HistoryWeekCard({
+  enabled,
   onOpenDate,
   view,
   week,
 }: {
+  enabled: readonly OptionalMeasurementField[]
   onOpenDate: (date: string) => void
   view: HistoryView
   week: HistoryWeek
@@ -267,6 +324,8 @@ export function HistoryWeekCard({
   const { averages, measurementCount, weekEndDate, weekStartDate } =
     week.summary
   const titleId = `history-week-${weekStartDate}`
+  const columns = getHistoryColumns(enabled)
+  const showNotes = isMetricShown(enabled, "notes")
 
   return (
     <section aria-labelledby={titleId}>
@@ -281,26 +340,24 @@ export function HistoryWeekCard({
         </span>
       </WeekTitle>
       <Card className="px-0 py-1" data-slot="history-list">
-        <WeekAverages averages={averages} view={view} />
+        <WeekAverages averages={averages} enabled={enabled} view={view} />
         <div className="divide-y divide-border">
           {week.measurements.map((measurement) =>
             view === "detailed" ? (
               <button
-                className={cn(
-                  rowClass,
-                  "grid grid-cols-history-detailed px-1 text-xs tabular-nums",
-                )}
+                className={cn(rowClass, "grid px-1 text-xs tabular-nums")}
                 data-slot="history-row"
                 data-view="detailed"
                 key={measurement.id}
                 onClick={() => onOpenDate(measurement.date)}
+                style={columns.detailedStyle}
                 type="button"
               >
                 <DetailedDate
                   date={measurement.date}
-                  hasNotes={Boolean(measurement.notes)}
+                  hasNotes={showNotes && Boolean(measurement.notes)}
                 />
-                {DETAILED_COLUMNS.map((column, index) => (
+                {columns.detailed.map((column, index) => (
                   <DetailedValue
                     bold={index === 0}
                     decimals={column.dayDecimals}
@@ -311,21 +368,27 @@ export function HistoryWeekCard({
               </button>
             ) : (
               <button
-                className={cn(rowClass, "grid grid-cols-history gap-x-1")}
+                className={cn(rowClass, "grid gap-x-1")}
                 data-slot="history-row"
                 data-view="simple"
                 key={measurement.id}
                 onClick={() => onOpenDate(measurement.date)}
+                style={columns.simpleStyle}
                 type="button"
               >
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {formatRowDate(measurement.date)}
                 </span>
                 <Cell unit="kg" value={measurement.weightKg} />
-                <Cell unit="%" value={measurement.bodyFatPercentage} />
-                <Cell unit="%" value={measurement.musclePercentage} />
+                {columns.simple.map((column) => (
+                  <Cell
+                    key={column.key}
+                    unit="%"
+                    value={measurement[column.key]}
+                  />
+                ))}
                 <span className="grid place-items-center text-muted-foreground">
-                  {measurement.notes ? (
+                  {showNotes && measurement.notes ? (
                     <>
                       <Note aria-hidden size={NOTE_ICON_SIZE} />
                       <span className="sr-only">Com anotação</span>

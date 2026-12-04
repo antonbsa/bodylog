@@ -109,6 +109,24 @@ async function setup() {
   return { ...testEnv, anaCookie, anaToken, biaToken, callTool, collect, rpc }
 }
 
+/** Ana hides body fat in Ajustes, the way the app does. */
+async function hideBodyFat(testEnv: Awaited<ReturnType<typeof setup>>) {
+  const response = await app.request(
+    "/api/me",
+    {
+      body: JSON.stringify({ measurementFields: ["musclePercentage"] }),
+      headers: {
+        cookie: testEnv.anaCookie,
+        "content-type": "application/json",
+      },
+      method: "PATCH",
+    },
+    testEnv.env,
+  )
+
+  expect(response.status).toBe(200)
+}
+
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` })
 
 describe("POST /mcp", () => {
@@ -169,6 +187,24 @@ describe("POST /mcp", () => {
     ])
     expect(result.structuredContent).toEqual(await collect(anaToken.token))
     expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent)
+  })
+
+  it("returns every field even when the account has hidden some of them", async () => {
+    const testEnv = await setup()
+
+    testEnv.insertMeasurement("ana", {
+      body_fat_percentage: 14.2,
+      date: "2026-06-13",
+      weight_kg: 72,
+    })
+    await hideBodyFat(testEnv)
+
+    const result = await testEnv.callTool(testEnv.anaToken.token)
+
+    expect(result.structuredContent?.items.at(-1)).toMatchObject({
+      bodyFatPercentage: 14.2,
+      date: "2026-06-13",
+    })
   })
 
   it("filters by an inclusive date range", async () => {

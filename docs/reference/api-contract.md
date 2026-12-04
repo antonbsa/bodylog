@@ -121,12 +121,13 @@ Returns the signed-in user with the profile the app needs at start.
     "email": "string | null",
     "heightCm": "number | null",
     "timeZone": "string | null",
-    "reminderTime": "string | null"
+    "reminderTime": "string | null",
+    "measurementFields": ["string"]
   }
 }
 ```
 
-`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
+`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `notes`); it is every one of them until the user hides some in Ajustes, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md)).
 
 #### Response 401
 
@@ -136,7 +137,7 @@ The `UnauthorizedError` above.
 
 ### PATCH /api/me
 
-Updates the signed-in user's height, time zone, reminder time, or any of them. The web app sends `timeZone` on start when the device's zone differs from the stored one.
+Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, or any of them. The web app sends `timeZone` on start when the device's zone differs from the stored one.
 
 #### Request
 
@@ -144,16 +145,18 @@ Updates the signed-in user's height, time zone, reminder time, or any of them. T
 {
   "heightCm": 172,
   "timeZone": "America/Sao_Paulo",
-  "reminderTime": "07:00"
+  "reminderTime": "07:00",
+  "measurementFields": ["bodyFatPercentage", "waistCm"]
 }
 ```
 
 #### Rules
 
-- At least one of the three fields; an absent field keeps its stored value.
+- At least one of the four fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
 - `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
+- `measurementFields` replaces the whole list. Every item must be one of the optional field keys above; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
 - An invalid body changes nothing.
 
 #### Response 200
@@ -164,7 +167,7 @@ The `GET /api/auth/session` body with the updated user.
 
 ```json
 {
-  "action": "Revise a altura e o horário do lembrete e tente novamente.",
+  "action": "Revise os dados do perfil e tente novamente.",
   "message": "Dados do perfil inválidos.",
   "name": "ValidationError",
   "statusCode": 400

@@ -191,6 +191,31 @@ const detail = (page: Page) => page.locator('[data-slot="collapsible-content"]')
 const counters = (page: Page) =>
   page.evaluate(() => (window as unknown as { __push: PushCounters }).__push)
 
+/** Records every state the switch shows, from its first render on. */
+async function recordSwitchStates(page: Page) {
+  await page.addInitScript(() => {
+    const states: string[] = []
+
+    Object.assign(window, { __switchStates: states })
+    new MutationObserver(() => {
+      const state = document
+        .getElementById("reminder-switch")
+        ?.getAttribute("aria-checked")
+
+      if (state && states.at(-1) !== state) {
+        states.push(state)
+      }
+    }).observe(document, { attributes: true, childList: true, subtree: true })
+  })
+}
+
+const switchStates = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { __switchStates: string[] }).__switchStates,
+  )
+const cachedReminder = (page: Page) =>
+  page.evaluate(() => window.localStorage.getItem("bodylog-reminder-on"))
+
 test("turning the reminder on asks permission, subscribes and saves 07:00", async ({
   page,
 }) => {
@@ -256,6 +281,43 @@ test("opening Ajustes with a subscription shows it on and sends it again silentl
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(timeRow(page)).toContainText("08:15")
   await expect.poll(() => calls.posts).toHaveLength(1)
+})
+
+test("a stored reminder loads switched on and open, and only a toggle animates", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+  await mockApi(page, "08:15")
+  await recordSwitchStates(page)
+  await page.goto("/ajustes")
+
+  await expect(detail(page)).toHaveAttribute("data-state", "open")
+  await expect(detail(page)).toHaveCSS("animation-name", "none")
+  expect(await switchStates(page)).toEqual(["true"])
+  expect(await cachedReminder(page)).toBe("true")
+
+  await reminderSwitch(page).click()
+  await expect(detail(page)).toHaveAttribute("data-state", "closed")
+  await reminderSwitch(page).click()
+  await expect(detail(page)).toHaveAttribute("data-state", "open")
+  await expect(detail(page)).not.toHaveCSS("animation-name", "none")
+})
+
+test("the cached state shows first and the browser's answer corrects it", async ({
+  page,
+}) => {
+  await stubPush(page, { permission: "granted" })
+  await mockApi(page, "08:15")
+  await page.addInitScript(() =>
+    window.localStorage.setItem("bodylog-reminder-on", "true"),
+  )
+  await recordSwitchStates(page)
+  await page.goto("/ajustes")
+
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
+  await expect(detail(page)).toHaveAttribute("data-state", "closed")
+  expect(await switchStates(page)).toEqual(["true", "false"])
+  expect(await cachedReminder(page)).toBe("false")
 })
 
 test("a denied permission leaves the switch off with one line about settings", async ({
@@ -324,6 +386,7 @@ test("signing out deletes this device's subscription first", async ({
 
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
   expect(calls.deletes).toEqual([{ endpoint: ENDPOINT }])
+  expect(await cachedReminder(page)).toBe("false")
 })
 
 test("signing out still works when deleting the subscription fails", async ({

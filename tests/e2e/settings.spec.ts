@@ -215,6 +215,10 @@ test("export shows progress text without moving the row", async ({ page }) => {
   await page.goto("/ajustes")
 
   const button = page.getByRole("button", { name: "Exportar CSV" })
+
+  // Scroll first: the click would otherwise scroll the row into view and move it.
+  await button.scrollIntoViewIfNeeded()
+
   const before = await button.boundingBox()
 
   await button.click()
@@ -601,10 +605,15 @@ test("a toast sits above the tab bar without shifting the layout", async ({
   )
   await page.goto("/ajustes")
 
+  const exportButton = page.getByRole("button", { name: "Exportar CSV" })
+
+  // Scroll first: the click would otherwise scroll the page and move the title.
+  await exportButton.scrollIntoViewIfNeeded()
+
   const title = page.getByRole("heading", { name: "Ajustes" })
   const titleBox = await title.boundingBox()
 
-  await page.getByRole("button", { name: "Exportar CSV" }).click()
+  await exportButton.click()
 
   const pill = toast(page).locator('[data-slot="toast"]')
 
@@ -872,3 +881,242 @@ test("switching clients in Como conectar clears a failed command copy", async ({
   await guide.getByRole("radio", { name: "Claude Code" }).click()
   await expect(guide.getByRole("status")).toBeEmpty()
 })
+
+const fieldSwitch = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: "Campos do registro" })
+    .getByRole("switch", { name })
+
+test("Campos do registro shows a switch per optional field and none for Peso", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { measurementFields: ["bodyFatPercentage", "notes"] })
+  await page.goto("/ajustes")
+
+  const region = page.getByRole("region", { name: "Campos do registro" })
+
+  await expect(region.getByRole("switch")).toHaveCount(7)
+  await expect(region.getByText("Peso")).toBeVisible()
+  await expect(region.getByRole("switch", { name: "Peso" })).toHaveCount(0)
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+  await expect(fieldSwitch(page, "Notas")).toBeChecked()
+  await expect(fieldSwitch(page, "Músculo")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+})
+
+test("turning a field off sends the remaining list and keeps it off", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const updates = await mockProfile(page, {})
+
+  await page.goto("/ajustes")
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+  await fieldSwitch(page, "Gordura").click()
+
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(failure(page)).toHaveCount(0)
+  expect(updates).toEqual([
+    {
+      measurementFields: [
+        "musclePercentage",
+        "restingMetabolismKcal",
+        "waistCm",
+        "sleepHours",
+        "disposition",
+        "notes",
+      ],
+    },
+  ])
+
+  await fieldSwitch(page, "Gordura").click()
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+})
+
+test("a failed save reverts the switch and shows the error", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, {})
+  await page.route("**/api/me", (route) =>
+    json(
+      route,
+      {
+        action: "Tente novamente.",
+        message: "Não foi possível salvar.",
+        name: "InternalServerError",
+        statusCode: 500,
+      },
+      500,
+    ),
+  )
+  await page.goto("/ajustes")
+  await fieldSwitch(page, "Cintura").click()
+
+  await expect(failure(page)).toContainText("Não foi possível salvar.")
+  await expect(fieldSwitch(page, "Cintura")).toBeChecked()
+})
+
+test("a save that never answers times out, reverts and lets the next toggle save", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const updates = await mockProfile(page, {})
+  let held = 0
+
+  // The first PATCH never answers; later ones reach the profile mock.
+  await page.route("**/api/me", async (route) => {
+    if (held++ === 0) {
+      return
+    }
+
+    await route.fallback()
+  })
+  await page.clock.install()
+  await page.goto("/ajustes")
+
+  await fieldSwitch(page, "Gordura").click()
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect.poll(() => held).toBe(1)
+
+  await page.clock.runFor(15_000)
+  await expect(failure(page)).toContainText("Não foi possível concluir a ação.")
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+
+  await fieldSwitch(page, "Cintura").click()
+  await expect.poll(() => updates.length).toBe(1)
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  expect(updates[0]).toEqual({
+    measurementFields: [
+      "bodyFatPercentage",
+      "musclePercentage",
+      "restingMetabolismKcal",
+      "sleepHours",
+      "disposition",
+      "notes",
+    ],
+  })
+})
+
+test("rapid toggles keep every change and the last save carries them all", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const updates = await mockProfile(page, {})
+  const releases: Array<() => void> = []
+
+  // Holds each PATCH until released, then lets the profile mock answer it.
+  await page.route("**/api/me", async (route) => {
+    await new Promise<void>((resolve) => releases.push(resolve))
+    await route.fallback()
+  })
+  await page.goto("/ajustes")
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+
+  await fieldSwitch(page, "Gordura").click()
+  await fieldSwitch(page, "Cintura").click()
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+
+  // Saves run in order, so the second request only leaves once the first is answered.
+  await expect.poll(() => releases.length).toBe(1)
+  releases[0]()
+  await expect.poll(() => releases.length).toBe(2)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  releases[1]()
+
+  await expect.poll(() => updates.length).toBe(2)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  expect(updates.at(-1)).toEqual({
+    measurementFields: [
+      "musclePercentage",
+      "restingMetabolismKcal",
+      "sleepHours",
+      "disposition",
+      "notes",
+    ],
+  })
+})
+
+const saveFailure = {
+  action: "Tente novamente.",
+  message: "Não foi possível salvar.",
+  name: "InternalServerError",
+  statusCode: 500,
+}
+
+test("a failed toggle reverts only the switch and keeps a height saved meanwhile", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { heightCm: 180 })
+  await page.route("**/api/me", (route) =>
+    "measurementFields" in (route.request().postDataJSON() as object)
+      ? json(route, saveFailure, 500)
+      : route.fallback(),
+  )
+  await page.goto("/ajustes")
+
+  await heightRow(page).click()
+
+  const field = heightDialog(page).getByLabel("Altura")
+
+  await clearHeight(field)
+  await field.pressSequentially("172")
+  await heightDialog(page).getByRole("button", { name: "Salvar" }).click()
+  await expect(heightRow(page)).toContainText("172 cm")
+
+  await fieldSwitch(page, "Cintura").click()
+
+  await expect(failure(page)).toContainText("Não foi possível salvar.")
+  await expect(fieldSwitch(page, "Cintura")).toBeChecked()
+  await expect(heightRow(page)).toContainText("172 cm")
+})
+
+test("a failed toggle superseded by a later one shows no error and keeps both", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, {})
+
+  let fieldRequests = 0
+
+  await page.route("**/api/me", async (route) => {
+    fieldRequests += 1
+
+    if (fieldRequests === 1) {
+      // Lets the second click land before this request fails.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+
+      return json(route, saveFailure, 500)
+    }
+
+    return route.fallback()
+  })
+  await page.goto("/ajustes")
+
+  await fieldSwitch(page, "Gordura").click()
+  await fieldSwitch(page, "Cintura").click()
+
+  await expect.poll(() => fieldRequests).toBe(2)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+  await page.waitForTimeout(500)
+  await expect(failure(page)).toHaveCount(0)
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+})
+
+async function clearHeight(input: import("@playwright/test").Locator) {
+  const length = (await input.inputValue()).length
+
+  for (let i = 0; i < length; i++) {
+    await input.press("Backspace")
+  }
+}

@@ -12,6 +12,7 @@ import {
   useRegistrationData,
   type RegistrationData,
 } from "../hooks/useRegistrationData"
+import { useSessionUser } from "../hooks/useSessionUser"
 import { useKeyboardOpenFlag } from "../hooks/useKeyboardOpenFlag"
 import { useToast } from "../hooks/useToast"
 import { readOrigin, useTabNavigate } from "../hooks/useTabNavigate"
@@ -43,8 +44,13 @@ import {
   type FormValues,
   type NumericFieldKey,
 } from "../utils/measurement-form"
+import {
+  enabledMeasurementFields,
+  isFieldVisible,
+} from "../utils/measurement-fields"
 import { formatOneDecimal } from "../utils/number-format"
 import { formatMaskedDigits, numberToMaskedDigits } from "../utils/numeric-mask"
+import type { OptionalMeasurementField } from "../../../../types/auth"
 import type { ListedMeasurement } from "../types"
 
 /** Awaits fresh data for what Início reads, so it never mounts on pre-write cache; failed refetches don't throw. */
@@ -76,12 +82,11 @@ function badgeClass(neutral: boolean) {
 
 type Dialog = { kind: "delete" } | { kind: "discard"; proceed: () => void }
 
-const BALANCE_FIELDS: readonly NumericFieldKey[] = [
-  "weightKg",
+const BALANCE_OPTIONAL_FIELDS = [
   "bodyFatPercentage",
   "musclePercentage",
   "restingMetabolismKcal",
-]
+] as const
 
 function formatPreviousValue(
   previous: ListedMeasurement | null,
@@ -114,6 +119,7 @@ export function RegistrationScreen() {
   )
   const data = writeSnapshot ?? liveData
   const toast = useToast()
+  const enabledFields = enabledMeasurementFields(useSessionUser().data)
   const [form, setForm] = useState<FormValues>(EMPTY_FORM)
   const [touched, setTouched] = useState<
     Partial<Record<NumericFieldKey, true>>
@@ -173,6 +179,16 @@ export function RegistrationScreen() {
     ? deriveFromForm(form, data?.heightCm ?? null)
     : null
 
+  // The stored record decides, so a field doesn't vanish while its value is being cleared.
+  const isShown = (key: OptionalMeasurementField | "weightKg") =>
+    key === "weightKg" || isFieldVisible(enabledFields, key, data?.measurement)
+  const showBodyFat = isShown("bodyFatPercentage")
+  const showMuscle = isShown("musclePercentage")
+  const showWaist = isShown("waistCm")
+  const showSleep = isShown("sleepHours")
+  const showDisposition = isShown("disposition")
+  const showNotes = isShown("notes")
+
   function visibleError(key: NumericFieldKey): string {
     return touched[key] || showAllErrors ? (errors[key] ?? "") : ""
   }
@@ -185,7 +201,13 @@ export function RegistrationScreen() {
     }))
 
     // Focus moves inside the input event so the iOS keyboard stays open; the blur then marks `key` touched.
-    const next = nextFieldToFocus(key, form.digits[key], digits, !touched[key])
+    const next = nextFieldToFocus(
+      key,
+      form.digits[key],
+      digits,
+      !touched[key],
+      isShown,
+    )
 
     if (next) {
       inputRefs.current[next]?.focus()
@@ -354,7 +376,8 @@ export function RegistrationScreen() {
 
             <h2 className={sectionTitleClass}>Balança</h2>
             <Card>
-              {BALANCE_FIELDS.map((key) => (
+              <NumberField {...fieldProps("weightKg")} />
+              {BALANCE_OPTIONAL_FIELDS.filter(isShown).map((key) => (
                 <NumberField key={key} {...fieldProps(key)} />
               ))}
             </Card>
@@ -374,82 +397,105 @@ export function RegistrationScreen() {
                       </span>
                       <DerivedValue value={derived?.bmi ?? null} />
                     </div>
-                    <div>
-                      <span className="block text-xs text-muted-foreground">
-                        Gordura
-                      </span>
-                      <DerivedValue
-                        unit="kg"
-                        value={derived?.bodyFatKg ?? null}
-                      />
-                    </div>
-                    <div>
-                      <span className="block text-xs text-muted-foreground">
-                        Músculo
-                      </span>
-                      <DerivedValue
-                        unit="kg"
-                        value={derived?.muscleKg ?? null}
-                      />
-                    </div>
+                    {showBodyFat ? (
+                      <div>
+                        <span className="block text-xs text-muted-foreground">
+                          Gordura
+                        </span>
+                        <DerivedValue
+                          unit="kg"
+                          value={derived?.bodyFatKg ?? null}
+                        />
+                      </div>
+                    ) : null}
+                    {showMuscle ? (
+                      <div>
+                        <span className="block text-xs text-muted-foreground">
+                          Músculo
+                        </span>
+                        <DerivedValue
+                          unit="kg"
+                          value={derived?.muscleKg ?? null}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </Card>
               </>
             ) : null}
 
-            <h2 className={sectionTitleClass}>Medidas</h2>
-            <Card>
-              <NumberField {...fieldProps("waistCm")} />
-            </Card>
+            {showWaist ? (
+              <>
+                <h2 className={sectionTitleClass}>Medidas</h2>
+                <Card>
+                  <NumberField {...fieldProps("waistCm")} />
+                </Card>
+              </>
+            ) : null}
 
-            <h2 className={sectionTitleClass}>Como você está</h2>
-            <Card>
-              <NumberField
-                {...fieldProps("sleepHours")}
-                caption="noite passada"
-                onStep={(direction) => {
-                  updateDigits(
-                    "sleepHours",
-                    stepSleepDigits(
-                      form.digits.sleepHours,
-                      direction,
-                      previous?.sleepHours ?? null,
-                    ),
-                  )
-                  setTouched((current) => ({ ...current, sleepHours: true }))
-                }}
-              />
-              <DispositionField
-                hint={
-                  previous?.disposition != null
-                    ? `anterior: ${previous.disposition}`
-                    : ""
-                }
-                onChange={(disposition) =>
-                  setForm((current) => ({ ...current, disposition }))
-                }
-                value={form.disposition}
-              />
-            </Card>
+            {showSleep || showDisposition ? (
+              <>
+                <h2 className={sectionTitleClass}>Como você está</h2>
+                <Card>
+                  {showSleep ? (
+                    <NumberField
+                      {...fieldProps("sleepHours")}
+                      caption="noite passada"
+                      onStep={(direction) => {
+                        updateDigits(
+                          "sleepHours",
+                          stepSleepDigits(
+                            form.digits.sleepHours,
+                            direction,
+                            previous?.sleepHours ?? null,
+                          ),
+                        )
+                        setTouched((current) => ({
+                          ...current,
+                          sleepHours: true,
+                        }))
+                      }}
+                    />
+                  ) : null}
+                  {showDisposition ? (
+                    <DispositionField
+                      hint={
+                        previous?.disposition != null
+                          ? `anterior: ${previous.disposition}`
+                          : ""
+                      }
+                      onChange={(disposition) =>
+                        setForm((current) => ({ ...current, disposition }))
+                      }
+                      value={form.disposition}
+                    />
+                  ) : null}
+                </Card>
+              </>
+            ) : null}
 
-            <h2 className={sectionTitleClass}>
-              <label htmlFor="field-notes">Notas</label>
-            </h2>
-            <Card>
-              <Textarea
-                className="my-3 resize-none border-transparent bg-muted px-3"
-                id="field-notes"
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    notes: event.target.value,
-                  }))
-                }
-                placeholder="Opcional"
-                rows={3}
-                value={form.notes}
-              />
-            </Card>
+            {showNotes ? (
+              <>
+                <h2 className={sectionTitleClass}>
+                  <label htmlFor="field-notes">Notas</label>
+                </h2>
+                <Card>
+                  <Textarea
+                    className="my-3 resize-none border-transparent bg-muted px-3"
+                    id="field-notes"
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        notes: event.target.value,
+                      }))
+                    }
+                    placeholder="Opcional"
+                    rows={3}
+                    value={form.notes}
+                  />
+                </Card>
+              </>
+            ) : null}
 
             {isEditing ? (
               <div className="mt-4 flex justify-center">

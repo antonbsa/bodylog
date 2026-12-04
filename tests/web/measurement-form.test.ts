@@ -221,6 +221,18 @@ describe("nextFieldToFocus", () => {
     expect(nextFieldToFocus("weightKg", "", "1024", false)).toBeNull()
   })
 
+  it("skips hidden fields and ends the chain at the last shown one", () => {
+    const shown = (field: string) =>
+      field === "weightKg" || field === "restingMetabolismKcal"
+
+    expect(nextFieldToFocus("weightKg", "", "1024", true, shown)).toBe(
+      "restingMetabolismKcal",
+    )
+    expect(
+      nextFieldToFocus("restingMetabolismKcal", "", "1700", true, shown),
+    ).toBeNull()
+  })
+
   it("ends the chain at sleep", () => {
     expect(nextFieldToFocus("sleepHours", "", "750", true)).toBeNull()
   })

@@ -4,11 +4,17 @@ import { useLocation } from "react-router"
 import { Card } from "@/components/ui/card"
 import { Button } from "../../components/Button"
 import { Skeleton } from "../../components/Skeleton"
+import { useSessionUser } from "../../hooks/useSessionUser"
 import { useRefreshOnResume } from "../../hooks/useRefreshOnResume"
 import { useTabNavigate } from "../../hooks/useTabNavigate"
 import { useTodayRecord } from "../../hooks/useTodayRecord"
 import { formatDayLabel } from "../../utils/date-format"
+import {
+  enabledMeasurementFields,
+  filterShownMetrics,
+} from "../../utils/measurement-fields"
 import { formatOneDecimal } from "../../utils/number-format"
+import type { OptionalMeasurementField } from "../../../../../types/auth"
 import type { Measurement } from "../../../../../types/measurements"
 
 const MISSING = "—"
@@ -63,6 +69,25 @@ function TodayTop({
   )
 }
 
+const MINI_VALUES: Array<{
+  decimals: 0 | 1
+  key: Exclude<OptionalMeasurementField, "notes">
+  label: string
+  unit: string
+}> = [
+  { decimals: 1, key: "bodyFatPercentage", label: "Gordura", unit: "%" },
+  { decimals: 1, key: "musclePercentage", label: "Músculo", unit: "%" },
+  {
+    decimals: 0,
+    key: "restingMetabolismKcal",
+    label: "Metabolismo",
+    unit: "kcal",
+  },
+  { decimals: 1, key: "waistCm", label: "Cintura", unit: "cm" },
+  { decimals: 1, key: "sleepHours", label: "Sono", unit: "h" },
+  { decimals: 0, key: "disposition", label: "Disposição", unit: "/5" },
+]
+
 function TodayGrid({
   loading,
   measurement,
@@ -70,6 +95,11 @@ function TodayGrid({
   loading: boolean
   measurement: Measurement | null
 }) {
+  const minis = filterShownMetrics(
+    MINI_VALUES,
+    enabledMeasurementFields(useSessionUser().data),
+  )
+
   return (
     <>
       <div className="mt-2 mb-3 flex h-control items-baseline">
@@ -89,50 +119,20 @@ function TodayGrid({
           </>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-x-2 gap-y-3 border-t border-border pt-3">
-        <MiniValue
-          loading={loading}
-          decimals={1}
-          label="Gordura"
-          unit="%"
-          value={measurement?.bodyFatPercentage ?? null}
-        />
-        <MiniValue
-          loading={loading}
-          decimals={1}
-          label="Músculo"
-          unit="%"
-          value={measurement?.musclePercentage ?? null}
-        />
-        <MiniValue
-          loading={loading}
-          decimals={0}
-          label="Metabolismo"
-          unit="kcal"
-          value={measurement?.restingMetabolismKcal ?? null}
-        />
-        <MiniValue
-          loading={loading}
-          decimals={1}
-          label="Cintura"
-          unit="cm"
-          value={measurement?.waistCm ?? null}
-        />
-        <MiniValue
-          loading={loading}
-          decimals={1}
-          label="Sono"
-          unit="h"
-          value={measurement?.sleepHours ?? null}
-        />
-        <MiniValue
-          loading={loading}
-          decimals={0}
-          label="Disposição"
-          unit="/5"
-          value={measurement?.disposition ?? null}
-        />
-      </div>
+      {minis.length > 0 ? (
+        <div className="grid grid-cols-3 gap-x-2 gap-y-3 border-t border-border pt-3">
+          {minis.map((mini) => (
+            <MiniValue
+              decimals={mini.decimals}
+              key={mini.key}
+              label={mini.label}
+              loading={loading}
+              unit={mini.unit}
+              value={measurement?.[mini.key] ?? null}
+            />
+          ))}
+        </div>
+      ) : null}
     </>
   )
 }
