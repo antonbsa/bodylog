@@ -1,0 +1,516 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  addDays,
+  daysBetween,
+  effectiveDeadline,
+  expectedValue,
+  goalDirection,
+  goalMetricStatus,
+  secondaryDirection,
+  sevenDayAverage,
+  startReference,
+  validateGoalAgainstStart,
+  validateGoalInput,
+} from "../../domain/goal"
+import type { Goal, GoalInput } from "../../types/goals"
+
+const TODAY = "2026-12-10"
+
+function record(
+  date: string,
+  weightKg: number,
+  extra: {
+    bodyFatPercentage?: number | null
+    musclePercentage?: number | null
+    waistCm?: number | null
+  } = {},
+) {
+  return { date, weightKg, ...extra }
+}
+
+function goal(overrides: Partial<Goal> = {}): Goal {
+  return {
+    id: "g1",
+    type: "lose",
+    targetWeightKg: 70,
+    toleranceKg: null,
+    deadline: null,
+    weeklyRateKg: null,
+    targetBodyFatPercentage: null,
+    targetMusclePercentage: null,
+    targetWaistCm: null,
+    startWeightKg: 80,
+    startBodyFatPercentage: null,
+    startMusclePercentage: null,
+    startWaistCm: null,
+    startDate: "2026-01-01",
+    endDate: null,
+    ...overrides,
+  }
+}
+
+function rejection(input: unknown) {
+  const result = validateGoalInput(input, TODAY)
+
+  if (result.ok) {
+    throw new Error("expected a rejection")
+  }
+
+  return result
+}
+
+describe("date helpers", () => {
+  it("adds days across month and year boundaries", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01")
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28")
+  })
+
+  it("counts whole days between dates, negative when going back", () => {
+    expect(daysBetween("2026-01-01", "2026-01-15")).toBe(14)
+    expect(daysBetween("2026-01-15", "2026-01-01")).toBe(-14)
+  })
+})
+
+describe("sevenDayAverage", () => {
+  it("averages the calendar window ending on the date, per metric", () => {
+    const records = [
+      record("2026-12-04", 80, { waistCm: 90 }),
+      record("2026-12-05", 79, { bodyFatPercentage: 20 }),
+      record("2026-12-10", 78),
+    ]
+
+    expect(sevenDayAverage(records, TODAY)).toEqual({
+      weightKg: 79,
+      bodyFatPercentage: 20,
+      musclePercentage: null,
+      waistCm: 90,
+    })
+  })
+
+  it("excludes dates before the window and after the end date", () => {
+    const records = [
+      record("2026-12-02", 100),
+      record("2026-12-04", 80),
+      record("2026-12-11", 60),
+    ]
+
+    expect(sevenDayAverage(records, TODAY).weightKg).toBe(80)
+  })
+
+  it("is null per metric when the window has no value, and rounds to two decimals", () => {
+    const records = [record("2026-12-09", 80), record("2026-12-10", 80.01)]
+    const average = sevenDayAverage(records, TODAY)
+
+    expect(average.weightKg).toBe(80.01)
+    expect(sevenDayAverage([], TODAY).weightKg).toBeNull()
+    expect(
+      sevenDayAverage([record("2026-11-01", 80)], TODAY).weightKg,
+    ).toBeNull()
+  })
+})
+
+describe("startReference", () => {
+  it("uses the 7-day average when the window has values", () => {
+    const records = [record("2026-12-08", 80), record("2026-12-10", 81)]
+
+    expect(startReference(records, TODAY).weightKg).toBe(80.5)
+  })
+
+  it("falls back per metric to the latest value on or before the date", () => {
+    const records = [
+      record("2026-10-01", 85, { waistCm: 95 }),
+      record("2026-11-01", 84, { bodyFatPercentage: 22, waistCm: null }),
+      record("2026-12-20", 70, { musclePercentage: 40 }),
+    ]
+
+    expect(startReference(records, TODAY)).toEqual({
+      weightKg: 84,
+      bodyFatPercentage: 22,
+      musclePercentage: null,
+      waistCm: 95,
+    })
+  })
+
+  it("is null everywhere without records", () => {
+    expect(startReference([], TODAY)).toEqual({
+      weightKg: null,
+      bodyFatPercentage: null,
+      musclePercentage: null,
+      waistCm: null,
+    })
+  })
+})
+
+describe("validateGoalInput", () => {
+  const lose: GoalInput = { type: "lose", targetWeightKg: 72 }
+
+  it("accepts a goal with no pace and normalizes unset fields to null", () => {
+    expect(validateGoalInput(lose, TODAY)).toEqual({
+      ok: true,
+      value: {
+        type: "lose",
+        targetWeightKg: 72,
+        toleranceKg: null,
+        deadline: null,
+        weeklyRateKg: null,
+        targetBodyFatPercentage: null,
+        targetMusclePercentage: null,
+        targetWaistCm: null,
+      },
+    })
+  })
+
+  it("rejects an unknown type and a missing or non-numeric target weight", () => {
+    expect(rejection({ type: "bulk", targetWeightKg: 72 }).field).toBe("type")
+    expect(rejection({ type: "lose" }).field).toBe("targetWeightKg")
+    expect(rejection({ type: "lose", targetWeightKg: "72" }).field).toBe(
+      "targetWeightKg",
+    )
+    expect(rejection(null).field).toBe("type")
+  })
+
+  it("checks the weight and secondary targets against the measurement limits", () => {
+    expect(rejection({ ...lose, targetWeightKg: 19.9 }).field).toBe(
+      "targetWeightKg",
+    )
+    expect(rejection({ ...lose, targetWeightKg: 300.1 }).field).toBe(
+      "targetWeightKg",
+    )
+    expect(validateGoalInput({ ...lose, targetWeightKg: 20 }, TODAY).ok).toBe(
+      true,
+    )
+    expect(rejection({ ...lose, targetBodyFatPercentage: 0.5 }).field).toBe(
+      "targetBodyFatPercentage",
+    )
+    expect(rejection({ ...lose, targetMusclePercentage: 81 }).field).toBe(
+      "targetMusclePercentage",
+    )
+    expect(rejection({ ...lose, targetWaistCm: 251 }).field).toBe(
+      "targetWaistCm",
+    )
+    expect(
+      validateGoalInput(
+        { ...lose, targetWaistCm: 30, targetBodyFatPercentage: 1 },
+        TODAY,
+      ).ok,
+    ).toBe(true)
+  })
+
+  it("requires a future deadline: today is rejected, tomorrow accepted", () => {
+    expect(rejection({ ...lose, deadline: TODAY }).message).toBe(
+      "O prazo precisa ser uma data futura.",
+    )
+    expect(rejection({ ...lose, deadline: "2026-12-09" }).field).toBe(
+      "deadline",
+    )
+    expect(rejection({ ...lose, deadline: "2026-13-01" }).field).toBe(
+      "deadline",
+    )
+    expect(
+      validateGoalInput({ ...lose, deadline: "2026-12-11" }, TODAY),
+    ).toMatchObject({ ok: true, value: { deadline: "2026-12-11" } })
+  })
+
+  it("requires a weekly rate above zero", () => {
+    expect(rejection({ ...lose, weeklyRateKg: 0 }).field).toBe("weeklyRateKg")
+    expect(rejection({ ...lose, weeklyRateKg: -0.5 }).field).toBe(
+      "weeklyRateKg",
+    )
+    expect(
+      validateGoalInput({ ...lose, weeklyRateKg: 0.01 }, TODAY),
+    ).toMatchObject({ ok: true, value: { weeklyRateKg: 0.01 } })
+  })
+
+  it("rejects a deadline and a rate together", () => {
+    expect(
+      rejection({ ...lose, deadline: "2027-01-01", weeklyRateKg: 0.5 }).message,
+    ).toBe("Escolha prazo ou ritmo semanal, não os dois.")
+  })
+
+  it("requires a tolerance above zero for Manter and forbids pace", () => {
+    const maintain = { type: "maintain", targetWeightKg: 75 }
+
+    expect(rejection(maintain).message).toBe(
+      "Informe uma tolerância maior que zero.",
+    )
+    expect(rejection({ ...maintain, toleranceKg: 0 }).field).toBe("toleranceKg")
+    expect(
+      rejection({ ...maintain, toleranceKg: 1, deadline: "2027-01-01" }).field,
+    ).toBe("deadline")
+    expect(
+      rejection({ ...maintain, toleranceKg: 1, weeklyRateKg: 0.5 }).field,
+    ).toBe("deadline")
+    expect(
+      validateGoalInput({ ...maintain, toleranceKg: 1 }, TODAY),
+    ).toMatchObject({ ok: true, value: { toleranceKg: 1 } })
+  })
+
+  it("drops a tolerance sent with Perder or Ganhar", () => {
+    expect(validateGoalInput({ ...lose, toleranceKg: 2 }, TODAY)).toMatchObject(
+      { ok: true, value: { toleranceKg: null } },
+    )
+  })
+})
+
+describe("validateGoalAgainstStart", () => {
+  const start = {
+    weightKg: 80,
+    bodyFatPercentage: 22,
+    musclePercentage: null,
+    waistCm: 90,
+  }
+
+  it("rejects creating a goal without any weight record", () => {
+    const result = validateGoalAgainstStart(
+      { type: "lose", targetWeightKg: 70 },
+      { ...start, weightKg: null },
+    )
+
+    expect(result).toMatchObject({
+      ok: false,
+      message: "Registre uma medida antes de definir uma meta.",
+    })
+  })
+
+  it("requires Perder below and Ganhar above the start weight", () => {
+    expect(
+      validateGoalAgainstStart({ type: "lose", targetWeightKg: 80 }, start).ok,
+    ).toBe(false)
+    expect(
+      validateGoalAgainstStart({ type: "lose", targetWeightKg: 79.9 }, start)
+        .ok,
+    ).toBe(true)
+    expect(
+      validateGoalAgainstStart({ type: "gain", targetWeightKg: 80 }, start).ok,
+    ).toBe(false)
+    expect(
+      validateGoalAgainstStart({ type: "gain", targetWeightKg: 80.1 }, start)
+        .ok,
+    ).toBe(true)
+    expect(
+      validateGoalAgainstStart({ type: "lose", targetWeightKg: 85 }, start),
+    ).toMatchObject({
+      message:
+        "Para perder peso, a meta precisa ser menor que o peso atual (80 kg).",
+    })
+  })
+
+  it("lets Manter sit on either side of the start weight", () => {
+    expect(
+      validateGoalAgainstStart(
+        { type: "maintain", targetWeightKg: 80, toleranceKg: 1 },
+        start,
+      ).ok,
+    ).toBe(true)
+  })
+
+  it("rejects a secondary target equal to its start value", () => {
+    expect(
+      validateGoalAgainstStart(
+        { type: "lose", targetWeightKg: 70, targetBodyFatPercentage: 22 },
+        start,
+      ),
+    ).toMatchObject({ ok: false, field: "targetBodyFatPercentage" })
+    expect(
+      validateGoalAgainstStart(
+        { type: "lose", targetWeightKg: 70, targetBodyFatPercentage: 22.5 },
+        start,
+      ).ok,
+    ).toBe(true)
+  })
+
+  it("rejects a secondary target whose metric has no record", () => {
+    expect(
+      validateGoalAgainstStart(
+        { type: "lose", targetWeightKg: 70, targetMusclePercentage: 40 },
+        start,
+      ),
+    ).toMatchObject({ ok: false, field: "targetMusclePercentage" })
+  })
+})
+
+describe("expected line", () => {
+  it("is linear from the start to the target at the deadline", () => {
+    const g = goal({ deadline: "2026-01-11" })
+
+    expect(expectedValue(g, "weight", "2026-01-01")).toBe(80)
+    expect(expectedValue(g, "weight", "2026-01-06")).toBe(75)
+    expect(expectedValue(g, "weight", "2026-01-11")).toBe(70)
+    expect(expectedValue(g, "weight", "2026-02-01")).toBe(70)
+  })
+
+  it("follows start minus rate times elapsed weeks for a rate goal, down or up", () => {
+    const lose = goal({ weeklyRateKg: 0.5 })
+    const gain = goal({ type: "gain", targetWeightKg: 90, weeklyRateKg: 0.5 })
+
+    expect(expectedValue(lose, "weight", "2026-01-15")).toBe(79)
+    expect(expectedValue(gain, "weight", "2026-01-15")).toBe(81)
+    expect(expectedValue(lose, "weight", "2030-01-01")).toBe(70)
+  })
+
+  it("implies a deadline from the rate and lets secondary targets inherit it", () => {
+    const g = goal({
+      weeklyRateKg: 1,
+      startBodyFatPercentage: 20,
+      targetBodyFatPercentage: 18,
+    })
+
+    expect(effectiveDeadline(g)).toBe("2026-03-12")
+    expect(expectedValue(g, "bodyFat", "2026-03-12")).toBe(18)
+    expect(expectedValue(g, "bodyFat", "2026-01-01")).toBe(20)
+  })
+
+  it("is null with no pace, for Manter and for a metric without a target", () => {
+    expect(expectedValue(goal(), "weight", "2026-01-15")).toBeNull()
+    expect(effectiveDeadline(goal())).toBeNull()
+    expect(
+      expectedValue(
+        goal({ type: "maintain", toleranceKg: 1, deadline: null }),
+        "weight",
+        "2026-01-15",
+      ),
+    ).toBeNull()
+    expect(
+      expectedValue(goal({ deadline: "2026-01-11" }), "waist", "2026-01-06"),
+    ).toBeNull()
+  })
+})
+
+describe("directions", () => {
+  it("takes the weight direction from the type and a secondary one from start vs target", () => {
+    expect(goalDirection(goal(), "weight")).toBe("down")
+    expect(goalDirection(goal({ type: "gain" }), "weight")).toBe("up")
+    expect(goalDirection(goal({ type: "maintain" }), "weight")).toBeNull()
+    expect(
+      goalDirection(
+        goal({ startMusclePercentage: 38, targetMusclePercentage: 42 }),
+        "muscle",
+      ),
+    ).toBe("up")
+    expect(goalDirection(goal(), "waist")).toBeNull()
+    expect(secondaryDirection(22, 18)).toBe("down")
+    expect(secondaryDirection(18, 22)).toBe("up")
+  })
+})
+
+describe("goalMetricStatus", () => {
+  // Expected on 2026-01-06 is 75 kg
+  const paced = goal({ deadline: "2026-01-11" })
+  const day = "2026-01-06"
+
+  it("treats exactly the margin as on pace and just outside as ahead or behind for Perder", () => {
+    expect(goalMetricStatus(paced, "weight", 75.3, day)?.status).toBe("on_pace")
+    expect(goalMetricStatus(paced, "weight", 74.7, day)?.status).toBe("on_pace")
+    expect(goalMetricStatus(paced, "weight", 75.31, day)?.status).toBe("behind")
+    expect(goalMetricStatus(paced, "weight", 74.69, day)?.status).toBe("ahead")
+  })
+
+  it("flips ahead and behind for Ganhar", () => {
+    const gain = goal({
+      type: "gain",
+      targetWeightKg: 90,
+      startWeightKg: 80,
+      deadline: "2026-01-11",
+    })
+
+    expect(goalMetricStatus(gain, "weight", 85.31, day)?.status).toBe("ahead")
+    expect(goalMetricStatus(gain, "weight", 84.69, day)?.status).toBe("behind")
+    expect(goalMetricStatus(gain, "weight", 85.3, day)?.status).toBe("on_pace")
+  })
+
+  it("reports the expected value and the remaining distance", () => {
+    expect(goalMetricStatus(paced, "weight", 76, day)).toEqual({
+      status: "behind",
+      remaining: 6,
+      expected: 75,
+    })
+  })
+
+  it("uses the waist margin of 0.5 cm and the secondary direction", () => {
+    const g = goal({
+      deadline: "2026-01-11",
+      startWaistCm: 90,
+      targetWaistCm: 80,
+    })
+
+    expect(goalMetricStatus(g, "waist", 85.5, day)?.status).toBe("on_pace")
+    expect(goalMetricStatus(g, "waist", 85.6, day)?.status).toBe("behind")
+    expect(goalMetricStatus(g, "waist", 84.4, day)?.status).toBe("ahead")
+  })
+
+  it("is reached at and past the target, before anything else", () => {
+    const late = goal({ deadline: "2026-01-11" })
+
+    expect(goalMetricStatus(late, "weight", 70, "2026-02-01")?.status).toBe(
+      "reached",
+    )
+    expect(goalMetricStatus(late, "weight", 69, day)).toMatchObject({
+      status: "reached",
+      remaining: 0,
+    })
+    expect(
+      goalMetricStatus(
+        goal({ type: "gain", targetWeightKg: 90 }),
+        "weight",
+        90,
+        day,
+      )?.status,
+    ).toBe("reached")
+    expect(goalMetricStatus(late, "weight", 70.01, day)?.status).not.toBe(
+      "reached",
+    )
+  })
+
+  it("reads deadline passed with the remaining distance after the deadline", () => {
+    expect(goalMetricStatus(paced, "weight", 72, "2026-01-12")).toEqual({
+      status: "deadline_passed",
+      remaining: 2,
+      expected: null,
+    })
+    expect(
+      goalMetricStatus(paced, "weight", 72, "2026-01-11")?.status,
+    ).not.toBe("deadline_passed")
+  })
+
+  it("gives only the distance when there is no pace", () => {
+    expect(goalMetricStatus(goal(), "weight", 78.5, day)).toEqual({
+      status: "distance_only",
+      remaining: 8.5,
+      expected: null,
+    })
+  })
+
+  it("is null for a metric without a target", () => {
+    expect(goalMetricStatus(goal(), "waist", 90, day)).toBeNull()
+  })
+
+  it("reads the Manter band with inclusive edges and distance only for secondaries", () => {
+    const maintain = goal({
+      type: "maintain",
+      targetWeightKg: 75,
+      toleranceKg: 1,
+      targetWaistCm: 85,
+      startWaistCm: 88,
+    })
+
+    expect(goalMetricStatus(maintain, "weight", 76, day)?.status).toBe(
+      "in_band",
+    )
+    expect(goalMetricStatus(maintain, "weight", 74, day)?.status).toBe(
+      "in_band",
+    )
+    expect(goalMetricStatus(maintain, "weight", 76.01, day)).toMatchObject({
+      status: "out_of_band",
+      remaining: 1.01,
+    })
+    expect(goalMetricStatus(maintain, "weight", 73.99, day)?.status).toBe(
+      "out_of_band",
+    )
+    expect(goalMetricStatus(maintain, "waist", 86, day)).toEqual({
+      status: "distance_only",
+      remaining: 1,
+      expected: null,
+    })
+  })
+})
