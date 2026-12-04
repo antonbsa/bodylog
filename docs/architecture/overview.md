@@ -70,7 +70,7 @@ Routes, handled client-side by `react-router`:
 /                  Início (tab)
 /historico         Histórico (tab)
 /tendencias        Tendências (tab)
-/ajustes           Ajustes (tab; theme, reminder, CSV export/import, AI agents, logout)
+/ajustes           Ajustes (tab; theme, reminder, visible record fields, CSV export/import, AI agents, logout)
 /registro?data=YYYY-MM-DD   registration, outside the tab layout, no bar
 /privacidade       privacy policy, public: renders signed in or not
 ```

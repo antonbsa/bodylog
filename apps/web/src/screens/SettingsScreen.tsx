@@ -28,6 +28,7 @@ import { ConfirmationDialog } from "./components/ConfirmationDialog"
 import { CsvFormatDialog } from "./components/CsvFormatDialog"
 import { HeightDialog } from "./components/HeightDialog"
 import { ImportPreviewDialog } from "./components/ImportPreviewDialog"
+import { MeasurementFieldsSection } from "./components/MeasurementFieldsSection"
 import { ReminderSection } from "./components/ReminderSection"
 import {
   SettingsRowText,
@@ -253,6 +254,8 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
       </Card>
 
       <ReminderSection />
+
+      <MeasurementFieldsSection />
 
       <input
         ref={importFileInputRef}

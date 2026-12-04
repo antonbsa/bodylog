@@ -215,6 +215,10 @@ test("export shows progress text without moving the row", async ({ page }) => {
   await page.goto("/ajustes")
 
   const button = page.getByRole("button", { name: "Exportar CSV" })
+
+  // Scroll first: the click would otherwise scroll the row into view and move it.
+  await button.scrollIntoViewIfNeeded()
+
   const before = await button.boundingBox()
 
   await button.click()
@@ -601,10 +605,15 @@ test("a toast sits above the tab bar without shifting the layout", async ({
   )
   await page.goto("/ajustes")
 
+  const exportButton = page.getByRole("button", { name: "Exportar CSV" })
+
+  // Scroll first: the click would otherwise scroll the page and move the title.
+  await exportButton.scrollIntoViewIfNeeded()
+
   const title = page.getByRole("heading", { name: "Ajustes" })
   const titleBox = await title.boundingBox()
 
-  await page.getByRole("button", { name: "Exportar CSV" }).click()
+  await exportButton.click()
 
   const pill = toast(page).locator('[data-slot="toast"]')
 
@@ -871,4 +880,81 @@ test("switching clients in Como conectar clears a failed command copy", async ({
   await guide.getByRole("radio", { name: "Claude.ai" }).click()
   await guide.getByRole("radio", { name: "Claude Code" }).click()
   await expect(guide.getByRole("status")).toBeEmpty()
+})
+
+const fieldSwitch = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: "Campos do registro" })
+    .getByRole("switch", { name })
+
+test("Campos do registro shows a switch per optional field and none for Peso", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { measurementFields: ["bodyFatPercentage", "notes"] })
+  await page.goto("/ajustes")
+
+  const region = page.getByRole("region", { name: "Campos do registro" })
+
+  await expect(region.getByRole("switch")).toHaveCount(7)
+  await expect(region.getByText("Peso")).toBeVisible()
+  await expect(region.getByRole("switch", { name: "Peso" })).toHaveCount(0)
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+  await expect(fieldSwitch(page, "Notas")).toBeChecked()
+  await expect(fieldSwitch(page, "Músculo")).not.toBeChecked()
+  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
+})
+
+test("turning a field off sends the remaining list and keeps it off", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const updates = await mockProfile(page, {})
+
+  await page.goto("/ajustes")
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+  await fieldSwitch(page, "Gordura").click()
+
+  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
+  await expect(failure(page)).toHaveCount(0)
+  expect(updates).toEqual([
+    {
+      measurementFields: [
+        "musclePercentage",
+        "restingMetabolismKcal",
+        "waistCm",
+        "sleepHours",
+        "disposition",
+        "notes",
+      ],
+    },
+  ])
+
+  await fieldSwitch(page, "Gordura").click()
+  await expect(fieldSwitch(page, "Gordura")).toBeChecked()
+})
+
+test("a failed save reverts the switch and shows the error", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, {})
+  await page.route("**/api/me", (route) =>
+    json(
+      route,
+      {
+        action: "Tente novamente.",
+        message: "Não foi possível salvar.",
+        name: "InternalServerError",
+        statusCode: 500,
+      },
+      500,
+    ),
+  )
+  await page.goto("/ajustes")
+  await fieldSwitch(page, "Cintura").click()
+
+  await expect(failure(page)).toContainText("Não foi possível salvar.")
+  await expect(fieldSwitch(page, "Cintura")).toBeChecked()
 })
