@@ -233,7 +233,7 @@ Creates the active goal or changes it.
 
 - `targetWeightKg` is required and within the weight limit; each secondary target is within its metric's limit ([Measurements](measurements.md#fields)).
 - `maintain` requires `toleranceKg` greater than zero and allows neither `deadline` nor `weeklyRateKg`. `toleranceKg` sent with `lose` or `gain` is ignored.
-- `deadline` is a date after today; `weeklyRateKg` is greater than zero; sending both is rejected. There is no other bound on either.
+- `deadline` is a date after today; `weeklyRateKg` is at least 0.01 (the two-decimal precision of the form); sending both is rejected. There is no other bound on either.
 - The server takes the start references on the save date: per metric, the average of the 7 calendar days ending today, else the latest recorded value up to today. With no weight record the goal is rejected.
 - `lose` needs a target below the start weight and `gain` above it. A secondary target must differ from its start reference and needs at least one record of that metric.
 - With no active goal, the goal starts today. When the active goal started today, it is overwritten in place with the start references recomputed. When it started earlier and the sent targets and pace are identical, it is returned unchanged; otherwise its `endDate` becomes yesterday and a new goal starts today, in one transaction.

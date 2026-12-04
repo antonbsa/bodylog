@@ -16,6 +16,8 @@ export const GOAL_PACE_MARGIN = {
   waist: 0.5,
 } as const satisfies Record<GoalMetric, number>
 
+const MIN_WEEKLY_RATE_KG = 0.01
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The metric values a goal reads from a day or a window; null when there is none. */
@@ -245,6 +247,14 @@ export function validateGoalInput(
     if (!isUnset(raw.weeklyRateKg)) {
       if (!isNumber(raw.weeklyRateKg) || raw.weeklyRateKg <= 0) {
         return fail("weeklyRateKg", "Informe um ritmo semanal maior que zero.")
+      }
+
+      // The form's two-decimal precision; a smaller rate would imply a deadline beyond the Date range
+      if (raw.weeklyRateKg < MIN_WEEKLY_RATE_KG) {
+        return fail(
+          "weeklyRateKg",
+          "Informe um ritmo semanal de pelo menos 0,01 kg.",
+        )
       }
 
       value.weeklyRateKg = raw.weeklyRateKg

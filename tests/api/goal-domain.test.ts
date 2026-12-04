@@ -217,6 +217,12 @@ describe("validateGoalInput", () => {
     expect(rejection({ ...lose, weeklyRateKg: -0.5 }).field).toBe(
       "weeklyRateKg",
     )
+    expect(rejection({ ...lose, weeklyRateKg: 0.009 }).message).toBe(
+      "Informe um ritmo semanal de pelo menos 0,01 kg.",
+    )
+    expect(rejection({ ...lose, weeklyRateKg: 1e-10 }).field).toBe(
+      "weeklyRateKg",
+    )
     expect(
       validateGoalInput({ ...lose, weeklyRateKg: 0.01 }, TODAY),
     ).toMatchObject({ ok: true, value: { weeklyRateKg: 0.01 } })

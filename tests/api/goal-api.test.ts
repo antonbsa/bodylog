@@ -266,6 +266,23 @@ describe("PUT /api/goal", () => {
     expect(await getGoal(ana)).toEqual(second.goal)
   })
 
+  it("moves an active goal dated ahead of today back to today when it is overwritten", async () => {
+    const { ana, getGoal, goalRows, insertMeasurement, putGoal, sqlite } =
+      setup()
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+    seedGoal(sqlite, "ana", "future", "2026-06-11", null)
+
+    const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
+    const { goal } = (await response.json()) as GoalSaveResponse
+
+    expect(goal).toMatchObject({ id: "future", startDate: TODAY })
+    expect(await getGoal(ana)).toEqual(goal)
+    expect(goalRows("ana")).toMatchObject([
+      { id: "future", start_date: TODAY, end_date: null },
+    ])
+  })
+
   it("keeps the active goal when a later save changes nothing", async () => {
     const { ana, goalRows, insertMeasurement, putGoal } = setup()
 
