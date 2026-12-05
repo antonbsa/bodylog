@@ -5,7 +5,7 @@ import {
   type GoalValidation,
 } from "../../../../domain/goal"
 import type { Goal, GoalMetricValues, GoalType } from "../../../../types/goals"
-import { formatDisplayDateFromIso } from "./date-format"
+import { formatDayMonth, formatDisplayDateFromIso } from "./date-format"
 import { NUMERIC_FIELDS, type NumericFieldConfig } from "./measurement-form"
 import { formatFixed, formatPreciseDisplayNumber } from "./number-format"
 import {
@@ -21,12 +21,13 @@ export type SecondaryTargetKey =
   | "musclePercentage"
   | "waistCm"
 
-/** Masked digits per field and the deadline as an ISO date, "" when unset; an empty secondary target means none. */
+/** Masked digits per field and the deadline and start as ISO dates, "" when unset; an empty secondary target means none. */
 export type GoalFormState = {
   deadline: string
   paceChoice: GoalPaceChoice
   rateDigits: string
   secondaryDigits: Record<SecondaryTargetKey, string>
+  startDate: string
   toleranceDigits: string
   type: GoalType
   weightDigits: string
@@ -106,7 +107,8 @@ export const SECONDARY_TARGETS: Array<{
   },
 ]
 
-export function emptyGoalForm(): GoalFormState {
+/** @param startDate the goal's start, today for a new goal */
+export function emptyGoalForm(startDate = ""): GoalFormState {
   return {
     deadline: "",
     paceChoice: "none",
@@ -116,6 +118,7 @@ export function emptyGoalForm(): GoalFormState {
       musclePercentage: "",
       waistCm: "",
     },
+    startDate,
     toleranceDigits: "",
     type: "lose",
     weightDigits: "",
@@ -143,6 +146,7 @@ export function goalToForm(goal: Goal): GoalFormState {
       GOAL_RATE_FIELD.decimals,
     ),
     secondaryDigits,
+    startDate: goal.startDate,
     toleranceDigits: numberToMaskedDigits(
       goal.toleranceKg,
       GOAL_TOLERANCE_FIELD.decimals,
@@ -157,7 +161,7 @@ export function goalToForm(goal: Goal): GoalFormState {
 
 /**
  * Manter has no pace, so choosing it clears the pace and sets the target to the current weight when there is one; leaving it drops the tolerance, which only Manter uses.
- * @param currentWeightKg the start reference a goal saved today would get
+ * @param currentWeightKg the start reference at the form's start date
  */
 export function setGoalType(
   state: GoalFormState,
@@ -196,6 +200,7 @@ export function validateGoalForm(
   state: GoalFormState,
   today: string,
   startReference: GoalMetricValues | null = null,
+  minStartDate: string | null = null,
 ): GoalValidation {
   const draft: Record<string, unknown> = {
     targetWeightKg: maskedDigitsToNumber(
@@ -207,6 +212,10 @@ export function validateGoalForm(
       GOAL_TOLERANCE_FIELD.decimals,
     ),
     type: state.type,
+  }
+
+  if (state.startDate !== "") {
+    draft.startDate = state.startDate
   }
 
   if (state.paceChoice === "deadline") {
@@ -231,7 +240,7 @@ export function validateGoalForm(
     )
   }
 
-  const result = validateGoalInput(draft, today)
+  const result = validateGoalInput(draft, today, minStartDate)
 
   return result.ok && startReference
     ? validateGoalAgainstStart(result.value, startReference)
@@ -275,6 +284,13 @@ export function currentValueHint(
   return value == null
     ? ""
     : `atual: ${formatMaskedDigits(numberToMaskedDigits(value, decimals), decimals)}`
+}
+
+/** The preview's left label: the start reference is today's ("Atual") or the chosen day's ("Em DD/MM"). */
+export function startReferenceLabel(startDate: string, today: string): string {
+  return startDate === today || startDate === ""
+    ? "Atual"
+    : `Em ${formatDayMonth(startDate)}`
 }
 
 export type GoalPreview = {

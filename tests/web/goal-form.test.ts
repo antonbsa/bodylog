@@ -9,6 +9,7 @@ import {
   goalToForm,
   maintainBandHint,
   setGoalType,
+  startReferenceLabel,
   validateGoalForm,
   type GoalFormState,
 } from "../../apps/web/src/utils/goal-form"
@@ -48,12 +49,13 @@ function form(overrides: Partial<GoalFormState> = {}): GoalFormState {
 }
 
 describe("goal form state", () => {
-  it("starts as an empty Perder goal with no pace", () => {
-    expect(emptyGoalForm()).toEqual({
+  it("starts as an empty Perder goal with no pace, starting on the given day", () => {
+    expect(emptyGoalForm(TODAY)).toEqual({
       deadline: "",
       paceChoice: "none",
       rateDigits: "",
       secondaryDigits: NO_SECONDARY,
+      startDate: TODAY,
       toleranceDigits: "",
       type: "lose",
       weightDigits: "",
@@ -78,6 +80,7 @@ describe("goal form state", () => {
         musclePercentage: "",
         waistCm: "855",
       },
+      startDate: TODAY,
       toleranceDigits: "",
       type: "lose",
       weightDigits: "720",
@@ -154,6 +157,38 @@ describe("goal form state", () => {
       target: "—",
     })
     expect(goalPreview(form({ type: "maintain" }), 72).detail).toBeNull()
+  })
+})
+
+describe("start date", () => {
+  it("prefills the form with the goal's own start", () => {
+    expect(goalToForm(goal({ startDate: "2026-06-01" })).startDate).toBe(
+      "2026-06-01",
+    )
+  })
+
+  it("sends the chosen start, and flags one before the previous goal ended", () => {
+    expect(
+      validateGoalForm(form({ startDate: "2026-06-03" }), TODAY),
+    ).toMatchObject({ ok: true, value: { startDate: "2026-06-03" } })
+    expect(
+      validateGoalForm(
+        form({ startDate: "2026-06-03" }),
+        TODAY,
+        null,
+        "2026-06-04",
+      ),
+    ).toEqual({
+      field: "startDate",
+      message:
+        "A meta precisa começar depois de 03/06/2026, quando a meta anterior terminou.",
+      ok: false,
+    })
+  })
+
+  it("labels the preview's reference Atual today and Em DD/MM otherwise", () => {
+    expect(startReferenceLabel(TODAY, TODAY)).toBe("Atual")
+    expect(startReferenceLabel("2026-06-03", TODAY)).toBe("Em 03/06")
   })
 })
 

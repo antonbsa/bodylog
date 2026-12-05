@@ -5,6 +5,8 @@ export const queryKeys = {
   apiTokens: ["api-tokens"] as const,
   dashboard: ["dashboard"] as const,
   goal: ["goal"] as const,
+  // Under the goal key so invalidating the goal also refreshes it.
+  goalAtStart: (startDate: string) => ["goal", "at-start", startDate] as const,
   historyWeeks: ["measurements", "history-weeks"] as const,
   measurementByDate: (date: string) =>
     ["measurements", "by-date", date] as const,

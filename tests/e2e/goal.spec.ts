@@ -10,6 +10,7 @@ import {
 // Fixed with page.clock, so the deadline is a day of the next month
 const NOW = new Date(2026, 5, 12, 12)
 const DEADLINE = "2026-07-15"
+const PAST_START_WEIGHT_KG = 83
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
@@ -24,6 +25,7 @@ async function mockGoalApi(
   page: Page,
   options: {
     initial?: Goal | null
+    minStartDate?: string | null
     putError?: string
     startWeightKg?: number
   } = {},
@@ -36,6 +38,7 @@ async function mockGoalApi(
     weightKg: options.startWeightKg ?? 80,
   }
   const puts: GoalInput[] = []
+  const referenceQueries: Array<string | null> = []
   let deletes = 0
 
   await page.clock.setFixedTime(NOW)
@@ -44,7 +47,8 @@ async function mockGoalApi(
     json(route, signedInSession),
   )
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
-  await page.route("**/api/goal", (route) => {
+  // A regex, since the glob "**/api/goal" doesn't match a `?startDate=` query
+  await page.route(/\/api\/goal(\?.*)?$/, (route) => {
     const method = route.request().method()
 
     if (method === "PUT") {
@@ -92,10 +96,23 @@ async function mockGoalApi(
       return json(route, { ok: true })
     }
 
-    return json(route, { goal, startReference })
+    // A past start has its own reference, so the preview can tell the dates apart
+    const startDate = new URL(route.request().url()).searchParams.get(
+      "startDate",
+    )
+
+    referenceQueries.push(startDate)
+
+    return json(route, {
+      goal,
+      minStartDate: options.minStartDate ?? null,
+      startReference: startDate
+        ? { ...startReference, weightKg: PAST_START_WEIGHT_KG }
+        : startReference,
+    })
   })
 
-  return { deletes: () => deletes, puts }
+  return { deletes: () => deletes, puts, referenceQueries }
 }
 
 const toast = (page: Page) =>
@@ -166,6 +183,7 @@ test("defines a Perder goal with a deadline from the calendar and a secondary ta
       targetMusclePercentage: null,
       targetWaistCm: null,
       targetWeightKg: 72,
+      startDate: "2026-06-12",
       toleranceKg: null,
       type: "lose",
       weeklyRateKg: null,
@@ -217,10 +235,103 @@ test("editing opens the page prefilled and saves the new values", async ({
   await expect(section(page)).toContainText("Perder · 72,5 kg")
   expect(mock.puts).toHaveLength(1)
   expect(mock.puts[0]).toMatchObject({
+    startDate: "2026-06-01",
     targetWaistCm: 85,
     targetWeightKg: 72.5,
     weeklyRateKg: 0.5,
   })
+})
+
+test("a goal can start on a past day, with its reference and the request carrying the date", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page, { minStartDate: "2026-06-03" })
+
+  await openGoalPage(page, "Definir meta")
+
+  const summary = page.getByRole("group", { name: "Resumo da meta" })
+  const startButton = page.getByRole("button", {
+    name: "Início da meta, 12/06/2026, abrir calendário",
+  })
+
+  await expect(summary).toContainText("Atual")
+  await form(page).getByLabel("Peso alvo").pressSequentially("720")
+  await startButton.click()
+
+  const calendar = page.getByRole("dialog", { name: "Escolher data" })
+
+  await expect(
+    calendar.getByRole("button", { name: /, 2 de junho de 2026/ }),
+  ).toBeDisabled()
+  await expect(
+    calendar.getByRole("button", { name: /, 13 de junho de 2026/ }),
+  ).toBeDisabled()
+  await calendar.getByRole("button", { name: /, 5 de junho de 2026/ }).click()
+
+  await expect(
+    page.getByRole("button", {
+      name: "Início da meta, 05/06/2026, abrir calendário",
+    }),
+  ).toBeVisible()
+  await expect(summary).toContainText("Em 05/06")
+  await expect(summary).toContainText("83,0")
+  await expect(summary).toContainText("11,0 kg até o alvo")
+  expect(mock.referenceQueries).toContain("2026-06-05")
+
+  await save(page).click()
+  await expect(page).toHaveURL("/ajustes")
+  expect(mock.puts).toHaveLength(1)
+  expect(mock.puts[0]).toMatchObject({
+    startDate: "2026-06-05",
+    targetWeightKg: 72,
+  })
+})
+
+test("changing only the start date of an edited goal makes it savable", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page, {
+    initial: {
+      deadline: null,
+      endDate: null,
+      id: "g1",
+      startBodyFatPercentage: null,
+      startDate: "2026-06-01",
+      startMusclePercentage: null,
+      startWaistCm: null,
+      startWeightKg: 80,
+      targetBodyFatPercentage: null,
+      targetMusclePercentage: null,
+      targetWaistCm: null,
+      targetWeightKg: 72,
+      toleranceKg: null,
+      type: "lose",
+      weeklyRateKg: null,
+    },
+  })
+
+  await openGoalPage(page, "Editar")
+  await expect(
+    page.getByRole("button", {
+      name: "Início da meta, 01/06/2026, abrir calendário",
+    }),
+  ).toBeVisible()
+  await expect(save(page)).toBeDisabled()
+
+  await page
+    .getByRole("button", {
+      name: "Início da meta, 01/06/2026, abrir calendário",
+    })
+    .click()
+  await page
+    .getByRole("dialog", { name: "Escolher data" })
+    .getByRole("button", { name: /, 12 de junho de 2026/ })
+    .click()
+  await expect(save(page)).toBeEnabled()
+  await save(page).click()
+
+  await expect(page).toHaveURL("/ajustes")
+  expect(mock.puts[0]).toMatchObject({ startDate: "2026-06-12" })
 })
 
 test("Manter asks for a tolerance and hides the pace", async ({ page }) => {

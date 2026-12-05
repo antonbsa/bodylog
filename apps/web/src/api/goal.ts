@@ -7,9 +7,18 @@ import type {
 } from "../../../../types/goals"
 import { api } from "./client"
 
-/** The active goal (null while the user has none) and the start reference a goal saved today would get. */
-export async function getGoal(): Promise<GoalResponse> {
-  const response = await api("/api/goal", { method: "GET" })
+/** The active goal (null while the user has none), the start reference a goal starting today would get, and the earliest allowed start. */
+export function getGoal(): Promise<GoalResponse> {
+  return fetchGoal("/api/goal")
+}
+
+/** Same response, with the start reference taken on `startDate`. */
+export function getGoalAtStart(startDate: string): Promise<GoalResponse> {
+  return fetchGoal(`/api/goal?startDate=${startDate}`)
+}
+
+async function fetchGoal(path: string): Promise<GoalResponse> {
+  const response = await api(path, { method: "GET" })
 
   if (!response.ok) {
     await throwApiError(response, {

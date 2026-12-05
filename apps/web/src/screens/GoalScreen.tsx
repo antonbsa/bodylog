@@ -5,7 +5,11 @@ import {
   type ReactNode,
   type SubmitEvent,
 } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 
@@ -25,7 +29,7 @@ import { cn } from "@/lib/utils"
 import type { GoalField } from "../../../../domain/goal"
 import { formatApiErrorMessage } from "../../../../infra/errors"
 import type { Goal, GoalMetricValues, GoalType } from "../../../../types/goals"
-import { getGoal, saveGoal } from "../api/goal"
+import { getGoal, getGoalAtStart, saveGoal } from "../api/goal"
 import { queryKeys } from "../api/queryKeys"
 import { Button } from "../components/Button"
 import { LoadingText } from "../components/LoadingText"
@@ -49,12 +53,13 @@ import {
   maintainBandHint,
   setGoalType,
   setPaceChoice,
+  startReferenceLabel,
   validateGoalForm,
   type GoalFormState,
   type GoalPaceChoice,
 } from "../utils/goal-form"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
-import { CalendarSheet } from "./components/DatePickerSheet"
+import { CalendarSheet, type CalendarRange } from "./components/DatePickerSheet"
 import { NumberField } from "./components/NumberField"
 import { PageTitle } from "./components/PageTitle"
 
@@ -68,6 +73,7 @@ const rowClass = "gap-0 py-2 not-first:border-t not-first:border-border"
 /** The input each validation field focuses on a failed save. */
 const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
   deadline: "goal-deadline",
+  startDate: "goal-start-date",
   targetBodyFatPercentage: "goal-target-bodyFatPercentage",
   targetMusclePercentage: "goal-target-musclePercentage",
   targetWaistCm: "goal-target-waistCm",
@@ -92,6 +98,7 @@ export function GoalScreen() {
     return (
       <GoalEditor
         goal={goalQuery.data.goal}
+        minStartDate={goalQuery.data.minStartDate}
         startReference={goalQuery.data.startReference}
       />
     )
@@ -123,9 +130,12 @@ export function GoalScreen() {
 
 function GoalEditor({
   goal,
-  startReference,
+  minStartDate,
+  startReference: todayReference,
 }: {
   goal: Goal | null
+  minStartDate: string | null
+  /** The start reference of today; the form refetches it when the start date moves. */
   startReference: GoalMetricValues
 }) {
   const queryClient = useQueryClient()
@@ -133,15 +143,29 @@ function GoalEditor({
   const { navigate } = useTabNavigate()
   const today = getTodayIsoDate()
   const [initial] = useState<GoalFormState>(() =>
-    goal ? goalToForm(goal) : emptyGoalForm(),
+    goal ? goalToForm(goal) : emptyGoalForm(today),
   )
   const [state, setState] = useState(initial)
+  const referenceQuery = useQuery({
+    enabled: state.startDate !== today,
+    placeholderData: keepPreviousData,
+    queryFn: () => getGoalAtStart(state.startDate),
+    queryKey: queryKeys.goalAtStart(state.startDate),
+  })
+  const startReference =
+    state.startDate === today
+      ? todayReference
+      : (referenceQuery.data?.startReference ?? null)
+  // Saving waits for the reference of the chosen date, which the checks and the saved goal use
+  const isLoadingReference =
+    state.startDate !== today &&
+    (referenceQuery.isFetching || referenceQuery.isPlaceholderData)
   const [showErrors, setShowErrors] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const footerRef = useRef<HTMLElement | null>(null)
-  const currentWeightKg = startReference.weightKg
-  const result = validateGoalForm(state, today, startReference)
+  const currentWeightKg = startReference?.weightKg ?? null
+  const result = validateGoalForm(state, today, startReference, minStartDate)
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field ? result.message : ""
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
@@ -201,7 +225,7 @@ function GoalEditor({
             busy={isSaving}
             busyLabel="Salvando…"
             className="w-full"
-            disabled={isSaving || isUnchangedEdit}
+            disabled={isSaving || isUnchangedEdit || isLoadingReference}
             form="goal-form"
             type="submit"
           >
@@ -216,7 +240,10 @@ function GoalEditor({
         <fieldset className="min-w-0" disabled={isSaving}>
           <Card aria-label="Resumo da meta" className="py-4" role="group">
             <div className="flex items-end justify-between gap-3">
-              <PreviewValue label="Atual" value={preview.current} />
+              <PreviewValue
+                label={startReferenceLabel(state.startDate, today)}
+                value={preview.current}
+              />
               <ArrowRight
                 aria-hidden="true"
                 className="mb-1 shrink-0 text-muted-foreground"
@@ -303,9 +330,12 @@ function GoalEditor({
                   </SegmentedControl>
                 </Field>
                 {state.paceChoice === "deadline" ? (
-                  <DeadlineField
+                  <DateField
                     error={errorFor("deadline")}
+                    id="goal-deadline"
+                    label="Data do prazo"
                     onChange={(deadline) => setState({ ...state, deadline })}
+                    range="future"
                     today={today}
                     value={state.deadline}
                   />
@@ -327,6 +357,20 @@ function GoalEditor({
             )}
           </Card>
 
+          <h2 className={sectionTitleClass}>Início</h2>
+          <Card>
+            <DateField
+              error={errorFor("startDate")}
+              id="goal-start-date"
+              label="Início da meta"
+              minDate={minStartDate}
+              onChange={(startDate) => setState({ ...state, startDate })}
+              range="past"
+              today={today}
+              value={state.startDate}
+            />
+          </Card>
+
           <h2 className="mt-6 text-sm font-semibold text-muted-foreground">
             Outros alvos
           </h2>
@@ -340,7 +384,7 @@ function GoalEditor({
                 config={field}
                 digits={state.secondaryDigits[key]}
                 error={errorFor(goalField)}
-                hint={currentValueHint(startReference[key], field.decimals)}
+                hint={currentValueHint(startReference?.[key], field.decimals)}
                 id={`goal-target-${key}`}
                 key={key}
                 onDigitsChange={(digits) =>
@@ -430,15 +474,23 @@ function PreviewValue({
   )
 }
 
-/** The deadline as a row like the number fields, whose value opens the same bottom-sheet calendar as Registro, limited to future days. */
-function DeadlineField({
+/** A date as a row like the number fields, whose value opens the same bottom-sheet calendar as Registro: future days for a deadline, up to today (and from `minDate`) for a start. */
+function DateField({
   error,
+  id,
+  label,
+  minDate = null,
   onChange,
+  range,
   today,
   value,
 }: {
   error: string
+  id: string
+  label: string
+  minDate?: string | null
   onChange: (date: string) => void
+  range: CalendarRange
   today: string
   value: string
 }) {
@@ -448,27 +500,28 @@ function DeadlineField({
     <Field className={rowClass}>
       <div className="flex min-h-control items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <FieldLabel htmlFor="goal-deadline">Data do prazo</FieldLabel>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
           {error ? (
-            <FieldError className="min-h-0 text-xs" id="goal-deadline-error">
+            <FieldError className="min-h-0 text-xs" id={`${id}-error`}>
               {error}
             </FieldError>
           ) : null}
         </div>
         <CalendarSheet
           date={value || null}
+          minDate={minDate}
           onSelect={onChange}
-          range="future"
+          range={range}
           today={today}
           trigger={
             <button
-              aria-describedby={error ? "goal-deadline-error" : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
               aria-haspopup="dialog"
-              aria-label={`Data do prazo, ${display ?? "não escolhida"}, abrir calendário`}
+              aria-label={`${label}, ${display ?? "não escolhida"}, abrir calendário`}
               className="inline-flex h-control shrink-0 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
               // aria-invalid isn't valid on a button, so the error is announced through aria-describedby
               data-invalid={error ? "" : undefined}
-              id="goal-deadline"
+              id={id}
               type="button"
             >
               {display ?? (
