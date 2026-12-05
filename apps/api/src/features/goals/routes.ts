@@ -2,12 +2,15 @@ import { Hono } from "hono"
 
 import type { GoalResponse, GoalSaveResponse } from "../../../../../types/goals"
 import { GoalRepository } from "../../db/repositories/goals"
-import { createNotFoundError } from "../../http/request-validation"
+import {
+  createGoalValidationError,
+  createNotFoundError,
+} from "../../http/request-validation"
 import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
-import { addDays } from "../../../../../domain/date"
+import { addDays, isDateOnly } from "../../../../../domain/date"
 import { listGoals } from "./list-goals"
-import { loadStartReference, saveGoal } from "./save-goal"
+import { loadMinStartDate, loadStartReference, saveGoal } from "./save-goal"
 
 /** The active goal: `GET`, `PUT` and `DELETE /api/goal`. */
 export const goalRoutes = new Hono<AppEnv>()
@@ -18,12 +21,22 @@ export const goalHistoryRoutes = new Hono<AppEnv>()
 goalRoutes.get("/", async (c) => {
   const userId = c.get("userId")
   const { timeZone } = await getUserSettings(c)
-  const [goal, startReference] = await Promise.all([
+  const today = getCurrentDateOnly(timeZone)
+  const startDate = c.req.query("startDate") ?? today
+
+  if (!isDateOnly(startDate) || startDate > today) {
+    throw createGoalValidationError(
+      "Informe uma data de início válida, que não seja no futuro.",
+    )
+  }
+
+  const [goal, startReference, minStartDate] = await Promise.all([
     new GoalRepository(c.env.DB, userId).getActive(),
-    loadStartReference(c.env.DB, userId, getCurrentDateOnly(timeZone)),
+    loadStartReference(c.env.DB, userId, startDate),
+    loadMinStartDate(c.env.DB, userId),
   ])
 
-  return c.json({ goal, startReference } satisfies GoalResponse)
+  return c.json({ goal, startReference, minStartDate } satisfies GoalResponse)
 })
 
 goalRoutes.put("/", async (c) => {

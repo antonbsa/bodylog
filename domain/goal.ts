@@ -40,6 +40,7 @@ export type GoalField =
   | "targetBodyFatPercentage"
   | "targetMusclePercentage"
   | "targetWaistCm"
+  | "startDate"
 
 export type GoalValidation =
   | { ok: true; value: GoalInput }
@@ -155,10 +156,18 @@ function limitMessage(
   return `${label} precisa estar entre ${decimalComma(limit.min)} e ${decimalComma(limit.max)}.`
 }
 
-/** What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. */
+/** `YYYY-MM-DD` as the `DD/MM/AAAA` the messages show. */
+function formatDateBr(date: string): string {
+  const [year, month, day] = date.split("-")
+
+  return `${day}/${month}/${year}`
+}
+
+/** What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. `minStartDate` is the first day a goal may start (the day after the previous goal ended), null when unbounded. */
 export function validateGoalInput(
   input: unknown,
   today: string,
+  minStartDate: string | null = null,
 ): GoalValidation {
   const raw = (
     typeof input === "object" && input !== null ? input : {}
@@ -250,6 +259,28 @@ export function validateGoalInput(
     }
 
     value[field] = target
+  }
+
+  // An absent start means today, which a previous goal ending later (time zone moved back) can still rule out
+  const startDate = isUnset(raw.startDate) ? today : raw.startDate
+
+  if (!isDateOnly(startDate)) {
+    return fail("startDate", "Informe uma data de início válida.")
+  }
+
+  if (startDate > today) {
+    return fail("startDate", "A data de início não pode ser no futuro.")
+  }
+
+  if (minStartDate !== null && startDate < minStartDate) {
+    return fail(
+      "startDate",
+      `A meta precisa começar depois de ${formatDateBr(addDays(minStartDate, -1))}, quando a meta anterior terminou.`,
+    )
+  }
+
+  if (!isUnset(raw.startDate)) {
+    value.startDate = startDate
   }
 
   return { ok: true, value }

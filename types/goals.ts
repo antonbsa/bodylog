@@ -20,7 +20,7 @@ export type Goal = {
   endDate: string | null
 }
 
-/** Body of `PUT /api/goal`: the targets and pace only, since start references are computed server-side. Absent or null means unset. */
+/** Body of `PUT /api/goal`: the targets, pace and optional start date (default today); start references are computed server-side at that date. Absent or null means unset. */
 export type GoalInput = {
   type: GoalType
   targetWeightKg: number
@@ -30,6 +30,7 @@ export type GoalInput = {
   targetBodyFatPercentage?: number | null
   targetMusclePercentage?: number | null
   targetWaistCm?: number | null
+  startDate?: string | null
 }
 
 /** The metric values a goal reads from a day or a window; null when there is none. */
@@ -40,10 +41,11 @@ export type GoalMetricValues = {
   waistCm: number | null
 }
 
-/** Response of `GET /api/goal`. `startReference` is what a goal saved today would start from, so the form can check and prefill against it. */
+/** Response of `GET /api/goal`. `startReference` is what a goal starting on the requested date (default today) would start from, so the form can check and prefill against it; `minStartDate` is the earliest allowed start (the day after the latest closed goal ended), null when unbounded. */
 export type GoalResponse = {
   goal: Goal | null
   startReference: GoalMetricValues
+  minStartDate: string | null
 }
 
 /** Response of `PUT /api/goal`. */

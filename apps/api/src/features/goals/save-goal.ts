@@ -10,32 +10,36 @@ import { GoalRepository, type NewGoal } from "../../db/repositories/goals"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import { createGoalValidationError } from "../../http/request-validation"
 
-/** Creates or changes the active goal, versioned by validity period (ADR 0054). `body` is the raw request body. */
+/** Creates or changes the active goal, versioned by validity period (ADR 0054). `body` is the raw request body; its `startDate` defaults to `today`. */
 export async function saveGoal(
   db: D1Database,
   userId: string,
   body: unknown,
   today: string,
 ): Promise<Goal> {
-  const parsed = validateGoalInput(body, today)
+  const repository = new GoalRepository(db, userId)
+  const [active, minStartDate] = await Promise.all([
+    repository.getActive(),
+    loadMinStartDate(db, userId),
+  ])
+  const parsed = validateGoalInput(body, today, minStartDate)
 
   if (!parsed.ok) {
     throw createGoalValidationError(parsed.message)
   }
 
-  const repository = new GoalRepository(db, userId)
-  const active = await repository.getActive()
+  const startDate = parsed.value.startDate ?? today
 
   // Before the start checks: an unchanged goal stays a no-op even once the target is reached
   if (
     active &&
-    active.startDate < today &&
-    hasSameTargets(active, parsed.value)
+    hasSameTargets(active, parsed.value) &&
+    (parsed.value.startDate == null || startDate === active.startDate)
   ) {
     return active
   }
 
-  const start = await loadStartReference(db, userId, today)
+  const start = await loadStartReference(db, userId, startDate)
   const checked = validateGoalAgainstStart(parsed.value, start)
 
   if (!checked.ok) {
@@ -49,41 +53,49 @@ export async function saveGoal(
   const next = toNewGoal(
     parsed.value,
     { ...start, weightKg: start.weightKg },
-    today,
+    startDate,
   )
+
   if (!active) {
     return repository.insert(next)
   }
 
-  // `>=` also covers a goal dated ahead of today after the device's time zone changed
-  if (active.startDate >= today) {
-    return repository.overwrite(active.id, {
-      ...next,
-      startDate: active.startDate,
-    })
+  // Moving the start back (or to the same day) replaces the active goal instead of closing it before it started
+  if (startDate <= active.startDate) {
+    return repository.overwrite(active.id, next)
   }
 
-  return repository.closeAndInsert(active.id, addDays(today, -1), next)
+  return repository.closeAndInsert(active.id, addDays(startDate, -1), next)
 }
 
-/** The start reference a goal saved on `today` gets. */
+/** The first day a new goal may start: the day after the latest closed goal ended, null when none ended. */
+export async function loadMinStartDate(
+  db: D1Database,
+  userId: string,
+): Promise<string | null> {
+  const endDate = await new GoalRepository(db, userId).latestEndDate()
+
+  return endDate === null ? null : addDays(endDate, 1)
+}
+
+/** The start reference a goal starting on `date` gets. */
 export async function loadStartReference(
   db: D1Database,
   userId: string,
-  today: string,
+  date: string,
 ): Promise<GoalMetricValues> {
-  // Every record up to today, because the fallback to the latest value can reach back per metric
+  // Every record up to the date, because the fallback to the latest value can reach back per metric
   const records = await new MeasurementRepository(db, userId).list({
-    to: today,
+    to: date,
   })
 
-  return startReference(records, today)
+  return startReference(records, date)
 }
 
 function toNewGoal(
   input: GoalInput,
   start: GoalMetricValues & { weightKg: number },
-  today: string,
+  startDate: string,
 ): NewGoal {
   return {
     type: input.type,
@@ -98,7 +110,7 @@ function toNewGoal(
     startBodyFatPercentage: start.bodyFatPercentage,
     startMusclePercentage: start.musclePercentage,
     startWaistCm: start.waistCm,
-    startDate: today,
+    startDate,
   }
 }
 

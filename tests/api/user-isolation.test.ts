@@ -332,6 +332,7 @@ describe("per-user data", () => {
     expect((await putGoal(ana, 55)).status).toBe(200)
     expect(await (await request(bia, "/api/goal")).json()).toEqual({
       goal: null,
+      minStartDate: null,
       startReference: {
         weightKg: 90.5,
         bodyFatPercentage: null,

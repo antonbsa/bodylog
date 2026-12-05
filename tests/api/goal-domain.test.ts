@@ -251,6 +251,46 @@ describe("validateGoalInput", () => {
     ).toMatchObject({ ok: true, value: { toleranceKg: 1 } })
   })
 
+  it("accepts a start date up to today and keeps it, leaving an absent one unset", () => {
+    expect(
+      validateGoalInput({ ...lose, startDate: "2026-11-20" }, TODAY),
+    ).toMatchObject({ ok: true, value: { startDate: "2026-11-20" } })
+    expect(
+      validateGoalInput({ ...lose, startDate: TODAY }, TODAY),
+    ).toMatchObject({ ok: true, value: { startDate: TODAY } })
+    expect(validateGoalInput(lose, TODAY)).not.toHaveProperty("value.startDate")
+  })
+
+  it("rejects a malformed, future or too early start date", () => {
+    expect(rejection({ ...lose, startDate: "2026-02-30" })).toMatchObject({
+      field: "startDate",
+      message: "Informe uma data de início válida.",
+    })
+    expect(rejection({ ...lose, startDate: "2026-12-11" })).toMatchObject({
+      field: "startDate",
+      message: "A data de início não pode ser no futuro.",
+    })
+    expect(
+      validateGoalInput(
+        { ...lose, startDate: "2026-11-09" },
+        TODAY,
+        "2026-11-10",
+      ),
+    ).toEqual({
+      ok: false,
+      field: "startDate",
+      message:
+        "A meta precisa começar depois de 09/11/2026, quando a meta anterior terminou.",
+    })
+    expect(
+      validateGoalInput(
+        { ...lose, startDate: "2026-11-10" },
+        TODAY,
+        "2026-11-10",
+      ).ok,
+    ).toBe(true)
+  })
+
   it("drops a tolerance sent with Perder or Ganhar", () => {
     expect(validateGoalInput({ ...lose, toleranceKg: 2 }, TODAY)).toMatchObject(
       { ok: true, value: { toleranceKg: null } },

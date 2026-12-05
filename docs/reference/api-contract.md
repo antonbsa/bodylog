@@ -202,7 +202,7 @@ A goal has this shape in every response; `toleranceKg` is set only for `maintain
 
 ### GET /api/goal
 
-Returns the active goal and the start reference a goal saved today would get.
+Returns the active goal and the start reference a goal starting on the requested date would get. The optional query parameter `startDate` (`YYYY-MM-DD`, default today) must be a valid date that is not after today, otherwise the request is rejected with 400.
 
 #### Response 200
 
@@ -214,11 +214,12 @@ Returns the active goal and the start reference a goal saved today would get.
     "bodyFatPercentage": null,
     "musclePercentage": null,
     "waistCm": 88
-  }
+  },
+  "minStartDate": null
 }
 ```
 
-`goal` is the object above, or `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending today, else the latest recorded value, else `null`; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
+`goal` is the object above, or `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending on `startDate`, else the latest recorded value up to it, else `null`; `minStartDate` is the earliest start a goal may have, the day after the latest closed goal ended, or `null` when no goal has ended; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
 
 ### PUT /api/goal
 
@@ -235,16 +236,16 @@ Creates the active goal or changes it.
 }
 ```
 
-`type` is `lose`, `gain` or `maintain`. `toleranceKg`, `deadline`, `weeklyRateKg`, `targetBodyFatPercentage`, `targetMusclePercentage` and `targetWaistCm` are optional, and absent or `null` means unset.
+`type` is `lose`, `gain` or `maintain`. `toleranceKg`, `deadline`, `weeklyRateKg`, `targetBodyFatPercentage`, `targetMusclePercentage`, `targetWaistCm` and `startDate` are optional, and absent or `null` means unset.
 
 #### Rules
 
 - `targetWeightKg` is required and within the weight limit; each secondary target is within its metric's limit ([Measurements](measurements.md#fields)).
 - `maintain` requires `toleranceKg` greater than zero and allows neither `deadline` nor `weeklyRateKg`. `toleranceKg` sent with `lose` or `gain` is ignored.
 - `deadline` is a date after today; `weeklyRateKg` is at least 0.01 (the two-decimal precision of the form); sending both is rejected. There is no other bound on either.
-- The server takes the start references on the save date: per metric, the average of the 7 calendar days ending today, else the latest recorded value up to today. With no weight record the goal is rejected.
+- `startDate` defaults to today; it is rejected when after today or before `minStartDate` (see `GET /api/goal`). The server takes the start references on that date: per metric, the average of the 7 calendar days ending on it, else the latest recorded value up to it. With no weight record up to it the goal is rejected.
 - `lose` needs a target below the start weight and `gain` above it. A secondary target must differ from its start reference and needs at least one record of that metric.
-- With no active goal, the goal starts today. When the active goal started today, it is overwritten in place with the start references recomputed. When it started earlier and the sent targets and pace are identical, it is returned unchanged; otherwise its `endDate` becomes yesterday and a new goal starts today, in one transaction.
+- With no active goal, the goal starts on `startDate`. When `startDate` is not after the active goal's start, the active goal is overwritten in place with the new start date and references. When the sent targets and pace are identical and `startDate` is absent or equal to the active goal's start, it is returned unchanged. Otherwise its `endDate` becomes the day before `startDate` and a new goal starts on `startDate`, in one transaction.
 - An invalid request changes nothing.
 
 #### Response 200
