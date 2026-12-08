@@ -50,7 +50,7 @@ export function JointPainField({
     <div className="flex flex-col py-2 not-first:border-t not-first:border-border">
       <div className="flex min-h-control items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="text-sm font-medium text-foreground">
+          <span className="text-base font-medium text-foreground">
             Dor articular
           </span>
           <FieldDescription>últimas 24h</FieldDescription>
@@ -109,18 +109,26 @@ export function JointPainField({
           </SheetContent>
         </Sheet>
       </div>
-      {picked.map((joint: JointKey) => (
-        <ScaleField
-          endLabels={{ high: "Forte", low: "Leve" }}
-          hint={previous?.[joint] != null ? `anterior: ${previous[joint]}` : ""}
-          id={`joint-pain-${joint}`}
-          key={joint}
-          label={JOINT_LABELS[joint]}
-          onChange={(level) => onChange(withJointPain(value, joint, level))}
-          options={LEVEL_OPTIONS}
-          value={value[joint] ?? null}
-        />
-      ))}
+      {picked.length > 0 ? (
+        // The joints read as one field, so they skip the rule and padding between separate fields.
+        <div className="mt-2 flex flex-col gap-2">
+          {picked.map((joint: JointKey) => (
+            <ScaleField
+              className="py-0 not-first:border-t-0 [&_[data-slot=field-label]]:text-sm"
+              endLabels={{ high: "Forte", low: "Leve" }}
+              hint={
+                previous?.[joint] != null ? `anterior: ${previous[joint]}` : ""
+              }
+              id={`joint-pain-${joint}`}
+              key={joint}
+              label={JOINT_LABELS[joint]}
+              onChange={(level) => onChange(withJointPain(value, joint, level))}
+              options={LEVEL_OPTIONS}
+              value={value[joint] ?? null}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
