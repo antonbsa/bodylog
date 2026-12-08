@@ -9,6 +9,7 @@ import { GoalScreen } from "./screens/GoalScreen"
 import { HistoryScreen } from "./screens/HistoryScreen"
 import { HomeScreen } from "./screens/HomeScreen"
 import { LoginScreen } from "./screens/LoginScreen"
+import { MeasurementFieldsScreen } from "./screens/MeasurementFieldsScreen"
 import { NotFoundScreen } from "./screens/NotFoundScreen"
 import { PrivacyScreen } from "./screens/PrivacyScreen"
 import { RegistrationScreen } from "./screens/RegistrationScreen"
@@ -101,6 +102,7 @@ export function App() {
             path="ajustes"
             element={<SettingsScreen onLogout={handleLogout} />}
           />
+          <Route path="ajustes/campos" element={<MeasurementFieldsScreen />} />
         </Route>
         <Route path="registro" element={<RegistrationScreen />} />
         <Route path="meta" element={<GoalScreen />} />

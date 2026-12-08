@@ -17,6 +17,8 @@ export async function getTrends(
         bodyFatPercentage: measurement.bodyFatPercentage,
         date: measurement.date,
         disposition: measurement.disposition,
+        energy: measurement.energy,
+        alcohol: measurement.alcohol,
         musclePercentage: measurement.musclePercentage,
         restingMetabolismKcal: measurement.restingMetabolismKcal,
         sleepHours: measurement.sleepHours,

@@ -1,11 +1,15 @@
 export type CsvField =
   | "bodyFatPercentage"
   | "createdAt"
+  | "alcohol"
   | "date"
   | "disposition"
+  | "energy"
   | "musclePercentage"
   | "notes"
+  | "offProtocol"
   | "restingMetabolismKcal"
+  | "sick"
   | "sleepHours"
   | "updatedAt"
   | "waistCm"
@@ -25,6 +29,15 @@ export const FIELD_ALIASES: Record<CsvField, string[]> = {
   waistCm: ["waist_cm", "cintura_cm", "Cintura"],
   sleepHours: ["sleep_hours", "sono_horas", "Sono"],
   disposition: ["disposition", "disposicao", "Disposição"],
+  energy: ["energy", "energia", "Energia"],
+  alcohol: ["alcohol", "alcool", "Álcool"],
+  offProtocol: [
+    "off_protocol",
+    "fora_do_padrao",
+    "fora_do_protocolo",
+    "Fora do padrão",
+  ],
+  sick: ["sick", "doente", "Doente"],
   notes: ["notes", "notas"],
   createdAt: ["created_at"],
   updatedAt: ["updated_at"],

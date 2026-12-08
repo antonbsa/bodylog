@@ -1,6 +1,7 @@
 import {
   expect,
   hideMeasurementFields,
+  showMeasurementFields,
   type Page,
   type Route,
   signedInSession,
@@ -8,10 +9,12 @@ import {
 } from "./fixtures"
 
 type TrendPoint = {
+  alcohol: number | null
   bmi: number | null
   bodyFatPercentage: number | null
   date: string
   disposition: number | null
+  energy: number | null
   musclePercentage: number | null
   restingMetabolismKcal: number | null
   sleepHours: number | null
@@ -21,10 +24,12 @@ type TrendPoint = {
 
 function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
   return {
+    alcohol: null,
     bmi: null,
     bodyFatPercentage: null,
     date,
     disposition: null,
+    energy: null,
     musclePercentage: null,
     restingMetabolismKcal: null,
     sleepHours: null,
@@ -538,6 +543,39 @@ test("the selection follows refetched data and clears when its day disappears", 
   await page.evaluate(() => window.dispatchEvent(new Event("focus")))
   await expect(readout).toHaveText("Toque no gráfico para ver os valores.")
   await expect(page.getByTestId("trend-marker")).toHaveCount(0)
+})
+
+test("the picker adds the body-state scales once enabled, and charts a 0-based one", async ({
+  page,
+}) => {
+  await mockTrends(page, [], {
+    points: [
+      point("2026-11-03", { alcohol: 0, weightKg: 80 }),
+      point("2026-11-05", { alcohol: 1, weightKg: 80 }),
+      point("2026-11-10", { alcohol: 3, weightKg: 78 }),
+    ],
+  })
+  await showMeasurementFields(page, ["energy", "alcohol"])
+  await page.goto("/tendencias")
+  await openPicker(page)
+
+  await expect(
+    sheet(page).getByRole("radiogroup", { name: "Métrica" }).getByRole("radio"),
+  ).toHaveText([
+    "Peso78,0 kg",
+    "Gordura—",
+    "Músculo—",
+    "Cintura—",
+    "Sono—",
+    "Disposição—",
+    "Energia—",
+    "Álcool3,0 /3",
+  ])
+
+  await sheetRow(page, "Álcool").click()
+  await expect(
+    page.getByRole("img", { name: /^Gráfico de Álcool, média/ }),
+  ).toBeVisible()
 })
 
 test("the picker lists only weight and the metrics the account shows", async ({

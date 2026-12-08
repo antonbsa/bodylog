@@ -50,6 +50,30 @@ const FIELD_DESCRIPTIONS: Record<CsvField, FieldDescription> = {
     type: "integer",
     unit: "-",
   },
+  energy: {
+    description:
+      "Energia e foco do dia anterior, de 1 (sem energia) a 5 (com energia).",
+    type: "integer",
+    unit: "-",
+  },
+  alcohol: {
+    description:
+      "Álcool do dia anterior: 0 nenhum, 1 pouco (1 a 2 doses), 2 moderado (3 a 4), 3 muito (5 ou mais). 1 dose = lata de cerveja, taça de vinho ou dose de destilado.",
+    type: "integer",
+    unit: "-",
+  },
+  offProtocol: {
+    description:
+      "Pesagem fora do padrão (outro horário, após comer, beber ou treinar, ou outra balança). Marcada com `1`, `true`, `sim` ou `x`; veja Campos de marcação.",
+    type: "flag",
+    unit: "-",
+  },
+  sick: {
+    description:
+      "Doente ou com sintomas. Marcada com `1`, `true`, `sim` ou `x`; veja Campos de marcação.",
+    type: "flag",
+    unit: "-",
+  },
   notes: {
     description: "Texto livre.",
     type: "text",
@@ -108,6 +132,10 @@ Só \`date\` e \`weight_kg\` são obrigatórios. Use sempre o cabeçalho canôni
 | Cabeçalho canônico | Outros cabeçalhos | Tipo | Unidade | Limites | Descrição |
 | --- | --- | --- | --- | --- | --- |
 ${rows.join("\n")}
+
+## Campos de marcação
+
+\`off_protocol\` e \`sick\` são marcações, não números: \`1\`, \`true\`, \`sim\` ou \`x\` (em qualquer caixa) marcam o campo, e qualquer outro valor torna a linha inválida. Célula vazia mantém o valor já salvo, então o CSV só consegue marcar, nunca desmarcar. Ao gerar o arquivo, use \`1\` para marcar e deixe vazio quando a planilha não indicar a marcação.
 
 ## Formato de saída
 

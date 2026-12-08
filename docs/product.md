@@ -70,7 +70,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 3. The system checks whether a record already exists for the selected date.
 4. If no record exists, the form is empty.
 5. The user enters at least weight.
-6. The user optionally enters body fat percentage, muscle percentage, resting metabolism, waist, sleep, disposition, and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`).
+6. The user optionally enters body fat percentage, muscle percentage, resting metabolism, waist, sleep, disposition, and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`), plus energy, alcohol and the off-protocol and sick flags when the account turned them on (`0053-body-state-measurement-fields.md`).
 7. The user saves.
 8. The system creates the measurement, returns to Início and confirms with a toast.
 9. Início and Histórico reflect the new record.
@@ -156,6 +156,8 @@ The system must allow the user to create a body measurement for a selected date.
 - `musclePercentage` is optional.
 - `restingMetabolismKcal` is optional.
 - `waistCm`, `sleepHours`, `disposition` (1–5) and `notes` are optional (ADR 0032).
+- `energy` (1–5), `alcohol` (0–3: none, little, moderate, a lot), `offProtocol` and `sick` (flags) are optional and off by default: they are not in the default set of shown fields, so every account sees them only after turning them on in Ajustes (ADR 0053).
+- `offProtocol` marks a weigh-in taken outside the usual conditions (another time, after eating, drinking or training, or another scale) and `sick` marks a day with illness or symptoms; a flagged measurement still enters every average, trend and comparison (ADR 0053).
 - Each account can hide any optional field in Ajustes; weight is always shown. A record that holds a value in a hidden field shows it filled and editable, and saving keeps it. Hiding only changes what the screens show: the API, CSV and the agent endpoints keep every field (ADR 0052).
 - The system stores at most one measurement per date.
 - If the selected date has no record, the form is empty and creates a new measurement.
@@ -198,9 +200,10 @@ The system must display recorded measurements.
 - Histórico groups recorded days into week cards, newest week first, and within a card lists days newest first.
 - Each week card shows its period, its count of recorded days and a "Média" row with the week's average weight, body fat and muscle.
 - Each day row shows the date with weekday, weight, body fat percentage and muscle percentage, with an em dash for a missing value. A field the account hid in Ajustes has no column in either view (ADR 0052).
-- A "Simples / Detalhado" switch next to the title toggles the view for every card with one tap anywhere on it. Simples is the default and shows the fields above; Detalhado is a compact table with one line per day and a column for weight plus each field the account shows (up to body fat, muscle, waist, resting metabolism, sleep and disposition), the same columns in the "Média" row, an em dash for a missing value, and no horizontal scroll from 320 px.
+- A "Simples / Detalhado" switch next to the title toggles the view for every card with one tap anywhere on it. Simples is the default and shows the fields above; Detalhado is a compact table with one line per day and a column for weight plus each field the account shows (up to body fat, muscle, waist, resting metabolism, sleep and disposition; energy and alcohol are not columns), the same columns in the "Média" row, an em dash for a missing value, and no horizontal scroll from 320 px.
 - The chosen view is kept on the device, and a storage failure falls back to Simples without an error.
 - A day row shows a note icon when the record has notes, unless the account hid Notas.
+- A day row also shows a flag icon when the record is marked off-protocol and a thermometer icon when it is marked sick, next to the note marker in both views, unless the account hid that flag (ADR 0053).
 - Derived values (BMI, body fat mass, muscle mass) are not listed in Histórico; BMI appears only in the registration screen in edit mode, and body fat and muscle mass appear there and in Tendências (as kg).
 - The list is usable on mobile.
 
@@ -215,7 +218,7 @@ The system must calculate derived body metrics from the stored values.
 - BMI is calculated from weight and the height the user sets in Ajustes; while no height is set, BMI shows "—" and Ajustes says the height is missing.
 - Body fat mass is calculated when weight and body fat percentage are available.
 - Muscle mass is calculated when weight and muscle percentage are available.
-- Tendências lists weight and the metrics the account shows; a selected metric that gets hidden falls back to weight (ADR 0052).
+- Tendências lists weight and the metrics the account shows, which includes energy and alcohol once enabled and never the two flags (ADR 0053); a selected metric that gets hidden falls back to weight (ADR 0052).
 - Tendências shows body fat and muscle in % or kg, the kg per record calculated from weight and the percentage.
 - Derived values are not required to be stored in the database.
 
@@ -241,8 +244,8 @@ The system must group measurements by week and calculate weekly averages.
 - Missing days are not counted as zero.
 - The system shows how many measurements were used in the current week.
 - The UI shows the current week registration count against a 7-day target, with the recorded days (ADR 0035).
-- The API returns weekly averages for all ten recorded metrics.
-- Início shows up to six of them: weight, body fat, muscle, waist, sleep and disposition, leaving out the ones the account hid in Ajustes (ADR 0052); metabolism and derived values are not shown in the weekly block.
+- The API returns weekly averages for all twelve recorded metrics: the ten above plus energy and alcohol. The two flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053).
+- Início shows up to eight of them: weight, body fat, muscle, waist, sleep, disposition, energy and alcohol, leaving out the ones the account hid in Ajustes (ADR 0052) and the two body-state scales until the account turns them on (ADR 0053); metabolism and derived values are not shown in the weekly block.
 
 ---
 
@@ -270,7 +273,7 @@ The system must provide a dashboard as the main screen.
 #### Acceptance Criteria
 
 - The dashboard is the initial authenticated screen.
-- The dashboard shows current week averages for weight and for each of body fat, muscle, waist, sleep and disposition that the account shows (ADR 0052).
+- The dashboard shows current week averages for weight and for each of body fat, muscle, waist, sleep, disposition, energy and alcohol that the account shows (ADR 0052, ADR 0053).
 - If the current week has no records yet, the dashboard summary cards show empty values (`-`) instead of another week's metrics.
 - The dashboard shows comparison against the previous week.
 - The dashboard includes a button to open the measurement form.
@@ -288,7 +291,7 @@ The system must allow the user to export measurements as CSV.
 
 #### Acceptance Criteria
 
-- The user can download a CSV file with all measurements, including the new optional fields.
+- The user can download a CSV file with all measurements, including the optional fields (ADR 0032, ADR 0053).
 - The CSV includes raw stored fields.
 - The CSV format is documented.
 - Export works without Google Sheets integration.
@@ -453,7 +456,7 @@ The data access layer should be isolated enough to support a future migration fr
 
 - One record per date per account, with date-based create/edit behavior.
 - Required field: weight.
-- Optional fields: body fat percentage, muscle percentage, resting metabolism, waist, sleep hours, disposition (1–5) and notes.
+- Optional fields: body fat percentage, muscle percentage, resting metabolism, waist, sleep hours, disposition (1–5), notes, and the body-state fields energy (1–5), alcohol (0–3), off-protocol and sick, which are off by default (`0053-body-state-measurement-fields.md`).
 - BMI calculated from the user's height; body fat mass and muscle mass calculated when possible.
 
 ### Weekly Analysis
@@ -492,7 +495,7 @@ The app does not provide:
 - offline-first behavior;
 - charts outside the Tendências screen and advanced chart features (`0030-allow-charts-in-trends.md`);
 - automatic recommendations, health diagnosis or body composition interpretation, including suggesting a target, deadline or weekly rate for a goal (`0054-weight-goal-with-optional-secondary-targets.md`);
-- training or diet tracking;
+- training or diet tracking (except alcohol intake as a measurement-noise explainer, `0053-body-state-measurement-fields.md`);
 - desktop-optimized dashboards;
 - a native mobile app;
 - notifications other than the daily logging reminder, such as a weekly progress summary (`0050-daily-logging-reminder-via-web-push.md`);

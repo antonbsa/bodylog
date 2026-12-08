@@ -77,6 +77,43 @@ describe("WeekSummary", () => {
     })
   })
 
+  it("averages energy and alcohol ignoring missing values, and still averages a record flagged off-protocol", () => {
+    const summary = WeekSummary.forRange(
+      [
+        measurement({
+          date: "2026-06-08",
+          weightKg: 70,
+          energy: 4,
+          alcohol: 1,
+        }),
+        measurement({
+          date: "2026-06-09",
+          weightKg: 72,
+          energy: 3,
+          alcohol: 2,
+          offProtocol: true,
+          sick: true,
+        }),
+        measurement({ date: "2026-06-10", weightKg: 71 }),
+      ],
+      getWeekRange("2026-06-10"),
+      {
+        currentDate: "2026-06-10",
+        heightCm: HEIGHT_CM,
+        isCurrentWeek: true,
+      },
+    )
+
+    expect(summary.measurementCount).toBe(3)
+    expect(summary.averages).toMatchObject({
+      weightKg: 71,
+      energy: 3.5,
+      alcohol: 1.5,
+    })
+    expect(summary.averages).not.toHaveProperty("offProtocol")
+    expect(summary.averages).not.toHaveProperty("sick")
+  })
+
   it("averages resting metabolism ignoring missing values and rounding to 2 decimals", () => {
     const summary = WeekSummary.forRange(
       [
@@ -165,6 +202,10 @@ function measurement(input: {
   waistCm?: number | null
   sleepHours?: number | null
   disposition?: number | null
+  energy?: number | null
+  alcohol?: number | null
+  offProtocol?: true | null
+  sick?: true | null
   weightKg: number
 }): Measurement {
   return new Measurement({
@@ -177,6 +218,10 @@ function measurement(input: {
     waistCm: input.waistCm ?? null,
     sleepHours: input.sleepHours ?? null,
     disposition: input.disposition ?? null,
+    energy: input.energy ?? null,
+    alcohol: input.alcohol ?? null,
+    offProtocol: input.offProtocol ?? null,
+    sick: input.sick ?? null,
     notes: null,
     createdAt: "2026-06-10T12:00:00.000Z",
     updatedAt: "2026-06-10T12:00:00.000Z",

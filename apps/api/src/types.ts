@@ -21,6 +21,10 @@ export type CreateMeasurementInput = {
   waistCm?: number | null
   sleepHours?: number | null
   disposition?: number | null
+  energy?: number | null
+  alcohol?: number | null
+  offProtocol?: boolean | null
+  sick?: boolean | null
   notes?: string | null
 }
 
@@ -32,6 +36,10 @@ export type UpdateMeasurementByDateInput = {
   waistCm?: number | null
   sleepHours?: number | null
   disposition?: number | null
+  energy?: number | null
+  alcohol?: number | null
+  offProtocol?: boolean | null
+  sick?: boolean | null
   notes?: string | null
 }
 

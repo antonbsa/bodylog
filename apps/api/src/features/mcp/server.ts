@@ -32,6 +32,10 @@ export const collectorMeasurementsOutputSchema: z.ZodType<CollectorMeasurementsR
         waistCm: nullableNumber,
         sleepHours: nullableNumber,
         disposition: nullableNumber,
+        energy: nullableNumber,
+        alcohol: nullableNumber,
+        offProtocol: z.literal(true).nullable(),
+        sick: z.literal(true).nullable(),
         notes: z.string().nullable(),
         derived: z.object({
           bmi: nullableNumber,

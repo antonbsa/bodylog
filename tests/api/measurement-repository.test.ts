@@ -23,6 +23,10 @@ describe("MeasurementRepository", () => {
       waistCm: null,
       sleepHours: null,
       disposition: null,
+      energy: null,
+      alcohol: null,
+      offProtocol: null,
+      sick: null,
       notes: null,
       createdAt: "2026-06-10T12:00:00.000Z",
       updatedAt: "2026-06-10T12:00:00.000Z",
@@ -61,6 +65,10 @@ describe("MeasurementRepository", () => {
       waistCm: null,
       sleepHours: null,
       disposition: null,
+      energy: null,
+      alcohol: null,
+      offProtocol: null,
+      sick: null,
       notes: null,
       createdAt: "2026-06-10T12:00:00.000Z",
       updatedAt: "2026-06-11T12:00:00.000Z",
@@ -119,6 +127,48 @@ describe("MeasurementRepository", () => {
     expect((await repository.list())[0]).toEqual(updated)
   })
 
+  it("round-trips the body-state fields, storing flags as 1 or NULL", async () => {
+    const db = createDb()
+    const repository = createRepository(db)
+    const created = await repository.create({
+      date: "2026-06-09",
+      weightKg: 72.9,
+      alcohol: 3,
+      energy: 1,
+      offProtocol: true,
+      sick: false,
+    })
+
+    expect(created).toMatchObject({
+      alcohol: 3,
+      energy: 1,
+      offProtocol: true,
+      sick: null,
+    })
+    expect(await repository.getByDate("2026-06-09")).toEqual(created)
+    expect(db.measurementRows(USER_ID)[0]).toMatchObject({
+      alcohol: 3,
+      energy: 1,
+      off_protocol: 1,
+      sick: null,
+    })
+
+    const updated = await repository.updateByDate("2026-06-09", {
+      weightKg: 73,
+      energy: 4,
+      offProtocol: false,
+      sick: true,
+    })
+
+    expect(updated).toMatchObject({
+      alcohol: null,
+      energy: 4,
+      offProtocol: null,
+      sick: true,
+    })
+    expect((await repository.list())[0]).toEqual(updated)
+  })
+
   it("reads rows without the new columns set as null", async () => {
     const db = createDb()
 
@@ -133,6 +183,10 @@ describe("MeasurementRepository", () => {
       waistCm: null,
       sleepHours: null,
       disposition: null,
+      energy: null,
+      alcohol: null,
+      offProtocol: null,
+      sick: null,
       notes: null,
     })
   })

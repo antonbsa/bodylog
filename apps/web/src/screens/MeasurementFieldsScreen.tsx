@@ -1,28 +1,28 @@
 import { useRef } from "react"
+import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
 import { useQueryClient } from "@tanstack/react-query"
+import { Link } from "react-router"
 
+import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "../../../../../infra/errors"
+import { formatApiErrorMessage } from "../../../../infra/errors"
 import type {
   OptionalMeasurementField,
   SessionUser,
-} from "../../../../../types/auth"
-import { updateProfile } from "../../api/auth"
-import { queryKeys } from "../../api/queryKeys"
-import { useSessionUser } from "../../hooks/useSessionUser"
-import { useToast } from "../../hooks/useToast"
+} from "../../../../types/auth"
+import { updateProfile } from "../api/auth"
+import { queryKeys } from "../api/queryKeys"
+import { useSessionUser } from "../hooks/useSessionUser"
+import { useToast } from "../hooks/useToast"
 import {
   enabledMeasurementFields,
   toggleMeasurementField,
-} from "../../utils/measurement-fields"
-import {
-  SettingsRowText,
-  SettingsSection,
-  settingsRowClass,
-} from "./SettingsRow"
+} from "../utils/measurement-fields"
+import { PageTitle } from "./components/PageTitle"
+import { SettingsRowText, settingsRowClass } from "./components/SettingsRow"
 
 const GROUPS: Array<{
   fields: Array<{ key: OptionalMeasurementField; label: string }>
@@ -39,19 +39,31 @@ const GROUPS: Array<{
     title: "Balança",
   },
   {
-    fields: [{ key: "waistCm", label: "Cintura" }],
-    id: "measures",
-    title: "Medidas",
-  },
-  {
     fields: [
       { key: "sleepHours", label: "Sono" },
       { key: "disposition", label: "Disposição" },
+      { key: "energy", label: "Energia" },
+      { key: "alcohol", label: "Álcool" },
     ],
     id: "state",
     title: "Como você está",
   },
-  { fields: [{ key: "notes", label: "Notas" }], id: "notes", title: "Notas" },
+  {
+    fields: [
+      { key: "offProtocol", label: "Pesagem fora do padrão" },
+      { key: "sick", label: "Doente / com sintomas" },
+    ],
+    id: "context",
+    title: "Contexto",
+  },
+  {
+    fields: [
+      { key: "waistCm", label: "Cintura" },
+      { key: "notes", label: "Notas" },
+    ],
+    id: "other",
+    title: "Outros",
+  },
 ]
 
 // A request that never answers would hold every later save in the queue behind it.
@@ -59,8 +71,8 @@ const SAVE_TIMEOUT_MS = 15_000
 
 const groupTitleClass = "pt-3 text-xs font-semibold text-muted-foreground"
 
-/** Ajustes group that picks which optional fields Registro, Início, Tendências and Histórico show (ADR 0052); each switch saves at once. */
-export function MeasurementFieldsSection() {
+/** Ajustes subscreen that picks which optional fields Registro, Início, Tendências and Histórico show (ADR 0052); each switch saves at once. */
+export function MeasurementFieldsScreen() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const user = useSessionUser().data ?? null
@@ -126,38 +138,44 @@ export function MeasurementFieldsSection() {
   }
 
   return (
-    <SettingsSection
-      className="divide-y-0"
-      id="measurement-fields-title"
-      title="Campos do registro"
-    >
-      {GROUPS.map((group) => (
-        <div
-          aria-labelledby={`fields-group-${group.id}`}
-          key={group.id}
-          role="group"
-        >
-          <h3 className={groupTitleClass} id={`fields-group-${group.id}`}>
-            {group.title}
-          </h3>
-          {group.id === "scale" ? (
-            <div className={cn(settingsRowClass, "text-muted-foreground")}>
-              <SettingsRowText>Peso</SettingsRowText>
-              <span className="text-sm">Sempre visível</span>
-            </div>
-          ) : null}
-          {group.fields.map((field) => (
-            <FieldRow
-              checked={enabled.includes(field.key)}
-              disabled={user === null}
-              field={field}
-              key={field.key}
-              onToggle={handleToggle}
-            />
-          ))}
-        </div>
-      ))}
-    </SettingsSection>
+    <>
+      <Link
+        aria-label="Voltar"
+        className="mt-2 grid size-tap place-items-center rounded-full border border-border bg-card text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        to="/ajustes"
+      >
+        <CaretLeft aria-hidden="true" size={22} weight="bold" />
+      </Link>
+      <PageTitle>Campos do registro</PageTitle>
+      <Card aria-label="Campos do registro" className="py-0 pb-3" role="region">
+        {GROUPS.map((group) => (
+          <div
+            aria-labelledby={`fields-group-${group.id}`}
+            key={group.id}
+            role="group"
+          >
+            <h2 className={groupTitleClass} id={`fields-group-${group.id}`}>
+              {group.title}
+            </h2>
+            {group.id === "scale" ? (
+              <div className={cn(settingsRowClass, "text-muted-foreground")}>
+                <SettingsRowText>Peso</SettingsRowText>
+                <span className="text-sm">Sempre visível</span>
+              </div>
+            ) : null}
+            {group.fields.map((field) => (
+              <FieldRow
+                checked={enabled.includes(field.key)}
+                disabled={user === null}
+                field={field}
+                key={field.key}
+                onToggle={handleToggle}
+              />
+            ))}
+          </div>
+        ))}
+      </Card>
+    </>
   )
 }
 

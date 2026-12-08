@@ -87,6 +87,10 @@ export function nextFieldToFocus(
 export type FormValues = {
   digits: Record<NumericFieldKey, string>
   disposition: number | null
+  energy: number | null
+  alcohol: number | null
+  offProtocol: true | null
+  sick: true | null
   notes: string
 }
 
@@ -105,6 +109,10 @@ export const EMPTY_FORM: FormValues = {
     weightKg: "",
   },
   disposition: null,
+  energy: null,
+  alcohol: null,
+  offProtocol: null,
+  sick: null,
   notes: "",
 }
 
@@ -127,6 +135,10 @@ export function formFromMeasurement(
   return {
     digits,
     disposition: measurement.disposition,
+    energy: measurement.energy,
+    alcohol: measurement.alcohol,
+    offProtocol: measurement.offProtocol,
+    sick: measurement.sick,
     notes: measurement.notes ?? "",
   }
 }
@@ -134,6 +146,10 @@ export function formFromMeasurement(
 export function isSameForm(a: FormValues, b: FormValues): boolean {
   return (
     a.disposition === b.disposition &&
+    a.energy === b.energy &&
+    a.alcohol === b.alcohol &&
+    a.offProtocol === b.offProtocol &&
+    a.sick === b.sick &&
     a.notes === b.notes &&
     NUMERIC_FIELD_ORDER.every((key) => a.digits[key] === b.digits[key])
   )
@@ -193,6 +209,10 @@ export function buildMeasurementInput(
   return {
     bodyFatPercentage: getFieldNumber(values, "bodyFatPercentage"),
     disposition: values.disposition,
+    energy: values.energy,
+    alcohol: values.alcohol,
+    offProtocol: values.offProtocol,
+    sick: values.sick,
     musclePercentage: getFieldNumber(values, "musclePercentage"),
     notes: normalizeNotes(values.notes),
     restingMetabolismKcal: getFieldNumber(values, "restingMetabolismKcal"),

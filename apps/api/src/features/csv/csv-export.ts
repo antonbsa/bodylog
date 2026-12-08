@@ -9,6 +9,10 @@ export const measurementCsvHeaders = [
   "waist_cm",
   "sleep_hours",
   "disposition",
+  "energy",
+  "alcohol",
+  "off_protocol",
+  "sick",
   "notes",
   "created_at",
   "updated_at",
@@ -25,6 +29,10 @@ export function serializeMeasurementsCsv(measurements: Measurement[]): string {
       measurement.waistCm,
       measurement.sleepHours,
       measurement.disposition,
+      measurement.energy,
+      measurement.alcohol,
+      measurement.offProtocol,
+      measurement.sick,
       measurement.notes,
       measurement.createdAt,
       measurement.updatedAt,
@@ -37,9 +45,14 @@ export function serializeMeasurementsCsv(measurements: Measurement[]): string {
   ].join("\n")
 }
 
-function formatCsvCell(value: number | string | null): string {
+function formatCsvCell(value: boolean | number | string | null): string {
   if (value === null) {
     return ""
+  }
+
+  // A set flag is written as 1 and an unset one as an empty cell.
+  if (typeof value === "boolean") {
+    return value ? "1" : ""
   }
 
   const text = String(value)

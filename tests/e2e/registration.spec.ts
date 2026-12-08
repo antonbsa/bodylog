@@ -17,6 +17,10 @@ type StoredMeasurement = {
   waistCm: number | null
   sleepHours: number | null
   disposition: number | null
+  energy: number | null
+  alcohol: number | null
+  offProtocol: true | null
+  sick: true | null
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -38,6 +42,10 @@ function createMeasurement(
     bodyFatPercentage: null,
     createdAt: "2026-06-09T12:00:00.000Z",
     disposition: null,
+    energy: null,
+    alcohol: null,
+    offProtocol: null,
+    sick: null,
     id: `measurement-${overrides.date}`,
     musclePercentage: null,
     notes: null,
@@ -308,11 +316,15 @@ test("creates a measurement for today and returns to Início", async ({
   expect(state.puts).toEqual([
     {
       body: {
+        alcohol: null,
         bodyFatPercentage: 14.8,
         disposition: 5,
+        energy: null,
         musclePercentage: null,
+        offProtocol: null,
         notes: "Sem café",
         restingMetabolismKcal: 1700,
+        sick: null,
         sleepHours: null,
         waistCm: 80.5,
         weightKg: 72.4,
@@ -496,11 +508,15 @@ test("saving an edit clears emptied fields with null", async ({ page }) => {
   expect(state.puts).toEqual([
     {
       body: {
+        alcohol: null,
         bodyFatPercentage: 20,
         disposition: null,
+        energy: null,
         musclePercentage: 40,
         notes: null,
+        offProtocol: null,
         restingMetabolismKcal: 1700,
+        sick: null,
         sleepHours: null,
         waistCm: null,
         weightKg: 73.1,
@@ -1275,11 +1291,15 @@ test("a record with a value in a hidden field shows it filled and saves it", asy
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toEqual({
+    alcohol: null,
     bodyFatPercentage: 20,
     disposition: 4,
+    energy: null,
     musclePercentage: 40,
     notes: "Em jejum",
+    offProtocol: null,
     restingMetabolismKcal: 1700,
+    sick: null,
     sleepHours: 7.5,
     waistCm: 80.5,
     weightKg: 73.1,
@@ -1295,11 +1315,15 @@ test("a new record sends null for hidden fields", async ({ page }) => {
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toEqual({
+    alcohol: null,
     bodyFatPercentage: null,
     disposition: null,
+    energy: null,
     musclePercentage: null,
     notes: null,
+    offProtocol: null,
     restingMetabolismKcal: null,
+    sick: null,
     sleepHours: null,
     waistCm: null,
     weightKg: 73.1,
@@ -1331,7 +1355,7 @@ test("turning Gordura off in Ajustes removes it from Registro, and on brings it 
     .getByRole("region", { name: "Campos do registro" })
     .getByRole("switch", { name: "Gordura" })
 
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await bodyFatSwitch.click()
   await expect(bodyFatSwitch).not.toBeChecked()
 
@@ -1339,11 +1363,214 @@ test("turning Gordura off in Ajustes removes it from Registro, and on brings it 
   await expect(field(page, "Peso")).toBeVisible()
   await expect(field(page, "Gordura")).toHaveCount(0)
 
-  await page.goto("/ajustes")
+  await page.goto("/ajustes/campos")
   await expect(bodyFatSwitch).not.toBeChecked()
   await bodyFatSwitch.click()
   await expect(bodyFatSwitch).toBeChecked()
 
   await page.goto("/registro?data=2026-06-10")
   await expect(field(page, "Gordura")).toBeVisible()
+})
+
+test("the body-state fields are hidden until enabled", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await expect(field(page, "Peso")).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Como você está" }),
+  ).toBeVisible()
+  for (const name of ["Energia", "Álcool"]) {
+    await expect(page.getByRole("radiogroup", { name })).toHaveCount(0)
+  }
+  await expect(page.getByRole("heading", { name: "Contexto" })).toHaveCount(0)
+  await expect(page.getByLabel("Pesagem fora do padrão")).toHaveCount(0)
+  await expect(page.getByLabel("Doente / com sintomas")).toHaveCount(0)
+})
+
+test("a record sets every body-state field, with captions, and saves them", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    measurementFields: [
+      "disposition",
+      "energy",
+      "alcohol",
+      "offProtocol",
+      "sick",
+    ],
+  })
+
+  await page.goto("/registro?data=2026-06-10")
+  await field(page, "Peso").pressSequentially("731")
+
+  await expect(page.getByText("agora, ao acordar")).toBeVisible()
+  await expect(page.getByText("ontem, ao longo do dia")).toBeVisible()
+  await expect(
+    page.getByText("outro horário, após comer/beber/treinar ou outra balança"),
+  ).toBeVisible()
+  await expect(
+    page.getByText(
+      "ontem; 1 dose = lata de cerveja, taça de vinho ou dose de destilado",
+    ),
+  ).toBeVisible()
+  for (const label of ["Sem energia", "Com energia"]) {
+    await expect(page.getByText(label)).toBeVisible()
+  }
+
+  await page
+    .getByRole("radiogroup", { name: "Energia" })
+    .getByRole("radio", { name: "2" })
+    .click()
+  await page
+    .getByRole("radiogroup", { name: "Álcool" })
+    .getByRole("radio", { name: /Moderado/ })
+    .click()
+  await page.getByLabel("Pesagem fora do padrão").click()
+  await page.getByLabel("Doente / com sintomas").click()
+  await page.getByRole("button", { name: "Salvar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[0].body).toMatchObject({
+    alcohol: 2,
+    energy: 2,
+    offProtocol: true,
+    sick: true,
+    weightKg: 73.1,
+  })
+})
+
+test("the Contexto section sits between Como você está and Notas", async ({
+  page,
+}) => {
+  await mockApi(page, { measurementFields: ["disposition", "sick", "notes"] })
+  await page.goto("/registro?data=2026-06-10")
+
+  const headings = await page
+    .getByRole("heading", { level: 2 })
+    .allTextContents()
+
+  expect(headings.indexOf("Como você está")).toBeLessThan(
+    headings.indexOf("Contexto"),
+  )
+  expect(headings.indexOf("Contexto")).toBeLessThan(headings.indexOf("Notas"))
+  await expect(page.getByLabel("Pesagem fora do padrão")).toHaveCount(0)
+})
+
+test("tapping the selected body-state segment clears it", async ({ page }) => {
+  const state = await mockApi(page, { measurementFields: ["alcohol"] })
+
+  await page.goto("/registro?data=2026-06-10")
+  await field(page, "Peso").pressSequentially("731")
+
+  const zero = page
+    .getByRole("radiogroup", { name: "Álcool" })
+    .getByRole("radio", { name: /Nenhum/ })
+
+  await zero.click()
+  await expect(zero).toHaveAttribute("aria-checked", "true")
+  await zero.click()
+  await expect(zero).toHaveAttribute("aria-checked", "false")
+  await page.getByRole("button", { name: "Salvar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[0].body).toMatchObject({ alcohol: null })
+})
+
+test("unchecking a flag sends null for it", async ({ page }) => {
+  const state = await mockApi(page, {
+    measurementFields: ["sick"],
+    records: [createMeasurement({ date: EXISTING_DATE, sick: true })],
+  })
+
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const sick = page.getByLabel("Doente / com sintomas")
+
+  await expect(sick).toBeChecked()
+  await sick.click()
+  await page.getByRole("button", { name: "Atualizar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[0].body).toMatchObject({ sick: null })
+})
+
+test("a stored body-state value in a hidden field shows and is kept on save", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    measurementFields: [],
+    records: [
+      createMeasurement({
+        alcohol: 0,
+        date: EXISTING_DATE,
+        energy: 4,
+        offProtocol: true,
+      }),
+    ],
+  })
+
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await expect(
+    page
+      .getByRole("radiogroup", { name: "Energia" })
+      .getByRole("radio", { name: "4" }),
+  ).toHaveAttribute("aria-checked", "true")
+  await expect(
+    page
+      .getByRole("radiogroup", { name: "Álcool" })
+      .getByRole("radio", { name: /Nenhum/ }),
+  ).toHaveAttribute("aria-checked", "true")
+  await expect(page.getByLabel("Pesagem fora do padrão")).toBeChecked()
+  await expect(page.getByLabel("Doente / com sintomas")).toHaveCount(0)
+
+  await clearField(page, "Peso")
+  await field(page, "Peso").pressSequentially("731")
+  await page.getByRole("button", { name: "Atualizar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[0].body).toMatchObject({
+    alcohol: 0,
+    energy: 4,
+    offProtocol: true,
+    sick: null,
+  })
+})
+
+test("the previous day's body-state values show as hints", async ({ page }) => {
+  await mockApi(page, {
+    measurementFields: ["energy", "alcohol"],
+    records: [
+      createMeasurement({ alcohol: 1, date: PREVIOUS_DATE, energy: 5 }),
+    ],
+  })
+
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await expect(page.getByText("anterior: 5")).toBeVisible()
+  await expect(page.getByText("anterior: Pouco")).toBeVisible()
+})
+
+test("Álcool's four two-line segments fit a 390 px screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockApi(page, { measurementFields: ["alcohol"] })
+  await page.goto("/registro?data=2026-06-10")
+
+  const group = page.getByRole("radiogroup", { name: "Álcool" })
+  const groupBox = await group.boundingBox()
+
+  for (const radio of await group.getByRole("radio").all()) {
+    const box = await radio.boundingBox()
+
+    expect(box && groupBox && box.x >= groupBox.x - 1).toBe(true)
+    expect(
+      box && groupBox && box.x + box.width <= groupBox.x + groupBox.width + 1,
+    ).toBe(true)
+    expect(
+      await radio.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true)
+  }
 })

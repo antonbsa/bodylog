@@ -112,6 +112,35 @@ describe("per-user data", () => {
     ])
   })
 
+  it("keeps the body-state fields of each user to that user", async () => {
+    const { ana, bia, request } = setup()
+    const put = (cookie: string, body: object) =>
+      request(cookie, "/api/measurements/by-date/2026-06-10", {
+        body: JSON.stringify({ weightKg: 70, ...body }),
+        headers: { "content-type": "application/json" },
+        method: "PUT",
+      })
+
+    await put(ana, { energy: 2, offProtocol: true })
+    await put(bia, { energy: 5, sick: true })
+
+    const read = async (cookie: string) =>
+      (await (
+        await request(cookie, "/api/measurements/by-date/2026-06-10")
+      ).json()) as { item: Record<string, unknown> }
+
+    expect((await read(ana)).item).toMatchObject({
+      energy: 2,
+      offProtocol: true,
+      sick: null,
+    })
+    expect((await read(bia)).item).toMatchObject({
+      energy: 5,
+      offProtocol: null,
+      sick: true,
+    })
+  })
+
   it("never deletes another user's measurement", async () => {
     const { ana, bia, measurementRows, request } = setup()
     const response = await request(bia, "/api/measurements/ana-08", {

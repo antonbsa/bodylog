@@ -23,6 +23,8 @@ export const WEEKLY_METRICS: WeeklyMetric[] = [
   { changeUnit: "cm", key: "waistCm", label: "Cintura", unit: "cm" },
   { changeUnit: "h", key: "sleepHours", label: "Sono", unit: "h" },
   { changeUnit: "pts", key: "disposition", label: "Disposição", unit: "/5" },
+  { changeUnit: "pts", key: "energy", label: "Energia", unit: "/5" },
+  { changeUnit: "pts", key: "alcohol", label: "Álcool", unit: "/3" },
 ]
 
 export type VariationChip = {

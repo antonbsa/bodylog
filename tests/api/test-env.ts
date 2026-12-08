@@ -15,6 +15,10 @@ export type MeasurementSeed = {
   waist_cm?: number | null
   sleep_hours?: number | null
   disposition?: number | null
+  energy?: number | null
+  alcohol?: number | null
+  off_protocol?: number | null
+  sick?: number | null
   notes?: string | null
   created_at?: string
   updated_at?: string
@@ -96,8 +100,8 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
   function insertMeasurement(userId: string, row: MeasurementSeed) {
     sqlite
       .prepare(
-        `INSERT INTO measurements (id, user_id, date, weight_kg, body_fat_percentage, muscle_percentage, resting_metabolism_kcal, waist_cm, sleep_hours, disposition, notes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO measurements (id, user_id, date, weight_kg, body_fat_percentage, muscle_percentage, resting_metabolism_kcal, waist_cm, sleep_hours, disposition, energy, alcohol, off_protocol, sick, notes, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         row.id ?? `${userId}-${row.date}`,
@@ -110,6 +114,10 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
         row.waist_cm ?? null,
         row.sleep_hours ?? null,
         row.disposition ?? null,
+        row.energy ?? null,
+        row.alcohol ?? null,
+        row.off_protocol ?? null,
+        row.sick ?? null,
         row.notes ?? null,
         row.created_at ?? "2026-06-10T12:00:00.000Z",
         row.updated_at ?? row.created_at ?? "2026-06-10T12:00:00.000Z",

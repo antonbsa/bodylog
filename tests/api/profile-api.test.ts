@@ -152,6 +152,48 @@ describe("profile", () => {
     ).toEqual({ measurement_fields: null })
   })
 
+  it("leaves the body-state fields out of the default measurement fields", async () => {
+    const { ana, session } = setup()
+    const { measurementFields } = (await session(ana)) as {
+      measurementFields: string[]
+    }
+
+    expect(measurementFields).toEqual([
+      "bodyFatPercentage",
+      "musclePercentage",
+      "restingMetabolismKcal",
+      "waistCm",
+      "sleepHours",
+      "disposition",
+      "notes",
+    ])
+  })
+
+  it("accepts the body-state fields and stores them in canonical order", async () => {
+    const { ana, patchMe, session } = setup()
+    const expected = [
+      "disposition",
+      "energy",
+      "alcohol",
+      "offProtocol",
+      "sick",
+      "notes",
+    ]
+    const response = await patchMe(ana, {
+      measurementFields: [
+        "notes",
+        "sick",
+        "offProtocol",
+        "alcohol",
+        "energy",
+        "disposition",
+      ],
+    })
+
+    expect(response.status).toBe(200)
+    expect(await session(ana)).toMatchObject({ measurementFields: expected })
+  })
+
   it("stores the measurement fields in canonical order without duplicates", async () => {
     const { ana, patchMe, session } = setup()
     const response = await patchMe(ana, {

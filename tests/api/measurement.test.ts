@@ -64,6 +64,10 @@ describe("Measurement", () => {
       waistCm: null,
       sleepHours: null,
       disposition: null,
+      energy: null,
+      alcohol: null,
+      offProtocol: null,
+      sick: null,
       notes: null,
       createdAt: "2026-06-09T12:00:00.000Z",
       updatedAt: "2026-06-09T12:00:00.000Z",
@@ -76,6 +80,8 @@ describe("measurement limits", () => {
     ["waistCm", 30, 250],
     ["sleepHours", 0, 24],
     ["disposition", 1, 5],
+    ["energy", 1, 5],
+    ["alcohol", 0, 3],
   ] as const)(
     "%s accepts its boundaries and rejects values beyond",
     (field, min, max) => {
@@ -86,10 +92,13 @@ describe("measurement limits", () => {
     },
   )
 
-  it("requires an integer disposition", () => {
-    expect(isWithinMeasurementLimit("disposition", 3)).toBe(true)
-    expect(isWithinMeasurementLimit("disposition", 3.5)).toBe(false)
-  })
+  it.each(["disposition", "energy", "alcohol"] as const)(
+    "requires an integer %s",
+    (field) => {
+      expect(isWithinMeasurementLimit(field, 2)).toBe(true)
+      expect(isWithinMeasurementLimit(field, 2.5)).toBe(false)
+    },
+  )
 
   it("trims notes and turns blank notes into null", () => {
     expect(normalizeNotes("  hello  ")).toBe("hello")
@@ -112,6 +121,10 @@ function createMeasurement(input: {
     waistCm: null,
     sleepHours: null,
     disposition: null,
+    energy: null,
+    alcohol: null,
+    offProtocol: null,
+    sick: null,
     notes: null,
     createdAt: "2026-06-09T12:00:00.000Z",
     updatedAt: "2026-06-09T12:00:00.000Z",

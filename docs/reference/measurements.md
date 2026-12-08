@@ -10,23 +10,29 @@ There is at most one measurement per date per user (`UNIQUE (user_id, date)`).
 
 ## Fields
 
-| Field                   | Type        | Required | Description                                               |
-| ----------------------- | ----------- | -------: | --------------------------------------------------------- |
-| `id`                    | string      |      yes | Unique measurement identifier.                            |
-| `userId`                | string      |      yes | Owning user; stored as `user_id`, not sent over the API.  |
-| `date`                  | string      |      yes | Measurement date in `YYYY-MM-DD` format, unique per user. |
-| `weightKg`              | number      |      yes | Body weight in kilograms.                                 |
-| `bodyFatPercentage`     | number/null |       no | Body fat percentage from the scale.                       |
-| `musclePercentage`      | number/null |       no | Muscle percentage from the scale.                         |
-| `restingMetabolismKcal` | number/null |       no | Resting metabolism from the scale.                        |
-| `waistCm`               | number/null |       no | Waist in centimeters, one decimal (30–250).               |
-| `sleepHours`            | number/null |       no | Hours slept the previous night, one decimal (0–24).       |
-| `disposition`           | number/null |       no | Integer from 1 (indisposto) to 5 (disposto).              |
-| `notes`                 | string/null |       no | Free text, trimmed; blank notes are stored as `null`.     |
-| `createdAt`             | string      |      yes | Creation timestamp.                                       |
-| `updatedAt`             | string      |      yes | Last update timestamp.                                    |
+| Field                   | Type        | Required | Description                                                                                                                                                                |
+| ----------------------- | ----------- | -------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                    | string      |      yes | Unique measurement identifier.                                                                                                                                             |
+| `userId`                | string      |      yes | Owning user; stored as `user_id`, not sent over the API.                                                                                                                   |
+| `date`                  | string      |      yes | Measurement date in `YYYY-MM-DD` format, unique per user.                                                                                                                  |
+| `weightKg`              | number      |      yes | Body weight in kilograms.                                                                                                                                                  |
+| `bodyFatPercentage`     | number/null |       no | Body fat percentage from the scale.                                                                                                                                        |
+| `musclePercentage`      | number/null |       no | Muscle percentage from the scale.                                                                                                                                          |
+| `restingMetabolismKcal` | number/null |       no | Resting metabolism from the scale.                                                                                                                                         |
+| `waistCm`               | number/null |       no | Waist in centimeters, one decimal (30–250).                                                                                                                                |
+| `sleepHours`            | number/null |       no | Hours slept the previous night, one decimal (0–24).                                                                                                                        |
+| `disposition`           | number/null |       no | Integer from 1 (indisposto) to 5 (disposto): how the user feels at waking.                                                                                                 |
+| `energy`                | number/null |       no | Integer from 1 (sem energia) to 5 (com energia): energy and focus over the previous day, apart from disposition, which is how the user feels at waking.                    |
+| `alcohol`               | number/null |       no | Integer band of the previous day's alcohol: 0 none, 1 little (1–2 doses), 2 moderate (3–4), 3 a lot (5+). One dose is a can of beer, a glass of wine or a shot of spirits. |
+| `offProtocol`           | true/null   |       no | `true` when the weigh-in broke the protocol (morning, fasting, after the bathroom, before water or training, usual scale); never `false`.                                  |
+| `sick`                  | true/null   |       no | `true` when the user was ill or had symptoms; never `false`.                                                                                                               |
+| `notes`                 | string/null |       no | Free text, trimmed; blank notes are stored as `null`.                                                                                                                      |
+| `createdAt`             | string      |      yes | Creation timestamp.                                                                                                                                                        |
+| `updatedAt`             | string      |      yes | Last update timestamp.                                                                                                                                                     |
 
-Hard validation limits that block saving: weight 20–300 kg, body fat and muscle 1–80%, resting metabolism 500–5000 kcal, waist 30–250 cm, sleep 0–24 h, disposition integer 1–5 (`0032-add-waist-sleep-disposition-and-notes-fields.md`). The limits live in `domain/measurement.ts`.
+Hard validation limits that block saving: weight 20–300 kg, body fat and muscle 1–80%, resting metabolism 500–5000 kcal, waist 30–250 cm, sleep 0–24 h, disposition integer 1–5 (`0032-add-waist-sleep-disposition-and-notes-fields.md`), energy integer 1–5, alcohol integer 0–3 (`0053-body-state-measurement-fields.md`). The limits live in `domain/measurement.ts`.
+
+The new fields carry no "previous day" prefix in their names, like `sleepHours`; the "ontem" meaning is in the Registro captions. Flags are `true` or `null`: the API accepts `false` and stores it as `null`, the database holds 1 or `NULL`, and a flag can't be turned off through a CSV import (an empty cell keeps the stored value). The four fields are off by default for every account, so they show only after the user turns them on in Ajustes (`0052-hideable-optional-measurement-fields.md`).
 
 ## Derived Values
 
@@ -68,7 +74,8 @@ Each measurement belongs to exactly one week based on its `date`.
 - Missing days are ignored.
 - Missing optional values are ignored for that specific metric.
 - A metric average should be `null` when no values are available for that metric.
-- Waist, sleep and disposition are averaged like the other optional metrics.
+- Waist, sleep, disposition, energy and alcohol are averaged like the other optional metrics.
+- `offProtocol` and `sick` are never averaged or charted. A measurement flagged off-protocol still enters every average, trend and comparison: the flag is information, and consumers decide what to discard (`0053-body-state-measurement-fields.md`).
 - Each week also lists the `recordedDates` (ascending) that have a measurement; `measurementCount` is their count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`).
 
 Example:
@@ -102,8 +109,10 @@ Example:
 Canonical CSV headers:
 
 ```txt
-date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,notes,created_at,updated_at
+date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,notes,created_at,updated_at
 ```
+
+In the export a set flag is `1` and an unset one is an empty cell.
 
 CSV export uses this full canonical format and omits the internal `id` field. CSV import identifies columns by header name (the canonical names and the spreadsheet aliases), requires only `date` and `weight_kg`, and upserts the signed-in user's records by `date`; the format and the overwrite rules are in the [API contract](api-contract.md#csv-import). The agent-facing version, rendered from the importer's aliases and limits, is the public page `/import-format.md` ([API contract](api-contract.md#import-format)).
 

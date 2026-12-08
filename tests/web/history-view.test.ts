@@ -83,4 +83,14 @@ describe("grid columns", () => {
     expect(simpleGridColumns(3)).toBe("80px repeat(3, minmax(0, 1fr)) 18px")
     expect(simpleGridColumns(1)).toBe("80px repeat(1, minmax(0, 1fr)) 18px")
   })
+
+  it("gives the simple grid's last column 18px per marker slot", () => {
+    expect(simpleGridColumns(3, 2)).toBe("80px repeat(3, minmax(0, 1fr)) 36px")
+    expect(simpleGridColumns(3, 3)).toBe("80px repeat(3, minmax(0, 1fr)) 54px")
+  })
+
+  it("widens the detailed date column by 14px per flag icon shown", () => {
+    expect(detailedGridColumns([1], 1)).toBe("50px minmax(0, 1fr)")
+    expect(detailedGridColumns([1], 2)).toBe("64px minmax(0, 1fr)")
+  })
 })

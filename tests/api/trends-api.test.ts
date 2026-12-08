@@ -14,6 +14,10 @@ type MeasurementRow = {
   waist_cm: number | null
   sleep_hours: number | null
   disposition: number | null
+  energy: number | null
+  alcohol: number | null
+  off_protocol: number | null
+  sick: number | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -32,6 +36,10 @@ describe("trends api", () => {
       measurementRow("2026-05-01", {
         body_fat_percentage: 18.5,
         disposition: 4,
+        energy: 3,
+        alcohol: 2,
+        off_protocol: 1,
+        sick: 1,
         resting_metabolism_kcal: 1650,
         sleep_hours: 7.5,
         waist_cm: 84,
@@ -48,12 +56,16 @@ describe("trends api", () => {
     expect(body.points[0]).toMatchObject({
       bodyFatPercentage: 18.5,
       disposition: 4,
+      energy: 3,
+      alcohol: 2,
       musclePercentage: null,
       restingMetabolismKcal: 1650,
       sleepHours: 7.5,
       waistCm: 84,
       weightKg: 74,
     })
+    expect(body.points[0]).not.toHaveProperty("offProtocol")
+    expect(body.points[0]).not.toHaveProperty("sick")
     expect(body.points[0]?.bmi).toBeCloseTo(26.22, 2)
     expect(body.points[1]?.bmi).toBeCloseTo(25.51, 2)
   })
@@ -101,6 +113,10 @@ function measurementRow(
     waist_cm: null,
     sleep_hours: null,
     disposition: null,
+    energy: null,
+    alcohol: null,
+    off_protocol: null,
+    sick: null,
     notes: null,
     created_at: "2026-06-10T12:00:00.000Z",
     updated_at: "2026-06-10T12:00:00.000Z",

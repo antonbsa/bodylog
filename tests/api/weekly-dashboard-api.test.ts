@@ -62,6 +62,8 @@ describe("weekly dashboard api", () => {
           waistCm: 88.5,
           sleepHours: 7.5,
           disposition: null,
+          energy: null,
+          alcohol: null,
         },
       },
       previous: {
@@ -82,9 +84,45 @@ describe("weekly dashboard api", () => {
           waistCm: 91,
           sleepHours: null,
           disposition: null,
+          energy: null,
+          alcohol: null,
         },
       },
     })
+  })
+
+  it("averages energy and alcohol but no flag, keeping an off-protocol record in every average", async () => {
+    const { env } = createSignedInEnv([
+      {
+        date: "2026-06-08",
+        weight_kg: 70,
+        energy: 4,
+        alcohol: 0,
+      },
+      {
+        date: "2026-06-09",
+        weight_kg: 72,
+        energy: 2,
+        alcohol: 3,
+        off_protocol: 1,
+        sick: 1,
+      },
+    ])
+    const response = await app.request(
+      "/api/dashboard/weekly",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      env,
+    )
+    const { current } = (await response.json()) as WeeklyDashboard
+
+    expect(current.measurementCount).toBe(2)
+    expect(current.averages).toMatchObject({
+      weightKg: 71,
+      energy: 3,
+      alcohol: 1.5,
+    })
+    expect(current.averages).not.toHaveProperty("offProtocol")
+    expect(current.averages).not.toHaveProperty("sick")
   })
 
   it("derives the current date in America/Sao_Paulo for a user with no stored zone", async () => {

@@ -13,6 +13,8 @@ export type WeeklyAverages = {
   waistCm: number | null
   sleepHours: number | null
   disposition: number | null
+  energy: number | null
+  alcohol: number | null
 }
 
 export const weeklyAverageMetricKeys = [
@@ -26,6 +28,8 @@ export const weeklyAverageMetricKeys = [
   "waistCm",
   "sleepHours",
   "disposition",
+  "energy",
+  "alcohol",
 ] as const satisfies readonly (keyof WeeklyAverages)[]
 
 type WeekSummaryOptions = {
@@ -124,6 +128,8 @@ function calculateWeeklyAverages(
     addOptionalValue(accumulators.waistCm, measurement.waistCm)
     addOptionalValue(accumulators.sleepHours, measurement.sleepHours)
     addOptionalValue(accumulators.disposition, measurement.disposition)
+    addOptionalValue(accumulators.energy, measurement.energy)
+    addOptionalValue(accumulators.alcohol, measurement.alcohol)
   }
 
   return weeklyAverageMetricKeys.reduce<WeeklyAverages>(
@@ -150,6 +156,8 @@ function createMetricAccumulators(): Record<
     waistCm: { values: [] },
     sleepHours: { values: [] },
     disposition: { values: [] },
+    energy: { values: [] },
+    alcohol: { values: [] },
   }
 }
 
@@ -165,6 +173,8 @@ function createEmptyAverages(): WeeklyAverages {
     waistCm: null,
     sleepHours: null,
     disposition: null,
+    energy: null,
+    alcohol: null,
   }
 }
 

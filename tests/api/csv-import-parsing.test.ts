@@ -12,6 +12,7 @@ import {
 } from "../../apps/api/src/features/csv/csv-text"
 import {
   parseCsvDate,
+  parseCsvFlag,
   parseCsvNumber,
 } from "../../apps/api/src/features/csv/csv-values"
 import { serializeMeasurementsCsv } from "../../apps/api/src/features/csv/csv-export"
@@ -60,6 +61,18 @@ describe("header aliases", () => {
     ["Metabolismo basal", "restingMetabolismKcal"],
     ["metabolismo_basal_kcal", "restingMetabolismKcal"],
     ["Disposição", "disposition"],
+    ["energy", "energy"],
+    ["Energia", "energy"],
+    ["alcohol", "alcohol"],
+    ["alcool", "alcohol"],
+    ["Álcool", "alcohol"],
+    ["off_protocol", "offProtocol"],
+    ["fora_do_padrao", "offProtocol"],
+    ["Fora do padrão", "offProtocol"],
+    ["fora_do_protocolo", "offProtocol"],
+    ["Fora do protocolo", "offProtocol"],
+    ["sick", "sick"],
+    ["doente", "sick"],
     ["notas", "notes"],
     ["created_at", "createdAt"],
   ])("maps %s to %s", (header, field) => {
@@ -255,6 +268,62 @@ describe("row classification", () => {
     ])
   })
 
+  it.each([
+    ["energy", "0", "6"],
+    ["alcohol", "4", "1.5"],
+  ])("applies the %s limits", (column, below, above) => {
+    const result = analyze(
+      `date,weight_kg,${column}`,
+      `2026-06-10,72,${below}`,
+      `2026-06-11,72,${above}`,
+      "2026-06-12,72,3",
+    )
+
+    expect(
+      result.invalidRows.map((error) => [error.row, error.column]),
+    ).toEqual([
+      [2, column],
+      [3, column],
+    ])
+  })
+
+  it("reads the body-state columns into fields, flags as true", () => {
+    const result = analyze(
+      "date,weight_kg,energia,alcool,off_protocol,doente",
+      "2026-06-10,72,4,3,X,1",
+    )
+
+    expect(result.validRows[0]?.fields).toEqual({
+      alcohol: 3,
+      energy: 4,
+      offProtocol: true,
+      sick: true,
+    })
+  })
+
+  it("makes an unrecognized flag cell an invalid row naming the accepted values", () => {
+    const result = analyze(
+      "date,weight_kg,off_protocol",
+      "2026-06-10,72,nao",
+      "2026-06-11,72,0",
+    )
+
+    expect(result.invalidRowCount).toBe(2)
+    expect(result.invalidRows[0]).toEqual({
+      column: "off_protocol",
+      message:
+        "Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia.",
+      row: 2,
+      value: "nao",
+    })
+  })
+
+  it("counts a row with only body-state values as a measurement", () => {
+    const result = analyze("date,weight_kg,energy", "2026-06-10,,3")
+
+    expect(result.noMeasurementCount).toBe(0)
+  })
+
   it("counts a row with several bad cells once", () => {
     const result = analyze("date,weight_kg,waist_cm", "banana,abc,10")
 
@@ -330,6 +399,22 @@ describe("file-level errors", () => {
   })
 })
 
+describe("parseCsvFlag", () => {
+  it.each(["1", "true", "TRUE", "sim", "Sim", " x ", "X"])(
+    "sets the flag for %j",
+    (value) => {
+      expect(parseCsvFlag(value)).toBe(true)
+    },
+  )
+
+  it.each(["", "0", "false", "nao", "yes", "2"])(
+    "does not set the flag for %j",
+    (value) => {
+      expect(parseCsvFlag(value)).toBeNull()
+    },
+  )
+})
+
 describe("round trip", () => {
   it("imports the app's own export with no ignored columns or errors", () => {
     const csv = serializeMeasurementsCsv([
@@ -338,6 +423,10 @@ describe("round trip", () => {
         createdAt: "2026-06-09T12:00:00.000Z",
         date: "2026-06-10",
         disposition: 4,
+        energy: null,
+        alcohol: null,
+        offProtocol: null,
+        sick: null,
         id: "a",
         musclePercentage: 43.72,
         notes: 'Slept well, "no" coffee',
@@ -356,6 +445,38 @@ describe("round trip", () => {
       createdAt: "2026-06-09T12:00:00.000Z",
       fields: { notes: 'Slept well, "no" coffee', waistCm: 81.5 },
       weightKg: 72.9,
+    })
+  })
+
+  it("round-trips all four body-state fields", () => {
+    const csv = serializeMeasurementsCsv([
+      {
+        bodyFatPercentage: null,
+        createdAt: "2026-06-09T12:00:00.000Z",
+        date: "2026-06-10",
+        disposition: null,
+        energy: 2,
+        alcohol: 3,
+        offProtocol: true,
+        sick: null,
+        id: "a",
+        musclePercentage: null,
+        notes: null,
+        restingMetabolismKcal: null,
+        sleepHours: null,
+        updatedAt: "2026-06-09T12:00:00.000Z",
+        waistCm: null,
+        weightKg: 72.9,
+      },
+    ])
+    const result = analyzeMeasurementsCsv(bytes(csv), NOW)
+
+    expect(result.ignoredColumns).toEqual([])
+    expect(result.invalidRows).toEqual([])
+    expect(result.validRows[0]?.fields).toEqual({
+      alcohol: 3,
+      energy: 2,
+      offProtocol: true,
     })
   })
 })

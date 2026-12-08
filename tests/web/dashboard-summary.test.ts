@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
+import { filterShownMetrics } from "../../apps/web/src/utils/measurement-fields"
 import {
   WEEKLY_METRICS,
   getVariationChip,
@@ -25,8 +27,10 @@ describe("getVariationChip", () => {
     )
 
     expect(units).toEqual({
+      alcohol: "pts",
       bodyFatPercentage: "p.p.",
       disposition: "pts",
+      energy: "pts",
       musclePercentage: "p.p.",
       sleepHours: "h",
       waistCm: "cm",
@@ -66,6 +70,45 @@ describe("getVariationChip", () => {
     expect(getVariationChip(73, null, "kg")).toEqual(none)
     expect(getVariationChip(undefined, 73, "kg")).toEqual(none)
     expect(getVariationChip(73, undefined, "kg")).toEqual(none)
+  })
+})
+
+describe("weekly metrics for the body-state fields", () => {
+  it("lists energy and alcohol after disposition, with no flag", () => {
+    const keys = WEEKLY_METRICS.map((metric) => metric.key)
+
+    expect(keys.slice(keys.indexOf("disposition"))).toEqual([
+      "disposition",
+      "energy",
+      "alcohol",
+    ])
+    expect(keys).not.toContain("offProtocol")
+    expect(keys).not.toContain("sick")
+    expect(
+      WEEKLY_METRICS.filter((metric) =>
+        ["energy", "alcohol"].includes(metric.key),
+      ).map((metric) => [metric.label, metric.unit]),
+    ).toEqual([
+      ["Energia", "/5"],
+      ["Álcool", "/3"],
+    ])
+  })
+
+  it("hides them for the default fields and shows them once enabled", () => {
+    const shown = (enabled: readonly string[]) =>
+      filterShownMetrics(WEEKLY_METRICS, enabled as never).map(
+        (metric) => metric.key,
+      )
+
+    expect(shown(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("energy")
+    expect(shown([...DEFAULT_MEASUREMENT_FIELDS, "alcohol"])).toContain(
+      "alcohol",
+    )
+    expect(shown(["energy", "alcohol"])).toEqual([
+      "weightKg",
+      "energy",
+      "alcohol",
+    ])
   })
 })
 

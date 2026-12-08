@@ -2,6 +2,7 @@ import {
   expect,
   hideMeasurementFields,
   type Page,
+  showMeasurementFields,
   type Route,
   signedInSession,
   test,
@@ -10,8 +11,10 @@ import {
 const TODAY = "2026-06-12"
 
 type Averages = Partial<{
+  alcohol: number | null
   bodyFatPercentage: number | null
   disposition: number | null
+  energy: number | null
   musclePercentage: number | null
   sleepHours: number | null
   waistCm: number | null
@@ -88,6 +91,8 @@ function toWeek(week: Week, isCurrent: boolean) {
       waistCm: null,
       sleepHours: null,
       disposition: null,
+      energy: null,
+      alcohol: null,
       weightKg: null,
       ...week.averages,
     },
@@ -579,6 +584,28 @@ test("Início leaves out the metrics the account hid", async ({ page }) => {
     /^Sono/,
     /^Disposição/,
   ])
+})
+
+test("Início lists the body-state scales once the account enabled them", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    current: currentWeek([TODAY], { alcohol: 1, energy: 3.5 }),
+    previous: previousWeek({ alcohol: 2, energy: 3 }),
+  })
+  await showMeasurementFields(page, ["energy", "alcohol"])
+
+  await page.goto("/")
+
+  const rows = weekCard(page).locator('[data-slot="week-row"]')
+
+  await expect(rows.filter({ hasText: /^Energia/ })).toHaveText(
+    "Energia3,5/5Subiu 0,5 pts",
+  )
+  await expect(rows.filter({ hasText: /^Álcool/ })).toHaveText(
+    "Álcool1,0/3Caiu 1,0 pts",
+  )
+  await expect(rows.filter({ hasText: /Doente|fora do padrão/ })).toHaveCount(0)
 })
 
 test("Início with every optional metric hidden shows only the weight", async ({
