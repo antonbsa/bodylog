@@ -18,6 +18,9 @@ export type JointKey =
 /** Pain level 0–5 of the last 24 hours per joint; a joint without a level is not recorded. */
 export type JointPain = Partial<Record<JointKey, number>>
 
+/** The `jointPain` a request sends: a joint that is null or omitted is not recorded. */
+export type JointPainInput = Partial<Record<JointKey, number | null>>
+
 export type Measurement = {
   id: string
   date: string
@@ -59,7 +62,7 @@ export type MeasurementInput = {
   offProtocol: boolean | null
   sick: boolean | null
   /** A joint that is null or omitted is not recorded; omitting the map is the same as `{}`. */
-  jointPain?: Partial<Record<JointKey, number | null>>
+  jointPain?: JointPainInput
   notes: string | null
   weightKg: number
 }

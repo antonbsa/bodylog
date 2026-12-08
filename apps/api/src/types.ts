@@ -1,4 +1,4 @@
-import type { JointKey } from "../../../types/measurements"
+import type { JointPainInput } from "../../../types/measurements"
 
 export type AppBindings = {
   DB: D1Database
@@ -27,7 +27,7 @@ export type CreateMeasurementInput = {
   alcohol?: number | null
   offProtocol?: boolean | null
   sick?: boolean | null
-  jointPain?: Partial<Record<JointKey, number | null>>
+  jointPain?: JointPainInput
   notes?: string | null
 }
 
@@ -43,7 +43,7 @@ export type UpdateMeasurementByDateInput = {
   alcohol?: number | null
   offProtocol?: boolean | null
   sick?: boolean | null
-  jointPain?: Partial<Record<JointKey, number | null>>
+  jointPain?: JointPainInput
   notes?: string | null
 }
 
