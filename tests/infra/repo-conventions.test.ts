@@ -9,6 +9,7 @@ import {
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import { describe, expect, it } from "vitest"
+import { parse } from "yaml"
 
 const root = new URL("../../", import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, root), "utf8")
@@ -76,6 +77,26 @@ describe("eslint", () => {
 
     expect(result.stdout.trim()).toBe("undefined")
   }, 30_000)
+})
+
+describe("CI Playwright image", () => {
+  // The image's browsers fit only its own Playwright release, so a lockfile bump alone fails E2E only on CI.
+  it("matches the locked @playwright/test version", () => {
+    const locked = JSON.parse(read("package-lock.json")).packages[
+      "node_modules/@playwright/test"
+    ].version
+    const jobs: Record<string, { container?: { image: string } }> = parse(
+      read(".github/workflows/tests.yaml"),
+    ).jobs
+    const images = Object.values(jobs).flatMap(
+      (job) => job.container?.image ?? [],
+    )
+
+    expect(images.length).toBeGreaterThan(0)
+    expect(images).toEqual(
+      images.map(() => `mcr.microsoft.com/playwright:v${locked}-noble`),
+    )
+  })
 })
 
 describe("commit-msg hook", () => {
