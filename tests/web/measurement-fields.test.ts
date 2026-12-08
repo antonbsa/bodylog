@@ -9,6 +9,7 @@ import {
   isFieldVisible,
   isMetricShown,
   toggleMeasurementField,
+  toggleTrackedJoint,
 } from "../../apps/web/src/utils/measurement-fields"
 
 const user: SessionUser = {
@@ -105,6 +106,22 @@ describe("toggleMeasurementField", () => {
     expect(
       toggleMeasurementField(["notes", "waistCm"], "bodyFatPercentage", true),
     ).toEqual(["bodyFatPercentage", "waistCm", "notes"])
+  })
+})
+
+describe("toggleTrackedJoint", () => {
+  it("switches a joint on in catalog order, without duplicates", () => {
+    expect(toggleTrackedJoint(["kneeRight"], "neck", true)).toEqual([
+      "neck",
+      "kneeRight",
+    ])
+    expect(toggleTrackedJoint(["neck"], "neck", true)).toEqual(["neck"])
+  })
+
+  it("switches a joint off", () => {
+    expect(toggleTrackedJoint(["neck", "kneeRight"], "neck", false)).toEqual([
+      "kneeRight",
+    ])
   })
 })
 

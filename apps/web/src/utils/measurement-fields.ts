@@ -1,3 +1,4 @@
+import { normalizeTrackedJoints } from "../../../../domain/joints"
 import {
   DEFAULT_MEASUREMENT_FIELDS,
   normalizeMeasurementFields,
@@ -6,7 +7,7 @@ import type {
   OptionalMeasurementField,
   SessionUser,
 } from "../../../../types/auth"
-import type { Measurement } from "../../../../types/measurements"
+import type { JointKey, Measurement } from "../../../../types/measurements"
 
 /** The fields the account shows; the default set applies while the session user isn't loaded. */
 export function enabledMeasurementFields(
@@ -32,6 +33,17 @@ export function toggleMeasurementField(
 ): OptionalMeasurementField[] {
   return normalizeMeasurementFields(
     on ? [...enabled, field] : enabled.filter((item) => item !== field),
+  )
+}
+
+/** The tracked joints with the joint switched on or off, in catalog order. */
+export function toggleTrackedJoint(
+  tracked: readonly JointKey[],
+  joint: JointKey,
+  on: boolean,
+): JointKey[] {
+  return normalizeTrackedJoints(
+    on ? [...tracked, joint] : tracked.filter((item) => item !== joint),
   )
 }
 

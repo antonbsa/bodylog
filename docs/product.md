@@ -159,6 +159,7 @@ The system must allow the user to create a body measurement for a selected date.
 - `energy` (1–5), `alcohol` (0–3: none, little, moderate, a lot), `offProtocol` and `sick` (flags) are optional and off by default: they are not in the default set of shown fields, so every account sees them only after turning them on in Ajustes (ADR 0053).
 - `offProtocol` marks a weigh-in taken outside the usual conditions (another time, after eating, drinking or training, or another scale) and `sick` marks a day with illness or symptoms; a flagged measurement still enters every average, trend and comparison (ADR 0053).
 - Each account can hide any optional field in Ajustes; weight is always shown. A record that holds a value in a hidden field shows it filled and editable, and saving keeps it. Hiding only changes what the screens show: the API, CSV and the agent endpoints keep every field (ADR 0052).
+- Ajustes also has a "Dor por articulação" group of switches, one per joint of the catalog, none on by default; the joints a user turns on are the ones whose pain Registro asks for, and turning one off keeps its stored values (ADR 0058).
 - The system stores at most one measurement per date.
 - If the selected date has no record, the form is empty and creates a new measurement.
 - If the selected date already has a record, the form loads the existing data for editing.
