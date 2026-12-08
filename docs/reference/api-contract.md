@@ -398,6 +398,7 @@ offset=number
       "alcohol": 1,
       "offProtocol": true,
       "sick": null,
+      "jointPain": { "kneeRight": 2 },
       "notes": "string or null",
       "derived": {
         "bmi": 25.83,
@@ -437,6 +438,7 @@ Finds a measurement by date.
     "alcohol": null,
     "offProtocol": null,
     "sick": null,
+    "jointPain": { "kneeRight": 2 },
     "notes": null,
     "createdAt": "string",
     "updatedAt": "string"
@@ -476,6 +478,7 @@ Creates or updates the measurement for a date.
   "alcohol": 1,
   "offProtocol": true,
   "sick": null,
+  "jointPain": { "kneeRight": 2 },
   "notes": "Slept well"
 }
 ```
@@ -486,6 +489,7 @@ Creates or updates the measurement for a date.
 - Other fields accept `number` or `null` (`notes` accepts a string or `null`); an omitted field is stored as `null`.
 - `offProtocol` and `sick` accept `true`, `false`, `null` or an omitted value; `false`, `null` and omitted are all stored as `null`, so responses carry `true` or `null`. Any other type (a string, a number) is rejected with `INVALID_MEASUREMENT_INPUT`.
 - Values outside the limits are rejected with the `INVALID_MEASUREMENT_INPUT` validation error (400): weight 20–300 kg, `bodyFatPercentage` and `musclePercentage` 1–80, `restingMetabolismKcal` 500–5000, `waistCm` 30–250, `sleepHours` 0–24, `disposition` an integer 1–5, `energy` an integer 1–5, `alcohol` an integer 0–3 (`0` none, `1` 1–2 doses, `2` 3–4, `3` 5 or more).
+- `jointPain` is a map of joint key to an integer pain level 0–5 of the last 24 hours ([ADR 0058](../decisions/0058-joint-pain-per-tracked-joint.md)). The keys are `neck`, `shoulderLeft`, `shoulderRight`, `elbowLeft`, `elbowRight`, `wristLeft`, `wristRight`, `lowerBack`, `hipLeft`, `hipRight`, `kneeLeft`, `kneeRight`, `ankleLeft` and `ankleRight`. A `null` or omitted joint is not recorded (never 0), and omitting the map is the same as `{}`; an unknown key, a non-integer or a level outside 0–5 is rejected with `INVALID_MEASUREMENT_INPUT`. Like every other field the PUT replaces: the stored joints become exactly the non-null entries sent, so a client that keeps the value of a joint it hides sends it back. Responses carry a sparse map with only the recorded joints, `{}` when none.
 - `notes` is trimmed; a blank string after trimming is stored as `null`.
 - If the date already exists, update it.
 - If the date does not exist, create it.
@@ -508,6 +512,7 @@ Creates or updates the measurement for a date.
     "alcohol": 1,
     "offProtocol": true,
     "sick": null,
+    "jointPain": { "kneeRight": 2 },
     "notes": "Slept well",
     "createdAt": "string",
     "updatedAt": "string"
@@ -898,6 +903,7 @@ to=YYYY-MM-DD
       "alcohol": 1,
       "offProtocol": true,
       "sick": null,
+      "jointPain": { "kneeRight": 2 },
       "notes": "string or null",
       "derived": {
         "bmi": 22.5,

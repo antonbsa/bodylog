@@ -124,6 +124,33 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
       )
   }
 
+  function insertJointPain(
+    measurementId: string,
+    joint: string,
+    level: number,
+  ) {
+    sqlite
+      .prepare(
+        "INSERT INTO measurement_joint_pain (measurement_id, joint, level) VALUES (?, ?, ?)",
+      )
+      .run(measurementId, joint, level)
+  }
+
+  /** Every joint row of the user's measurements, by measurement id then joint. */
+  function jointPainRows(userId: string) {
+    return sqlite
+      .prepare(
+        `SELECT jp.measurement_id, jp.joint, jp.level FROM measurement_joint_pain jp
+         JOIN measurements m ON m.id = jp.measurement_id
+         WHERE m.user_id = ? ORDER BY jp.measurement_id, jp.joint`,
+      )
+      .all(userId) as Array<{
+      joint: string
+      level: number
+      measurement_id: string
+    }>
+  }
+
   function measurementRows(userId: string) {
     return sqlite
       .prepare("SELECT * FROM measurements WHERE user_id = ? ORDER BY date")
@@ -134,7 +161,9 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
     createSession,
     createUser,
     env,
+    insertJointPain,
     insertMeasurement,
+    jointPainRows,
     measurementRows,
     signIn,
     sqlite,

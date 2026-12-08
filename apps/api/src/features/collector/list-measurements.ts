@@ -54,6 +54,7 @@ export async function listCollectorMeasurements(
       alcohol: measurement.alcohol,
       offProtocol: measurement.offProtocol,
       sick: measurement.sick,
+      jointPain: measurement.jointPain,
       notes: measurement.notes,
       derived: measurement.getDerivedValues(heightCm),
       createdAt: measurement.createdAt,

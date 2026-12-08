@@ -109,6 +109,7 @@ describe("GET /api/collector/measurements", () => {
       alcohol: null,
       offProtocol: null,
       sick: null,
+      jointPain: {},
       musclePercentage: null,
       notes: null,
       restingMetabolismKcal: null,
@@ -141,6 +142,31 @@ describe("GET /api/collector/measurements", () => {
       offProtocol: true,
       sick: true,
     })
+  })
+
+  it("returns each record's recorded joints as a sparse map, never another user's", async () => {
+    const testEnv = await setup()
+
+    testEnv.insertMeasurement("ana", {
+      date: "2026-06-13",
+      id: "ana-13",
+      weight_kg: 72,
+    })
+    testEnv.insertJointPain("ana-13", "kneeRight", 2)
+    testEnv.insertJointPain("ana-13", "neck", 0)
+    testEnv.insertMeasurement("bia", {
+      date: "2026-06-13",
+      id: "bia-13",
+      weight_kg: 60,
+    })
+    testEnv.insertJointPain("bia-13", "hipLeft", 4)
+
+    const body = await readBody(
+      await testEnv.collect(bearer(testEnv.anaToken.token)),
+    )
+
+    expect(body.items.at(-1)?.jointPain).toEqual({ kneeRight: 2, neck: 0 })
+    expect(body.items[0]?.jointPain).toEqual({})
   })
 
   it("returns every field even when the account has hidden some of them", async () => {

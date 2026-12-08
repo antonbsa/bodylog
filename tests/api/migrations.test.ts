@@ -305,6 +305,71 @@ describe("migration 20261204174523", () => {
     })
   })
 
+  describe("measurement_joint_pain", () => {
+    const withMeasurement = () => {
+      const db = migrated([...base, "20261204174523", "20261208010950"])
+
+      db.exec(
+        `INSERT INTO users (id, display_name, created_at, updated_at)
+         VALUES ('a', 'A', 't', 't')`,
+      )
+      db.exec(
+        `INSERT INTO measurements (id, user_id, date, weight_kg, created_at, updated_at)
+         VALUES ('m', 'a', '2026-06-01', 72, 't', 't')`,
+      )
+
+      return db
+    }
+
+    it("stores one level per measurement and joint, 0 included", () => {
+      const db = withMeasurement()
+
+      db.exec(
+        `INSERT INTO measurement_joint_pain (measurement_id, joint, level)
+         VALUES ('m', 'kneeRight', 0), ('m', 'neck', 5)`,
+      )
+
+      expect(
+        db
+          .prepare(
+            "SELECT joint, level FROM measurement_joint_pain ORDER BY joint",
+          )
+          .all(),
+      ).toEqual([
+        { joint: "kneeRight", level: 0 },
+        { joint: "neck", level: 5 },
+      ])
+      expect(() =>
+        db.exec(
+          "INSERT INTO measurement_joint_pain (measurement_id, joint, level) VALUES ('m', 'neck', 1)",
+        ),
+      ).toThrow()
+    })
+
+    it.each([-1, 6])("rejects level %s", (level) => {
+      const db = withMeasurement()
+
+      expect(() =>
+        db.exec(
+          `INSERT INTO measurement_joint_pain (measurement_id, joint, level) VALUES ('m', 'neck', ${level})`,
+        ),
+      ).toThrow()
+    })
+
+    it("deletes the rows with their measurement", () => {
+      const db = withMeasurement()
+
+      db.exec(
+        "INSERT INTO measurement_joint_pain (measurement_id, joint, level) VALUES ('m', 'neck', 3)",
+      )
+      db.exec("DELETE FROM measurements WHERE id = 'm'")
+
+      expect(db.prepare("SELECT * FROM measurement_joint_pain").all()).toEqual(
+        [],
+      )
+    })
+  })
+
   it("stores the two scales and the two flags", () => {
     const db = migrated([...base, "20261204174523"])
 

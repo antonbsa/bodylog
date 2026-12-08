@@ -114,6 +114,7 @@ describe("measurement api", () => {
         alcohol: null,
         offProtocol: null,
         sick: null,
+        jointPain: {},
         notes: null,
         createdAt: "2026-06-09T12:00:00.000Z",
         updatedAt: "2026-06-09T12:00:00.000Z",
@@ -242,6 +243,7 @@ describe("measurement api", () => {
           alcohol: null,
           offProtocol: null,
           sick: null,
+          jointPain: {},
           notes: null,
           createdAt: "2026-06-09T12:00:00.000Z",
           updatedAt: "2026-06-09T12:00:00.000Z",
@@ -265,6 +267,7 @@ describe("measurement api", () => {
           alcohol: null,
           offProtocol: null,
           sick: null,
+          jointPain: {},
           notes: null,
           createdAt: "2026-06-09T12:00:00.000Z",
           updatedAt: "2026-06-09T12:00:00.000Z",
@@ -513,6 +516,85 @@ describe("measurement api", () => {
         offProtocol: null,
         sick: true,
       },
+    })
+  })
+
+  describe("joint pain", () => {
+    const readJointPain = async (response: Response) =>
+      ((await response.json()) as { item: { jointPain: unknown } }).item
+        .jointPain
+    const load = (env: ReturnType<typeof createEnv>) =>
+      app.request(
+        "/api/measurements/by-date/2026-06-10",
+        { headers: { cookie: SIGNED_IN_COOKIE } },
+        env,
+      )
+
+    it("returns an empty map when no joint is recorded", async () => {
+      const env = createEnv()
+
+      expect(
+        await readJointPain(await putMeasurement(env, { weightKg: 72.9 })),
+      ).toEqual({})
+      expect(await readJointPain(await load(env))).toEqual({})
+    })
+
+    it("stores levels including 0, treats null as not recorded and reads a sparse map", async () => {
+      const env = createEnv()
+      const saved = await putMeasurement(env, {
+        jointPain: { kneeRight: 2, lowerBack: 0, neck: null },
+        weightKg: 72.9,
+      })
+
+      expect(await readJointPain(saved)).toEqual({ kneeRight: 2, lowerBack: 0 })
+      expect(await readJointPain(await load(env))).toEqual({
+        kneeRight: 2,
+        lowerBack: 0,
+      })
+
+      const list = await app.request(
+        "/api/measurements",
+        { headers: { cookie: SIGNED_IN_COOKIE } },
+        env,
+      )
+
+      expect(
+        ((await list.json()) as { items: Array<{ jointPain: unknown }> })
+          .items[0]?.jointPain,
+      ).toEqual({ kneeRight: 2, lowerBack: 0 })
+    })
+
+    it("replaces the stored joints on every PUT, dropping the ones it omits", async () => {
+      const env = createEnv()
+
+      await putMeasurement(env, {
+        jointPain: { kneeRight: 2, shoulderLeft: 4 },
+        weightKg: 72.9,
+      })
+
+      expect(
+        await readJointPain(
+          await putMeasurement(env, {
+            jointPain: { kneeRight: 3 },
+            weightKg: 72.9,
+          }),
+        ),
+      ).toEqual({ kneeRight: 3 })
+      expect(
+        await readJointPain(await putMeasurement(env, { weightKg: 72.9 })),
+      ).toEqual({})
+    })
+
+    it.each([
+      ["an unknown joint", { elbow: 1 }],
+      ["a level above 5", { kneeRight: 6 }],
+      ["a fractional level", { kneeRight: 1.5 }],
+    ])("rejects %s without saving", async (_name, jointPain) => {
+      const env = createEnv()
+      const response = await putMeasurement(env, { jointPain, weightKg: 72.9 })
+
+      expect(response.status).toBe(400)
+      expect((await load(env)).status).toBe(404)
     })
   })
 

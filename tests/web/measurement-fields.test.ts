@@ -30,6 +30,7 @@ const record: Measurement = {
   alcohol: null,
   offProtocol: null,
   sick: null,
+  jointPain: {},
   id: "m",
   musclePercentage: null,
   notes: null,

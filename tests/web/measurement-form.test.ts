@@ -28,6 +28,7 @@ const storedMeasurement: Measurement = {
   alcohol: null,
   offProtocol: null,
   sick: null,
+  jointPain: {},
   id: "stored",
   musclePercentage: 43.7,
   notes: "Slept well",
