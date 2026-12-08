@@ -675,7 +675,7 @@ async function goalLineCoordinates(page: Page) {
   )
 }
 
-test("draws a dashed goal line per goal version, flat without a pace and sloped toward a deadline", async ({
+test("draws a dashed goal line per goal version, flat without a pace and sloped to a deadline, then flat", async ({
   page,
 }) => {
   await mockTrends(page)
@@ -684,7 +684,7 @@ test("draws a dashed goal line per goal version, flat without a pace and sloped 
       items: [
         goal({ endDate: "2026-11-01", id: "no-pace" }),
         goal({
-          deadline: "2026-11-30",
+          deadline: "2026-11-10",
           id: "deadline",
           startDate: "2026-11-02",
           startWeightKg: 74,
@@ -704,7 +704,9 @@ test("draws a dashed goal line per goal version, flat without a pace and sloped 
   expect(flat[0][1]).toBe(flat[1][1])
   expect(flat[1][0]).toBeLessThan(sloped[0][0])
   // Lower weight is further down the chart
+  expect(sloped).toHaveLength(3)
   expect(sloped[1][1]).toBeGreaterThan(sloped[0][1])
+  expect(sloped[2][1]).toBe(sloped[1][1])
 
   await pickMetric(page, "Gordura")
   await expect(page.getByTestId("goal-line")).toHaveCount(0)

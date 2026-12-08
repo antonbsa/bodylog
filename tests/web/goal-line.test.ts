@@ -191,4 +191,16 @@ describe("getGoalLine", () => {
       ).toEqual([])
     }
   })
+
+  it("leaves out a goal in force for a single day of the window, which has no line to draw", () => {
+    expect(
+      getGoalLine(
+        [goal({ startDate: "2026-01-20" })],
+        "weightKg",
+        "%",
+        "2026-01-01",
+        "2026-01-20",
+      ),
+    ).toEqual([])
+  })
 })

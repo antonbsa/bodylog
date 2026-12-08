@@ -867,9 +867,9 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     });
     // Goal line (ADR 0054): the expected path from the goal's start to its target, clipped to the window; none for untargeted metrics or kg
     var gt = trend.unit === "kg" && (m.k === "fat" || m.k === "muscle") ? null : goalTarget(m.k), gl = [];
-    if (gt && GOAL.start <= end) {
+    if (gt && GOAL.start < end) {
       var gFrom = GOAL.start > start ? GOAL.start : start;
-      gl = [gFrom, end].map(function (d) {
+      gl = (GOAL.end > gFrom && GOAL.end < end ? [gFrom, GOAL.end, end] : [gFrom, end]).map(function (d) {
         var f = Math.min(Math.max(diffDays(d, GOAL.start) / diffDays(GOAL.end, GOAL.start), 0), 1);
         return { d: d, v: gt.from + (gt.to - gt.from) * f };
       });

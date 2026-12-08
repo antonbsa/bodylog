@@ -18,7 +18,7 @@ const GOAL_METRIC: Partial<Record<TrendMetricKey, GoalMetric>> = {
   weightKg: "weight",
 }
 
-/** One goal version's line over the part of the window it was in force. */
+/** One goal version's line over the part of the window it was in force; always at least two days. */
 export type GoalLineSegment = { goalId: string; points: MetricPoint[] }
 
 /**
@@ -44,7 +44,8 @@ export function getGoalLine(
     const goalEnd = goal.endDate ?? end
     const to = goalEnd < end ? goalEnd : end
 
-    if (target === null || from > to) {
+    // A single day (a goal that starts today) is a point, not a line, so it would only skew the axis and legend
+    if (target === null || from >= to) {
       return []
     }
 
