@@ -11,7 +11,9 @@ import {
   stepSleepDigits,
   validateField,
   validateForm,
+  pickedJoints,
   withJointPain,
+  withJointPicked,
   type FormValues,
 } from "../../apps/web/src/utils/measurement-form"
 import type { Measurement } from "../../types/measurements"
@@ -154,16 +156,16 @@ describe("measurement form values", () => {
     })
   })
 
-  it("carries every stored joint, tracked or not, 0 included, into the PUT body", () => {
+  it("carries every stored joint into the PUT body", () => {
     const stored: Measurement = {
       ...storedMeasurement,
-      jointPain: { kneeRight: 0, shoulderLeft: 3 },
+      jointPain: { kneeRight: 1, shoulderLeft: 3 },
     }
     const form = formFromMeasurement(stored)
 
-    expect(form.jointPain).toEqual({ kneeRight: 0, shoulderLeft: 3 })
+    expect(pickedJoints(form.jointPain)).toEqual(["shoulderLeft", "kneeRight"])
     expect(buildMeasurementInput(form)?.jointPain).toEqual({
-      kneeRight: 0,
+      kneeRight: 1,
       shoulderLeft: 3,
     })
     expect(
@@ -171,26 +173,37 @@ describe("measurement form values", () => {
     ).toEqual({})
   })
 
-  it("leaves a cleared joint out of the PUT body", () => {
+  it("keeps a picked joint without a level out of the PUT body", () => {
     const form = formFromMeasurement({
       ...storedMeasurement,
       jointPain: { kneeRight: 2, neck: 1 },
     })
     const cleared = {
       ...form,
-      jointPain: withJointPain(form.jointPain, "kneeRight", null),
+      jointPain: withJointPicked(
+        withJointPain(form.jointPain, "kneeRight", null),
+        "hipLeft",
+        true,
+      ),
     }
 
+    expect(pickedJoints(cleared.jointPain)).toEqual([
+      "neck",
+      "hipLeft",
+      "kneeRight",
+    ])
     expect(buildMeasurementInput(cleared)?.jointPain).toEqual({ neck: 1 })
     expect(form.jointPain).toEqual({ kneeRight: 2, neck: 1 })
   })
 
-  it("sets and replaces a joint level, keeping 0", () => {
-    expect(withJointPain({}, "neck", 0)).toEqual({ neck: 0 })
-    expect(withJointPain({ neck: 0 }, "neck", 4)).toEqual({ neck: 4 })
+  it("picks a joint without a level, keeps its level when picked again, and drops it when unpicked", () => {
+    expect(withJointPicked({}, "neck", true)).toEqual({ neck: null })
+    expect(withJointPicked({ neck: 4 }, "neck", true)).toEqual({ neck: 4 })
+    expect(withJointPicked({ neck: 4 }, "neck", false)).toEqual({})
+    expect(withJointPain({ neck: null }, "neck", 4)).toEqual({ neck: 4 })
   })
 
-  it("sees a changed joint level as a change", () => {
+  it("sees a changed joint level as a change, and a picked joint without a level as none", () => {
     const base = formFromMeasurement({
       ...storedMeasurement,
       jointPain: { kneeRight: 2 },
@@ -199,13 +212,13 @@ describe("measurement form values", () => {
     expect(isSameForm(base, { ...base, jointPain: { kneeRight: 2 } })).toBe(
       true,
     )
+    expect(
+      isSameForm(base, { ...base, jointPain: { kneeRight: 2, neck: null } }),
+    ).toBe(true)
     expect(isSameForm(base, { ...base, jointPain: { kneeRight: 3 } })).toBe(
       false,
     )
     expect(isSameForm(base, { ...base, jointPain: {} })).toBe(false)
-    expect(
-      isSameForm(base, { ...base, jointPain: { kneeRight: 2, neck: 0 } }),
-    ).toBe(false)
   })
 
   it("sends null for a flag that was unchecked", () => {

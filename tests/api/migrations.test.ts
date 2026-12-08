@@ -321,12 +321,12 @@ describe("migration 20261204174523", () => {
       return db
     }
 
-    it("stores one level per measurement and joint, 0 included", () => {
+    it("stores one level per measurement and joint", () => {
       const db = withMeasurement()
 
       db.exec(
         `INSERT INTO measurement_joint_pain (measurement_id, joint, level)
-         VALUES ('m', 'kneeRight', 0), ('m', 'neck', 5)`,
+         VALUES ('m', 'kneeRight', 1), ('m', 'neck', 5)`,
       )
 
       expect(
@@ -336,7 +336,7 @@ describe("migration 20261204174523", () => {
           )
           .all(),
       ).toEqual([
-        { joint: "kneeRight", level: 0 },
+        { joint: "kneeRight", level: 1 },
         { joint: "neck", level: 5 },
       ])
       expect(() =>
@@ -346,7 +346,7 @@ describe("migration 20261204174523", () => {
       ).toThrow()
     })
 
-    it.each([-1, 6])("rejects level %s", (level) => {
+    it.each([0, 6])("rejects level %s", (level) => {
       const db = withMeasurement()
 
       expect(() =>
@@ -367,19 +367,6 @@ describe("migration 20261204174523", () => {
       expect(db.prepare("SELECT * FROM measurement_joint_pain").all()).toEqual(
         [],
       )
-    })
-  })
-
-  it("adds users.tracked_joints, NULL for existing users", () => {
-    const db = migrated([...base, "20261204024313", "20261208011433"])
-
-    db.exec(
-      `INSERT INTO users (id, display_name, created_at, updated_at)
-       VALUES ('a', 'A', 't', 't')`,
-    )
-
-    expect(db.prepare("SELECT tracked_joints FROM users").get()).toEqual({
-      tracked_joints: null,
     })
   })
 

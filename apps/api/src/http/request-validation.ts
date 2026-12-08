@@ -250,7 +250,7 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
   }
 }
 
-/** The recorded joints of a `jointPain` map; undefined when it isn't a map of catalog joints to levels 0–5 or null. */
+/** The recorded joints of a `jointPain` map; undefined when it isn't a map of catalog joints to levels 1–5 or null. */
 function parseJointPain(value: unknown): JointPain | undefined {
   if (value === undefined || value === null) {
     return {}
@@ -326,8 +326,7 @@ export function parseProfileInput(body: unknown): UpdateProfileRequest | null {
     (!("heightCm" in body) &&
       !("timeZone" in body) &&
       !("reminderTime" in body) &&
-      !("measurementFields" in body) &&
-      !("trackedJoints" in body))
+      !("measurementFields" in body))
   ) {
     return null
   }
@@ -376,16 +375,6 @@ export function parseProfileInput(body: unknown): UpdateProfileRequest | null {
     }
 
     update.measurementFields = measurementFields
-  }
-
-  if ("trackedJoints" in body) {
-    const { trackedJoints } = body
-
-    if (!Array.isArray(trackedJoints) || !trackedJoints.every(isJointKey)) {
-      return null
-    }
-
-    update.trackedJoints = trackedJoints
   }
 
   return update

@@ -70,7 +70,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 3. The system checks whether a record already exists for the selected date.
 4. If no record exists, the form is empty.
 5. The user enters at least weight.
-6. The user optionally enters body fat percentage, muscle percentage, resting metabolism, waist, sleep, disposition, and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`), plus energy, alcohol and the off-protocol and sick flags when the account turned them on (`0053-body-state-measurement-fields.md`), and a 0–5 pain level of the last 24 hours for each joint the account tracks (`0058-joint-pain-per-tracked-joint.md`).
+6. The user optionally enters body fat percentage, muscle percentage, resting metabolism, waist, sleep, disposition, and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`), plus energy, alcohol and the off-protocol and sick flags when the account turned them on (`0053-body-state-measurement-fields.md`), and, when the account turned it on, a 1–5 pain level of the last 24 hours for each joint they pick that day (`0058-joint-pain-per-joint.md`).
 7. The user saves.
 8. The system creates the measurement, returns to Início and confirms with a toast.
 9. Início and Histórico reflect the new record.
@@ -159,8 +159,7 @@ The system must allow the user to create a body measurement for a selected date.
 - `energy` (1–5), `alcohol` (0–3: none, little, moderate, a lot), `offProtocol` and `sick` (flags) are optional and off by default: they are not in the default set of shown fields, so every account sees them only after turning them on in Ajustes (ADR 0053).
 - `offProtocol` marks a weigh-in taken outside the usual conditions (another time, after eating, drinking or training, or another scale) and `sick` marks a day with illness or symptoms; a flagged measurement still enters every average, trend and comparison (ADR 0053).
 - Each account can hide any optional field in Ajustes; weight is always shown. A record that holds a value in a hidden field shows it filled and editable, and saving keeps it. Hiding only changes what the screens show: the API, CSV and the agent endpoints keep every field (ADR 0052).
-- Ajustes also has a "Dor por articulação" group of switches, one per joint of the catalog, none on by default; the joints a user turns on are the ones whose pain Registro asks for, and turning one off keeps its stored values (ADR 0058).
-- Registro shows one pain scale per tracked joint and per joint whose loaded record already holds a level; an untouched scale is not recorded (never 0), and saving keeps the levels of joints that are no longer tracked (ADR 0058).
+- "Dor articular" is an optional field like the others, off by default. In Registro the user picks any number of joints from a fixed catalog, each picked joint gets a 1–5 scale, and a picked joint left without a level is not recorded; a loaded record shows its recorded joints already picked (ADR 0058).
 - The system stores at most one measurement per date.
 - If the selected date has no record, the form is empty and creates a new measurement.
 - If the selected date already has a record, the form loads the existing data for editing.

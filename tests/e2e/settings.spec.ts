@@ -898,7 +898,7 @@ test("Ajustes shows one row with the enabled count that opens the field switches
   const row = page.getByRole("link", { name: /^Campos visíveis/ })
 
   await expect(page.getByRole("switch", { name: "Gordura" })).toHaveCount(0)
-  await expect(row).toContainText("2 de 11")
+  await expect(row).toContainText("2 de 12")
 
   await row.click()
 
@@ -909,7 +909,7 @@ test("Ajustes shows one row with the enabled count that opens the field switches
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
 })
 
-test("the field screen has five groups and the Ajustes tab stays current", async ({
+test("the field screen has four groups and the Ajustes tab stays current", async ({
   page,
 }) => {
   await mockApi(page)
@@ -923,7 +923,6 @@ test("the field screen has five groups and the Ajustes tab stays current", async
     "Como você está",
     "Contexto",
     "Outros",
-    "Dor por articulação",
   ])
   await expect(
     page
@@ -946,7 +945,7 @@ test("Voltar on the field screen returns to Ajustes with the updated count", asy
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
   await expect(
     page.getByRole("link", { name: /^Campos visíveis/ }),
-  ).toContainText("2 de 11")
+  ).toContainText("2 de 12")
 })
 
 test("Campos do registro shows a switch per optional field and none for Peso", async ({
@@ -958,7 +957,7 @@ test("Campos do registro shows a switch per optional field and none for Peso", a
 
   const region = page.getByRole("region", { name: "Campos do registro" })
 
-  await expect(region.getByRole("switch")).toHaveCount(11 + 14)
+  await expect(region.getByRole("switch")).toHaveCount(12)
   await expect(region.getByText("Peso")).toBeVisible()
   await expect(region.getByRole("switch", { name: "Peso" })).toHaveCount(0)
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
@@ -980,17 +979,19 @@ test("the body-state fields are off for a default account, in their groups", asy
   for (const name of [
     "Energia",
     "Álcool",
+    "Dor articular",
     "Pesagem fora do padrão",
     "Doente / com sintomas",
   ]) {
     await expect(fieldSwitch(page, name)).not.toBeChecked()
   }
   await expect(fieldSwitch(page, "Disposição")).toBeChecked()
-  // Como você está lists the two scales after Disposição, then Contexto, then Outros.
+  // Como você está lists the two scales after Disposição, and Dor articular, then Contexto, then Outros.
   const order = [
     "Disposição",
     "Energia",
     "Álcool",
+    "Dor articular",
     "Contexto",
     "Pesagem fora do padrão",
     "Doente / com sintomas",
@@ -1028,108 +1029,6 @@ test("turning a body-state field on sends the list in canonical order", async ({
       "notes",
     ],
   })
-})
-
-const jointSwitch = (page: Page, name: string) =>
-  page
-    .getByRole("group", { name: "Dor por articulação" })
-    .getByRole("switch", { name })
-
-test("Dor por articulação lists the 14 joints in catalog order, all off for a default account", async ({
-  page,
-}) => {
-  await mockApi(page)
-  await mockProfile(page, {})
-  await page.goto("/ajustes/campos")
-
-  const group = page.getByRole("group", { name: "Dor por articulação" })
-  const switches = group.getByRole("switch")
-
-  await expect(switches).toHaveCount(14)
-  await expect(group.locator("label")).toHaveText([
-    "Pescoço",
-    "Ombro esquerdo",
-    "Ombro direito",
-    "Cotovelo esquerdo",
-    "Cotovelo direito",
-    "Punho esquerdo",
-    "Punho direito",
-    "Lombar",
-    "Quadril esquerdo",
-    "Quadril direito",
-    "Joelho esquerdo",
-    "Joelho direito",
-    "Tornozelo esquerdo",
-    "Tornozelo direito",
-  ])
-
-  for (const state of await switches.all()) {
-    await expect(state).not.toBeChecked()
-  }
-})
-
-test("turning joints on sends the tracked list in catalog order and leaves the field list alone", async ({
-  page,
-}) => {
-  await mockApi(page)
-
-  const updates = await mockProfile(page, {})
-
-  await page.goto("/ajustes/campos")
-  await jointSwitch(page, "Ombro esquerdo").click()
-  await expect(jointSwitch(page, "Ombro esquerdo")).toBeChecked()
-  await jointSwitch(page, "Joelho direito").click()
-  await expect(jointSwitch(page, "Joelho direito")).toBeChecked()
-  await jointSwitch(page, "Pescoço").click()
-  await expect(jointSwitch(page, "Pescoço")).toBeChecked()
-
-  expect(updates).toEqual([
-    { trackedJoints: ["shoulderLeft"] },
-    { trackedJoints: ["shoulderLeft", "kneeRight"] },
-    { trackedJoints: ["neck", "shoulderLeft", "kneeRight"] },
-  ])
-
-  await jointSwitch(page, "Ombro esquerdo").click()
-  await expect(jointSwitch(page, "Ombro esquerdo")).not.toBeChecked()
-  expect(updates.at(-1)).toEqual({ trackedJoints: ["neck", "kneeRight"] })
-  await page.getByRole("link", { name: "Voltar" }).click()
-  await expect(
-    page.getByRole("link", { name: /^Campos visíveis/ }),
-  ).toContainText("7 de 11")
-})
-
-test("a failed joint save reverts the switch and keeps a field toggled before it", async ({
-  page,
-}) => {
-  await mockApi(page)
-  await mockProfile(page, {})
-  await page.route("**/api/me", (route) =>
-    "trackedJoints" in (route.request().postDataJSON() as object)
-      ? json(route, saveFailure, 500)
-      : route.fallback(),
-  )
-  await page.goto("/ajustes/campos")
-  await fieldSwitch(page, "Cintura").click()
-  await jointSwitch(page, "Joelho direito").click()
-
-  await expect(failure(page)).toContainText("Não foi possível salvar.")
-  await expect(jointSwitch(page, "Joelho direito")).not.toBeChecked()
-  await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
-})
-
-test("a field and a joint toggled quickly both save", async ({ page }) => {
-  await mockApi(page)
-
-  const updates = await mockProfile(page, {})
-
-  await page.goto("/ajustes/campos")
-  await fieldSwitch(page, "Gordura").click()
-  await jointSwitch(page, "Joelho direito").click()
-
-  await expect.poll(() => updates.length).toBe(2)
-  await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
-  await expect(jointSwitch(page, "Joelho direito")).toBeChecked()
-  expect(updates[1]).toEqual({ trackedJoints: ["kneeRight"] })
 })
 
 test("turning a field off sends the remaining list and keeps it off", async ({

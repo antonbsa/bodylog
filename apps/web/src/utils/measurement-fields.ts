@@ -1,4 +1,3 @@
-import { JOINT_KEYS, normalizeTrackedJoints } from "../../../../domain/joints"
 import {
   DEFAULT_MEASUREMENT_FIELDS,
   normalizeMeasurementFields,
@@ -7,7 +6,7 @@ import type {
   OptionalMeasurementField,
   SessionUser,
 } from "../../../../types/auth"
-import type { JointKey, Measurement } from "../../../../types/measurements"
+import type { Measurement } from "../../../../types/measurements"
 
 /** The fields the account shows; the default set applies while the session user isn't loaded. */
 export function enabledMeasurementFields(
@@ -22,7 +21,13 @@ export function isFieldVisible(
   field: OptionalMeasurementField,
   stored?: Measurement | null,
 ): boolean {
-  return enabled.includes(field) || (stored?.[field] ?? null) !== null
+  if (enabled.includes(field)) {
+    return true
+  }
+
+  return field === "jointPain"
+    ? Object.keys(stored?.jointPain ?? {}).length > 0
+    : (stored?.[field] ?? null) !== null
 }
 
 /** The enabled list with the field switched on or off, in canonical order. */
@@ -33,28 +38,6 @@ export function toggleMeasurementField(
 ): OptionalMeasurementField[] {
   return normalizeMeasurementFields(
     on ? [...enabled, field] : enabled.filter((item) => item !== field),
-  )
-}
-
-/** The tracked joints with the joint switched on or off, in catalog order. */
-export function toggleTrackedJoint(
-  tracked: readonly JointKey[],
-  joint: JointKey,
-  on: boolean,
-): JointKey[] {
-  return normalizeTrackedJoints(
-    on ? [...tracked, joint] : tracked.filter((item) => item !== joint),
-  )
-}
-
-/** The joints Registro shows a pain scale for, in catalog order: the tracked ones and those the stored record (not the form) holds a level for (ADR 0058). */
-export function shownJoints(
-  tracked: readonly JointKey[],
-  stored?: Measurement | null,
-): JointKey[] {
-  return JOINT_KEYS.filter(
-    (joint) =>
-      tracked.includes(joint) || (stored?.jointPain[joint] ?? null) !== null,
   )
 }
 

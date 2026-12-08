@@ -202,7 +202,6 @@ describe("GET /api/auth/google/callback", () => {
         id: expect.any(String),
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
-        trackedJoints: [],
         timeZone: null,
       },
     })

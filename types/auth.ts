@@ -1,5 +1,3 @@
-import type { JointKey } from "./measurements"
-
 /** The keys of the measurement fields an account can hide; weight is always shown. */
 export type OptionalMeasurementField =
   | "bodyFatPercentage"
@@ -10,6 +8,7 @@ export type OptionalMeasurementField =
   | "disposition"
   | "energy"
   | "alcohol"
+  | "jointPain"
   | "offProtocol"
   | "sick"
   | "notes"
@@ -27,8 +26,6 @@ export type SessionUser = {
   reminderTime: string | null
   /** The optional fields the account shows, in canonical order; screens hide the rest (ADR 0052). */
   measurementFields: OptionalMeasurementField[]
-  /** The joints whose pain Registro asks for, in catalog order; none until the account opts in (ADR 0058). */
-  trackedJoints: JointKey[]
 }
 
 /** Response of `GET /api/auth/session`, `POST /api/auth/dev-login` and `PATCH /api/me`. */
@@ -36,11 +33,10 @@ export type SessionResponse = {
   user: SessionUser
 }
 
-/** Body of `PATCH /api/me`: at least one field; a null height or reminder time clears it, and `measurementFields` and `trackedJoints` replace the whole list. */
+/** Body of `PATCH /api/me`: at least one field; a null height or reminder time clears it, and `measurementFields` replaces the whole list. */
 export type UpdateProfileRequest = {
   heightCm?: number | null
   timeZone?: string
   reminderTime?: string | null
   measurementFields?: OptionalMeasurementField[]
-  trackedJoints?: JointKey[]
 }

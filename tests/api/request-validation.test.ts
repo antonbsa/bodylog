@@ -23,29 +23,6 @@ describe("isDateOnly", () => {
   })
 })
 
-describe("parseProfileInput trackedJoints", () => {
-  it("accepts a list of joint keys, alone or with other fields", () => {
-    expect(parseProfileInput({ trackedJoints: ["kneeRight", "neck"] })).toEqual(
-      {
-        trackedJoints: ["kneeRight", "neck"],
-      },
-    )
-    expect(parseProfileInput({ heightCm: 170, trackedJoints: [] })).toEqual({
-      heightCm: 170,
-      trackedJoints: [],
-    })
-  })
-
-  it.each([
-    ["an unknown key", ["elbow"]],
-    ["a non-string", [1]],
-    ["a non-array", "neck"],
-    ["null", null],
-  ])("rejects %s", (_, trackedJoints) => {
-    expect(parseProfileInput({ trackedJoints })).toBeNull()
-  })
-})
-
 describe("parseProfileInput measurementFields", () => {
   it("accepts a list of optional field keys, alone or with other fields", () => {
     expect(
@@ -72,9 +49,9 @@ describe("parseMeasurementInput jointPain", () => {
     parseMeasurementInput({ weightKg: 72, jointPain })
   const invalid = { code: "INVALID_MEASUREMENT_INPUT", valid: false }
 
-  it("accepts a map of catalog joints to integer levels 0 to 5", () => {
-    expect(parse({ kneeRight: 2, lowerBack: 0, neck: 5 })).toMatchObject({
-      measurement: { jointPain: { kneeRight: 2, lowerBack: 0, neck: 5 } },
+  it("accepts a map of catalog joints to integer levels 1 to 5", () => {
+    expect(parse({ kneeRight: 2, lowerBack: 1, neck: 5 })).toMatchObject({
+      measurement: { jointPain: { kneeRight: 2, lowerBack: 1, neck: 5 } },
       valid: true,
     })
   })
@@ -97,6 +74,7 @@ describe("parseMeasurementInput jointPain", () => {
     ["an unknown joint", { elbow: 1 }],
     ["an inherited key", { toString: 1 }],
     ["a level above 5", { neck: 6 }],
+    ["level 0", { neck: 0 }],
     ["a negative level", { neck: -1 }],
     ["a fractional level", { neck: 2.5 }],
     ["a string level", { neck: "2" }],

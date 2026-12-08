@@ -64,7 +64,6 @@ describe("profile", () => {
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
       reminderTime: null,
       timeZone: null,
-      trackedJoints: [],
     })
   })
 
@@ -85,7 +84,6 @@ describe("profile", () => {
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         reminderTime: null,
         timeZone: "Asia/Tokyo",
-        trackedJoints: [],
       },
     })
     expect(await session(ana)).toMatchObject({
@@ -247,87 +245,6 @@ describe("profile", () => {
 
     expect(response.status).toBe(400)
     expect(await session(ana)).toMatchObject({ measurementFields: ["notes"] })
-  })
-
-  describe("tracked joints", () => {
-    it("start empty for new and existing accounts", async () => {
-      const { ana, session, sqlite } = setup()
-
-      expect(await session(ana)).toMatchObject({ trackedJoints: [] })
-      expect(
-        sqlite
-          .prepare("SELECT tracked_joints FROM users WHERE id = 'ana'")
-          .get(),
-      ).toEqual({ tracked_joints: null })
-    })
-
-    it("are replaced by a PATCH, stored in catalog order without duplicates", async () => {
-      const { ana, patchMe, session } = setup()
-      const response = await patchMe(ana, {
-        trackedJoints: ["shoulderLeft", "kneeRight", "shoulderLeft", "neck"],
-      })
-      const expected = ["neck", "shoulderLeft", "kneeRight"]
-
-      expect(response.status).toBe(200)
-      expect(await response.json()).toMatchObject({
-        user: { trackedJoints: expected },
-      })
-      expect(await session(ana)).toMatchObject({ trackedJoints: expected })
-
-      await patchMe(ana, { trackedJoints: ["ankleLeft"] })
-
-      expect(await session(ana)).toMatchObject({ trackedJoints: ["ankleLeft"] })
-    })
-
-    it("accept an empty list and survive a PATCH of other fields", async () => {
-      const { ana, patchMe, session } = setup()
-
-      await patchMe(ana, { trackedJoints: ["neck"] })
-      await patchMe(ana, { heightCm: 170 })
-
-      expect(await session(ana)).toMatchObject({ trackedJoints: ["neck"] })
-
-      await patchMe(ana, { trackedJoints: [] })
-
-      expect(await session(ana)).toMatchObject({ trackedJoints: [] })
-    })
-
-    it.each([
-      ["an unknown joint", { trackedJoints: ["neck", "elbow"] }],
-      ["a non-string", { trackedJoints: [1] }],
-      ["a string instead of a list", { trackedJoints: "neck" }],
-      ["null", { trackedJoints: null }],
-    ])("reject %s and keep the stored list", async (_, body) => {
-      const { ana, patchMe, session } = setup()
-
-      await patchMe(ana, { trackedJoints: ["neck"] })
-
-      const response = await patchMe(ana, body)
-
-      expect(response.status).toBe(400)
-      expect(await response.json()).toEqual(invalidProfileBody)
-      expect(await session(ana)).toMatchObject({ trackedJoints: ["neck"] })
-    })
-
-    it("never change another user's list", async () => {
-      const { ana, bia, patchMe, session } = setup()
-
-      await patchMe(ana, { trackedJoints: ["neck"] })
-
-      expect(await session(bia)).toMatchObject({ trackedJoints: [] })
-    })
-
-    it("drop unknown stored keys and read an unset column as empty", async () => {
-      const { ana, session, sqlite } = setup()
-
-      sqlite
-        .prepare("UPDATE users SET tracked_joints = ? WHERE id = 'ana'")
-        .run(JSON.stringify(["old", "kneeRight", "neck"]))
-
-      expect(await session(ana)).toMatchObject({
-        trackedJoints: ["neck", "kneeRight"],
-      })
-    })
   })
 
   it("clears the height with null", async () => {

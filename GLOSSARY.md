@@ -46,11 +46,11 @@ _Avoid_: score, grade, performance
 
 ## Measurements
 
-**Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes, plus the body-state fields energy (1–5), alcohol (0–3) and the off-protocol and sick flags, which every account starts with hidden, and the joint pain of each tracked joint (0–5). Each User has at most one per date; selecting a date with a Measurement edits it.
+**Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes, plus the body-state fields energy (1–5), alcohol (0–3) and the off-protocol and sick flags, which every account starts with hidden, and joint pain (1–5 per joint picked that day), which every account starts with hidden too. Each User has at most one per date; selecting a date with a Measurement edits it.
 
 _Avoid_: entry, record (in UI copy), weigh-in
 
-**Tracked joints**: The joints an account asks pain for in Registro, chosen in Ajustes from a fixed catalog of 14 (joint plus side, plus neck and lower back); none until the user opts in. Each tracked joint gets a 0–5 pain level for the last 24 hours on a Measurement; a joint without a level is not recorded, never 0, and untracking a joint keeps its stored levels (ADR 0058).
+**Joint pain**: The pain of the last 24 hours in the joints the user picks on a Measurement in Registro, from a fixed catalog of 14 (joint plus side, plus neck and lower back), each with a level from 1 (leve) to 5 (forte). A joint without pain is not picked, and a picked joint without a level is not recorded; there is no per-account list of joints (ADR 0058).
 
 _Avoid_: pain field, joint field
 

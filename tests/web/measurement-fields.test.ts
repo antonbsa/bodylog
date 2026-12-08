@@ -9,8 +9,6 @@ import {
   isFieldVisible,
   isMetricShown,
   toggleMeasurementField,
-  shownJoints,
-  toggleTrackedJoint,
 } from "../../apps/web/src/utils/measurement-fields"
 
 const user: SessionUser = {
@@ -21,7 +19,6 @@ const user: SessionUser = {
   measurementFields: ["waistCm"],
   reminderTime: null,
   timeZone: null,
-  trackedJoints: [],
 }
 
 const record: Measurement = {
@@ -110,43 +107,13 @@ describe("toggleMeasurementField", () => {
   })
 })
 
-describe("toggleTrackedJoint", () => {
-  it("switches a joint on in catalog order, without duplicates", () => {
-    expect(toggleTrackedJoint(["kneeRight"], "neck", true)).toEqual([
-      "neck",
-      "kneeRight",
-    ])
-    expect(toggleTrackedJoint(["neck"], "neck", true)).toEqual(["neck"])
-  })
-
-  it("switches a joint off", () => {
-    expect(toggleTrackedJoint(["neck", "kneeRight"], "neck", false)).toEqual([
-      "kneeRight",
-    ])
-  })
-})
-
-describe("shownJoints", () => {
-  const stored = { ...record, jointPain: { kneeRight: 0, neck: 2 } }
-
-  it("lists the tracked joints in catalog order", () => {
-    expect(shownJoints(["kneeRight", "shoulderLeft"])).toEqual([
-      "shoulderLeft",
-      "kneeRight",
-    ])
-    expect(shownJoints([])).toEqual([])
-  })
-
-  it("adds the joints the stored record holds a level for, 0 included", () => {
-    expect(shownJoints(["shoulderLeft"], stored)).toEqual([
-      "neck",
-      "shoulderLeft",
-      "kneeRight",
-    ])
-  })
-
-  it("does not repeat a joint that is tracked and stored", () => {
-    expect(shownJoints(["neck"], stored)).toEqual(["neck", "kneeRight"])
+describe("isFieldVisible jointPain", () => {
+  it("shows the field when enabled, or when the stored record holds a joint", () => {
+    expect(isFieldVisible(["jointPain"], "jointPain")).toBe(true)
+    expect(isFieldVisible([], "jointPain", record)).toBe(false)
+    expect(
+      isFieldVisible([], "jointPain", { ...record, jointPain: { neck: 2 } }),
+    ).toBe(true)
   })
 })
 

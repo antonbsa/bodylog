@@ -1,5 +1,5 @@
 import type { OptionalMeasurementField } from "../../types/auth"
-import type { JointKey, JointPain } from "../../types/measurements"
+import type { JointPain } from "../../types/measurements"
 import {
   expect,
   type Page,
@@ -91,7 +91,6 @@ async function mockApi(
     measurementFields?: OptionalMeasurementField[]
     putDelayMs?: number
     records?: StoredMeasurement[]
-    trackedJoints?: JointKey[]
   } = {},
 ): Promise<ApiState> {
   const state: ApiState = { deletedIds: [], listQueries: [], puts: [] }
@@ -100,7 +99,6 @@ async function mockApi(
     ...signedInSession.user,
     measurementFields:
       options.measurementFields ?? signedInSession.user.measurementFields,
-    trackedJoints: options.trackedJoints ?? [],
   }
 
   await page.route("**/api/auth/session", (route) =>
@@ -1585,101 +1583,98 @@ test("Álcool's four two-line segments fit a 390 px screen", async ({
 })
 
 const jointScale = (page: Page, name: string) =>
-  page.getByRole("radiogroup", { name: `Dor · ${name}` })
+  page.getByRole("radiogroup", { name })
+const jointPicker = (page: Page) =>
+  page.getByRole("button", { name: "Escolher articulações" })
 
-test("Registro shows no pain scale while no joint is tracked", async ({
+/** Opens the joint sheet, toggles each joint and closes it. */
+async function toggleJoints(page: Page, names: string[]) {
+  await jointPicker(page).click()
+
+  const sheet = page.getByRole("dialog", { name: "Articulações com dor" })
+
+  for (const name of names) {
+    await sheet.getByRole("checkbox", { name }).click()
+  }
+
+  await sheet.getByRole("button", { name: "Pronto" }).click()
+  await expect(sheet).toHaveCount(0)
+}
+
+test("Dor articular is hidden by default and shows with no joint picked when enabled", async ({
   page,
 }) => {
   await mockApi(page)
   await page.goto("/registro?data=2026-06-10")
 
-  await expect(page.getByRole("radiogroup", { name: /^Dor/ })).toHaveCount(0)
-})
+  await expect(page.getByText("Dor articular")).toHaveCount(0)
 
-test("Como você está hides when nothing in it is shown", async ({ page }) => {
-  await mockApi(page, { measurementFields: [] })
-  await page.goto("/registro?data=2026-06-10")
-
-  await expect(page.getByText("Como você está")).toHaveCount(0)
-
-  await mockApi(page, { measurementFields: [], trackedJoints: ["kneeRight"] })
+  await mockApi(page, { measurementFields: ["jointPain"] })
   await page.goto("/registro?data=2026-06-11")
 
   await expect(page.getByText("Como você está")).toBeVisible()
+  await expect(page.getByText("Dor articular")).toBeVisible()
+  await expect(jointPicker(page)).toHaveText("Adicionar")
+  await expect(page.getByRole("radiogroup")).toHaveCount(0)
 })
 
-test("tracked joints get a 0 to 5 scale each, saved independently", async ({
+test("picked joints get a 1 to 5 scale each, saved together", async ({
   page,
 }) => {
   const state = await mockApi(page, {
+    measurementFields: ["jointPain"],
     records: [
       createMeasurement({ date: PREVIOUS_DATE, jointPain: { kneeRight: 3 } }),
     ],
-    trackedJoints: ["kneeRight", "shoulderLeft"],
   })
 
   await page.goto("/registro?data=2026-06-10")
+  await toggleJoints(page, ["Joelho direito", "Ombro esquerdo"])
 
   const knee = jointScale(page, "Joelho direito")
   const shoulder = jointScale(page, "Ombro esquerdo")
 
-  await expect(page.getByRole("radiogroup", { name: /^Dor/ })).toHaveCount(2)
-  await expect(knee.getByRole("radio")).toHaveText([
-    "0",
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-  ])
-  await expect(page.getByText("últimas 24h")).toHaveCount(2)
-  await expect(page.getByText("Sem dor")).toHaveCount(2)
-  await expect(page.getByText("Dor forte")).toHaveCount(2)
+  await expect(jointPicker(page)).toHaveText("Editar")
+  await expect(knee.getByRole("radio")).toHaveText(["1", "2", "3", "4", "5"])
   await expect(page.getByText("anterior: 3")).toBeVisible()
-  // Catalog order: the shoulder comes before the knee.
+  await expect(page.getByText("Leve")).toHaveCount(2)
+  await expect(page.getByText("Forte")).toHaveCount(2)
+  // Catalog order: the shoulder comes before the knee, whatever the picking order.
   expect(
     await page
-      .getByRole("radiogroup", { name: /^Dor/ })
+      .getByRole("radiogroup")
       .evaluateAll((nodes) =>
         nodes.map((node) => node.getAttribute("aria-labelledby")),
       ),
   ).toEqual(["joint-pain-shoulderLeft-label", "joint-pain-kneeRight-label"])
 
   await field(page, "Peso").pressSequentially("731")
-  await knee.getByRole("radio", { name: "0" }).click()
+  await knee.getByRole("radio", { name: "1" }).click()
+  await shoulder.getByRole("radio", { name: "4" }).click()
   await page.getByRole("button", { name: "Salvar" }).click()
 
   await expect(page).toHaveURL("/")
-  expect(state.puts[0].body).toMatchObject({ jointPain: { kneeRight: 0 } })
-
-  await page.goto("/registro?data=2026-06-10")
-  await shoulder.getByRole("radio", { name: "4" }).click()
-  await expect(knee.getByRole("radio", { name: "0" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  )
-  await page.getByRole("button", { name: "Atualizar" }).click()
-
-  await expect(page).toHaveURL("/")
-  expect(state.puts[1].body).toMatchObject({
-    jointPain: { kneeRight: 0, shoulderLeft: 4 },
+  expect((state.puts[0].body as { jointPain: unknown }).jointPain).toEqual({
+    kneeRight: 1,
+    shoulderLeft: 4,
   })
 })
 
-test("tapping the selected pain segment clears the joint from the PUT body", async ({
+test("a picked joint left without a level, cleared or unpicked is not sent", async ({
   page,
 }) => {
   const state = await mockApi(page, {
+    measurementFields: ["jointPain"],
     records: [
       createMeasurement({
         date: EXISTING_DATE,
-        jointPain: { kneeRight: 2, neck: 1 },
+        jointPain: { hipLeft: 5, kneeRight: 2, neck: 1 },
       }),
     ],
-    trackedJoints: ["kneeRight", "neck"],
   })
 
   await page.goto(`/registro?data=${EXISTING_DATE}`)
+  await expect(page.getByRole("radiogroup")).toHaveCount(3)
 
   const selected = jointScale(page, "Joelho direito").getByRole("radio", {
     name: "2",
@@ -1688,6 +1683,9 @@ test("tapping the selected pain segment clears the joint from the PUT body", asy
   await expect(selected).toHaveAttribute("aria-checked", "true")
   await selected.click()
   await expect(selected).toHaveAttribute("aria-checked", "false")
+  await toggleJoints(page, ["Quadril esquerdo", "Tornozelo direito"])
+  await expect(jointScale(page, "Quadril esquerdo")).toHaveCount(0)
+  await expect(jointScale(page, "Tornozelo direito")).toBeVisible()
   await page.getByRole("button", { name: "Atualizar" }).click()
 
   await expect(page).toHaveURL("/")
@@ -1696,24 +1694,24 @@ test("tapping the selected pain segment clears the joint from the PUT body", asy
   })
 })
 
-test("a stored value for an untracked joint shows its scale and is kept on save", async ({
+test("a record with joint pain shows the field while it is hidden and keeps the levels on save", async ({
   page,
 }) => {
   const state = await mockApi(page, {
+    measurementFields: [],
     records: [
       createMeasurement({
         date: EXISTING_DATE,
-        jointPain: { hipRight: 0, kneeRight: 4 },
+        jointPain: { hipRight: 1, kneeRight: 4 },
       }),
     ],
-    trackedJoints: ["kneeRight"],
   })
 
   await page.goto(`/registro?data=${EXISTING_DATE}`)
 
-  await expect(page.getByRole("radiogroup", { name: /^Dor/ })).toHaveCount(2)
+  await expect(page.getByRole("radiogroup")).toHaveCount(2)
   await expect(
-    jointScale(page, "Quadril direito").getByRole("radio", { name: "0" }),
+    jointScale(page, "Quadril direito").getByRole("radio", { name: "1" }),
   ).toHaveAttribute("aria-checked", "true")
 
   await clearField(page, "Peso")
@@ -1722,7 +1720,7 @@ test("a stored value for an untracked joint shows its scale and is kept on save"
 
   await expect(page).toHaveURL("/")
   expect((state.puts[0].body as { jointPain: unknown }).jointPain).toEqual({
-    hipRight: 0,
+    hipRight: 1,
     kneeRight: 4,
   })
 })

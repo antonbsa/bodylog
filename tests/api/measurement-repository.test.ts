@@ -171,20 +171,20 @@ describe("MeasurementRepository", () => {
     expect((await repository.list())[0]).toEqual(updated)
   })
 
-  it("stores joint pain per joint, 0 included, and reads it back as a sparse map", async () => {
+  it("stores joint pain per joint and reads it back as a sparse map", async () => {
     const db = createDb()
     const repository = createRepository(db)
     const created = await repository.create({
       date: "2026-06-09",
       weightKg: 72.9,
-      jointPain: { kneeRight: 2, lowerBack: 0, neck: null },
+      jointPain: { kneeRight: 2, lowerBack: 1, neck: null },
     })
 
-    expect(created.jointPain).toEqual({ kneeRight: 2, lowerBack: 0 })
+    expect(created.jointPain).toEqual({ kneeRight: 2, lowerBack: 1 })
     expect(await repository.getByDate("2026-06-09")).toEqual(created)
     expect(db.jointPainRows(USER_ID)).toEqual([
       { joint: "kneeRight", level: 2, measurement_id: "measurement-1" },
-      { joint: "lowerBack", level: 0, measurement_id: "measurement-1" },
+      { joint: "lowerBack", level: 1, measurement_id: "measurement-1" },
     ])
   })
 

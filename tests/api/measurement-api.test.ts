@@ -539,17 +539,17 @@ describe("measurement api", () => {
       expect(await readJointPain(await load(env))).toEqual({})
     })
 
-    it("stores levels including 0, treats null as not recorded and reads a sparse map", async () => {
+    it("stores levels, treats null as not recorded and reads a sparse map", async () => {
       const env = createEnv()
       const saved = await putMeasurement(env, {
-        jointPain: { kneeRight: 2, lowerBack: 0, neck: null },
+        jointPain: { kneeRight: 2, lowerBack: 1, neck: null },
         weightKg: 72.9,
       })
 
-      expect(await readJointPain(saved)).toEqual({ kneeRight: 2, lowerBack: 0 })
+      expect(await readJointPain(saved)).toEqual({ kneeRight: 2, lowerBack: 1 })
       expect(await readJointPain(await load(env))).toEqual({
         kneeRight: 2,
-        lowerBack: 0,
+        lowerBack: 1,
       })
 
       const list = await app.request(
@@ -561,7 +561,7 @@ describe("measurement api", () => {
       expect(
         ((await list.json()) as { items: Array<{ jointPain: unknown }> })
           .items[0]?.jointPain,
-      ).toEqual({ kneeRight: 2, lowerBack: 0 })
+      ).toEqual({ kneeRight: 2, lowerBack: 1 })
     })
 
     it("replaces the stored joints on every PUT, dropping the ones it omits", async () => {

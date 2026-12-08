@@ -153,7 +153,7 @@ describe("GET /api/collector/measurements", () => {
       weight_kg: 72,
     })
     testEnv.insertJointPain("ana-13", "kneeRight", 2)
-    testEnv.insertJointPain("ana-13", "neck", 0)
+    testEnv.insertJointPain("ana-13", "neck", 1)
     testEnv.insertMeasurement("bia", {
       date: "2026-06-13",
       id: "bia-13",
@@ -165,7 +165,7 @@ describe("GET /api/collector/measurements", () => {
       await testEnv.collect(bearer(testEnv.anaToken.token)),
     )
 
-    expect(body.items.at(-1)?.jointPain).toEqual({ kneeRight: 2, neck: 0 })
+    expect(body.items.at(-1)?.jointPain).toEqual({ kneeRight: 2, neck: 1 })
     expect(body.items[0]?.jointPain).toEqual({})
   })
 

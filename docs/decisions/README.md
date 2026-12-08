@@ -45,7 +45,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0052 — Hideable Optional Measurement Fields](0052-hideable-optional-measurement-fields.md) · Accepted
 - [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted · amended by 0058
 - [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031
-- [0058 — Joint Pain per Tracked Joint](0058-joint-pain-per-tracked-joint.md) · Accepted · amends 0053
+- [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053
 
 ### Platform
 

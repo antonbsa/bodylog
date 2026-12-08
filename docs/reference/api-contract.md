@@ -122,13 +122,12 @@ Returns the signed-in user with the profile the app needs at start.
     "heightCm": "number | null",
     "timeZone": "string | null",
     "reminderTime": "string | null",
-    "measurementFields": ["string"],
-    "trackedJoints": ["string"]
+    "measurementFields": ["string"]
   }
 }
 ```
 
-`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `alcohol`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)). `trackedJoints` lists the joints whose pain Registro asks for, in catalog order; it is empty until the user tracks one in Ajustes ([ADR 0058](../decisions/0058-joint-pain-per-tracked-joint.md)), and untracking keeps the stored values.
+`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `alcohol`, `jointPain`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
 
 #### Response 401
 
@@ -138,7 +137,7 @@ The `UnauthorizedError` above.
 
 ### PATCH /api/me
 
-Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, tracked joints, or any of them. The web app sends `timeZone` on start when the device's zone differs from the stored one.
+Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, or any of them. The web app sends `timeZone` on start when the device's zone differs from the stored one.
 
 #### Request
 
@@ -147,19 +146,17 @@ Updates the signed-in user's height, time zone, reminder time, enabled measureme
   "heightCm": 172,
   "timeZone": "America/Sao_Paulo",
   "reminderTime": "07:00",
-  "measurementFields": ["bodyFatPercentage", "waistCm"],
-  "trackedJoints": ["kneeRight", "shoulderLeft"]
+  "measurementFields": ["bodyFatPercentage", "waistCm"]
 }
 ```
 
 #### Rules
 
-- At least one of the five fields; an absent field keeps its stored value.
+- At least one of the four fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
 - `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
 - `measurementFields` replaces the whole list. Every item must be one of the optional field keys above; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
-- `trackedJoints` replaces the whole list. Every item must be a joint key of `jointPain` (see [PUT /api/measurements/by-date/:date](#put-apimeasurementsby-datedate)); an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in catalog order. An empty list is valid.
 - An invalid body changes nothing.
 
 #### Response 200
@@ -492,7 +489,7 @@ Creates or updates the measurement for a date.
 - Other fields accept `number` or `null` (`notes` accepts a string or `null`); an omitted field is stored as `null`.
 - `offProtocol` and `sick` accept `true`, `false`, `null` or an omitted value; `false`, `null` and omitted are all stored as `null`, so responses carry `true` or `null`. Any other type (a string, a number) is rejected with `INVALID_MEASUREMENT_INPUT`.
 - Values outside the limits are rejected with the `INVALID_MEASUREMENT_INPUT` validation error (400): weight 20–300 kg, `bodyFatPercentage` and `musclePercentage` 1–80, `restingMetabolismKcal` 500–5000, `waistCm` 30–250, `sleepHours` 0–24, `disposition` an integer 1–5, `energy` an integer 1–5, `alcohol` an integer 0–3 (`0` none, `1` 1–2 doses, `2` 3–4, `3` 5 or more).
-- `jointPain` is a map of joint key to an integer pain level 0–5 of the last 24 hours ([ADR 0058](../decisions/0058-joint-pain-per-tracked-joint.md)). The keys are `neck`, `shoulderLeft`, `shoulderRight`, `elbowLeft`, `elbowRight`, `wristLeft`, `wristRight`, `lowerBack`, `hipLeft`, `hipRight`, `kneeLeft`, `kneeRight`, `ankleLeft` and `ankleRight`. A `null` or omitted joint is not recorded (never 0), and omitting the map is the same as `{}`; an unknown key, a non-integer or a level outside 0–5 is rejected with `INVALID_MEASUREMENT_INPUT`. Like every other field the PUT replaces: the stored joints become exactly the non-null entries sent, so a client that keeps the value of a joint it hides sends it back. Responses carry a sparse map with only the recorded joints, `{}` when none.
+- `jointPain` is a map of joint key to an integer pain level 1–5 of the last 24 hours ([ADR 0058](../decisions/0058-joint-pain-per-joint.md)). The keys are `neck`, `shoulderLeft`, `shoulderRight`, `elbowLeft`, `elbowRight`, `wristLeft`, `wristRight`, `lowerBack`, `hipLeft`, `hipRight`, `kneeLeft`, `kneeRight`, `ankleLeft` and `ankleRight`. A `null` or omitted joint is not recorded, and omitting the map is the same as `{}`; an unknown key, a non-integer or a level outside 1–5 (0 included) is rejected with `INVALID_MEASUREMENT_INPUT`. Like every other field the PUT replaces: the stored joints become exactly the non-null entries sent, so a client sends back every joint it keeps. Responses carry a sparse map with only the recorded joints, `{}` when none.
 - `notes` is trimmed; a blank string after trimming is stored as `null`.
 - If the date already exists, update it.
 - If the date does not exist, create it.

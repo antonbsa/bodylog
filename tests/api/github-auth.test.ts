@@ -191,7 +191,6 @@ describe("GET /api/auth/github/callback", () => {
         id: expect.any(String),
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
-        trackedJoints: [],
         timeZone: null,
       },
     })
