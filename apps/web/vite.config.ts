@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react"
 import { defineConfig, loadEnv, type Plugin } from "vite"
 
 const envDir = fileURLToPath(new URL("../..", import.meta.url))
+// Set by `npm run dev`, which moves both ports together when another checkout holds the defaults.
+const apiOrigin = `http://localhost:${process.env.BODYLOG_API_PORT || 8787}`
 
 /** Delays every /api request by `ms` so loading states stay on screen long enough to see; dev server only. */
 function apiThrottle(ms: number): Plugin {
@@ -32,13 +34,13 @@ export default defineConfig(({ mode }) => {
       alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     },
     server: {
-      // The API's --local-upstream and the local OAuth App callback assume port 5173
+      // The API's --local-upstream must match this port, and the local OAuth callback assumes 5173
       strictPort: true,
       allowedHosts: ["desktop"],
       proxy: {
-        "/api": "http://localhost:8787",
-        "/import-format.md": "http://localhost:8787",
-        "/mcp": "http://localhost:8787",
+        "/api": apiOrigin,
+        "/import-format.md": apiOrigin,
+        "/mcp": apiOrigin,
       },
     },
   }
