@@ -44,7 +44,7 @@ export async function saveGoal(
   }
 
   const start = await loadStartReference(db, userId, startDate)
-  const checked = validateGoalAgainstStart(parsed.value, start, today)
+  const checked = validateGoalAgainstStart(parsed.value, start)
 
   if (!checked.ok) {
     throw createGoalValidationError(checked.message)
@@ -101,10 +101,8 @@ export async function loadStartReference(
   userId: string,
   date: string,
 ): Promise<GoalMetricValues> {
-  // Every record up to the date, because the fallback to the latest value can reach back per metric
-  const records = await new MeasurementRepository(db, userId).list({
-    to: date,
-  })
+  // Every record, because the per-metric fallbacks reach back before the date and, for secondary metrics, past it
+  const records = await new MeasurementRepository(db, userId).list()
 
   return startReference(records, date)
 }

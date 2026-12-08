@@ -219,7 +219,7 @@ Returns the active goal and the start reference a goal starting on the requested
 }
 ```
 
-`goal` is the object above, or `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending on `startDate`, else the latest recorded value up to it, else `null`; `minStart` is the earliest start a goal may have, with its `reason`: `first_weight` for the date of the first record (weight is required, so every record has it) or `previous_goal` for the day after the latest closed goal ended, whichever is later; it is `null` with no record and no ended goal; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
+`goal` is the object above, or `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending on `startDate`, else the latest recorded value up to it, else (secondary metrics only) the first value after it, else `null`; a goal can't be saved with a `null` weight, while a secondary target with a `null` start is stored as is and tracked by distance only; `minStart` is the earliest start a goal may have, with its `reason`: `first_weight` for the date of the first record (weight is required, so every record has it) or `previous_goal` for the day after the latest closed goal ended, whichever is later; it is `null` with no record and no ended goal; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
 
 ### PUT /api/goal
 

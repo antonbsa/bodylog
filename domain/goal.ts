@@ -89,21 +89,28 @@ export function sevenDayAverage(
   return result
 }
 
-/** Per metric: the 7-day average ending `date`, else the latest value on or before it, else null. */
+/** Per metric: the 7-day average ending `date`, else the latest value on or before it, else null. Secondary metrics then fall back to their first value after `date`. */
 export function startReference(
   records: readonly GoalRecord[],
   date: string,
 ): GoalMetricValues {
   const average = sevenDayAverage(records, date)
-  const latestFirst = records
-    .filter((record) => record.date <= date)
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+  const byDate = [...records].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  )
+  const latestFirst = byDate.filter((record) => record.date <= date).reverse()
+  const after = byDate.filter((record) => record.date > date)
   const result = { ...average }
 
   for (const key of METRIC_KEYS) {
     if (result[key] === null) {
       result[key] =
         latestFirst.find((record) => record[key] != null)?.[key] ?? null
+    }
+
+    // Weight never looks ahead: a goal can't start before the first weight record
+    if (result[key] === null && key !== "weightKg") {
+      result[key] = after.find((record) => record[key] != null)?.[key] ?? null
     }
   }
 
@@ -289,17 +296,11 @@ export function validateGoalInput(
   return { ok: true, value }
 }
 
-/** What needs the start reference: the side of the target and metrics with no record. `today` tells a past start apart, whose missing metric has records only later. */
+/** What needs the start reference: a start weight and the side of each target. A secondary target with no start value is allowed and tracked by distance only. */
 export function validateGoalAgainstStart(
   input: GoalInput,
   start: GoalMetricValues,
-  today?: string,
 ): GoalValidation {
-  const pastStart =
-    input.startDate != null && today !== undefined && input.startDate < today
-      ? input.startDate
-      : null
-
   if (start.weightKg === null) {
     return fail(
       "targetWeightKg",
@@ -325,17 +326,8 @@ export function validateGoalAgainstStart(
     const target = input[field]
     const startValue = start[startKey]
 
-    if (target == null) {
+    if (target == null || startValue === null) {
       continue
-    }
-
-    if (startValue === null) {
-      return fail(
-        field,
-        pastStart
-          ? `Sem medida de ${label} até ${formatDateBr(pastStart)}.`
-          : `Registre uma medida de ${label} antes de definir esse alvo.`,
-      )
     }
 
     if (target === startValue) {

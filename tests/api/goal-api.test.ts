@@ -195,6 +195,56 @@ describe("PUT /api/goal", () => {
     })
   })
 
+  it("starts a secondary metric from its first record after a past start", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-05-01", weight_kg: 85 })
+    insertMeasurement("ana", {
+      date: "2026-05-20",
+      weight_kg: 84,
+      waist_cm: 92,
+    })
+    insertMeasurement("ana", {
+      date: "2026-05-27",
+      weight_kg: 83,
+      waist_cm: 91,
+    })
+
+    const response = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 75,
+      targetWaistCm: 85,
+      startDate: "2026-05-01",
+    })
+    const { goal } = (await response.json()) as GoalSaveResponse
+
+    expect(response.status).toBe(200)
+    expect(goal).toMatchObject({
+      startDate: "2026-05-01",
+      startWeightKg: 85,
+      startWaistCm: 92,
+    })
+  })
+
+  it("accepts a secondary target with no record and stores no start for it", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const response = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 75,
+      targetMusclePercentage: 40,
+    })
+    const { goal } = (await response.json()) as GoalSaveResponse
+
+    expect(response.status).toBe(200)
+    expect(goal).toMatchObject({
+      targetMusclePercentage: 40,
+      startMusclePercentage: null,
+    })
+  })
+
   it("rejects creating a goal with no measurements", async () => {
     const { ana, goalRows, putGoal } = setup()
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })

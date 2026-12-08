@@ -248,7 +248,7 @@ export function validateGoalForm(
   const result = validateGoalInput(draft, today, minStart)
 
   return result.ok && startReference
-    ? validateGoalAgainstStart(result.value, startReference, today)
+    ? validateGoalAgainstStart(result.value, startReference)
     : result
 }
 

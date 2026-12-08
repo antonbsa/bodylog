@@ -120,7 +120,6 @@ describe("startReference", () => {
     const records = [
       record("2026-10-01", 85, { waistCm: 95 }),
       record("2026-11-01", 84, { bodyFatPercentage: 22, waistCm: null }),
-      record("2026-12-20", 70, { musclePercentage: 40 }),
     ]
 
     expect(startReference(records, TODAY)).toEqual({
@@ -129,6 +128,25 @@ describe("startReference", () => {
       musclePercentage: null,
       waistCm: 95,
     })
+  })
+
+  it("takes a secondary metric's first value after the date when none came before", () => {
+    const records = [
+      record("2026-11-01", 84),
+      record("2026-12-20", 70, { musclePercentage: 40 }),
+      record("2026-12-27", 69, { musclePercentage: 41 }),
+    ]
+
+    expect(startReference(records, TODAY)).toMatchObject({
+      weightKg: 84,
+      musclePercentage: 40,
+    })
+  })
+
+  it("never takes the weight from after the date", () => {
+    expect(
+      startReference([record("2026-12-20", 70)], TODAY).weightKg,
+    ).toBeNull()
   })
 
   it("is null everywhere without records", () => {
@@ -383,36 +401,13 @@ describe("validateGoalAgainstStart", () => {
     ).toBe(true)
   })
 
-  it("rejects a secondary target whose metric has no record", () => {
+  it("accepts a secondary target whose metric has no record", () => {
     expect(
       validateGoalAgainstStart(
         { type: "lose", targetWeightKg: 70, targetMusclePercentage: 40 },
         start,
-      ),
-    ).toMatchObject({
-      ok: false,
-      field: "targetMusclePercentage",
-      message: "Registre uma medida de músculo antes de definir esse alvo.",
-    })
-  })
-
-  it("names the start date when a past start has no record of a secondary metric", () => {
-    expect(
-      validateGoalAgainstStart(
-        {
-          type: "lose",
-          targetWeightKg: 70,
-          targetMusclePercentage: 40,
-          startDate: "2026-11-02",
-        },
-        start,
-        TODAY,
-      ),
-    ).toMatchObject({
-      ok: false,
-      field: "targetMusclePercentage",
-      message: "Sem medida de músculo até 02/11/2026.",
-    })
+      ).ok,
+    ).toBe(true)
   })
 })
 
