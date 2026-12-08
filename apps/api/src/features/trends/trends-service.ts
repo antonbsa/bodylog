@@ -18,6 +18,7 @@ export async function getTrends(
         date: measurement.date,
         disposition: measurement.disposition,
         energy: measurement.energy,
+        jointPain: measurement.jointPain,
         alcohol: measurement.alcohol,
         musclePercentage: measurement.musclePercentage,
         restingMetabolismKcal: measurement.restingMetabolismKcal,

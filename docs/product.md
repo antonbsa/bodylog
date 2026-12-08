@@ -219,7 +219,7 @@ The system must calculate derived body metrics from the stored values.
 - BMI is calculated from weight and the height the user sets in Ajustes; while no height is set, BMI shows "—" and Ajustes says the height is missing.
 - Body fat mass is calculated when weight and body fat percentage are available.
 - Muscle mass is calculated when weight and muscle percentage are available.
-- Tendências lists weight and the metrics the account shows, which includes energy and alcohol once enabled and never the two flags (ADR 0053); a selected metric that gets hidden falls back to weight (ADR 0052).
+- Tendências lists weight and the metrics the account shows, which includes energy and alcohol once enabled and never the two flags (ADR 0053), and one metric per joint with a pain level in the account's records once joint pain is enabled (ADR 0058); a selected metric that gets hidden falls back to weight (ADR 0052).
 - Tendências shows body fat and muscle in % or kg, the kg per record calculated from weight and the percentage.
 - Derived values are not required to be stored in the database.
 
@@ -245,8 +245,8 @@ The system must group measurements by week and calculate weekly averages.
 - Missing days are not counted as zero.
 - The system shows how many measurements were used in the current week.
 - The UI shows the current week registration count against a 7-day target, with the recorded days (ADR 0035).
-- The API returns weekly averages for all twelve recorded metrics: the ten above plus energy and alcohol. The two flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053).
-- Início shows up to eight of them: weight, body fat, muscle, waist, sleep, disposition, energy and alcohol, leaving out the ones the account hid in Ajustes (ADR 0052) and the two body-state scales until the account turns them on (ADR 0053); metabolism and derived values are not shown in the weekly block.
+- The API returns weekly averages for all twelve recorded metrics: the ten above plus energy and alcohol, and one average per joint with a pain level in the week (ADR 0058). The two flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053).
+- Início shows up to eight of them: weight, body fat, muscle, waist, sleep, disposition, energy and alcohol, leaving out the ones the account hid in Ajustes (ADR 0052) and the two body-state scales until the account turns them on (ADR 0053); when the account turned on joint pain, one more row per joint with a level in either week it compares (ADR 0058); metabolism and derived values are not shown in the weekly block.
 
 ---
 

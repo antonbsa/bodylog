@@ -76,6 +76,7 @@ Each measurement belongs to exactly one week based on its `date`.
 - Missing optional values are ignored for that specific metric.
 - A metric average should be `null` when no values are available for that metric.
 - Waist, sleep, disposition, energy and alcohol are averaged like the other optional metrics.
+- Each joint's pain is averaged on its own over the days that have a level for it, so a week holds an average only for the joints recorded in it (ADR 0058).
 - `offProtocol` and `sick` are never averaged or charted. A measurement flagged off-protocol still enters every average, trend and comparison: the flag is information, and consumers decide what to discard (`0053-body-state-measurement-fields.md`).
 - Each week also lists the `recordedDates` (ascending) that have a measurement; `measurementCount` is their count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`).
 

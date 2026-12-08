@@ -35,3 +35,18 @@ export function isJointPainLevel(value: unknown): value is number {
     value <= JOINT_PAIN_LIMIT.max
   )
 }
+
+/** Key of a joint's metric on Início and Tendências, which list it beside the scalar metrics. */
+export type JointMetricKey = `jointPain:${JointKey}`
+
+export function jointMetricKey(joint: JointKey): JointMetricKey {
+  return `jointPain:${joint}`
+}
+
+export function jointOfMetricKey(key: string): JointKey | null {
+  const joint = key.startsWith("jointPain:")
+    ? key.slice("jointPain:".length)
+    : null
+
+  return isJointKey(joint) ? joint : null
+}

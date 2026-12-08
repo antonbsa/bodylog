@@ -64,6 +64,7 @@ describe("weekly dashboard api", () => {
           disposition: null,
           energy: null,
           alcohol: null,
+          jointPain: {},
         },
       },
       previous: {
@@ -86,6 +87,7 @@ describe("weekly dashboard api", () => {
           disposition: null,
           energy: null,
           alcohol: null,
+          jointPain: {},
         },
       },
     })
@@ -123,6 +125,27 @@ describe("weekly dashboard api", () => {
     })
     expect(current.averages).not.toHaveProperty("offProtocol")
     expect(current.averages).not.toHaveProperty("sick")
+  })
+
+  it("averages joint pain per joint over the days that have a level", async () => {
+    const { env, insertJointPain } = createSignedInEnv([
+      { id: "m-1", date: "2026-06-08", weight_kg: 70 },
+      { id: "m-2", date: "2026-06-09", weight_kg: 70 },
+    ])
+
+    insertJointPain("m-1", "kneeRight", 2)
+    insertJointPain("m-2", "kneeRight", 3)
+    insertJointPain("m-2", "neck", 5)
+
+    const response = await app.request(
+      "/api/dashboard/weekly",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      env,
+    )
+    const { current, previous } = (await response.json()) as WeeklyDashboard
+
+    expect(current.averages.jointPain).toEqual({ kneeRight: 2.5, neck: 5 })
+    expect(previous.averages.jointPain).toEqual({})
   })
 
   it("derives the current date in America/Sao_Paulo for a user with no stored zone", async () => {

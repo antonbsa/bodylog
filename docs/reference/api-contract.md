@@ -542,7 +542,7 @@ Returns the weekly summaries of the current week and the previous week.
 
 The response must include week date ranges and measurement counts so the UI can show the weekly registration count against the 7-day target.
 
-Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
+Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). `averages.jointPain` maps each joint with a level in the week to its average over the days that have one (two decimals); a joint without a level is absent, and the map is `{}` when no day holds joint pain (ADR 0058). The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
 
 #### Response 200
 
@@ -567,7 +567,8 @@ Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI ca
       "sleepHours": 7.5,
       "disposition": 4,
       "energy": 3.5,
-      "alcohol": 1
+      "alcohol": 1,
+      "jointPain": { "kneeRight": 2.5 }
     }
   },
   "previous": {
@@ -587,7 +588,8 @@ Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI ca
       "sleepHours": 7,
       "disposition": 3,
       "energy": null,
-      "alcohol": null
+      "alcohol": null,
+      "jointPain": {}
     }
   }
 }
@@ -666,6 +668,7 @@ Returns every measurement as one point, oldest first, for the Tendências screen
       "disposition": 4,
       "energy": 3,
       "alcohol": 1,
+      "jointPain": { "kneeRight": 2 },
       "restingMetabolismKcal": 1650,
       "bmi": 25.83
     }
@@ -673,7 +676,7 @@ Returns every measurement as one point, oldest first, for the Tendências screen
 }
 ```
 
-Every metric can be `null`; the points carry no flag; `bmi` is derived from the user's height and is `null` while it is unset. No records return `{ "points": [] }`.
+Every metric can be `null`; `jointPain` is the sparse map of the joints recorded that day (`{}` when none, ADR 0058); the points carry no flag; `bmi` is derived from the user's height and is `null` while it is unset. No records return `{ "points": [] }`.
 
 ## CSV Export
 

@@ -1,12 +1,21 @@
 import { getVariationChip, type VariationChip } from "./dashboard-summary"
 import { shiftIsoDate } from "./date-format"
+import {
+  JOINT_KEYS,
+  JOINT_LABELS,
+  jointMetricKey,
+  jointOfMetricKey,
+  type JointMetricKey,
+} from "../../../../domain/joints"
 import { calculateDerivedValues } from "../../../../domain/measurement"
 import type { TrendPoint } from "../../../../types/trends"
 
-export type TrendMetricKey = Exclude<
-  keyof TrendPoint,
-  "bmi" | "date" | "restingMetabolismKcal"
->
+export type TrendMetricKey =
+  | Exclude<
+      keyof TrendPoint,
+      "bmi" | "date" | "jointPain" | "restingMetabolismKcal"
+    >
+  | JointMetricKey
 
 /** Unit for body fat and muscle: share of the weight, or the mass it adds up to. */
 export type TrendUnit = "%" | "kg"
@@ -73,11 +82,36 @@ export const TREND_METRICS: TrendMetric[] = [
   },
 ]
 
+/** One metric per joint with a level in the records, in catalog order. */
+export function getJointTrendMetrics(
+  points: TrendPoint[] | undefined,
+): TrendMetric[] {
+  return JOINT_KEYS.filter((joint) =>
+    points?.some((point) => point.jointPain[joint] !== undefined),
+  ).map((joint) => jointTrendMetric(joint))
+}
+
+function jointTrendMetric(joint: (typeof JOINT_KEYS)[number]): TrendMetric {
+  return {
+    changeUnit: "pts",
+    decimals: 1,
+    key: jointMetricKey(joint),
+    label: `Dor · ${JOINT_LABELS[joint]}`,
+    unit: "/5",
+  }
+}
+
 /** The metric as shown for the unit; kg only applies to body fat and muscle. */
 export function getTrendMetric(
   key: TrendMetricKey,
   unit: TrendUnit,
 ): TrendMetric {
+  const joint = jointOfMetricKey(key)
+
+  if (joint !== null) {
+    return jointTrendMetric(joint)
+  }
+
   const metric =
     TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]
 
@@ -166,8 +200,13 @@ export function getMetricPoints(
     })
   }
 
+  const joint = jointOfMetricKey(metric)
+
   return points.flatMap((point) => {
-    const value = point[metric]
+    const value =
+      joint === null
+        ? point[metric as Exclude<TrendMetricKey, JointMetricKey>]
+        : (point.jointPain[joint] ?? null)
 
     return value === null ? [] : [{ date: point.date, value }]
   })

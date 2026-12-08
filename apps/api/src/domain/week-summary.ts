@@ -1,8 +1,11 @@
 import type { Measurement } from "./measurement"
+import { JOINT_KEYS } from "../../../../domain/joints"
+import type { JointPainAverages } from "../../../../types/dashboard"
+import type { JointKey } from "../../../../types/measurements"
 import { roundToTwoDecimals } from "../../../../domain/numeric"
 import type { WeekRange } from "./week-range"
 
-export type WeeklyAverages = {
+type MetricAverages = {
   weightKg: number | null
   bmi: number | null
   bodyFatPercentage: number | null
@@ -17,6 +20,8 @@ export type WeeklyAverages = {
   alcohol: number | null
 }
 
+export type WeeklyAverages = MetricAverages & { jointPain: JointPainAverages }
+
 export const weeklyAverageMetricKeys = [
   "weightKg",
   "bmi",
@@ -30,7 +35,7 @@ export const weeklyAverageMetricKeys = [
   "disposition",
   "energy",
   "alcohol",
-] as const satisfies readonly (keyof WeeklyAverages)[]
+] as const satisfies readonly (keyof MetricAverages)[]
 
 type WeekSummaryOptions = {
   currentDate: string
@@ -105,6 +110,7 @@ function calculateWeeklyAverages(
   heightCm: number | null,
 ): WeeklyAverages {
   const accumulators = createMetricAccumulators()
+  const jointValues = new Map<JointKey, number[]>()
 
   for (const measurement of measurements) {
     const derivedValues = measurement.getDerivedValues(heightCm)
@@ -130,19 +136,36 @@ function calculateWeeklyAverages(
     addOptionalValue(accumulators.disposition, measurement.disposition)
     addOptionalValue(accumulators.energy, measurement.energy)
     addOptionalValue(accumulators.alcohol, measurement.alcohol)
+
+    for (const joint of JOINT_KEYS) {
+      const level = measurement.jointPain[joint]
+
+      if (level !== undefined) {
+        jointValues.set(joint, [...(jointValues.get(joint) ?? []), level])
+      }
+    }
   }
 
-  return weeklyAverageMetricKeys.reduce<WeeklyAverages>(
-    (averages, metricKey) => ({
-      ...averages,
-      [metricKey]: average(accumulators[metricKey].values),
-    }),
-    createEmptyAverages(),
-  )
+  const jointPain: JointPainAverages = {}
+
+  for (const [joint, values] of jointValues) {
+    jointPain[joint] = average(values) ?? undefined
+  }
+
+  return {
+    ...weeklyAverageMetricKeys.reduce<MetricAverages>(
+      (averages, metricKey) => ({
+        ...averages,
+        [metricKey]: average(accumulators[metricKey].values),
+      }),
+      createEmptyAverages(),
+    ),
+    jointPain,
+  }
 }
 
 function createMetricAccumulators(): Record<
-  keyof WeeklyAverages,
+  keyof MetricAverages,
   MetricAccumulator
 > {
   return {
@@ -161,7 +184,7 @@ function createMetricAccumulators(): Record<
   }
 }
 
-function createEmptyAverages(): WeeklyAverages {
+function createEmptyAverages(): MetricAverages {
   return {
     weightKg: null,
     bmi: null,

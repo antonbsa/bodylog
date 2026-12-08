@@ -6,6 +6,7 @@ import { useSessionUser } from "../../hooks/useSessionUser"
 import { VariationBadge } from "./VariationBadge"
 import {
   WEEKLY_METRICS,
+  getJointWeeklyMetrics,
   WEEKLY_TARGET_DAYS,
   getVariationChip,
   getWeekDays,
@@ -16,7 +17,11 @@ import {
   filterShownMetrics,
 } from "../../utils/measurement-fields"
 import { formatOneDecimal } from "../../utils/number-format"
-import type { WeeklyDashboard } from "../../../../../types/dashboard"
+import { jointOfMetricKey } from "../../../../../domain/joints"
+import type {
+  WeeklyAverages,
+  WeeklyDashboard,
+} from "../../../../../types/dashboard"
 
 const MISSING = "—"
 const dayClass =
@@ -26,20 +31,34 @@ const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
 // Letters shown while loading or after a failed load, so the dots row keeps its size.
 const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
+/** A week's average for a scalar metric or a joint's row; null when the week has none. */
+function averageOf(
+  averages: WeeklyAverages | undefined,
+  key: (typeof WEEKLY_METRICS)[number]["key"],
+): number | null {
+  const joint = jointOfMetricKey(key)
+
+  if (joint !== null) {
+    return averages?.jointPain[joint] ?? null
+  }
+
+  return averages?.[key as Exclude<typeof key, `jointPain:${string}`>] ?? null
+}
+
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
   const metrics = filterShownMetrics(
-    WEEKLY_METRICS,
+    [...WEEKLY_METRICS, ...getJointWeeklyMetrics(dashboard)],
     enabledMeasurementFields(useSessionUser().data),
   )
 
   return (
     <>
       {metrics.map((metric) => {
-        const average = dashboard?.current.averages[metric.key] ?? null
+        const average = averageOf(dashboard?.current.averages, metric.key)
         const chip = dashboard
           ? getVariationChip(
               average,
-              dashboard.previous.averages[metric.key],
+              averageOf(dashboard.previous.averages, metric.key),
               metric.changeUnit,
             )
           : null

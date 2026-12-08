@@ -7,6 +7,38 @@ import { WeekSummary } from "../../apps/api/src/domain/week-summary"
 const HEIGHT_CM = 168
 
 describe("WeekSummary", () => {
+  it("averages each joint's pain over the days that have a level, leaving out joints without one", () => {
+    const summary = WeekSummary.forRange(
+      [
+        measurement({
+          date: "2026-06-08",
+          weightKg: 70,
+          jointPain: { kneeRight: 2, neck: 4 },
+        }),
+        measurement({
+          date: "2026-06-09",
+          weightKg: 70,
+          jointPain: { kneeRight: 3 },
+        }),
+        measurement({ date: "2026-06-10", weightKg: 70 }),
+      ],
+      getWeekRange("2026-06-10"),
+      { currentDate: "2026-06-10", heightCm: HEIGHT_CM, isCurrentWeek: true },
+    )
+
+    expect(summary.averages.jointPain).toEqual({ kneeRight: 2.5, neck: 4 })
+  })
+
+  it("has no joint averages when no day holds joint pain", () => {
+    const summary = WeekSummary.forRange(
+      [measurement({ date: "2026-06-08", weightKg: 70 })],
+      getWeekRange("2026-06-10"),
+      { currentDate: "2026-06-10", heightCm: HEIGHT_CM, isCurrentWeek: true },
+    )
+
+    expect(summary.averages.jointPain).toEqual({})
+  })
+
   it("ignores missing days and missing values per metric when averaging", () => {
     const measurements = [
       measurement({
@@ -204,6 +236,7 @@ function measurement(input: {
   disposition?: number | null
   energy?: number | null
   alcohol?: number | null
+  jointPain?: Measurement["jointPain"]
   offProtocol?: true | null
   sick?: true | null
   weightKg: number
@@ -222,7 +255,7 @@ function measurement(input: {
     alcohol: input.alcohol ?? null,
     offProtocol: input.offProtocol ?? null,
     sick: input.sick ?? null,
-    jointPain: {},
+    jointPain: input.jointPain ?? {},
     notes: null,
     createdAt: "2026-06-10T12:00:00.000Z",
     updatedAt: "2026-06-10T12:00:00.000Z",

@@ -2,6 +2,7 @@ import {
   DEFAULT_MEASUREMENT_FIELDS,
   normalizeMeasurementFields,
 } from "../../../../domain/measurement-fields"
+import { jointOfMetricKey } from "../../../../domain/joints"
 import type {
   OptionalMeasurementField,
   SessionUser,
@@ -41,12 +42,17 @@ export function toggleMeasurementField(
   )
 }
 
-/** Whether a screen with a metric of this key shows it: weight always, the rest when enabled (no stored-value exception outside Registro). */
+/** Whether a screen with a metric of this key shows it: weight always, the rest when enabled (a joint's metric follows the joint pain field) (no stored-value exception outside Registro). */
 export function isMetricShown(
   enabled: readonly OptionalMeasurementField[],
   key: string,
 ): boolean {
-  return key === "weightKg" || (enabled as readonly string[]).includes(key)
+  return (
+    key === "weightKg" ||
+    (enabled as readonly string[]).includes(
+      jointOfMetricKey(key) === null ? key : "jointPain",
+    )
+  )
 }
 
 /** The metrics a screen lists for the account, keeping their order. */

@@ -15,6 +15,7 @@ import { filterShownMetrics } from "../../utils/measurement-fields"
 import { formatFixed } from "../../utils/number-format"
 import {
   TREND_METRICS,
+  getJointTrendMetrics,
   getLastValue,
   getTrendMetric,
   type TrendMetricKey,
@@ -78,7 +79,10 @@ export function TrendMetricSheet({
           onKeyDown={moveFocus}
           role="radiogroup"
         >
-          {filterShownMetrics(TREND_METRICS, enabledFields).map((item) => {
+          {filterShownMetrics(
+            [...TREND_METRICS, ...getJointTrendMetrics(points)],
+            enabledFields,
+          ).map((item) => {
             const metric = getTrendMetric(item.key, unit)
             const value = points ? getLastValue(points, item.key, unit) : null
             const isCurrent = item.key === metricKey

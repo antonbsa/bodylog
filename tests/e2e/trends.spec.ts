@@ -15,6 +15,7 @@ type TrendPoint = {
   date: string
   disposition: number | null
   energy: number | null
+  jointPain: Record<string, number>
   musclePercentage: number | null
   restingMetabolismKcal: number | null
   sleepHours: number | null
@@ -30,6 +31,7 @@ function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
     date,
     disposition: null,
     energy: null,
+    jointPain: {},
     musclePercentage: null,
     restingMetabolismKcal: null,
     sleepHours: null,
@@ -589,4 +591,48 @@ test("the picker lists only weight and the metrics the account shows", async ({
   await expect(
     sheet(page).getByRole("radiogroup", { name: "Métrica" }).getByRole("radio"),
   ).toHaveText(["Peso78,0 kg", "Músculo42,0 %", "Sono—", "Disposição—"])
+})
+
+test("the picker lists each joint with a recorded level once joint pain is enabled", async ({
+  page,
+}) => {
+  await mockTrends(page, [], {
+    points: [
+      point("2026-11-03", { jointPain: { kneeRight: 2 }, weightKg: 80 }),
+      point("2026-11-05", {
+        jointPain: { kneeRight: 4, neck: 1 },
+        weightKg: 80,
+      }),
+      point("2026-11-10", { jointPain: { kneeRight: 3 }, weightKg: 78 }),
+    ],
+  })
+  await showMeasurementFields(page, ["jointPain"])
+  await page.goto("/tendencias")
+  await openPicker(page)
+
+  const radios = sheet(page)
+    .getByRole("radiogroup", { name: "Métrica" })
+    .getByRole("radio")
+
+  await expect(radios.filter({ hasText: /^Dor/ })).toHaveText([
+    "Dor · Pescoço1,0 /5",
+    "Dor · Joelho direito3,0 /5",
+  ])
+
+  await sheetRow(page, "Dor · Joelho direito").click()
+  await expect(
+    page.getByRole("img", { name: /^Gráfico de Dor · Joelho direito, média/ }),
+  ).toBeVisible()
+})
+
+test("the picker has no joint metrics while joint pain is hidden", async ({
+  page,
+}) => {
+  await mockTrends(page, [], {
+    points: [point("2026-11-03", { jointPain: { kneeRight: 2 } })],
+  })
+  await page.goto("/tendencias")
+  await openPicker(page)
+
+  await expect(sheet(page).getByRole("radio", { name: /^Dor/ })).toHaveCount(0)
 })

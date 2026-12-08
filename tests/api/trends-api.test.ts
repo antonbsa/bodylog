@@ -70,6 +70,27 @@ describe("trends api", () => {
     expect(body.points[1]?.bmi).toBeCloseTo(25.51, 2)
   })
 
+  it("returns each day's recorded joints as a sparse map", async () => {
+    const { env, insertJointPain } = createSignedInEnv([
+      measurementRow("2026-06-10", {}),
+      measurementRow("2026-06-11", {}),
+    ])
+
+    insertJointPain("measurement-2026-06-10", "kneeRight", 3)
+
+    const response = await app.request(
+      "/api/trends",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      env,
+    )
+    const body = (await response.json()) as TrendsResponse
+
+    expect(body.points.map((point) => point.jointPain)).toEqual([
+      { kneeRight: 3 },
+      {},
+    ])
+  })
+
   it("is not capped like the measurements list", async () => {
     const rows = Array.from({ length: 150 }, (_, index) =>
       measurementRow(

@@ -1,3 +1,5 @@
+import type { JointPain } from "./measurements"
+
 /** One recorded day for the Tendências chart; every metric but the date can be missing. */
 export type TrendPoint = {
   bmi: number | null
@@ -5,6 +7,8 @@ export type TrendPoint = {
   date: string
   disposition: number | null
   energy: number | null
+  /** Levels of the joints recorded that day. */
+  jointPain: JointPain
   alcohol: number | null
   musclePercentage: number | null
   restingMetabolismKcal: number | null
