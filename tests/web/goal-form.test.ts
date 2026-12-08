@@ -5,6 +5,7 @@ import {
   emptyGoalForm,
   formatGoalPace,
   goalPreview,
+  goalStartHint,
   goalSummaryRows,
   goalToForm,
   maintainBandHint,
@@ -198,6 +199,27 @@ describe("start date", () => {
     expect(
       validateGoalForm(expired, TODAY, null, null, "2026-06-05"),
     ).toMatchObject({ ok: true, value: { deadline: "2026-06-05" } })
+  })
+
+  it("warns about a new phase only when the targets change and the start moves later", () => {
+    const active = goal({ startDate: "2026-06-01" })
+    const hint = (overrides: Partial<GoalFormState>) =>
+      goalStartHint(
+        active,
+        validateGoalForm(form({ ...goalToForm(active), ...overrides }), TODAY),
+      )
+
+    expect(hint({ startDate: "2026-06-05", weightDigits: "700" })).toBe(
+      "Uma data posterior inicia uma nova fase; a meta atual fica no histórico.",
+    )
+    expect(hint({ startDate: "2026-06-05" })).toBeNull()
+    expect(hint({ startDate: "2026-06-01", weightDigits: "700" })).toBeNull()
+    expect(
+      goalStartHint(
+        null,
+        validateGoalForm(form({ startDate: "2026-06-05" }), TODAY),
+      ),
+    ).toBeNull()
   })
 
   it("labels the preview's reference Atual today and Em DD/MM otherwise", () => {

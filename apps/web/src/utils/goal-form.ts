@@ -1,4 +1,5 @@
 import {
+  hasSameTargets,
   validateGoalAgainstStart,
   validateGoalInput,
   type GoalField,
@@ -251,6 +252,24 @@ export function validateGoalForm(
   return result.ok && startReference
     ? validateGoalAgainstStart(result.value, startReference)
     : result
+}
+
+/** Warns, under "Início da meta", that saving changed targets with a start after the active goal's keeps that goal as a past phase instead of correcting it. */
+export function goalStartHint(
+  goal: Goal | null,
+  result: GoalValidation,
+): string | null {
+  if (!goal || !result.ok) {
+    return null
+  }
+
+  const startDate = result.value.startDate
+
+  return startDate != null &&
+    startDate > goal.startDate &&
+    !hasSameTargets(goal, result.value)
+    ? "Uma data posterior inicia uma nova fase; a meta atual fica no histórico."
+    : null
 }
 
 /** For Manter: a hint suggesting Perder or Ganhar when the current weight sits outside the target band. */

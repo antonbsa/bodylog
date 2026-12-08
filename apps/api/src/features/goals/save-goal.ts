@@ -1,5 +1,6 @@
 import { addDays } from "../../../../../domain/date"
 import {
+  hasSameTargets,
   startReference,
   validateGoalAgainstStart,
   validateGoalInput,
@@ -134,17 +135,4 @@ function toNewGoal(
     startWaistCm: start.waistCm,
     startDate,
   }
-}
-
-function hasSameTargets(goal: Goal, input: GoalInput): boolean {
-  return (
-    goal.type === input.type &&
-    goal.targetWeightKg === input.targetWeightKg &&
-    goal.toleranceKg === (input.toleranceKg ?? null) &&
-    goal.deadline === (input.deadline ?? null) &&
-    goal.weeklyRateKg === (input.weeklyRateKg ?? null) &&
-    goal.targetBodyFatPercentage === (input.targetBodyFatPercentage ?? null) &&
-    goal.targetMusclePercentage === (input.targetMusclePercentage ?? null) &&
-    goal.targetWaistCm === (input.targetWaistCm ?? null)
-  )
 }

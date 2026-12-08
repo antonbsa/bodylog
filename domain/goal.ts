@@ -305,6 +305,20 @@ export function validateGoalInput(
   return { ok: true, value }
 }
 
+/** Whether the input keeps the goal's targets and pace, so a save differs at most in its start date. */
+export function hasSameTargets(goal: Goal, input: GoalInput): boolean {
+  return (
+    goal.type === input.type &&
+    goal.targetWeightKg === input.targetWeightKg &&
+    goal.toleranceKg === (input.toleranceKg ?? null) &&
+    goal.deadline === (input.deadline ?? null) &&
+    goal.weeklyRateKg === (input.weeklyRateKg ?? null) &&
+    goal.targetBodyFatPercentage === (input.targetBodyFatPercentage ?? null) &&
+    goal.targetMusclePercentage === (input.targetMusclePercentage ?? null) &&
+    goal.targetWaistCm === (input.targetWaistCm ?? null)
+  )
+}
+
 /** What needs the start reference: a start weight and the side of each target. A secondary target with no start value is allowed and tracked by distance only. */
 export function validateGoalAgainstStart(
   input: GoalInput,

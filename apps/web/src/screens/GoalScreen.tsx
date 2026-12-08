@@ -54,6 +54,7 @@ import {
   currentValueHint,
   emptyGoalForm,
   goalPreview,
+  goalStartHint,
   goalToForm,
   maintainBandHint,
   setGoalType,
@@ -179,6 +180,7 @@ function GoalEditor({
   )
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field ? result.message : ""
+  const startHint = goalStartHint(goal, result)
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
   const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(state, currentWeightKg)
@@ -372,6 +374,7 @@ function GoalEditor({
           <Card>
             <DateField
               error={errorFor("startDate")}
+              hint={startHint}
               id="goal-start-date"
               label="Início da meta"
               minDate={minStart?.date ?? null}
@@ -488,6 +491,7 @@ function PreviewValue({
 /** A date as a row like the number fields, whose value opens the same bottom-sheet calendar as Registro: future days for a deadline, up to today (and from `minDate`) for a start. */
 function DateField({
   error,
+  hint = null,
   id,
   label,
   minDate = null,
@@ -497,6 +501,7 @@ function DateField({
   value,
 }: {
   error: string
+  hint?: string | null
   id: string
   label: string
   minDate?: string | null
@@ -512,6 +517,15 @@ function DateField({
       <div className="flex min-h-control items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          {/* The hint stays in the DOM for aria-describedby, only visually hidden while an error shows. */}
+          {hint ? (
+            <FieldDescription
+              className={error ? "sr-only" : "min-h-4"}
+              id={`${id}-hint`}
+            >
+              {hint}
+            </FieldDescription>
+          ) : null}
           {error ? (
             <FieldError className="min-h-0 text-xs" id={`${id}-error`}>
               {error}
@@ -526,7 +540,11 @@ function DateField({
           today={today}
           trigger={
             <button
-              aria-describedby={error ? `${id}-error` : undefined}
+              aria-describedby={
+                [hint && `${id}-hint`, error && `${id}-error`]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
               aria-haspopup="dialog"
               aria-label={`${label}, ${display ?? "não escolhida"}, abrir calendário`}
               className="inline-flex h-control shrink-0 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
