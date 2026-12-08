@@ -303,7 +303,7 @@ describe("measurement api", () => {
   })
 
   it("exports measurements as CSV with documented headers and row values", async () => {
-    const env = createEnv([
+    const testEnv = createSignedInEnv([
       createMeasurementRow({
         bodyFatPercentage: 14.46,
         date: "2026-06-10",
@@ -328,6 +328,10 @@ describe("measurement api", () => {
         weightKg: 72.1,
       }),
     ])
+
+    testEnv.insertJointPain("newest", "kneeRight", 3)
+    testEnv.insertJointPain("newest", "neck", 1)
+
     const response = await app.request(
       "/api/export/csv",
       {
@@ -335,7 +339,7 @@ describe("measurement api", () => {
           cookie: await createSessionCookieHeader(),
         },
       },
-      env,
+      testEnv.env,
     )
 
     expect(response.status).toBe(200)
@@ -345,9 +349,9 @@ describe("measurement api", () => {
     )
     expect(await response.text()).toBe(
       [
-        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,notes,created_at,updated_at",
-        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,3,2,1,,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
-        "2026-06-09,72.1,,,,,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
+        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,joint_pain_neck,joint_pain_shoulder_left,joint_pain_shoulder_right,joint_pain_elbow_left,joint_pain_elbow_right,joint_pain_wrist_left,joint_pain_wrist_right,joint_pain_lower_back,joint_pain_hip_left,joint_pain_hip_right,joint_pain_knee_left,joint_pain_knee_right,joint_pain_ankle_left,joint_pain_ankle_right,notes,created_at,updated_at",
+        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,3,2,1,,1,,,,,,,,,,,3,,,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
+        "2026-06-09,72.1,,,,,,,,,,,,,,,,,,,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
       ].join("\n"),
     )
   })
@@ -372,7 +376,7 @@ describe("measurement api", () => {
     )
 
     expect((await response.text()).split("\n")[1]).toMatch(
-      /^2026-06-10,72\.9,14\.5,,,,,,,,,,kept,/,
+      /^2026-06-10,72\.9,14\.5,,,,,,,,,,,,,,,,,,,,,,,,kept,/,
     )
   })
 

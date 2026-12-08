@@ -1,5 +1,10 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
 import {
+  JOINT_KEYS,
+  JOINT_PAIN_LIMIT,
+  isJointPainLevel,
+} from "../../../../../domain/joints"
+import {
   isWithinMeasurementLimit,
   MEASUREMENT_LIMITS,
   normalizeNotes,
@@ -14,7 +19,12 @@ import type {
   CsvImportResult,
   CsvImportRowError,
 } from "../../../../../types/measurements"
-import { findCsvField, type CsvField } from "./csv-columns"
+import {
+  findCsvField,
+  jointCsvField,
+  jointOfCsvField,
+  type CsvField,
+} from "./csv-columns"
 import { decodeCsvBytes, detectDelimiter, parseCsvRecords } from "./csv-text"
 import { parseCsvDate, parseCsvFlag, parseCsvNumber } from "./csv-values"
 
@@ -40,6 +50,7 @@ const VALUE_FIELDS: CsvField[] = [
   "offProtocol",
   "sick",
   "notes",
+  ...JOINT_KEYS.map(jointCsvField),
 ]
 
 const NUMERIC_FIELDS = [
@@ -322,7 +333,11 @@ function parseRowValues(
   updatedAt?: string
   weightKg?: number
 } {
-  const fields: Record<string, boolean | number | string | null> = {}
+  const fields: Record<
+    string,
+    boolean | number | string | Record<string, number> | null
+  > = {}
+  const jointPain: Record<string, number> = {}
   const result: ReturnType<typeof parseRowValues> = { fields }
 
   for (const column of columns) {
@@ -333,7 +348,20 @@ function parseRowValues(
       continue
     }
 
-    if (column.field === "notes") {
+    const joint = jointOfCsvField(column.field)
+
+    if (joint) {
+      const level = parseCsvNumber(text)
+
+      if (level !== null && isJointPainLevel(level)) {
+        jointPain[joint] = level
+      } else {
+        addError(
+          column,
+          `Fora do limite. Use um número inteiro de ${JOINT_PAIN_LIMIT.min} a ${JOINT_PAIN_LIMIT.max}.`,
+        )
+      }
+    } else if (column.field === "notes") {
       fields.notes = normalizeNotes(text)
     } else if (column.field === "createdAt" || column.field === "updatedAt") {
       const timestamp = parseTimestamp(text)
@@ -364,6 +392,10 @@ function parseRowValues(
         fields[column.field] = value
       }
     }
+  }
+
+  if (Object.keys(jointPain).length > 0) {
+    fields.jointPain = jointPain
   }
 
   return result

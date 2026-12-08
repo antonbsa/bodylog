@@ -263,7 +263,28 @@ export class MeasurementRepository {
       return
     }
 
-    await this.db.batch(rows.map((row) => this.prepareImportedUpsert(row)))
+    await this.db.batch(
+      rows.flatMap((row) => [
+        this.prepareImportedUpsert(row),
+        ...this.prepareImportedJointPain(row),
+      ]),
+    )
+  }
+
+  /** Upserts only the joints the file carries, so an empty cell keeps the stored level (ADR 0049, ADR 0058). */
+  private prepareImportedJointPain(row: ImportedMeasurementRow) {
+    return Object.entries(recordedJointPain(row.fields.jointPain)).map(
+      ([joint, level]) =>
+        this.db
+          .prepare(
+            `
+            INSERT INTO measurement_joint_pain (measurement_id, joint, level)
+            SELECT id, ?, ? FROM measurements WHERE user_id = ? AND date = ? AND true
+            ON CONFLICT(measurement_id, joint) DO UPDATE SET level = excluded.level
+          `,
+          )
+          .bind(joint, level, this.userId, row.date),
+    )
   }
 
   private prepareImportedUpsert(row: ImportedMeasurementRow) {

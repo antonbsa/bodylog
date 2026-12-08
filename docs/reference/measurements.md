@@ -110,10 +110,10 @@ Example:
 Canonical CSV headers:
 
 ```txt
-date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,notes,created_at,updated_at
+date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,joint_pain_neck,joint_pain_shoulder_left,joint_pain_shoulder_right,joint_pain_elbow_left,joint_pain_elbow_right,joint_pain_wrist_left,joint_pain_wrist_right,joint_pain_lower_back,joint_pain_hip_left,joint_pain_hip_right,joint_pain_knee_left,joint_pain_knee_right,joint_pain_ankle_left,joint_pain_ankle_right,notes,created_at,updated_at
 ```
 
-In the export a set flag is `1` and an unset one is an empty cell.
+In the export a set flag is `1` and an unset one is an empty cell. The 14 `joint_pain_<joint>` columns (`joint_pain_knee_right`, joint keys in snake_case, head to toe) hold the 1–5 level of each joint and are empty for a joint not recorded that day; an empty cell on import keeps the stored level, so a CSV can set a joint's pain but never clear it ([ADR 0058](../decisions/0058-joint-pain-per-joint.md)).
 
 CSV export uses this full canonical format and omits the internal `id` field. CSV import identifies columns by header name (the canonical names and the spreadsheet aliases), requires only `date` and `weight_kg`, and upserts the signed-in user's records by `date`; the format and the overwrite rules are in the [API contract](api-contract.md#csv-import). The agent-facing version, rendered from the importer's aliases and limits, is the public page `/import-format.md` ([API contract](api-contract.md#import-format)).
 

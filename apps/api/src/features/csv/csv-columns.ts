@@ -1,3 +1,8 @@
+import { JOINT_KEYS, JOINT_LABELS } from "../../../../../domain/joints"
+import type { JointKey } from "../../../../../types/measurements"
+
+export type JointCsvField = `jointPain:${JointKey}`
+
 export type CsvField =
   | "bodyFatPercentage"
   | "createdAt"
@@ -14,9 +19,35 @@ export type CsvField =
   | "updatedAt"
   | "waistCm"
   | "weightKg"
+  | JointCsvField
+
+export function jointCsvField(joint: JointKey): JointCsvField {
+  return `jointPain:${joint}`
+}
+
+/** `joint_pain_knee_right`, the canonical column of a joint (ADR 0058). */
+export function jointCsvHeader(joint: JointKey): string {
+  return `joint_pain_${joint.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}`
+}
+
+/** The joint behind a joint pain field, or undefined for any other field. */
+export function jointOfCsvField(field: CsvField): JointKey | undefined {
+  return field.startsWith("jointPain:")
+    ? (field.slice("jointPain:".length) as JointKey)
+    : undefined
+}
+
+/** The Registro label ("Dor · Joelho direito") is the spreadsheet header of a joint. */
+const JOINT_ALIASES = Object.fromEntries(
+  JOINT_KEYS.map((joint) => [
+    jointCsvField(joint),
+    [jointCsvHeader(joint), `Dor · ${JOINT_LABELS[joint]}`],
+  ]),
+) as Record<JointCsvField, string[]>
 
 /** Canonical English, pt-BR snake_case and spreadsheet header of each field; the first one names the field in messages. */
 export const FIELD_ALIASES: Record<CsvField, string[]> = {
+  ...JOINT_ALIASES,
   date: ["date", "data"],
   weightKg: ["weight_kg", "peso_kg", "Peso"],
   bodyFatPercentage: ["body_fat_percentage", "gordura_percentual", "Gordura"],
