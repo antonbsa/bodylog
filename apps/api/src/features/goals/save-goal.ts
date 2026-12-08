@@ -34,10 +34,12 @@ export async function saveGoal(
 
   const startDate = parsed.value.startDate ?? today
 
+  const keepsTargets = active !== null && hasSameTargets(active, parsed.value)
+
   // Before the start checks: an unchanged goal stays a no-op even once the target is reached
   if (
     active &&
-    hasSameTargets(active, parsed.value) &&
+    keepsTargets &&
     (parsed.value.startDate == null || startDate === active.startDate)
   ) {
     return active
@@ -64,8 +66,8 @@ export async function saveGoal(
     return repository.insert(next)
   }
 
-  // Moving the start back (or to the same day) replaces the active goal instead of closing it before it started
-  if (startDate <= active.startDate) {
+  // A start moved back replaces the active goal instead of closing it before it started; a start-only move is a correction, since a version would floor every later start at it
+  if (startDate <= active.startDate || keepsTargets) {
     return repository.overwrite(active.id, next)
   }
 

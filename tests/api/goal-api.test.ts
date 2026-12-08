@@ -570,6 +570,35 @@ describe("goal start date", () => {
     ])
   })
 
+  it("moves the start of an unchanged goal later in place, so it can move back again", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    insertMeasurement("ana", { date: "2026-06-07", weight_kg: 82 })
+
+    const input = { type: "lose", targetWeightKg: 72 }
+    const first = (await (
+      await putGoal(ana, { ...input, startDate: "2026-06-01" })
+    ).json()) as GoalSaveResponse
+    const later = (await (
+      await putGoal(ana, { ...input, startDate: "2026-06-07" })
+    ).json()) as GoalSaveResponse
+
+    expect(later.goal).toMatchObject({
+      id: first.goal.id,
+      startDate: "2026-06-07",
+      startWeightKg: 83,
+    })
+    expect(goalRows("ana")).toHaveLength(1)
+
+    const back = await putGoal(ana, { ...input, startDate: "2026-06-03" })
+
+    expect(back.status).toBe(200)
+    expect(goalRows("ana")).toMatchObject([
+      { id: first.goal.id, start_date: "2026-06-03", end_date: null },
+    ])
+  })
+
   it("keeps the active goal when the targets and the start are unchanged", async () => {
     const { ana, goalRows, insertMeasurement, putGoal } = setup()
 

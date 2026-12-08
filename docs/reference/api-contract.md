@@ -245,7 +245,7 @@ Creates the active goal or changes it.
 - `deadline` is a date after today; `weeklyRateKg` is at least 0.01 (the two-decimal precision of the form); sending both is rejected. There is no other bound on either.
 - `startDate` defaults to today; it is rejected when after today or before `minStart` (see `GET /api/goal`), with a message naming that date and its reason. The server takes the start references on that date: per metric, the average of the 7 calendar days ending on it, else the latest recorded value up to it. With no weight record up to it the goal is rejected.
 - `lose` needs a target below the start weight and `gain` above it. A secondary target must differ from its start reference and needs at least one record of that metric.
-- With no active goal, the goal starts on `startDate`. When `startDate` is not after the active goal's start, the active goal is overwritten in place with the new start date and references. When the sent targets and pace are identical and `startDate` is absent or equal to the active goal's start, it is returned unchanged. Otherwise its `endDate` becomes the day before `startDate` and a new goal starts on `startDate`, in one transaction.
+- With no active goal, the goal starts on `startDate`. When `startDate` is not after the active goal's start, or the sent targets and pace are identical to the active goal's, the active goal is overwritten in place with the new start date and references. When the sent targets and pace are identical and `startDate` is absent or equal to the active goal's start, it is returned unchanged. Otherwise its `endDate` becomes the day before `startDate` and a new goal starts on `startDate`, in one transaction.
 - An invalid request changes nothing.
 
 #### Response 200

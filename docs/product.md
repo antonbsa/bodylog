@@ -132,7 +132,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance and starts with the current weight as its target, and Perder and Ganhar can take no pace, a deadline (picked in the same calendar as Registro, future days only) or a weekly rate.
 3. The user can fill optional secondary targets for body fat, muscle and waist; an empty one is no target.
 4. On saving, the system takes the 7-day average of each targeted metric as the start reference; with no measurement yet it asks the user to log one first, while a secondary target never needs a record of its metric.
-5. The goal starts today unless the user picks an earlier "Início da meta" (from the first weight record and after the previous goal ended); editing a goal keeps its start by default and opens a new version only when it starts later, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
+5. The goal starts today unless the user picks an earlier "Início da meta" (from the first weight record and after the previous goal ended); editing a goal keeps its start by default and opens a new version only when its targets change and it starts later, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
 
 ### Receive the Daily Reminder
 
@@ -411,7 +411,7 @@ The system must let the user define one weight goal with optional secondary targ
 - The goal has an "Início da meta" date, today by default, never in the future, never before the first weight record and never before the previous goal ended; the start reference is the 7-day calendar average ending on it, falling back to the latest record; with no measurement a goal can't be created, and the message says so; a secondary metric with no record up to the start takes its first record after it, and a secondary target never recorded is accepted and shows only the remaining distance.
 - Invalid goals are rejected with pt-BR messages by the same validation in the form and in the API; the form also checks the target's side against the start reference, and shows each error under its field in place of the hint; an API error shows as a toast and keeps the page open.
 - Choosing Manter fills the target weight with the current weight (the start reference), and a Manter band that leaves out the current weight shows a hint suggesting Perder or Ganhar.
-- Saving a change with a later start closes the active goal the day before it and opens a new one from there; a start that is not after the active goal's overwrites it. Editing keeps the active goal's start by default. "Encerrar meta" ends the goal and keeps its history.
+- Saving a change with a later start closes the active goal the day before it and opens a new one from there; a start that is not after the active goal's, or a change of the start alone, overwrites it. Editing keeps the active goal's start by default. "Encerrar meta" ends the goal and keeps its history.
 - A user has at most one active goal and never reads or changes another user's goals.
 - `GET /api/goals?from&to` and the MCP tool `list_goals` return the goals in force over the range. The collector endpoint and CSV carry no goals.
 - The Início goal overview and goal-relative colors are in place (ADR 0054, FR-008); the Tendências target line arrives with the follow-up work, so Tendências is unchanged until then.
