@@ -38,6 +38,13 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
@@ -101,18 +108,21 @@ export function TrendsScreen() {
         />
 
         {selection === JOINT_PAIN_SELECTION ? (
-          <select
-            aria-label="Articulação"
-            className="min-h-control w-full rounded-xl border border-border bg-card px-4 text-base font-medium text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            onChange={(event) => setJoint(event.target.value as JointKey)}
+          <Select
+            onValueChange={(value) => setJoint(value as JointKey)}
             value={joint}
           >
-            {recordedJoints.map((item) => (
-              <option key={item} value={item}>
-                {JOINT_LABELS[item]}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label="Articulação">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {recordedJoints.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {JOINT_LABELS[item]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : null}
 
         {hasUnitChoice(metricKey) ? (

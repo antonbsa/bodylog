@@ -622,8 +622,9 @@ test("joint pain is one metric whose joint is picked in a second select", async 
 
   const joint = page.getByRole("combobox", { name: "Articulação" })
 
-  await expect(joint).toHaveValue("neck")
-  await joint.selectOption("kneeRight")
+  await expect(joint).toHaveText("Pescoço")
+  await joint.click()
+  await page.getByRole("option", { name: "Joelho direito" }).click()
   await expect(
     page.getByRole("img", { name: /^Gráfico de Dor · Joelho direito, média/ }),
   ).toBeVisible()
