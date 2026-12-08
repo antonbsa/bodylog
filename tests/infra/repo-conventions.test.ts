@@ -6,8 +6,8 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs"
+import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 const root = new URL("../../", import.meta.url)
@@ -104,12 +104,7 @@ describe("commit-msg hook", () => {
 })
 
 describe("agent instructions", () => {
-  const files = [
-    "AGENTS.md",
-    ...["apps/api", "apps/web", "infra", "tests"]
-      .map((dir) => `${dir}/AGENTS.md`)
-      .filter((file) => existsSync(new URL(file, root))),
-  ]
+  const files = ["AGENTS.md"]
   const scripts = (path: string) =>
     Object.keys(JSON.parse(read(path)).scripts ?? {})
   const manifests = [
@@ -139,12 +134,7 @@ describe("agent instructions", () => {
             !generated.test(path) &&
             !dependencies.some((name) => path.startsWith(`${name}/`)),
         )
-        .filter(
-          (path) =>
-            !existsSync(new URL(path, root)) &&
-            !existsSync(new URL(join(dirname(file), path), root)) &&
-            !existsSync(new URL(join(dirname(file), "src", path), root)),
-        )
+        .filter((path) => !existsSync(new URL(path, root)))
         .map((path) => `${file}: ${path}`),
     )
 

@@ -42,8 +42,19 @@ const WEB_BARREL_IMPORTS = [
     message: 'Import the locale from "react-day-picker/locale/pt-BR".',
   },
 ]
+// Selectors every api file gets, repositories included.
+const API_SYNTAX = [...ASCII_ELLIPSIS]
 const SHARED_CODE_MESSAGE =
   "Each app imports only its own src/ plus root domain/ and types/."
+const NO_API_SRC_IMPORT = {
+  group: ["**/api/src/**"],
+  message: SHARED_CODE_MESSAGE,
+}
+const NO_SQL_OUTSIDE_REPOSITORIES = {
+  // SQL stays behind repositories so the planned move to Postgres touches only them.
+  selector: "CallExpression[callee.property.name='prepare']",
+  message: "SQL goes in src/db/repositories/, never in a route or service.",
+}
 
 export default [
   {
@@ -72,9 +83,7 @@ export default [
         "error",
         {
           paths: WEB_BARREL_IMPORTS,
-          patterns: [
-            { group: ["**/api/src/**"], message: SHARED_CODE_MESSAGE },
-          ],
+          patterns: [NO_API_SRC_IMPORT],
         },
       ],
       "no-restricted-syntax": [
@@ -112,7 +121,7 @@ export default [
         {
           paths: WEB_BARREL_IMPORTS,
           patterns: [
-            { group: ["**/api/src/**"], message: SHARED_CODE_MESSAGE },
+            NO_API_SRC_IMPORT,
             {
               group: ["@/*"],
               message: "src/utils imports stay relative.",
@@ -135,19 +144,14 @@ export default [
       ],
       "no-restricted-syntax": [
         "error",
-        {
-          // SQL stays behind repositories so the planned move to Postgres touches only them.
-          selector: "CallExpression[callee.property.name='prepare']",
-          message:
-            "SQL goes in src/db/repositories/, never in a route or service.",
-        },
-        ...ASCII_ELLIPSIS,
+        NO_SQL_OUTSIDE_REPOSITORIES,
+        ...API_SYNTAX,
       ],
     },
   },
   {
     files: ["apps/api/src/db/repositories/**"],
-    rules: { "no-restricted-syntax": ["error", ...ASCII_ELLIPSIS] },
+    rules: { "no-restricted-syntax": ["error", ...API_SYNTAX] },
   },
   {
     files: ["tests/e2e/**/*.spec.ts"],
