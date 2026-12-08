@@ -394,18 +394,27 @@ describe("session cookie attributes", () => {
 })
 
 describe("protected api routes", () => {
+  // Derived from the mounted app, so a router added outside `protectedApi` fails here instead of answering without a session.
+  const publicPath = /^\/api\/(auth\/|health$)|^\/import-format\.md$/
+  const apiTokenPath = /^\/api\/collector\/|^\/mcp$/
   const protectedRoutes: Array<[string, string]> = [
-    ["GET", "/api/measurements"],
-    ["GET", "/api/measurements/by-date/2026-06-11"],
-    ["PUT", "/api/measurements/by-date/2026-06-11"],
-    ["DELETE", "/api/measurements/some-id"],
-    ["GET", "/api/dashboard/weekly"],
-    ["GET", "/api/history/weeks"],
-    ["GET", "/api/trends"],
-    ["GET", "/api/export/csv"],
-    ["POST", "/api/import/csv"],
-    ["POST", "/api/import/csv/preview"],
-  ]
+    ...new Set(
+      app.routes
+        .filter((route) => route.method !== "ALL")
+        .filter(
+          (route) =>
+            !publicPath.test(route.path) && !apiTokenPath.test(route.path),
+        )
+        .map(
+          (route) =>
+            `${route.method} ${route.path.replace(/:\w+/g, "2026-06-11")}`,
+        ),
+    ),
+  ].map((key) => key.split(" ") as [string, string])
+
+  it("covers every mounted data route", () => {
+    expect(protectedRoutes.length).toBeGreaterThan(20)
+  })
 
   it("answers 401 without a session", async () => {
     const { env } = createTestEnv()
