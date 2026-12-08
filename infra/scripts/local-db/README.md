@@ -9,7 +9,7 @@ These commands never target remote or production D1. They only use Wrangler's lo
 Prepare local D1 for development:
 
 ```sh
-npm run db:setup:local
+npm run db:setup
 ```
 
 This applies local migrations and seeds mock measurements only when the local `measurements` table is empty.
@@ -17,19 +17,19 @@ This applies local migrations and seeds mock measurements only when the local `m
 Seed or update the default mock measurements:
 
 ```sh
-npm run db:seed:local
+npm run db:seed
 ```
 
 Reset local measurements and seed them again:
 
 ```sh
-npm run db:reset:local
+npm run db:reset
 ```
 
 For deterministic data, pass an explicit date:
 
 ```sh
-npm run db:seed:local -- --today 2026-06-11
+npm run db:seed -- --today 2026-06-11
 ```
 
 ## Seed Data

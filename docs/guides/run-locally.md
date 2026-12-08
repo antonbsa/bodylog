@@ -16,7 +16,7 @@ npm install
 ## Set Up the Database
 
 ```sh
-npm run db:setup:local
+npm run db:setup
 ```
 
 This applies local D1 migrations and seeds the default mock measurements only when the local `measurements` table is empty. It is safe to run repeatedly. Seeded measurements belong to the dev user that **Entrar como dev** signs in as, which the seed creates when missing. Migration `0003` drops every measurement that existed before it, so a local database from before accounts comes back empty and gets the seed again.
@@ -26,17 +26,17 @@ This applies local D1 migrations and seeds the default mock measurements only wh
 Seed or update the default mocked measurements, or clear local measurements and seed them again:
 
 ```sh
-npm run db:seed:local
-npm run db:reset:local
+npm run db:seed
+npm run db:reset
 ```
 
-`db:reset:local` is local-only but intentionally destructive: it clears local measurements before recreating the default seed data.
+`db:reset` is local-only but intentionally destructive: it clears local measurements before recreating the default seed data.
 
 The seed script generates dates relative to the current date, so the weekly views stay useful over time. For deterministic checks, pass an explicit date:
 
 ```sh
-npm run db:seed:local -- --today 2026-06-11
-npm run db:reset:local -- --today 2026-06-11
+npm run db:seed -- --today 2026-06-11
+npm run db:reset -- --today 2026-06-11
 ```
 
 The seed data shape and command details are in [`infra/scripts/local-db/README.md`](../../infra/scripts/local-db/README.md).
@@ -44,7 +44,7 @@ The seed data shape and command details are in [`infra/scripts/local-db/README.m
 Run ad hoc queries against the local database:
 
 ```sh
-npm run db:query:local -- "SELECT COUNT(*) AS count FROM measurements"
+npm run db:query -- "SELECT COUNT(*) AS count FROM measurements"
 ```
 
 ## Start

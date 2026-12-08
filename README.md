@@ -28,7 +28,7 @@ git clone https://github.com/antonbsa/bodylog.git
 cd bodylog
 nvm use
 npm install
-npm run db:setup:local
+npm run db:setup
 npm run dev
 ```
 
