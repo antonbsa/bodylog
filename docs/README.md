@@ -32,4 +32,4 @@ Pick the page that matches what you're doing.
 - **[Architecture decisions](decisions/README.md)**: the reasoning behind each decision, one ADR per decision; some are superseded by later ones.
 - **[Future ideas](product/future-ideas.md)**: ideas outside the current scope, kept as context, not as planned work.
 
-Executable work is tracked as GitHub issues. Agent and contributor conventions live in the [`AGENTS.md`](../AGENTS.md) files, not here.
+Executable work is tracked as GitHub issues. Agent and contributor conventions live in [`AGENTS.md`](../AGENTS.md) and, wherever a check can hold them, in lint rules, tests and hooks.

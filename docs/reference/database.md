@@ -144,4 +144,4 @@ The write rules lean on these keys: a write that would duplicate one updates the
 
 ## Changing the Schema
 
-Add a new migration file in `infra/migrations/` (never edit an applied one) and update the repository in `apps/api/src/db/repositories/` ([infra AGENTS.md](../../infra/AGENTS.md)). Update this page in the same change when a table, a relation, a unique key or an enumeration value changes, and [Measurements](measurements.md) when a measurement field or rule changes.
+Add a new migration file in `infra/migrations/` (never edit an applied one) and update the repository in `apps/api/src/db/repositories/`. Update this page in the same change when a table, a relation, a unique key or an enumeration value changes, and [Measurements](measurements.md) when a measurement field or rule changes.

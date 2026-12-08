@@ -78,7 +78,7 @@ npm run test:e2e
 npm run test:e2e:api
 ```
 
-Test tiers and how to filter them are in [`tests/AGENTS.md`](../../tests/AGENTS.md). `npm run build` builds the web app into `apps/web/dist`, which is what production serves.
+Each directory under `tests/` is a tier: `npm run test:unit` runs `tests/{api,web,infra}`, `npm run test:e2e` the mocked-API browser flows in `tests/e2e`, and `npm run test:e2e:api` the real-API flows in `tests/e2e-api`. `npm run build` builds the web app into `apps/web/dist`, which is what production serves.
 
 ## Next
 
