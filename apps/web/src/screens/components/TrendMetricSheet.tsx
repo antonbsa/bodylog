@@ -12,7 +12,7 @@ import {
 import type { OptionalMeasurementField } from "../../../../../types/auth"
 import type { TrendPoint } from "../../../../../types/trends"
 import { filterShownMetrics } from "../../utils/measurement-fields"
-import { JOINT_KEYS } from "../../../../../domain/joints"
+import { JOINT_KEYS, JOINT_PAIN_LABEL } from "../../../../../domain/joints"
 import { formatFixed } from "../../utils/number-format"
 import {
   JOINT_PAIN_SELECTION,
@@ -78,7 +78,7 @@ export function TrendMetricSheet({
       label,
     })),
     ...(recordedJoints.length > 0
-      ? [{ key: JOINT_PAIN_SELECTION, label: "Dor articular" } as const]
+      ? [{ key: JOINT_PAIN_SELECTION, label: JOINT_PAIN_LABEL } as const]
       : []),
   ]
   const currentLabel =

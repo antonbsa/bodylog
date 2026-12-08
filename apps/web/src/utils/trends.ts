@@ -2,7 +2,8 @@ import { getVariationChip, type VariationChip } from "./dashboard-summary"
 import { shiftIsoDate } from "./date-format"
 import {
   JOINT_KEYS,
-  JOINT_LABELS,
+  jointMetricLabel,
+  isJointMetricKey,
   jointMetricKey,
   jointOfMetricKey,
   type JointMetricKey,
@@ -114,7 +115,7 @@ function jointTrendMetric(joint: JointKey): TrendMetric {
     changeUnit: "pts",
     decimals: 1,
     key: jointMetricKey(joint),
-    label: `Dor · ${JOINT_LABELS[joint]}`,
+    label: jointMetricLabel(joint),
     unit: "/5",
   }
 }
@@ -218,13 +219,10 @@ export function getMetricPoints(
     })
   }
 
-  const joint = jointOfMetricKey(metric)
-
   return points.flatMap((point) => {
-    const value =
-      joint === null
-        ? point[metric as Exclude<TrendMetricKey, JointMetricKey>]
-        : (point.jointPain[joint] ?? null)
+    const value = isJointMetricKey(metric)
+      ? (point.jointPain[jointOfMetricKey(metric)] ?? null)
+      : point[metric]
 
     return value === null ? [] : [{ date: point.date, value }]
   })

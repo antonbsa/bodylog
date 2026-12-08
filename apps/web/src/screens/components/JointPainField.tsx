@@ -12,7 +12,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
-import { JOINT_KEYS, JOINT_LABELS } from "../../../../../domain/joints"
+import {
+  JOINT_KEYS,
+  JOINT_LABELS,
+  JOINT_PAIN_LABEL,
+} from "../../../../../domain/joints"
 import type {
   JointKey,
   JointPain,
@@ -24,6 +28,8 @@ import {
   withJointPicked,
 } from "../../utils/measurement-form"
 import { ScaleField, type ScaleOption } from "./ScaleField"
+
+const SHEET_TITLE = "Articulações com dor"
 
 const LEVEL_OPTIONS: ScaleOption[] = [1, 2, 3, 4, 5].map((value) => ({
   label: String(value),
@@ -51,7 +57,7 @@ export function JointPainField({
       <div className="flex min-h-control items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <span className="text-base font-medium text-foreground">
-            Dor articular
+            {JOINT_PAIN_LABEL}
           </span>
           <FieldDescription>últimas 24h</FieldDescription>
         </div>
@@ -72,9 +78,9 @@ export function JointPainField({
             </Button>
           </SheetTrigger>
           <SheetContent aria-describedby={undefined}>
-            <SheetTitle>Articulações com dor</SheetTitle>
+            <SheetTitle>{SHEET_TITLE}</SheetTitle>
             <div
-              aria-label="Articulações com dor"
+              aria-label={SHEET_TITLE}
               className="grid grid-cols-2 gap-2"
               role="group"
             >
@@ -82,14 +88,12 @@ export function JointPainField({
                 const isPicked = joint in value
 
                 return (
-                  <button
+                  <Button
                     aria-checked={isPicked}
                     className={cn(
-                      "min-h-control rounded-md bg-muted px-2 text-sm font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                      "px-2 text-sm",
                       // Sided joints pair up left and right on one row; neck and lower back take a row each.
                       !/(Left|Right)$/.test(joint) && "col-span-2",
-                      isPicked &&
-                        "bg-primary font-semibold text-primary-foreground",
                     )}
                     key={joint}
                     onClick={() =>
@@ -97,9 +101,10 @@ export function JointPainField({
                     }
                     role="checkbox"
                     type="button"
+                    variant={isPicked ? "primary" : "secondary"}
                   >
                     {JOINT_LABELS[joint]}
-                  </button>
+                  </Button>
                 )
               })}
             </div>

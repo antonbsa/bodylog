@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "../../../../infra/errors"
+import { JOINT_PAIN_LABEL } from "../../../../domain/joints"
 import type {
   OptionalMeasurementField,
   SessionUser,
@@ -44,7 +45,7 @@ const GROUPS: Array<{
       { key: "disposition", label: "Disposição" },
       { key: "energy", label: "Energia" },
       { key: "alcohol", label: "Álcool" },
-      { key: "jointPain", label: "Dor articular" },
+      { key: "jointPain", label: JOINT_PAIN_LABEL },
     ],
     id: "state",
     title: "Como você está",

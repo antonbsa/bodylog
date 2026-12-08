@@ -1,7 +1,9 @@
 import {
   JOINT_KEYS,
-  JOINT_LABELS,
   jointMetricKey,
+  jointMetricLabel,
+  jointOfMetricKey,
+  isJointMetricKey,
   type JointMetricKey,
 } from "../../../../domain/joints"
 import type {
@@ -37,6 +39,18 @@ export const WEEKLY_METRICS: WeeklyMetric[] = [
   { changeUnit: "pts", key: "alcohol", label: "Álcool", unit: "/3" },
 ]
 
+/** A week's average for a scalar metric or a joint's row; null when the week has none. */
+export function getWeeklyAverage(
+  averages: WeeklyAverages | undefined,
+  key: WeeklyMetric["key"],
+): number | null {
+  if (isJointMetricKey(key)) {
+    return averages?.jointPain[jointOfMetricKey(key)] ?? null
+  }
+
+  return averages?.[key] ?? null
+}
+
 /** One row per joint with a level in either week the card compares, in catalog order. */
 export function getJointWeeklyMetrics(
   dashboard: WeeklyDashboard | null,
@@ -52,7 +66,7 @@ export function getJointWeeklyMetrics(
   ).map((joint) => ({
     changeUnit: "pts",
     key: jointMetricKey(joint),
-    label: `Dor · ${JOINT_LABELS[joint]}`,
+    label: jointMetricLabel(joint),
     unit: "/5",
   }))
 }

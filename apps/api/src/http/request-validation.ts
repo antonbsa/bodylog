@@ -3,7 +3,11 @@ import {
   API_TOKEN_NAME_MAX_LENGTH,
   normalizeApiTokenName,
 } from "../../../../domain/api-token"
-import { isJointKey, isJointPainLevel } from "../../../../domain/joints"
+import {
+  isJointKey,
+  isJointPainLevel,
+  recordedJointPain,
+} from "../../../../domain/joints"
 import {
   isWithinHeightLimit,
   isWithinMeasurementLimit,
@@ -15,6 +19,7 @@ import { isReminderTime } from "../../../../domain/reminder"
 import type { UpdateProfileRequest } from "../../../../types/auth"
 import type {
   JointPain,
+  JointPainInput,
   MeasurementInput,
 } from "../../../../types/measurements"
 import type { PushSubscriptionRequest } from "../../../../types/push"
@@ -260,19 +265,13 @@ function parseJointPain(value: unknown): JointPain | undefined {
     return undefined
   }
 
-  const jointPain: JointPain = {}
-
   for (const [joint, level] of Object.entries(value)) {
     if (!isJointKey(joint) || (level !== null && !isJointPainLevel(level))) {
       return undefined
     }
-
-    if (level !== null) {
-      jointPain[joint] = level
-    }
   }
 
-  return jointPain
+  return recordedJointPain(value as JointPainInput)
 }
 
 /** A push service endpoint: an https URL. */

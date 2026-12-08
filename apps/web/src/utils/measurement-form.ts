@@ -1,4 +1,4 @@
-import { JOINT_KEYS } from "../../../../domain/joints"
+import { JOINT_KEYS, recordedJointPain } from "../../../../domain/joints"
 import {
   MEASUREMENT_LIMITS,
   calculateDerivedValues,
@@ -7,7 +7,6 @@ import {
 import { maskedDigitsToNumber, numberToMaskedDigits } from "./numeric-mask"
 import type {
   JointKey,
-  JointPain,
   JointPainInput,
   Measurement,
   MeasurementDerivedValues,
@@ -195,21 +194,6 @@ export function withJointPicked(
 /** The picked joints, in catalog order. */
 export function pickedJoints(jointPain: JointPainInput): JointKey[] {
   return JOINT_KEYS.filter((joint) => joint in jointPain)
-}
-
-/** The joints with a level; a picked joint without one is not recorded. */
-function recordedJointPain(jointPain: JointPainInput): JointPain {
-  const recorded: JointPain = {}
-
-  for (const joint of JOINT_KEYS) {
-    const level = jointPain[joint]
-
-    if (level != null) {
-      recorded[joint] = level
-    }
-  }
-
-  return recorded
 }
 
 export function getFieldNumber(

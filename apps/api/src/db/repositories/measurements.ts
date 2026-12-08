@@ -1,8 +1,5 @@
-import { isJointKey } from "../../../../../domain/joints"
-import type {
-  JointPain,
-  JointPainInput,
-} from "../../../../../types/measurements"
+import { isJointKey, recordedJointPain } from "../../../../../domain/joints"
+import type { JointPain } from "../../../../../types/measurements"
 import { Measurement } from "../../domain/measurement"
 import type {
   CreateMeasurementInput,
@@ -472,15 +469,6 @@ export class MeasurementRepository {
 /** Flags are stored as 1 or NULL. */
 function toColumnValue(value: boolean | number | string | null | undefined) {
   return typeof value === "boolean" ? (value ? 1 : null) : (value ?? null)
-}
-
-/** Drops the joints sent as null: a joint without a row is not recorded. */
-function recordedJointPain(input: JointPainInput | undefined): JointPain {
-  return Object.fromEntries(
-    Object.entries(input ?? {}).filter(
-      (entry): entry is [string, number] => entry[1] !== null,
-    ),
-  )
 }
 
 function mapMeasurementRow(

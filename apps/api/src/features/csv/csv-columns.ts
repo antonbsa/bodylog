@@ -1,7 +1,13 @@
-import { JOINT_KEYS, JOINT_LABELS } from "../../../../../domain/joints"
+import {
+  JOINT_KEYS,
+  jointMetricKey,
+  jointMetricLabel,
+  jointOfMetricKey,
+  type JointMetricKey,
+} from "../../../../../domain/joints"
 import type { JointKey } from "../../../../../types/measurements"
 
-export type JointCsvField = `jointPain:${JointKey}`
+export type JointCsvField = JointMetricKey
 
 export type CsvField =
   | "bodyFatPercentage"
@@ -21,9 +27,7 @@ export type CsvField =
   | "weightKg"
   | JointCsvField
 
-export function jointCsvField(joint: JointKey): JointCsvField {
-  return `jointPain:${joint}`
-}
+export const jointCsvField = jointMetricKey
 
 /** `joint_pain_knee_right`, the canonical column of a joint (ADR 0058). */
 export function jointCsvHeader(joint: JointKey): string {
@@ -32,16 +36,14 @@ export function jointCsvHeader(joint: JointKey): string {
 
 /** The joint behind a joint pain field, or undefined for any other field. */
 export function jointOfCsvField(field: CsvField): JointKey | undefined {
-  return field.startsWith("jointPain:")
-    ? (field.slice("jointPain:".length) as JointKey)
-    : undefined
+  return jointOfMetricKey(field) ?? undefined
 }
 
 /** The Registro label ("Dor · Joelho direito") is the spreadsheet header of a joint. */
 const JOINT_ALIASES = Object.fromEntries(
   JOINT_KEYS.map((joint) => [
     jointCsvField(joint),
-    [jointCsvHeader(joint), `Dor · ${JOINT_LABELS[joint]}`],
+    [jointCsvHeader(joint), jointMetricLabel(joint)],
   ]),
 ) as Record<JointCsvField, string[]>
 
