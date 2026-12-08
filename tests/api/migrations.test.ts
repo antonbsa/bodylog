@@ -41,6 +41,13 @@ describe("migration filenames", () => {
     expect(prefixes.filter((p, i) => prefixes.indexOf(p) !== i)).toEqual([])
   })
 
+  // A hand-typed stamp (`...120000`) can sort after a later real one, so wrangler applies them out of order.
+  it("are stamped no later than now", () => {
+    const now = new Date().toISOString().replace(/\D/g, "").slice(0, 14)
+
+    expect(files.filter((name) => prefixOf(name) > now)).toEqual([])
+  })
+
   it("use a 14-digit UTC timestamp unless legacy", () => {
     expect(
       files.filter(
