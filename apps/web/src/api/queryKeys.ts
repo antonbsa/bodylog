@@ -7,6 +7,7 @@ export const queryKeys = {
   goal: ["goal"] as const,
   // Under the goal key so invalidating the goal also refreshes it.
   goalAtStart: (startDate: string) => ["goal", "at-start", startDate] as const,
+  goalHistory: ["goal", "history"] as const,
   historyWeeks: ["measurements", "history-weeks"] as const,
   measurementByDate: (date: string) =>
     ["measurements", "by-date", date] as const,

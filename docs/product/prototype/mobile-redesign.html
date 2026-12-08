@@ -59,6 +59,7 @@
   --chart-dot: oklch(0.708 0 0);
   --overlay: rgba(0, 0, 0, 0.5);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --goal: oklch(0.55 0.1 300);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -91,6 +92,7 @@
     --chart-dot: oklch(0.556 0 0);
     --overlay: rgba(0, 0, 0, 0.6);
     --shadow-xs: none;
+    --goal: oklch(0.75 0.09 300);
     color-scheme: dark;
   }
 }
@@ -123,6 +125,7 @@
   --chart-dot: oklch(0.556 0 0);
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow-xs: none;
+  --goal: oklch(0.75 0.09 300);
   color-scheme: dark;
 }
 
@@ -303,6 +306,7 @@ h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
 .legend i { display: inline-block; vertical-align: middle; margin-right: var(--space-2); }
 .lg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chart-dot); }
 .lg-line { width: 18px; height: 3px; border-radius: 2px; background: var(--primary); }
+.lg-goal { width: 18px; border-top: 1.5px dashed var(--goal); }
 .note-line { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--muted-foreground); }
 .empty-chart { height: 240px; display: grid; place-items: center; text-align: center; color: var(--muted-foreground); font-size: var(--text-base); padding: 0 var(--space-3); }
 details.tbl summary { min-height: 44px; display: flex; align-items: center; font-size: var(--text-sm); color: var(--muted-foreground); cursor: pointer; padding: 0 var(--space-1); }
@@ -864,6 +868,15 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
       var a = wk[w];
       return { w: w, n: a.length, avg: mean(a.map(function (p) { return p.v; })), off: mean(a.map(function (p) { return diffDays(p.d, start); })) };
     });
+    // Goal line (ADR 0054): the expected path from the goal's start to its target, clipped to the window; none for untargeted metrics or kg
+    var gt = trend.unit === "kg" && (m.k === "fat" || m.k === "muscle") ? null : goalTarget(m.k), gl = [];
+    if (gt && GOAL.start < end) {
+      var gFrom = GOAL.start > start ? GOAL.start : start;
+      gl = (GOAL.end > gFrom && GOAL.end < end ? [gFrom, GOAL.end, end] : [gFrom, end]).map(function (d) {
+        var f = Math.min(Math.max(diffDays(d, GOAL.start) / diffDays(GOAL.end, GOAL.start), 0), 1);
+        return { d: d, v: gt.from + (gt.to - gt.from) * f };
+      });
+    }
     var avg = mean(pts.map(function (p) { return p.v; }));
     var variation = weeks.length >= 2 ? chipHTML(m, weeks[weeks.length - 1].avg, weeks[0].avg) : '<span class="chip">Sem comparação</span>';
     var summary = '<div class="card"><div class="sum"><div><span class="k">Média no período</span><span class="v">' + valHTML(m, avg) + '</span></div>' +
@@ -872,12 +885,12 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
       return "<tr><td>" + weekLabel(w.w) + '</td><td class="num">' + fmt(w.avg, m.dec) + " " + m.unit + '</td><td class="num">' + w.n + "</td></tr>";
     }).join("");
     body.innerHTML = summary + '<div class="card"><div id="trend-readout" class="readout" aria-live="off">Toque no gráfico para ver os valores.</div>' +
-      '<div id="chart" class="chart-wrap"></div><div class="legend"><span><i class="lg-dot"></i>Dia</span><span><i class="lg-line"></i>Média semanal</span></div>' +
+      '<div id="chart" class="chart-wrap"></div><div class="legend"><span><i class="lg-dot"></i>Dia</span><span><i class="lg-line"></i>Média semanal</span>' + (gl.length ? '<span><i class="lg-goal"></i>Meta</span>' : "") + "</div>" +
       (clipped ? '<p class="note-line">' + m.label + " só tem registros desde " + shortDate(firstAvail) + "; períodos maiores mostram o mesmo trecho.</p>" : "") + "</div>" +
       '<details class="tbl card" id="trend-table"><summary>Ver médias semanais como tabela</summary><table><thead><tr><th>Semana</th><th>Média</th><th>Dias</th></tr></thead><tbody>' + table + "</tbody></table></details>";
 
     var host = $("#chart"), W = host.clientWidth || 326, H = 240, ml = 40, mr = 8, mt = 10, mb = 26, px0 = ml + 6, px1 = W - mr - 6;
-    var mn = Math.min.apply(null, pts.map(function (p) { return p.v; })), mx = Math.max.apply(null, pts.map(function (p) { return p.v; }));
+    var vals = pts.concat(gl).map(function (p) { return p.v; }), mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
     if (mx - mn < 0.5) { mx += 0.5; mn -= 0.5; }
     var step = niceStep((mx - mn) / 4), tmin = Math.floor(mn / step + 1e-9) * step, tmax = Math.ceil(mx / step - 1e-9) * step;
     var span = Math.max(1, diffDays(end, start));
@@ -896,12 +909,13 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     var r = pts.length > 120 ? 1.6 : 2.6, dots = pts.map(function (p) {
       return '<circle cx="' + X(diffDays(p.d, start)).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + r + '" fill="var(--chart-dot)" opacity="0.75"/>';
     }).join("");
+    var goalLine = gl.length ? '<polyline points="' + gl.map(function (p) { return X(diffDays(p.d, start)).toFixed(1) + "," + Y(p.v).toFixed(1); }).join(" ") + '" fill="none" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="6 4"/>' : "";
     var line = weeks.map(function (w) { return X(w.off).toFixed(1) + "," + Y(w.avg).toFixed(1); }).join(" ");
     var wdots = weeks.length <= 20 ? weeks.map(function (w) {
       return '<circle cx="' + X(w.off).toFixed(1) + '" cy="' + Y(w.avg).toFixed(1) + '" r="3.8" fill="var(--primary)" stroke="var(--card)" stroke-width="2"/>';
     }).join("") : "";
     host.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Gráfico de ' + m.label + ", média " + fmt(avg, m.dec) + " " + m.unit + '">' + g + xl +
-      dots + '<polyline points="' + line + '" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' + wdots +
+      goalLine + dots + '<polyline points="' + line + '" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' + wdots +
       '<line id="xh" y1="' + mt + '" y2="' + (H - mb) + '" stroke="var(--muted-foreground)" stroke-width="1" visibility="hidden"/><circle id="xd" r="5" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5" visibility="hidden"/>' +
       '<rect x="' + ml + '" y="0" width="' + (W - ml) + '" height="' + H + '" fill="transparent" id="hit"/></svg>';
     var svg = $("svg", host);

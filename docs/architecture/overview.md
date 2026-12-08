@@ -295,7 +295,7 @@ Guidelines:
 
 - Prefer small, explicit implementation over broad frameworks or speculative architecture.
 - Do not add multi-user support, account registration, OAuth, charts outside the Tendências screen (`0030-allow-charts-in-trends.md`), offline-first behavior, Google Sheets integration, recommendations, or health interpretation unless scope changes explicitly.
-- Do not add user-configurable goals; variations use one neutral color for every metric (`0031-use-neutral-variation-color.md`).
+- Goals are the user's own (`0054-weight-goal-with-optional-secondary-targets.md`): variations take goal-relative color only for metrics with a target of an active goal and stay neutral otherwise (`0031-use-neutral-variation-color.md`).
 - Keep future ideas in [future ideas](../product/future-ideas.md), not in executable work.
 - Let automated tests scale with the risk of the behavior being implemented.
 

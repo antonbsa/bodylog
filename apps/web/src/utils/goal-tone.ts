@@ -1,15 +1,8 @@
-import type { Goal, GoalMetric, GoalStatusKind } from "../../../../types/goals"
-import { goalDirection } from "../../../../domain/goal"
+import type { Goal, GoalStatusKind } from "../../../../types/goals"
+import { goalDirection, goalMetricOf } from "../../../../domain/goal"
 import type { VariationChip, WeeklyMetric } from "./dashboard-summary"
 
 export type GoalTone = "neutral" | "toward" | "away"
-
-const WEEKLY_GOAL_METRIC: Partial<Record<WeeklyMetric["key"], GoalMetric>> = {
-  bodyFatPercentage: "bodyFat",
-  musclePercentage: "muscle",
-  waistCm: "waist",
-  weightKg: "weight",
-}
 
 /** The two weekly averages a chip compares; null when a week has no value. */
 export type WeeklyPair = { current: number | null; previous: number | null }
@@ -21,7 +14,7 @@ export function getChipTone(
   { current, previous }: WeeklyPair,
   goal: Goal | null | undefined,
 ): GoalTone {
-  const metric = WEEKLY_GOAL_METRIC[metricKey]
+  const metric = goalMetricOf(metricKey)
 
   if (
     !goal ||

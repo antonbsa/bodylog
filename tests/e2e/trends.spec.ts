@@ -7,6 +7,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import type { Goal, GoalListResponse } from "../../types/goals"
 
 type TrendPoint = {
   alcohol: number | null
@@ -640,4 +641,74 @@ test("the picker has no joint metrics while joint pain is hidden", async ({
   await openPicker(page)
 
   await expect(sheet(page).getByRole("radio", { name: /^Dor/ })).toHaveCount(0)
+})
+
+function goal(overrides: Partial<Goal>): Goal {
+  return {
+    deadline: null,
+    endDate: null,
+    id: "g1",
+    startBodyFatPercentage: null,
+    startDate: "2026-10-01",
+    startMusclePercentage: null,
+    startWaistCm: null,
+    startWeightKg: 76,
+    targetBodyFatPercentage: null,
+    targetMusclePercentage: null,
+    targetWaistCm: null,
+    targetWeightKg: 74,
+    toleranceKg: null,
+    type: "lose",
+    weeklyRateKg: null,
+    ...overrides,
+  }
+}
+
+/** Each segment's points as [x, y] pairs, in drawing order. */
+async function goalLineCoordinates(page: Page) {
+  const attributes = await page
+    .getByTestId("goal-line")
+    .evaluateAll((lines) => lines.map((line) => line.getAttribute("points")))
+
+  return attributes.map((points) =>
+    (points ?? "").split(" ").map((pair) => pair.split(",").map(Number)),
+  )
+}
+
+test("draws a dashed goal line per goal version, flat without a pace and sloped to a deadline, then flat", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.route("**/api/goals", (route) =>
+    json(route, {
+      items: [
+        goal({ endDate: "2026-11-01", id: "no-pace" }),
+        goal({
+          deadline: "2026-11-10",
+          id: "deadline",
+          startDate: "2026-11-02",
+          startWeightKg: 74,
+          targetWeightKg: 71,
+        }),
+      ],
+    } satisfies GoalListResponse),
+  )
+  await page.goto("/tendencias")
+
+  await expect(page.getByTestId("goal-line")).toHaveCount(2)
+  await expect(page.getByText("Meta", { exact: true })).toBeVisible()
+
+  const [flat, sloped] = await goalLineCoordinates(page)
+
+  expect(flat).toHaveLength(2)
+  expect(flat[0][1]).toBe(flat[1][1])
+  expect(flat[1][0]).toBeLessThan(sloped[0][0])
+  // Lower weight is further down the chart
+  expect(sloped).toHaveLength(3)
+  expect(sloped[1][1]).toBeGreaterThan(sloped[0][1])
+  expect(sloped[2][1]).toBe(sloped[1][1])
+
+  await pickMetric(page, "Gordura")
+  await expect(page.getByTestId("goal-line")).toHaveCount(0)
+  await expect(page.getByText("Meta", { exact: true })).toHaveCount(0)
 })

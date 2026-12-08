@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { formatApiErrorMessage } from "../../../../infra/errors"
+import { getGoalHistory } from "../api/goal"
 import { getTrends } from "../api/trends"
 import { queryKeys } from "../api/queryKeys"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
@@ -12,6 +13,7 @@ import {
 } from "../utils/date-format"
 import { JOINT_LABELS } from "../../../../domain/joints"
 import type { JointKey } from "../../../../types/measurements"
+import { getGoalLine } from "../utils/goal-line"
 import { formatFixed } from "../utils/number-format"
 import {
   JOINT_PAIN_SELECTION,
@@ -66,6 +68,11 @@ export function TrendsScreen() {
   const [selectedJoint, setJoint] = useState<JointKey>()
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
   const query = useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
+  // The line is secondary to the data: while loading or after a failure the chart shows without it
+  const goalQuery = useQuery({
+    queryFn: getGoalHistory,
+    queryKey: queryKeys.goalHistory,
+  })
   const points = query.data?.points
   const recordedJoints = getRecordedJoints(points)
   // A metric hidden after it was picked, or a joint pain group left without records, falls back to weight.
@@ -85,6 +92,7 @@ export function TrendsScreen() {
 
   useRefreshOnResume(() => {
     query.refetch()
+    goalQuery.refetch()
   })
 
   const metric = getTrendMetric(metricKey, unit)
@@ -93,6 +101,13 @@ export function TrendsScreen() {
   const hasEnough = window.points.length >= MIN_TREND_POINTS
   const weeks = hasEnough ? getWeeklyAverages(window.points, window.start) : []
   const chip = getWindowChip(weeks, metric)
+  const goalLine = getGoalLine(
+    goalQuery.data ?? [],
+    metric.key,
+    unit,
+    window.start,
+    window.end,
+  )
 
   return (
     <>
@@ -238,6 +253,7 @@ export function TrendsScreen() {
               <section>
                 <TrendChart
                   end={window.end}
+                  goalLine={goalLine}
                   key={`${metric.key}-${unit}-${period}`}
                   metric={metric}
                   points={window.points}

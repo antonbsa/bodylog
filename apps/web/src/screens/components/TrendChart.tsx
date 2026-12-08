@@ -11,6 +11,7 @@ import {
   parseIsoDate,
   shiftIsoDate,
 } from "../../utils/date-format"
+import type { GoalLineSegment } from "../../utils/goal-line"
 import { formatFixed } from "../../utils/number-format"
 import {
   diffDays,
@@ -32,6 +33,7 @@ const DENSE_POINTS = 120
 
 type TrendChartProps = {
   end: string
+  goalLine: GoalLineSegment[]
   metric: TrendMetric
   points: MetricPoint[]
   start: string
@@ -47,9 +49,10 @@ function formatAxisDate(date: string, long: boolean): string {
     : `${parsed.getDate()} ${month}`
 }
 
-/** Hand-drawn SVG line chart: muted daily dots, accent weekly-average line, and a marker that snaps to the nearest day. */
+/** Hand-drawn SVG line chart: muted daily dots, accent weekly-average line, a dashed goal line under them, and a marker that snaps to the nearest day. */
 export function TrendChart({
   end,
+  goalLine,
   metric,
   points,
   start,
@@ -78,7 +81,13 @@ export function TrendChart({
     return () => observer.disconnect()
   }, [])
 
-  const axis = getYAxis(points.map((point) => point.value))
+  // The goal line widens the axis, so a target away from the data stays in view
+  const axis = getYAxis([
+    ...points.map((point) => point.value),
+    ...goalLine.flatMap((segment) =>
+      segment.points.map((point) => point.value),
+    ),
+  ])
   const span = Math.max(1, diffDays(end, start))
   const plotLeft = MARGIN.left + PLOT_PAD
   const plotRight = width - MARGIN.right - PLOT_PAD
@@ -194,6 +203,20 @@ export function TrendChart({
             )
           })}
 
+          {goalLine.map((segment) => (
+            <polyline
+              className="stroke-goal"
+              data-testid="goal-line"
+              fill="none"
+              key={segment.goalId}
+              points={segment.points
+                .map((point) => `${pointX(point)},${y(point.value)}`)
+                .join(" ")}
+              strokeDasharray="6 4"
+              strokeWidth={1.5}
+            />
+          ))}
+
           {points.map((point) => (
             <circle
               cx={pointX(point)}
@@ -269,6 +292,12 @@ export function TrendChart({
           <i className="mr-2 inline-block h-1 w-4 rounded-sm bg-primary align-middle" />
           Média semanal
         </span>
+        {goalLine.length > 0 ? (
+          <span>
+            <i className="mr-2 inline-block w-4 border-t-2 border-dashed border-goal align-middle" />
+            Meta
+          </span>
+        ) : null}
       </div>
     </>
   )

@@ -259,6 +259,8 @@
   --color-success-muted: var(--success-muted);
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
+  /* Goal line on Tendências: a hue with no toward/away meaning. */
+  --color-goal: var(--goal);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -288,6 +290,7 @@
   --success-muted: oklch(0.94 0.06 150);
   --warning: oklch(0.45 0.11 70);
   --warning-muted: oklch(0.95 0.07 85);
+  --goal: oklch(0.55 0.1 300);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: #0969da;
@@ -316,6 +319,7 @@
     --success-muted: oklch(0.32 0.07 150);
     --warning: oklch(0.88 0.13 85);
     --warning-muted: oklch(0.34 0.07 75);
+    --goal: oklch(0.75 0.09 300);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: #58a6ff;
@@ -344,6 +348,7 @@
   --success-muted: oklch(0.32 0.07 150);
   --warning: oklch(0.88 0.13 85);
   --warning-muted: oklch(0.34 0.07 75);
+  --goal: oklch(0.75 0.09 300);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #58a6ff;
