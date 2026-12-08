@@ -12,6 +12,7 @@ function loadWorker(windows: Array<Record<string, unknown>> = []) {
   const listeners = new Map<string, Listener>()
   const showNotification = vi.fn(async () => undefined)
   const clients = {
+    claim: vi.fn(async () => undefined),
     matchAll: vi.fn(async () => windows),
     openWindow: vi.fn(async () => undefined),
   }
@@ -20,6 +21,7 @@ function loadWorker(windows: Array<Record<string, unknown>> = []) {
     addEventListener: (type: string, listener: Listener) =>
       listeners.set(type, listener),
     registration: { showNotification },
+    skipWaiting: vi.fn(async () => undefined),
   }
 
   runInNewContext(source, { self })
@@ -37,7 +39,7 @@ function loadWorker(windows: Array<Record<string, unknown>> = []) {
     return waited.length
   }
 
-  return { clients, dispatch, listeners, showNotification }
+  return { clients, dispatch, listeners, self, showNotification }
 }
 
 const pushEvent = (data: unknown) => ({
@@ -46,10 +48,25 @@ const pushEvent = (data: unknown) => ({
 const jsonData = (value: unknown) => ({ json: () => value })
 
 describe("service worker", () => {
-  it("handles only push and notificationclick, with no fetch handler", () => {
+  it("has no fetch handler, so it never sits between the app and the network", () => {
     const { listeners } = loadWorker()
 
-    expect([...listeners.keys()].sort()).toEqual(["notificationclick", "push"])
+    expect([...listeners.keys()].sort()).toEqual([
+      "activate",
+      "install",
+      "notificationclick",
+      "push",
+    ])
+  })
+
+  it("activates a new version at once and takes control of open windows", async () => {
+    const { clients, dispatch, self } = loadWorker()
+
+    await dispatch("install", {})
+    expect(self.skipWaiting).toHaveBeenCalled()
+
+    expect(await dispatch("activate", {})).toBe(1)
+    expect(clients.claim).toHaveBeenCalled()
   })
 
   it("shows the payload's title and body with the fixed tag", async () => {
