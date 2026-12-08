@@ -122,12 +122,13 @@ Returns the signed-in user with the profile the app needs at start.
     "heightCm": "number | null",
     "timeZone": "string | null",
     "reminderTime": "string | null",
-    "measurementFields": ["string"]
+    "measurementFields": ["string"],
+    "trackedJoints": ["string"]
   }
 }
 ```
 
-`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `alcohol`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
+`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `alcohol`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)). `trackedJoints` lists the joints whose pain Registro asks for, in catalog order; it is empty until the user tracks one in Ajustes ([ADR 0058](../decisions/0058-joint-pain-per-tracked-joint.md)), and untracking keeps the stored values.
 
 #### Response 401
 
@@ -137,7 +138,7 @@ The `UnauthorizedError` above.
 
 ### PATCH /api/me
 
-Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, or any of them. The web app sends `timeZone` on start when the device's zone differs from the stored one.
+Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, tracked joints, or any of them. The web app sends `timeZone` on start when the device's zone differs from the stored one.
 
 #### Request
 
@@ -146,17 +147,19 @@ Updates the signed-in user's height, time zone, reminder time, enabled measureme
   "heightCm": 172,
   "timeZone": "America/Sao_Paulo",
   "reminderTime": "07:00",
-  "measurementFields": ["bodyFatPercentage", "waistCm"]
+  "measurementFields": ["bodyFatPercentage", "waistCm"],
+  "trackedJoints": ["kneeRight", "shoulderLeft"]
 }
 ```
 
 #### Rules
 
-- At least one of the four fields; an absent field keeps its stored value.
+- At least one of the five fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
 - `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
 - `measurementFields` replaces the whole list. Every item must be one of the optional field keys above; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
+- `trackedJoints` replaces the whole list. Every item must be a joint key of `jointPain` (see [PUT /api/measurements/by-date/:date](#put-apimeasurementsby-datedate)); an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in catalog order. An empty list is valid.
 - An invalid body changes nothing.
 
 #### Response 200

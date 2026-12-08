@@ -19,6 +19,7 @@ const user: SessionUser = {
   measurementFields: ["waistCm"],
   reminderTime: null,
   timeZone: null,
+  trackedJoints: [],
 }
 
 const record: Measurement = {

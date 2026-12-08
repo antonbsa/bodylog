@@ -326,7 +326,8 @@ export function parseProfileInput(body: unknown): UpdateProfileRequest | null {
     (!("heightCm" in body) &&
       !("timeZone" in body) &&
       !("reminderTime" in body) &&
-      !("measurementFields" in body))
+      !("measurementFields" in body) &&
+      !("trackedJoints" in body))
   ) {
     return null
   }
@@ -375,6 +376,16 @@ export function parseProfileInput(body: unknown): UpdateProfileRequest | null {
     }
 
     update.measurementFields = measurementFields
+  }
+
+  if ("trackedJoints" in body) {
+    const { trackedJoints } = body
+
+    if (!Array.isArray(trackedJoints) || !trackedJoints.every(isJointKey)) {
+      return null
+    }
+
+    update.trackedJoints = trackedJoints
   }
 
   return update

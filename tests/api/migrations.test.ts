@@ -370,6 +370,19 @@ describe("migration 20261204174523", () => {
     })
   })
 
+  it("adds users.tracked_joints, NULL for existing users", () => {
+    const db = migrated([...base, "20261204024313", "20261208011433"])
+
+    db.exec(
+      `INSERT INTO users (id, display_name, created_at, updated_at)
+       VALUES ('a', 'A', 't', 't')`,
+    )
+
+    expect(db.prepare("SELECT tracked_joints FROM users").get()).toEqual({
+      tracked_joints: null,
+    })
+  })
+
   it("stores the two scales and the two flags", () => {
     const db = migrated([...base, "20261204174523"])
 

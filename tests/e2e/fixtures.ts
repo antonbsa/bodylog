@@ -37,6 +37,7 @@ export const signedInSession: SessionResponse = {
     id: "user-1",
     reminderTime: null,
     measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+    trackedJoints: [],
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   },
 }

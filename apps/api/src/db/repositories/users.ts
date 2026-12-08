@@ -1,9 +1,14 @@
 import {
+  isJointKey,
+  normalizeTrackedJoints,
+} from "../../../../../domain/joints"
+import {
   DEFAULT_MEASUREMENT_FIELDS,
   isOptionalMeasurementField,
   normalizeMeasurementFields,
 } from "../../../../../domain/measurement-fields"
 import type { OptionalMeasurementField } from "../../../../../types/auth"
+import type { JointKey } from "../../../../../types/measurements"
 
 export type User = {
   id: string
@@ -13,6 +18,7 @@ export type User = {
   timeZone: string | null
   reminderTime: string | null
   measurementFields: OptionalMeasurementField[]
+  trackedJoints: JointKey[]
 }
 
 /** The fields `PATCH /api/me` may change; an absent key keeps the stored value. */
@@ -21,6 +27,7 @@ export type ProfileUpdate = {
   timeZone?: string
   reminderTime?: string | null
   measurementFields?: OptionalMeasurementField[]
+  trackedJoints?: JointKey[]
 }
 
 /** What a provider says about the person signing in; `email` is set only when the provider verified it. */
@@ -39,10 +46,11 @@ type UserRow = {
   time_zone: string | null
   reminder_time: string | null
   measurement_fields: string | null
+  tracked_joints: string | null
 }
 
 const USER_COLUMNS =
-  "id, display_name, email, height_cm, time_zone, reminder_time, measurement_fields"
+  "id, display_name, email, height_cm, time_zone, reminder_time, measurement_fields, tracked_joints"
 
 type UserRepositoryOptions = {
   createId?: () => string
@@ -94,6 +102,11 @@ export class UserRepository {
       values.push(
         JSON.stringify(normalizeMeasurementFields(update.measurementFields)),
       )
+    }
+
+    if (update.trackedJoints !== undefined) {
+      assignments.push("tracked_joints = ?")
+      values.push(JSON.stringify(normalizeTrackedJoints(update.trackedJoints)))
     }
 
     const row = await this.db
@@ -205,6 +218,7 @@ export class UserRepository {
       timeZone: null,
       reminderTime: null,
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+      trackedJoints: [],
     }
   }
 }
@@ -218,6 +232,7 @@ function mapUserRow(row: UserRow): User {
     timeZone: row.time_zone,
     reminderTime: row.reminder_time,
     measurementFields: parseMeasurementFields(row.measurement_fields),
+    trackedJoints: parseTrackedJoints(row.tracked_joints),
   }
 }
 
@@ -233,5 +248,18 @@ function parseMeasurementFields(
 
   return normalizeMeasurementFields(
     Array.isArray(parsed) ? parsed.filter(isOptionalMeasurementField) : [],
+  )
+}
+
+/** A NULL column is no joint tracked; unknown keys are dropped like in `parseMeasurementFields`. */
+function parseTrackedJoints(stored: string | null): JointKey[] {
+  if (stored === null) {
+    return []
+  }
+
+  const parsed: unknown = JSON.parse(stored)
+
+  return normalizeTrackedJoints(
+    Array.isArray(parsed) ? parsed.filter(isJointKey) : [],
   )
 }

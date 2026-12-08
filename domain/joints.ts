@@ -23,6 +23,13 @@ export const JOINT_KEYS = Object.keys(JOINT_LABELS) as JointKey[]
 /** The pain level of one joint over the last 24 hours; 0 is "no pain" and a joint without a level is not recorded. */
 export const JOINT_PAIN_LIMIT = { max: 5, min: 0 } as const
 
+/** The joints without duplicates, in catalog order. */
+export function normalizeTrackedJoints(
+  joints: readonly JointKey[],
+): JointKey[] {
+  return JOINT_KEYS.filter((joint) => joints.includes(joint))
+}
+
 export function isJointKey(value: unknown): value is JointKey {
   return typeof value === "string" && Object.hasOwn(JOINT_LABELS, value)
 }

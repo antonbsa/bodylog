@@ -44,12 +44,13 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
     options: {
       heightCm?: number | null
       measurementFields?: string[] | null
+      trackedJoints?: string[] | null
       reminderTime?: string | null
     } = {},
   ) {
     sqlite
       .prepare(
-        "INSERT INTO users (id, display_name, email, height_cm, reminder_time, measurement_fields, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, 't', 't')",
+        "INSERT INTO users (id, display_name, email, height_cm, reminder_time, measurement_fields, tracked_joints, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, ?, 't', 't')",
       )
       .run(
         id,
@@ -59,6 +60,7 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
         options.measurementFields
           ? JSON.stringify(options.measurementFields)
           : null,
+        options.trackedJoints ? JSON.stringify(options.trackedJoints) : null,
       )
 
     return id

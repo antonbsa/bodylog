@@ -23,6 +23,29 @@ describe("isDateOnly", () => {
   })
 })
 
+describe("parseProfileInput trackedJoints", () => {
+  it("accepts a list of joint keys, alone or with other fields", () => {
+    expect(parseProfileInput({ trackedJoints: ["kneeRight", "neck"] })).toEqual(
+      {
+        trackedJoints: ["kneeRight", "neck"],
+      },
+    )
+    expect(parseProfileInput({ heightCm: 170, trackedJoints: [] })).toEqual({
+      heightCm: 170,
+      trackedJoints: [],
+    })
+  })
+
+  it.each([
+    ["an unknown key", ["elbow"]],
+    ["a non-string", [1]],
+    ["a non-array", "neck"],
+    ["null", null],
+  ])("rejects %s", (_, trackedJoints) => {
+    expect(parseProfileInput({ trackedJoints })).toBeNull()
+  })
+})
+
 describe("parseProfileInput measurementFields", () => {
   it("accepts a list of optional field keys, alone or with other fields", () => {
     expect(
