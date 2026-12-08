@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process"
-import { readdirSync, readFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 const root = new URL("../../", import.meta.url)
@@ -68,4 +76,89 @@ describe("eslint", () => {
 
     expect(result.stdout.trim()).toBe("undefined")
   }, 30_000)
+})
+
+describe("commit-msg hook", () => {
+  /** Runs `.husky/commit-msg` on `message` and returns its exit status. */
+  function check(message: string) {
+    const file = join(mkdtempSync(join(tmpdir(), "commit-msg-")), "MSG")
+    writeFileSync(file, message)
+    return spawnSync("sh", [new URL(".husky/commit-msg", root).pathname, file])
+      .status
+  }
+
+  it("accepts a Conventional Commit subject", () => {
+    expect(check("feat(web): show the goal on Início\n\n- why")).toBe(0)
+    expect(check("Merge branch 'main' into x")).toBe(0)
+  })
+
+  it("rejects an unknown type, a trailing period or a long subject", () => {
+    expect(check("update stuff")).toBe(1)
+    expect(check("feat: add a thing.")).toBe(1)
+    expect(check(`fix: ${"a".repeat(70)}`)).toBe(1)
+  })
+
+  it("rejects a Co-Authored-By trailer", () => {
+    expect(check("fix: a\n\nCo-Authored-By: Someone <a@b.c>")).toBe(1)
+  })
+})
+
+describe("agent instructions", () => {
+  const files = [
+    "AGENTS.md",
+    ...["apps/api", "apps/web", "infra", "tests"]
+      .map((dir) => `${dir}/AGENTS.md`)
+      .filter((file) => existsSync(new URL(file, root))),
+  ]
+  const scripts = (path: string) =>
+    Object.keys(JSON.parse(read(path)).scripts ?? {})
+  const manifests = [
+    "package.json",
+    "apps/api/package.json",
+    "apps/web/package.json",
+  ].map((path) => JSON.parse(read(path)))
+  const dependencies = manifests.flatMap((manifest) => [
+    ...Object.keys(manifest.dependencies ?? {}),
+    ...Object.keys(manifest.devDependencies ?? {}),
+  ])
+  // Build output, local D1 state and agent scratch space are gitignored, so they exist only after a run.
+  const generated = /^\.agents\/|(^|\/)(dist|\.wrangler|\.e2e-state)(\/|$)/
+  const npmScripts = new Set([
+    ...scripts("package.json"),
+    ...scripts("apps/api/package.json"),
+    ...scripts("apps/web/package.json"),
+  ])
+
+  // Prose isn't compiled, so a rename leaves it pointing at nothing.
+  it("name only paths that exist", () => {
+    const missing = files.flatMap((file) =>
+      [...read(file).matchAll(/`([\w.@-]+(?:\/[\w.@-]+)+\/?)`/g)]
+        .map((match) => match[1])
+        .filter(
+          (path) =>
+            !generated.test(path) &&
+            !dependencies.some((name) => path.startsWith(`${name}/`)),
+        )
+        .filter(
+          (path) =>
+            !existsSync(new URL(path, root)) &&
+            !existsSync(new URL(join(dirname(file), path), root)) &&
+            !existsSync(new URL(join(dirname(file), "src", path), root)),
+        )
+        .map((path) => `${file}: ${path}`),
+    )
+
+    expect(missing).toEqual([])
+  })
+
+  it("name only npm scripts that exist", () => {
+    const missing = files.flatMap((file) =>
+      [...read(file).matchAll(/npm run ([\w:-]*\w)/g)]
+        .map((match) => match[1])
+        .filter((name) => !npmScripts.has(name))
+        .map((name) => `${file}: npm run ${name}`),
+    )
+
+    expect(missing).toEqual([])
+  })
 })
