@@ -59,6 +59,7 @@
   --chart-dot: oklch(0.708 0 0);
   --overlay: rgba(0, 0, 0, 0.5);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --goal: oklch(0.55 0.1 300);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -91,6 +92,7 @@
     --chart-dot: oklch(0.556 0 0);
     --overlay: rgba(0, 0, 0, 0.6);
     --shadow-xs: none;
+    --goal: oklch(0.75 0.09 300);
     color-scheme: dark;
   }
 }
@@ -123,6 +125,7 @@
   --chart-dot: oklch(0.556 0 0);
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow-xs: none;
+  --goal: oklch(0.75 0.09 300);
   color-scheme: dark;
 }
 
@@ -303,7 +306,7 @@ h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
 .legend i { display: inline-block; vertical-align: middle; margin-right: var(--space-2); }
 .lg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chart-dot); }
 .lg-line { width: 18px; height: 3px; border-radius: 2px; background: var(--primary); }
-.lg-goal { width: 18px; border-top: 1.5px dashed var(--muted-foreground); }
+.lg-goal { width: 18px; border-top: 1.5px dashed var(--goal); }
 .note-line { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--muted-foreground); }
 .empty-chart { height: 240px; display: grid; place-items: center; text-align: center; color: var(--muted-foreground); font-size: var(--text-base); padding: 0 var(--space-3); }
 details.tbl summary { min-height: 44px; display: flex; align-items: center; font-size: var(--text-sm); color: var(--muted-foreground); cursor: pointer; padding: 0 var(--space-1); }
@@ -906,7 +909,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     var r = pts.length > 120 ? 1.6 : 2.6, dots = pts.map(function (p) {
       return '<circle cx="' + X(diffDays(p.d, start)).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + r + '" fill="var(--chart-dot)" opacity="0.75"/>';
     }).join("");
-    var goalLine = gl.length ? '<polyline points="' + gl.map(function (p) { return X(diffDays(p.d, start)).toFixed(1) + "," + Y(p.v).toFixed(1); }).join(" ") + '" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="6 4"/>' : "";
+    var goalLine = gl.length ? '<polyline points="' + gl.map(function (p) { return X(diffDays(p.d, start)).toFixed(1) + "," + Y(p.v).toFixed(1); }).join(" ") + '" fill="none" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="6 4"/>' : "";
     var line = weeks.map(function (w) { return X(w.off).toFixed(1) + "," + Y(w.avg).toFixed(1); }).join(" ");
     var wdots = weeks.length <= 20 ? weeks.map(function (w) {
       return '<circle cx="' + X(w.off).toFixed(1) + '" cy="' + Y(w.avg).toFixed(1) + '" r="3.8" fill="var(--primary)" stroke="var(--card)" stroke-width="2"/>';

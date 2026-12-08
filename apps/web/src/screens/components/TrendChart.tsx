@@ -205,7 +205,7 @@ export function TrendChart({
 
           {goalLine.map((segment) => (
             <polyline
-              className="stroke-muted-foreground"
+              className="stroke-goal"
               data-testid="goal-line"
               fill="none"
               key={segment.goalId}
@@ -294,7 +294,7 @@ export function TrendChart({
         </span>
         {goalLine.length > 0 ? (
           <span>
-            <i className="mr-2 inline-block w-4 border-t-2 border-dashed border-muted-foreground align-middle" />
+            <i className="mr-2 inline-block w-4 border-t-2 border-dashed border-goal align-middle" />
             Meta
           </span>
         ) : null}
