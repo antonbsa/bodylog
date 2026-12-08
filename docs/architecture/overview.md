@@ -60,7 +60,7 @@ The root package owns shared scripts for installation, typechecking, tests, D1 c
 - Call API endpoints.
 - Handle CSV import/export UI.
 - Keep the UX mobile-first.
-- Register the push-only service worker (`apps/web/public/service-worker.js`: no `fetch` handler or caching, and a new version activates at once) and manage this device's reminder subscription from Ajustes ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
+- Register the push-only service worker (`apps/web/public/service-worker.js`: no `fetch` handler or caching, a new version activates at once, and a push also badges the app icon, which Início clears once today is logged) and manage this device's reminder subscription from Ajustes ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
 
 ### UI Structure
 

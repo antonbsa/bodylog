@@ -8,7 +8,12 @@ const source = readFileSync("apps/web/public/service-worker.js", "utf8")
 type Listener = (event: Record<string, unknown>) => void
 
 /** Runs the worker script against a stubbed worker scope and returns what it registered. */
-function loadWorker(windows: Array<Record<string, unknown>> = []) {
+function loadWorker(
+  windows: Array<Record<string, unknown>> = [],
+  navigator: Record<string, unknown> = {
+    setAppBadge: vi.fn(async () => undefined),
+  },
+) {
   const listeners = new Map<string, Listener>()
   const showNotification = vi.fn(async () => undefined)
   const clients = {
@@ -18,6 +23,7 @@ function loadWorker(windows: Array<Record<string, unknown>> = []) {
   }
   const self = {
     clients,
+    navigator,
     addEventListener: (type: string, listener: Listener) =>
       listeners.set(type, listener),
     registration: { showNotification },
@@ -87,6 +93,32 @@ describe("service worker", () => {
     const { dispatch } = loadWorker()
 
     expect(await dispatch("push", pushEvent(jsonData({})))).toBe(1)
+  })
+
+  it("marks the app icon with the reminder", async () => {
+    const { dispatch, self } = loadWorker()
+
+    await dispatch("push", pushEvent(jsonData({})))
+
+    expect(self.navigator.setAppBadge).toHaveBeenCalledWith(1)
+  })
+
+  it.each([
+    ["no Badging API", {}],
+    [
+      "a failing Badging API",
+      {
+        setAppBadge: vi.fn(async () => {
+          throw new DOMException("denied", "NotAllowedError")
+        }),
+      },
+    ],
+  ])("still shows the notification with %s", async (_, navigator) => {
+    const { dispatch, showNotification } = loadWorker([], navigator)
+
+    await dispatch("push", pushEvent(jsonData({})))
+
+    expect(showNotification).toHaveBeenCalled()
   })
 
   it.each([
