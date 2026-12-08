@@ -21,6 +21,7 @@ import {
   buildOverview,
   OVERVIEW_MISSING,
   type OverviewRow,
+  type OverviewTrack,
 } from "../../utils/overview"
 
 const STATUS_ICON_SIZE = 14
@@ -80,6 +81,27 @@ function StatusPill({ status }: { status: Status }) {
 
 const percent = (fraction: number) => `${fraction * 100}%`
 
+function BandFill({
+  tone,
+  track,
+}: {
+  tone: GoalTone
+  track: Extract<OverviewTrack, { kind: "band" }>
+}) {
+  return (
+    <div
+      className={cn(
+        "absolute inset-y-0 rounded-full opacity-40",
+        fillToneClass[tone],
+      )}
+      style={{
+        left: percent(track.start),
+        width: percent(track.end - track.start),
+      }}
+    />
+  )
+}
+
 /** Weight's track: the fill and dot at the average, a tick at today's expected point, or the Manter band around the target. */
 function Track({ row }: { row: OverviewRow }) {
   const { status, track } = row
@@ -102,12 +124,7 @@ function Track({ row }: { row: OverviewRow }) {
             style={{ width: percent(track.position) }}
           />
         ) : (
-          <div
-            className={cn(
-              "absolute inset-y-0 left-1/3 w-1/3 rounded-full opacity-40",
-              fillToneClass[tone],
-            )}
-          />
+          <BandFill tone={tone} track={track} />
         )}
         {track.kind === "path" && track.expected !== null ? (
           <div
@@ -139,27 +156,42 @@ function Track({ row }: { row: OverviewRow }) {
   )
 }
 
-/** A secondary's compact track: fill and expected tick, no labels (the row states the values). */
+/** A secondary's compact track: fill and expected tick, or the Manter range and a dot; no labels (the row states the values). */
 function MiniTrack({ row }: { row: OverviewRow }) {
   const { status, track } = row
 
-  if (track?.kind !== "path") {
+  if (!track) {
     return null
   }
+
+  const tone = status?.tone ?? "neutral"
 
   return (
     <div
       aria-hidden
       className="relative h-1 w-control shrink-0 rounded-full bg-muted"
     >
-      <div
-        className={cn(
-          "absolute inset-y-0 left-0 rounded-full",
-          fillToneClass[status?.tone ?? "neutral"],
-        )}
-        style={{ width: percent(track.position) }}
-      />
-      {track.expected !== null ? (
+      {track.kind === "band" ? (
+        <>
+          <BandFill tone={tone} track={track} />
+          <div
+            className={cn(
+              "absolute top-1/2 size-2 -translate-1/2 rounded-full",
+              fillToneClass[tone],
+            )}
+            style={{ left: percent(track.position) }}
+          />
+        </>
+      ) : (
+        <div
+          className={cn(
+            "absolute inset-y-0 left-0 rounded-full",
+            fillToneClass[tone],
+          )}
+          style={{ width: percent(track.position) }}
+        />
+      )}
+      {track.kind === "path" && track.expected !== null ? (
         <div
           className="absolute -top-1 h-3 -translate-x-1/2 border-l-2 border-foreground/60"
           style={{ left: percent(track.expected) }}
@@ -206,7 +238,7 @@ function SecondaryGoal({ row }: { row: OverviewRow }) {
       </span>
       <span className="min-w-0 flex-1 tabular-nums">
         <span className="text-base font-medium">{row.average}</span>{" "}
-        <span className="text-xs text-muted-foreground">→ {row.target}</span>
+        <span className="text-xs text-muted-foreground">{row.targetLabel}</span>
       </span>
       {row.track ? (
         <MiniTrack row={row} />

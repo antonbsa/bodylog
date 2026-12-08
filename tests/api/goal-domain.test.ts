@@ -588,10 +588,42 @@ describe("goalMetricStatus", () => {
     expect(goalMetricStatus(maintain, "weight", 73.99, day)?.status).toBe(
       "out_of_band",
     )
-    expect(goalMetricStatus(maintain, "waist", 86, day)).toEqual({
+  })
+
+  it("reads a Manter secondary as a floor or ceiling, or a band when the start sat on the target", () => {
+    const maintain = (extra: Partial<Goal>) =>
+      goal({ type: "maintain", targetWeightKg: 75, toleranceKg: 1, ...extra })
+    const ceiling = maintain({ targetWaistCm: 85, startWaistCm: 88 })
+    const floor = maintain({
+      targetMusclePercentage: 43,
+      startMusclePercentage: 41,
+    })
+    const band = maintain({ targetWaistCm: 85, startWaistCm: 85 })
+
+    expect(goalMetricStatus(ceiling, "waist", 85.5, day)?.status).toBe(
+      "in_band",
+    )
+    expect(goalMetricStatus(ceiling, "waist", 80, day)?.status).toBe("in_band")
+    expect(goalMetricStatus(ceiling, "waist", 86, day)).toEqual({
       status: "distance_only",
       remaining: 1,
       expected: null,
     })
+    expect(goalMetricStatus(floor, "muscle", 42.7, day)?.status).toBe("in_band")
+    expect(goalMetricStatus(floor, "muscle", 42.69, day)?.status).toBe(
+      "distance_only",
+    )
+    expect(goalMetricStatus(band, "waist", 84.5, day)?.status).toBe("in_band")
+    expect(goalMetricStatus(band, "waist", 85.51, day)?.status).toBe(
+      "out_of_band",
+    )
+    expect(
+      goalMetricStatus(
+        maintain({ targetBodyFatPercentage: 18 }),
+        "bodyFat",
+        18.4,
+        day,
+      )?.status,
+    ).toBe("out_of_band")
   })
 })

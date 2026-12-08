@@ -11,8 +11,8 @@ import { MEASUREMENT_LIMITS, isWithinMeasurementLimit } from "./measurement"
 import { addDays, daysBetween, isDateOnly } from "./date"
 import { roundToTwoDecimals } from "./numeric"
 
-/** Margins that absorb daily noise when comparing the current value with the expected one (ADR 0054). */
-export const GOAL_PACE_MARGIN = {
+/** Margins that absorb daily noise around the expected value on a pace and around a Manter secondary target (ADR 0054). */
+export const GOAL_MARGIN = {
   weight: 0.3,
   bodyFat: 0.3,
   muscle: 0.3,
@@ -453,6 +453,37 @@ export function expectedValue(
   return start + (target - start) * Math.min(elapsedDays / totalDays, 1)
 }
 
+/** A Manter metric's accepted range. Weight: target ± tolerance. A secondary: a floor or ceiling (less the margin) on the side its start moved toward, or target ± margin when the start sat on the target or is missing. Null for weight without a tolerance; a missing bound is open. */
+export function maintainRange(
+  goal: Goal,
+  metric: GoalMetric,
+): { min: number | null; max: number | null; margin: number } | null {
+  const target = targetOf(goal, metric)
+
+  if (target === null) {
+    return null
+  }
+
+  const margin = metric === "weight" ? goal.toleranceKg : GOAL_MARGIN[metric]
+
+  if (margin === null) {
+    return null
+  }
+
+  // Rounded so a value exactly on the edge isn't pushed out by float noise
+  const min = roundToTwoDecimals(target - margin)
+  const max = roundToTwoDecimals(target + margin)
+  const start = startOf(goal, metric)
+
+  if (metric === "weight" || start === null || start === target) {
+    return { min, max, margin }
+  }
+
+  return secondaryDirection(start, target) === "up"
+    ? { min, max: null, margin }
+    : { min: null, max, margin }
+}
+
 /** Status of one metric against the goal, by precedence: reached, deadline passed, pace, distance only. Null when the metric has no target. */
 export function goalMetricStatus(
   goal: Goal,
@@ -469,12 +500,25 @@ export function goalMetricStatus(
   const remaining = roundToTwoDecimals(Math.abs(target - current))
 
   if (goal.type === "maintain") {
-    if (metric !== "weight" || goal.toleranceKg === null) {
+    const range = maintainRange(goal, metric)
+
+    if (!range) {
       return { status: "distance_only", remaining, expected: null }
     }
 
+    if (
+      (range.min === null || current >= range.min) &&
+      (range.max === null || current <= range.max)
+    ) {
+      return { status: "in_band", remaining, expected: null }
+    }
+
+    // Short of a floor or ceiling it may not have reached yet, so it isn't "out"
     return {
-      status: remaining <= goal.toleranceKg ? "in_band" : "out_of_band",
+      status:
+        range.min !== null && range.max !== null
+          ? "out_of_band"
+          : "distance_only",
       remaining,
       expected: null,
     }
@@ -503,7 +547,7 @@ export function goalMetricStatus(
 
   // Rounded so a difference of exactly the margin isn't pushed out by float noise
   const difference = Math.round((current - expected) * 1000) / 1000
-  const margin = GOAL_PACE_MARGIN[metric]
+  const margin = GOAL_MARGIN[metric]
   const ahead = direction === "down" ? -difference : difference
   const status =
     ahead > margin ? "ahead" : ahead < -margin ? "behind" : "on_pace"

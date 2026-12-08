@@ -40,7 +40,7 @@ _Avoid_: sub-goal, extra goal
 
 _Avoid_: baseline, initial weight
 
-**Pace status**: How the current 7-day average compares with the value expected today on the line to the target: "Adiantado", "No ritmo" (within ±0.3 kg, ±0.3 p.p. or ±0.5 cm) or "Atrasado". Manter uses "Na faixa" / "Fora da faixa"; "Prazo encerrado" and "Meta atingida" take precedence.
+**Pace status**: How the current 7-day average compares with the value expected today on the line to the target: "Adiantado", "No ritmo" (within ±0.3 kg, ±0.3 p.p. or ±0.5 cm) or "Atrasado". Manter uses "Na faixa" / "Fora da faixa" (a secondary target there is a floor, a ceiling or target ± the same margin); "Prazo encerrado" and "Meta atingida" take precedence.
 
 _Avoid_: score, grade, performance
 

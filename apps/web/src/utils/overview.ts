@@ -1,6 +1,7 @@
 import {
   effectiveDeadline,
   goalMetricStatus,
+  maintainRange,
   sevenDayAverage,
   startOf,
   type GoalRecord,
@@ -27,10 +28,16 @@ export type OverviewTrack =
       from: string
       to: string
     }
-  /** Manter with a tolerance: the band fills the middle third, so the track spans three tolerances each side. */
-  | { kind: "band"; position: number; caption: string }
+  /** Manter: the accepted range from `start` to `end`; the track spans three margins (weight: tolerances) each side of the target, so a two-sided range fills the middle third. */
+  | {
+      kind: "band"
+      position: number
+      start: number
+      end: number
+      caption: string
+    }
 
-/** Share of the track each side of a Manter target, in tolerances. */
+/** Share of the track each side of a Manter target, in margins. */
 const BAND_SPAN = 3
 
 export type OverviewRow = {
@@ -43,7 +50,9 @@ export type OverviewRow = {
   status: { kind: GoalStatusKind; label: string; tone: GoalTone } | null
   /** Formatted target with its unit, null without a goal target. */
   target: string | null
-  /** Null without a value in the window, without a start reference or for Manter without a tolerance. */
+  /** How a secondary row states its target: "→ 12,0 %", or for Manter "mín. 43,0 %", "máx. 18,0 %" or "43,0 ± 0,3 %"; null without a goal target. */
+  targetLabel: string | null
+  /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
   track: OverviewTrack | null
   unit: string
 }
@@ -120,18 +129,27 @@ function buildTrack(
   const format = (value: number) => `${formatOneDecimal(value)} ${config.unit}`
 
   if (goal.type === "maintain") {
-    if (config.metric !== "weight" || goal.toleranceKg === null) {
+    const range = maintainRange(goal, config.metric)
+
+    if (!range) {
       return null
     }
 
-    const tolerance = goal.toleranceKg
+    const { margin, max, min } = range
+    const fraction = (value: number) =>
+      clampFraction(0.5 + (value - target) / (2 * BAND_SPAN * margin))
 
     return {
-      caption: `Faixa de ${formatOneDecimal(target - tolerance)} a ${format(target + tolerance)}`,
+      caption:
+        min === null
+          ? `Máximo ${format(max ?? target)}`
+          : max === null
+            ? `Mínimo ${format(min)}`
+            : `Faixa de ${formatOneDecimal(min)} a ${format(max)}`,
+      end: max === null ? 1 : fraction(max),
       kind: "band",
-      position: clampFraction(
-        0.5 + (current - target) / (2 * BAND_SPAN * tolerance),
-      ),
+      position: fraction(current),
+      start: min === null ? 0 : fraction(min),
     }
   }
 
@@ -156,6 +174,30 @@ function buildTrack(
   }
 }
 
+function buildTargetLabel(
+  config: (typeof METRICS)[number],
+  goal: Goal,
+  target: number,
+): string {
+  const value = `${formatOneDecimal(target)} ${config.unit}`
+  const range =
+    goal.type === "maintain" ? maintainRange(goal, config.metric) : null
+
+  if (!range) {
+    return `→ ${value}`
+  }
+
+  if (range.min === null) {
+    return `máx. ${value}`
+  }
+
+  if (range.max === null) {
+    return `mín. ${value}`
+  }
+
+  return `${formatOneDecimal(target)} ± ${formatOneDecimal(range.margin)} ${config.unit}`
+}
+
 function buildRow(
   config: (typeof METRICS)[number],
   averages: GoalMetricValues,
@@ -172,6 +214,8 @@ function buildRow(
     status: null,
     target:
       target === null ? null : `${formatOneDecimal(target)} ${config.unit}`,
+    targetLabel:
+      goal && target !== null ? buildTargetLabel(config, goal, target) : null,
     track: null,
     unit: config.unit,
   }
