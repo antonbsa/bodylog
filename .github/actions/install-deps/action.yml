@@ -1,0 +1,27 @@
+name: Install dependencies
+description: Sets up Node from .nvmrc and restores node_modules, running npm ci only when the lockfile or Node version changed.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: .nvmrc
+        # The npm download cache doesn't help here: npm ci spends ~1 min extracting and linking even when every tarball is cached.
+        package-manager-cache: false
+
+    # Workspaces keep version-conflicting packages under apps/*/node_modules, so the root folder alone is incomplete.
+    - name: Restore node_modules
+      id: cache
+      uses: actions/cache@v5
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+    - name: Install dependencies
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
