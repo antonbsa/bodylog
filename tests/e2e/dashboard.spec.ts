@@ -1,3 +1,7 @@
+import type {
+  Measurement as ApiMeasurement,
+  MeasurementDerivedValues,
+} from "../../types/measurements"
 import {
   expect,
   hideMeasurementFields,
@@ -52,12 +56,20 @@ const previousWeek = (averages: Averages = {}): Week => ({
   weekStartDate: "2026-06-01",
 })
 
-function createMeasurement(date: string, overrides: object = {}) {
+function createMeasurement(
+  date: string,
+  overrides: Partial<ApiMeasurement> = {},
+): ApiMeasurement & { derived: MeasurementDerivedValues } {
   return {
+    alcohol: null,
     bodyFatPercentage: null,
     createdAt: `${date}T12:00:00.000Z`,
     derived: { bmi: 25, bodyFatKg: null, muscleKg: null },
     disposition: null,
+    energy: null,
+    jointPain: {},
+    offProtocol: null,
+    sick: null,
     id: `measurement-${date}`,
     musclePercentage: null,
     notes: null,

@@ -1,3 +1,7 @@
+import type {
+  Measurement as ApiMeasurement,
+  MeasurementDerivedValues,
+} from "../../types/measurements"
 import {
   expect,
   hideMeasurementFields,
@@ -18,7 +22,10 @@ type Averages = Partial<{
   disposition: number | null
 }>
 
-function createMeasurement(date: string, overrides: object = {}) {
+function createMeasurement(
+  date: string,
+  overrides: Partial<ApiMeasurement> = {},
+): ApiMeasurement & { derived: MeasurementDerivedValues } {
   return {
     alcohol: null,
     bodyFatPercentage: null,
@@ -26,6 +33,7 @@ function createMeasurement(date: string, overrides: object = {}) {
     derived: { bmi: 25, bodyFatKg: null, muscleKg: null },
     disposition: null,
     energy: null,
+    jointPain: {},
     id: `measurement-${date}`,
     musclePercentage: null,
     notes: null,
