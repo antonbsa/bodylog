@@ -2,6 +2,7 @@ import { throwApiError } from "../../../../infra/errors"
 import type {
   Goal,
   GoalInput,
+  GoalListResponse,
   GoalResponse,
   GoalSaveResponse,
 } from "../../../../types/goals"
@@ -15,6 +16,20 @@ export function getGoal(): Promise<GoalResponse> {
 /** Same response, with the start reference taken on `startDate`. */
 export function getGoalAtStart(startDate: string): Promise<GoalResponse> {
   return fetchGoal(`/api/goal?startDate=${startDate}`)
+}
+
+/** Every goal version the user has had, oldest start first. */
+export async function getGoalHistory(): Promise<Goal[]> {
+  const response = await api("/api/goals", { method: "GET" })
+
+  if (!response.ok) {
+    await throwApiError(response, {
+      action: "Atualize a página e tente novamente.",
+      message: "Não foi possível carregar o histórico de metas.",
+    })
+  }
+
+  return ((await response.json()) as GoalListResponse).items
 }
 
 async function fetchGoal(path: string): Promise<GoalResponse> {

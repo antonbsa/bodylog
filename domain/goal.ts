@@ -401,7 +401,8 @@ export function secondaryDirection(
   return target < start ? "down" : "up"
 }
 
-function targetOf(goal: Goal, metric: GoalMetric): number | null {
+/** The metric's target on the goal; null without one. */
+export function targetOf(goal: Goal, metric: GoalMetric): number | null {
   switch (metric) {
     case "weight":
       return goal.targetWeightKg
