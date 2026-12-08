@@ -1,4 +1,9 @@
-import type { Goal, GoalInput, GoalMetricValues } from "../../types/goals"
+import type {
+  Goal,
+  GoalInput,
+  GoalMetricValues,
+  GoalStartBound,
+} from "../../types/goals"
 import {
   expect,
   type Page,
@@ -25,7 +30,7 @@ async function mockGoalApi(
   page: Page,
   options: {
     initial?: Goal | null
-    minStartDate?: string | null
+    minStart?: GoalStartBound | null
     putError?: string
     startWeightKg?: number
   } = {},
@@ -105,7 +110,7 @@ async function mockGoalApi(
 
     return json(route, {
       goal,
-      minStartDate: options.minStartDate ?? null,
+      minStart: options.minStart ?? null,
       startReference: startDate
         ? { ...startReference, weightKg: PAST_START_WEIGHT_KG }
         : startReference,
@@ -245,7 +250,9 @@ test("editing opens the page prefilled and saves the new values", async ({
 test("a goal can start on a past day, with its reference and the request carrying the date", async ({
   page,
 }) => {
-  const mock = await mockGoalApi(page, { minStartDate: "2026-06-03" })
+  const mock = await mockGoalApi(page, {
+    minStart: { date: "2026-06-03", reason: "first_weight" },
+  })
 
   await openGoalPage(page, "Definir meta")
 

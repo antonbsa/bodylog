@@ -245,6 +245,16 @@ export class MeasurementRepository {
     return mapMeasurementRow(row, jointPain)
   }
 
+  /** The date of the user's oldest record, null when there is none. */
+  async firstDate(): Promise<string | null> {
+    const row = await this.db
+      .prepare("SELECT MIN(date) AS date FROM measurements WHERE user_id = ?")
+      .bind(this.userId)
+      .first<{ date: string | null }>()
+
+    return row?.date ?? null
+  }
+
   async listDates(): Promise<string[]> {
     const result = await this.db
       .prepare("SELECT date FROM measurements WHERE user_id = ?")

@@ -28,7 +28,12 @@ import { cn } from "@/lib/utils"
 
 import type { GoalField } from "../../../../domain/goal"
 import { formatApiErrorMessage } from "../../../../infra/errors"
-import type { Goal, GoalMetricValues, GoalType } from "../../../../types/goals"
+import type {
+  Goal,
+  GoalMetricValues,
+  GoalStartBound,
+  GoalType,
+} from "../../../../types/goals"
 import { getGoal, getGoalAtStart, saveGoal } from "../api/goal"
 import { queryKeys } from "../api/queryKeys"
 import { Button } from "../components/Button"
@@ -98,7 +103,7 @@ export function GoalScreen() {
     return (
       <GoalEditor
         goal={goalQuery.data.goal}
-        minStartDate={goalQuery.data.minStartDate}
+        minStart={goalQuery.data.minStart}
         startReference={goalQuery.data.startReference}
       />
     )
@@ -130,11 +135,11 @@ export function GoalScreen() {
 
 function GoalEditor({
   goal,
-  minStartDate,
+  minStart,
   startReference: todayReference,
 }: {
   goal: Goal | null
-  minStartDate: string | null
+  minStart: GoalStartBound | null
   /** The start reference of today; the form refetches it when the start date moves. */
   startReference: GoalMetricValues
 }) {
@@ -165,7 +170,7 @@ function GoalEditor({
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const footerRef = useRef<HTMLElement | null>(null)
   const currentWeightKg = startReference?.weightKg ?? null
-  const result = validateGoalForm(state, today, startReference, minStartDate)
+  const result = validateGoalForm(state, today, startReference, minStart)
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field ? result.message : ""
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
@@ -363,7 +368,7 @@ function GoalEditor({
               error={errorFor("startDate")}
               id="goal-start-date"
               label="Início da meta"
-              minDate={minStartDate}
+              minDate={minStart?.date ?? null}
               onChange={(startDate) => setState({ ...state, startDate })}
               range="past"
               today={today}

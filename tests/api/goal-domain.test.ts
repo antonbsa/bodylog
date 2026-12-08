@@ -271,11 +271,10 @@ describe("validateGoalInput", () => {
       message: "A data de início não pode ser no futuro.",
     })
     expect(
-      validateGoalInput(
-        { ...lose, startDate: "2026-11-09" },
-        TODAY,
-        "2026-11-10",
-      ),
+      validateGoalInput({ ...lose, startDate: "2026-11-09" }, TODAY, {
+        date: "2026-11-10",
+        reason: "previous_goal",
+      }),
     ).toEqual({
       ok: false,
       field: "startDate",
@@ -283,12 +282,22 @@ describe("validateGoalInput", () => {
         "A meta precisa começar depois de 09/11/2026, quando a meta anterior terminou.",
     })
     expect(
-      validateGoalInput(
-        { ...lose, startDate: "2026-11-10" },
-        TODAY,
-        "2026-11-10",
-      ).ok,
+      validateGoalInput({ ...lose, startDate: "2026-11-10" }, TODAY, {
+        date: "2026-11-10",
+        reason: "previous_goal",
+      }).ok,
     ).toBe(true)
+    expect(
+      validateGoalInput({ ...lose, startDate: "2026-11-09" }, TODAY, {
+        date: "2026-11-10",
+        reason: "first_weight",
+      }),
+    ).toEqual({
+      ok: false,
+      field: "startDate",
+      message:
+        "A meta precisa começar a partir de 10/11/2026, data do primeiro registro de peso.",
+    })
   })
 
   it("drops a tolerance sent with Perder or Ganhar", () => {
@@ -380,7 +389,30 @@ describe("validateGoalAgainstStart", () => {
         { type: "lose", targetWeightKg: 70, targetMusclePercentage: 40 },
         start,
       ),
-    ).toMatchObject({ ok: false, field: "targetMusclePercentage" })
+    ).toMatchObject({
+      ok: false,
+      field: "targetMusclePercentage",
+      message: "Registre uma medida de músculo antes de definir esse alvo.",
+    })
+  })
+
+  it("names the start date when a past start has no record of a secondary metric", () => {
+    expect(
+      validateGoalAgainstStart(
+        {
+          type: "lose",
+          targetWeightKg: 70,
+          targetMusclePercentage: 40,
+          startDate: "2026-11-02",
+        },
+        start,
+        TODAY,
+      ),
+    ).toMatchObject({
+      ok: false,
+      field: "targetMusclePercentage",
+      message: "Sem medida de músculo até 02/11/2026.",
+    })
   })
 })
 

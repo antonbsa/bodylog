@@ -561,6 +561,40 @@ describe("goal start date", () => {
     expect(ok.status).toBe(200)
   })
 
+  it("rejects a start before the first weight record", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-03", weight_kg: 84 })
+
+    const early = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-02",
+    })
+    const ok = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-03",
+    })
+
+    expect(early.status).toBe(400)
+    expect(await early.json()).toMatchObject({
+      message:
+        "A meta precisa começar a partir de 03/06/2026, data do primeiro registro de peso.",
+    })
+    expect(ok.status).toBe(200)
+  })
+
+  it("has no earliest start without records or ended goals", async () => {
+    const { ana, request } = setup()
+
+    const body = (await (
+      await request(ana, "/api/goal")
+    ).json()) as GoalResponse
+
+    expect(body.minStart).toBeNull()
+  })
+
   it("returns the start reference of the requested date and the earliest allowed start", async () => {
     const { ana, insertMeasurement, request, sqlite } = setup()
 
@@ -572,7 +606,10 @@ describe("goal start date", () => {
     ).json()) as GoalResponse
 
     expect(unbounded.startReference.weightKg).toBe(82)
-    expect(unbounded.minStartDate).toBeNull()
+    expect(unbounded.minStart).toEqual({
+      date: "2026-06-03",
+      reason: "first_weight",
+    })
 
     seedGoal(sqlite, "ana", "old", "2026-05-01", "2026-06-02")
     seedGoal(sqlite, "ana", "older", "2026-04-01", "2026-04-30")
@@ -582,7 +619,10 @@ describe("goal start date", () => {
     ).json()) as GoalResponse
 
     expect(bounded.startReference.weightKg).toBe(80)
-    expect(bounded.minStartDate).toBe("2026-06-03")
+    expect(bounded.minStart).toEqual({
+      date: "2026-06-03",
+      reason: "previous_goal",
+    })
   })
 
   it("rejects a malformed or future startDate query", async () => {

@@ -172,12 +172,10 @@ describe("start date", () => {
       validateGoalForm(form({ startDate: "2026-06-03" }), TODAY),
     ).toMatchObject({ ok: true, value: { startDate: "2026-06-03" } })
     expect(
-      validateGoalForm(
-        form({ startDate: "2026-06-03" }),
-        TODAY,
-        null,
-        "2026-06-04",
-      ),
+      validateGoalForm(form({ startDate: "2026-06-03" }), TODAY, null, {
+        date: "2026-06-04",
+        reason: "previous_goal",
+      }),
     ).toEqual({
       field: "startDate",
       message:

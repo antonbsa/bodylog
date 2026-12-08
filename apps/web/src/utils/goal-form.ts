@@ -4,7 +4,12 @@ import {
   type GoalField,
   type GoalValidation,
 } from "../../../../domain/goal"
-import type { Goal, GoalMetricValues, GoalType } from "../../../../types/goals"
+import type {
+  Goal,
+  GoalMetricValues,
+  GoalStartBound,
+  GoalType,
+} from "../../../../types/goals"
 import { formatDayMonth, formatDisplayDateFromIso } from "./date-format"
 import { NUMERIC_FIELDS, type NumericFieldConfig } from "./measurement-form"
 import { formatFixed, formatPreciseDisplayNumber } from "./number-format"
@@ -200,7 +205,7 @@ export function validateGoalForm(
   state: GoalFormState,
   today: string,
   startReference: GoalMetricValues | null = null,
-  minStartDate: string | null = null,
+  minStart: GoalStartBound | null = null,
 ): GoalValidation {
   const draft: Record<string, unknown> = {
     targetWeightKg: maskedDigitsToNumber(
@@ -240,10 +245,10 @@ export function validateGoalForm(
     )
   }
 
-  const result = validateGoalInput(draft, today, minStartDate)
+  const result = validateGoalInput(draft, today, minStart)
 
   return result.ok && startReference
-    ? validateGoalAgainstStart(result.value, startReference)
+    ? validateGoalAgainstStart(result.value, startReference, today)
     : result
 }
 

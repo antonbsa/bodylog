@@ -41,11 +41,17 @@ export type GoalMetricValues = {
   waistCm: number | null
 }
 
-/** Response of `GET /api/goal`. `startReference` is what a goal starting on the requested date (default today) would start from, so the form can check and prefill against it; `minStartDate` is the earliest allowed start (the day after the latest closed goal ended), null when unbounded. */
+/** The earliest day a goal may start and why: the first weight record, or the day after the latest closed goal ended, whichever is later. */
+export type GoalStartBound = {
+  date: string
+  reason: "first_weight" | "previous_goal"
+}
+
+/** Response of `GET /api/goal`. `startReference` is what a goal starting on the requested date (default today) would start from, so the form can check and prefill against it; `minStart` is the earliest allowed start, null when unbounded. */
 export type GoalResponse = {
   goal: Goal | null
   startReference: GoalMetricValues
-  minStartDate: string | null
+  minStart: GoalStartBound | null
 }
 
 /** Response of `PUT /api/goal`. */

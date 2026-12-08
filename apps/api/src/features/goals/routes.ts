@@ -10,7 +10,7 @@ import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
 import { addDays, isDateOnly } from "../../../../../domain/date"
 import { listGoals } from "./list-goals"
-import { loadMinStartDate, loadStartReference, saveGoal } from "./save-goal"
+import { loadMinStart, loadStartReference, saveGoal } from "./save-goal"
 
 /** The active goal: `GET`, `PUT` and `DELETE /api/goal`. */
 export const goalRoutes = new Hono<AppEnv>()
@@ -30,13 +30,13 @@ goalRoutes.get("/", async (c) => {
     )
   }
 
-  const [goal, startReference, minStartDate] = await Promise.all([
+  const [goal, startReference, minStart] = await Promise.all([
     new GoalRepository(c.env.DB, userId).getActive(),
     loadStartReference(c.env.DB, userId, startDate),
-    loadMinStartDate(c.env.DB, userId),
+    loadMinStart(c.env.DB, userId),
   ])
 
-  return c.json({ goal, startReference, minStartDate } satisfies GoalResponse)
+  return c.json({ goal, startReference, minStart } satisfies GoalResponse)
 })
 
 goalRoutes.put("/", async (c) => {

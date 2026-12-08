@@ -5,7 +5,11 @@ import {
   validateGoalInput,
   type GoalMetricValues,
 } from "../../../../../domain/goal"
-import type { Goal, GoalInput } from "../../../../../types/goals"
+import type {
+  Goal,
+  GoalInput,
+  GoalStartBound,
+} from "../../../../../types/goals"
 import { GoalRepository, type NewGoal } from "../../db/repositories/goals"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import { createGoalValidationError } from "../../http/request-validation"
@@ -18,11 +22,11 @@ export async function saveGoal(
   today: string,
 ): Promise<Goal> {
   const repository = new GoalRepository(db, userId)
-  const [active, minStartDate] = await Promise.all([
+  const [active, minStart] = await Promise.all([
     repository.getActive(),
-    loadMinStartDate(db, userId),
+    loadMinStart(db, userId),
   ])
-  const parsed = validateGoalInput(body, today, minStartDate)
+  const parsed = validateGoalInput(body, today, minStart)
 
   if (!parsed.ok) {
     throw createGoalValidationError(parsed.message)
@@ -40,7 +44,7 @@ export async function saveGoal(
   }
 
   const start = await loadStartReference(db, userId, startDate)
-  const checked = validateGoalAgainstStart(parsed.value, start)
+  const checked = validateGoalAgainstStart(parsed.value, start, today)
 
   if (!checked.ok) {
     throw createGoalValidationError(checked.message)
@@ -68,14 +72,27 @@ export async function saveGoal(
   return repository.closeAndInsert(active.id, addDays(startDate, -1), next)
 }
 
-/** The first day a new goal may start: the day after the latest closed goal ended, null when none ended. */
-export async function loadMinStartDate(
+/** The first day a new goal may start: the later of the first weight record (weight is required, so the first record) and the day after the latest closed goal ended; null when neither exists. */
+export async function loadMinStart(
   db: D1Database,
   userId: string,
-): Promise<string | null> {
-  const endDate = await new GoalRepository(db, userId).latestEndDate()
+): Promise<GoalStartBound | null> {
+  const [firstWeightDate, endDate] = await Promise.all([
+    new MeasurementRepository(db, userId).firstDate(),
+    new GoalRepository(db, userId).latestEndDate(),
+  ])
+  const afterPreviousGoal = endDate === null ? null : addDays(endDate, 1)
 
-  return endDate === null ? null : addDays(endDate, 1)
+  if (
+    afterPreviousGoal !== null &&
+    (firstWeightDate === null || afterPreviousGoal >= firstWeightDate)
+  ) {
+    return { date: afterPreviousGoal, reason: "previous_goal" }
+  }
+
+  return firstWeightDate === null
+    ? null
+    : { date: firstWeightDate, reason: "first_weight" }
 }
 
 /** The start reference a goal starting on `date` gets. */

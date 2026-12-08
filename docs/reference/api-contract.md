@@ -215,11 +215,11 @@ Returns the active goal and the start reference a goal starting on the requested
     "musclePercentage": null,
     "waistCm": 88
   },
-  "minStartDate": null
+  "minStart": { "date": "2026-05-04", "reason": "first_weight" }
 }
 ```
 
-`goal` is the object above, or `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending on `startDate`, else the latest recorded value up to it, else `null`; `minStartDate` is the earliest start a goal may have, the day after the latest closed goal ended, or `null` when no goal has ended; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
+`goal` is the object above, or `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending on `startDate`, else the latest recorded value up to it, else `null`; `minStart` is the earliest start a goal may have, with its `reason`: `first_weight` for the date of the first record (weight is required, so every record has it) or `previous_goal` for the day after the latest closed goal ended, whichever is later; it is `null` with no record and no ended goal; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
 
 ### PUT /api/goal
 
@@ -243,7 +243,7 @@ Creates the active goal or changes it.
 - `targetWeightKg` is required and within the weight limit; each secondary target is within its metric's limit ([Measurements](measurements.md#fields)).
 - `maintain` requires `toleranceKg` greater than zero and allows neither `deadline` nor `weeklyRateKg`. `toleranceKg` sent with `lose` or `gain` is ignored.
 - `deadline` is a date after today; `weeklyRateKg` is at least 0.01 (the two-decimal precision of the form); sending both is rejected. There is no other bound on either.
-- `startDate` defaults to today; it is rejected when after today or before `minStartDate` (see `GET /api/goal`). The server takes the start references on that date: per metric, the average of the 7 calendar days ending on it, else the latest recorded value up to it. With no weight record up to it the goal is rejected.
+- `startDate` defaults to today; it is rejected when after today or before `minStart` (see `GET /api/goal`), with a message naming that date and its reason. The server takes the start references on that date: per metric, the average of the 7 calendar days ending on it, else the latest recorded value up to it. With no weight record up to it the goal is rejected.
 - `lose` needs a target below the start weight and `gain` above it. A secondary target must differ from its start reference and needs at least one record of that metric.
 - With no active goal, the goal starts on `startDate`. When `startDate` is not after the active goal's start, the active goal is overwritten in place with the new start date and references. When the sent targets and pace are identical and `startDate` is absent or equal to the active goal's start, it is returned unchanged. Otherwise its `endDate` becomes the day before `startDate` and a new goal starts on `startDate`, in one transaction.
 - An invalid request changes nothing.

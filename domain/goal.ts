@@ -4,6 +4,7 @@ import type {
   GoalMetric,
   GoalMetricStatus,
   GoalMetricValues,
+  GoalStartBound,
   GoalType,
 } from "../types/goals"
 import { MEASUREMENT_LIMITS, isWithinMeasurementLimit } from "./measurement"
@@ -163,11 +164,11 @@ function formatDateBr(date: string): string {
   return `${day}/${month}/${year}`
 }
 
-/** What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. `minStartDate` is the first day a goal may start (the day after the previous goal ended), null when unbounded. */
+/** What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. `minStart` is the first day a goal may start, null when unbounded. */
 export function validateGoalInput(
   input: unknown,
   today: string,
-  minStartDate: string | null = null,
+  minStart: GoalStartBound | null = null,
 ): GoalValidation {
   const raw = (
     typeof input === "object" && input !== null ? input : {}
@@ -272,10 +273,12 @@ export function validateGoalInput(
     return fail("startDate", "A data de início não pode ser no futuro.")
   }
 
-  if (minStartDate !== null && startDate < minStartDate) {
+  if (minStart !== null && startDate < minStart.date) {
     return fail(
       "startDate",
-      `A meta precisa começar depois de ${formatDateBr(addDays(minStartDate, -1))}, quando a meta anterior terminou.`,
+      minStart.reason === "first_weight"
+        ? `A meta precisa começar a partir de ${formatDateBr(minStart.date)}, data do primeiro registro de peso.`
+        : `A meta precisa começar depois de ${formatDateBr(addDays(minStart.date, -1))}, quando a meta anterior terminou.`,
     )
   }
 
@@ -286,11 +289,17 @@ export function validateGoalInput(
   return { ok: true, value }
 }
 
-/** What needs the start reference: the side of the target and metrics with no record. */
+/** What needs the start reference: the side of the target and metrics with no record. `today` tells a past start apart, whose missing metric has records only later. */
 export function validateGoalAgainstStart(
   input: GoalInput,
   start: GoalMetricValues,
+  today?: string,
 ): GoalValidation {
+  const pastStart =
+    input.startDate != null && today !== undefined && input.startDate < today
+      ? input.startDate
+      : null
+
   if (start.weightKg === null) {
     return fail(
       "targetWeightKg",
@@ -323,7 +332,9 @@ export function validateGoalAgainstStart(
     if (startValue === null) {
       return fail(
         field,
-        `Registre uma medida de ${label} antes de definir esse alvo.`,
+        pastStart
+          ? `Sem medida de ${label} até ${formatDateBr(pastStart)}.`
+          : `Registre uma medida de ${label} antes de definir esse alvo.`,
       )
     }
 
