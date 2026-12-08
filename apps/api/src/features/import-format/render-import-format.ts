@@ -116,10 +116,10 @@ const FIELD_DESCRIPTIONS: Record<CsvField, FieldDescription> = {
   },
 }
 
-const EXAMPLE_CSV = `date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,notes
-2026-06-01,82.4,21.5,38.2,1696,92,7.5,4,Treino de perna
-2026-06-02,82.1,,,,,6,3,
-2026-06-03,81.9,21.3,,,,,,`
+const EXAMPLE_CSV = `date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,joint_pain_knee_right,notes
+2026-06-01,82.4,21.5,38.2,1696,92,7.5,4,2,Treino de perna
+2026-06-02,82.1,,,,,6,3,,
+2026-06-03,81.9,21.3,,,,,,,`
 
 function limitsOf(field: CsvField): string {
   if (jointOfCsvField(field)) {

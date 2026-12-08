@@ -308,6 +308,37 @@ describe("POST /api/import/csv", () => {
     expect(testEnv.jointPainRows(SIGNED_IN_USER_ID)).toHaveLength(4)
   })
 
+  it("round-trips joint pain through the export and the import", async () => {
+    const source = createSignedInEnv([
+      { date: "2026-06-10", id: "m1", weight_kg: 70 },
+    ])
+
+    source.insertJointPain("m1", "kneeRight", 4)
+    source.insertJointPain("m1", "lowerBack", 2)
+
+    const exported = await app.request(
+      "/api/export/csv",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      source.env,
+    )
+    const target = createSignedInEnv()
+    const response = await post(
+      target.env,
+      "/api/import/csv",
+      await exported.text(),
+    )
+
+    expect(response.status).toBe(200)
+    expect(
+      target
+        .jointPainRows(SIGNED_IN_USER_ID)
+        .map((row) => [row.joint, row.level]),
+    ).toEqual([
+      ["kneeRight", 4],
+      ["lowerBack", 2],
+    ])
+  })
+
   it("rejects an unrecognized flag value in the preview, naming the accepted ones", async () => {
     const { env } = setup()
     const response = await post(

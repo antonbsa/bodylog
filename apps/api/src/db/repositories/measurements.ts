@@ -275,6 +275,7 @@ export class MeasurementRepository {
   private prepareImportedJointPain(row: ImportedMeasurementRow) {
     return Object.entries(recordedJointPain(row.fields.jointPain)).map(
       ([joint, level]) =>
+        // `AND true` keeps SQLite from reading ON CONFLICT as part of the SELECT's join.
         this.db
           .prepare(
             `
