@@ -1,7 +1,8 @@
-import type { Goal, GoalMetric } from "../../../../types/goals"
+import type { Goal } from "../../../../types/goals"
 import {
   effectiveDeadline,
   expectedValue,
+  goalMetricOf,
   targetOf,
 } from "../../../../domain/goal"
 import {
@@ -10,13 +11,6 @@ import {
   type TrendMetricKey,
   type TrendUnit,
 } from "./trends"
-
-const GOAL_METRIC: Partial<Record<TrendMetricKey, GoalMetric>> = {
-  bodyFatPercentage: "bodyFat",
-  musclePercentage: "muscle",
-  waistCm: "waist",
-  weightKg: "weight",
-}
 
 /** One goal version's line over the part of the window it was in force; always at least two days. */
 export type GoalLineSegment = { goalId: string; points: MetricPoint[] }
@@ -32,7 +26,7 @@ export function getGoalLine(
   start: string,
   end: string,
 ): GoalLineSegment[] {
-  const metric = GOAL_METRIC[key]
+  const metric = goalMetricOf(key)
 
   if (!metric || (unit === "kg" && hasUnitChoice(key))) {
     return []
