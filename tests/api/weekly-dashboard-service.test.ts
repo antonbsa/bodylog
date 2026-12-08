@@ -49,7 +49,6 @@ function measurement(input: {
   sleepHours?: number | null
   disposition?: number | null
   energy?: number | null
-  jointPain?: number | null
   alcohol?: number | null
   offProtocol?: true | null
   sick?: true | null
@@ -66,7 +65,6 @@ function measurement(input: {
     sleepHours: input.sleepHours ?? null,
     disposition: input.disposition ?? null,
     energy: input.energy ?? null,
-    jointPain: input.jointPain ?? null,
     alcohol: input.alcohol ?? null,
     offProtocol: input.offProtocol ?? null,
     sick: input.sick ?? null,

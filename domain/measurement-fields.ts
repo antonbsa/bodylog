@@ -10,7 +10,6 @@ export const OPTIONAL_MEASUREMENT_FIELDS: readonly OptionalMeasurementField[] =
     "sleepHours",
     "disposition",
     "energy",
-    "jointPain",
     "alcohol",
     "offProtocol",
     "sick",

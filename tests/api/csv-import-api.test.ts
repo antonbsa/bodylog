@@ -200,10 +200,10 @@ describe("POST /api/import/csv", () => {
       env,
       "/api/import/csv",
       [
-        "Data,Peso,Energia,Dor,Álcool,Fora do protocolo,Doente",
-        "2026-06-10,72,3,0,2,1,sim",
-        "2026-06-11,72,5,5,3,TRUE, X ",
-        "2026-06-12,72,,,,,",
+        "Data,Peso,Energia,Álcool,Fora do padrão,Doente",
+        "2026-06-10,72,3,2,1,sim",
+        "2026-06-11,72,5,3,TRUE, X ",
+        "2026-06-12,72,,,,",
       ].join("\n"),
     )
 
@@ -215,21 +215,18 @@ describe("POST /api/import/csv", () => {
     expect(rows()[0]).toMatchObject({
       alcohol: 2,
       energy: 3,
-      joint_pain: 0,
       off_protocol: 1,
       sick: 1,
     })
     expect(rows()[1]).toMatchObject({
       alcohol: 3,
       energy: 5,
-      joint_pain: 5,
       off_protocol: 1,
       sick: 1,
     })
     expect(rows()[2]).toMatchObject({
       alcohol: null,
       energy: null,
-      joint_pain: null,
       off_protocol: null,
       sick: null,
     })
@@ -242,7 +239,6 @@ describe("POST /api/import/csv", () => {
         extra: {
           alcohol: 1,
           energy: 4,
-          joint_pain: 2,
           off_protocol: 1,
           sick: 1,
         },
@@ -253,13 +249,12 @@ describe("POST /api/import/csv", () => {
     await post(
       env,
       "/api/import/csv",
-      "date,weight_kg,energy,off_protocol,sick,dor\n2026-06-10,,2,,,",
+      "date,weight_kg,energy,off_protocol,sick,alcool\n2026-06-10,,2,,,",
     )
 
     expect(rows()[0]).toMatchObject({
       alcohol: 1,
       energy: 2,
-      joint_pain: 2,
       off_protocol: 1,
       sick: 1,
     })

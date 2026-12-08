@@ -63,8 +63,6 @@ describe("header aliases", () => {
     ["Disposição", "disposition"],
     ["energy", "energy"],
     ["Energia", "energy"],
-    ["joint_pain", "jointPain"],
-    ["dor", "jointPain"],
     ["alcohol", "alcohol"],
     ["alcool", "alcohol"],
     ["Álcool", "alcohol"],
@@ -272,7 +270,6 @@ describe("row classification", () => {
 
   it.each([
     ["energy", "0", "6"],
-    ["joint_pain", "-1", "6"],
     ["alcohol", "4", "1.5"],
   ])("applies the %s limits", (column, below, above) => {
     const result = analyze(
@@ -292,14 +289,13 @@ describe("row classification", () => {
 
   it("reads the body-state columns into fields, flags as true", () => {
     const result = analyze(
-      "date,weight_kg,energia,dor,alcool,off_protocol,doente",
-      "2026-06-10,72,4,0,3,X,1",
+      "date,weight_kg,energia,alcool,off_protocol,doente",
+      "2026-06-10,72,4,3,X,1",
     )
 
     expect(result.validRows[0]?.fields).toEqual({
       alcohol: 3,
       energy: 4,
-      jointPain: 0,
       offProtocol: true,
       sick: true,
     })
@@ -428,7 +424,6 @@ describe("round trip", () => {
         date: "2026-06-10",
         disposition: 4,
         energy: null,
-        jointPain: null,
         alcohol: null,
         offProtocol: null,
         sick: null,
@@ -453,7 +448,7 @@ describe("round trip", () => {
     })
   })
 
-  it("round-trips all five body-state fields", () => {
+  it("round-trips all four body-state fields", () => {
     const csv = serializeMeasurementsCsv([
       {
         bodyFatPercentage: null,
@@ -461,7 +456,6 @@ describe("round trip", () => {
         date: "2026-06-10",
         disposition: null,
         energy: 2,
-        jointPain: 0,
         alcohol: 3,
         offProtocol: true,
         sick: null,
@@ -482,7 +476,6 @@ describe("round trip", () => {
     expect(result.validRows[0]?.fields).toEqual({
       alcohol: 3,
       energy: 2,
-      jointPain: 0,
       offProtocol: true,
     })
   })

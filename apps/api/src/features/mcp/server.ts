@@ -33,7 +33,6 @@ export const collectorMeasurementsOutputSchema: z.ZodType<CollectorMeasurementsR
         sleepHours: nullableNumber,
         disposition: nullableNumber,
         energy: nullableNumber,
-        jointPain: nullableNumber,
         alcohol: nullableNumber,
         offProtocol: z.literal(true).nullable(),
         sick: z.literal(true).nullable(),

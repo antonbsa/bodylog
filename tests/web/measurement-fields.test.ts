@@ -27,7 +27,6 @@ const record: Measurement = {
   date: "2026-06-10",
   disposition: null,
   energy: null,
-  jointPain: null,
   alcohol: null,
   offProtocol: null,
   sick: null,
@@ -67,9 +66,6 @@ describe("isFieldVisible", () => {
   })
 
   it("shows a hidden body-state field whose stored value is set, including a scale at 0 and a true flag", () => {
-    expect(
-      isFieldVisible(enabled, "jointPain", { ...record, jointPain: 0 }),
-    ).toBe(true)
     expect(isFieldVisible(enabled, "alcohol", { ...record, alcohol: 0 })).toBe(
       true,
     )
@@ -81,13 +77,7 @@ describe("isFieldVisible", () => {
   })
 
   it("keeps the body-state fields out of the default set", () => {
-    for (const field of [
-      "energy",
-      "jointPain",
-      "alcohol",
-      "offProtocol",
-      "sick",
-    ] as const) {
+    for (const field of ["energy", "alcohol", "offProtocol", "sick"] as const) {
       expect(isFieldVisible(DEFAULT_MEASUREMENT_FIELDS, field)).toBe(false)
     }
   })

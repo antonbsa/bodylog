@@ -291,7 +291,6 @@ describe("migration 20261204174523", () => {
 
     expect(db.prepare("SELECT * FROM measurements").get()).toMatchObject({
       id: "old",
-      joint_pain: null,
       energy: null,
       alcohol: null,
       off_protocol: null,
@@ -299,7 +298,7 @@ describe("migration 20261204174523", () => {
     })
   })
 
-  it("stores the three scales and the two flags", () => {
+  it("stores the two scales and the two flags", () => {
     const db = migrated([...base, "20261204174523"])
 
     db.exec(
@@ -307,12 +306,11 @@ describe("migration 20261204174523", () => {
        VALUES ('a', 'A', 't', 't')`,
     )
     db.exec(
-      `INSERT INTO measurements (id, user_id, date, weight_kg, joint_pain, energy, alcohol, off_protocol, sick, created_at, updated_at)
-       VALUES ('m', 'a', '2026-06-01', 72, 0, 3, 2, 1, NULL, 't', 't')`,
+      `INSERT INTO measurements (id, user_id, date, weight_kg, energy, alcohol, off_protocol, sick, created_at, updated_at)
+       VALUES ('m', 'a', '2026-06-01', 72, 3, 2, 1, NULL, 't', 't')`,
     )
 
     expect(db.prepare("SELECT * FROM measurements").get()).toMatchObject({
-      joint_pain: 0,
       energy: 3,
       alcohol: 2,
       off_protocol: 1,

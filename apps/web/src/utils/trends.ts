@@ -67,13 +67,6 @@ export const TREND_METRICS: TrendMetric[] = [
   {
     changeUnit: "pts",
     decimals: 1,
-    key: "jointPain",
-    label: "Dor",
-    unit: "/5",
-  },
-  {
-    changeUnit: "pts",
-    decimals: 1,
     key: "alcohol",
     label: "Álcool",
     unit: "/3",

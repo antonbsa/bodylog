@@ -46,7 +46,7 @@ _Avoid_: score, grade, performance
 
 ## Measurements
 
-**Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes, plus the body-state fields energy (1–5), joint pain (0–5), alcohol (0–3) and the off-protocol and sick flags, which every account starts with hidden. Each User has at most one per date; selecting a date with a Measurement edits it.
+**Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes, plus the body-state fields energy (1–5), alcohol (0–3) and the off-protocol and sick flags, which every account starts with hidden. Each User has at most one per date; selecting a date with a Measurement edits it.
 
 _Avoid_: entry, record (in UI copy), weigh-in
 

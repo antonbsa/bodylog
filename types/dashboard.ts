@@ -10,7 +10,6 @@ export type WeeklyAverages = {
   sleepHours: number | null
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   alcohol: number | null
 }
 

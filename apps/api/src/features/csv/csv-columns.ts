@@ -5,7 +5,6 @@ export type CsvField =
   | "date"
   | "disposition"
   | "energy"
-  | "jointPain"
   | "musclePercentage"
   | "notes"
   | "offProtocol"
@@ -31,7 +30,6 @@ export const FIELD_ALIASES: Record<CsvField, string[]> = {
   sleepHours: ["sleep_hours", "sono_horas", "Sono"],
   disposition: ["disposition", "disposicao", "Disposição"],
   energy: ["energy", "energia", "Energia"],
-  jointPain: ["joint_pain", "dor", "Dor"],
   alcohol: ["alcohol", "alcool", "Álcool"],
   offProtocol: [
     "off_protocol",

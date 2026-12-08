@@ -27,7 +27,6 @@ function createMeasurement(date: string, overrides: object = {}) {
     disposition: null,
     energy: null,
     id: `measurement-${date}`,
-    jointPain: null,
     musclePercentage: null,
     notes: null,
     offProtocol: null,

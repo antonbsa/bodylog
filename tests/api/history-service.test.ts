@@ -175,7 +175,6 @@ function measurement(input: {
     sleepHours: null,
     disposition: null,
     energy: null,
-    jointPain: null,
     alcohol: null,
     offProtocol: null,
     sick: null,

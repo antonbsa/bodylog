@@ -15,7 +15,6 @@ type MeasurementRow = {
   sleep_hours: number | null
   disposition: number | null
   energy: number | null
-  joint_pain: number | null
   alcohol: number | null
   off_protocol: number | null
   sick: number | null
@@ -38,7 +37,6 @@ describe("trends api", () => {
         body_fat_percentage: 18.5,
         disposition: 4,
         energy: 3,
-        joint_pain: 0,
         alcohol: 2,
         off_protocol: 1,
         sick: 1,
@@ -59,7 +57,6 @@ describe("trends api", () => {
       bodyFatPercentage: 18.5,
       disposition: 4,
       energy: 3,
-      jointPain: 0,
       alcohol: 2,
       musclePercentage: null,
       restingMetabolismKcal: 1650,
@@ -117,7 +114,6 @@ function measurementRow(
     sleep_hours: null,
     disposition: null,
     energy: null,
-    joint_pain: null,
     alcohol: null,
     off_protocol: null,
     sick: null,

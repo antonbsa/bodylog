@@ -29,7 +29,6 @@ function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
     date,
     disposition: null,
     energy: null,
-    jointPain: null,
     alcohol: null,
     musclePercentage: null,
     restingMetabolismKcal: null,
@@ -68,7 +67,6 @@ describe("metrics and units", () => {
       "Sono",
       "Disposição",
       "Energia",
-      "Dor",
       "Álcool",
     ])
     expect(TREND_METRICS.map((item) => item.key)).not.toContain("sick")
@@ -78,15 +76,15 @@ describe("metrics and units", () => {
     const keys = (enabled: Parameters<typeof filterShownMetrics>[1]) =>
       filterShownMetrics(TREND_METRICS, enabled).map((item) => item.key)
 
-    expect(keys(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("jointPain")
+    expect(keys(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("alcohol")
     expect(keys([...DEFAULT_MEASUREMENT_FIELDS, "energy", "alcohol"])).toEqual(
       expect.arrayContaining(["energy", "alcohol"]),
     )
-    expect(keys(["jointPain"])).toEqual(["weightKg", "jointPain"])
+    expect(keys(["alcohol"])).toEqual(["weightKg", "alcohol"])
   })
 
   it("gives the scales one decimal and a points change unit", () => {
-    for (const key of ["energy", "jointPain", "alcohol"] as const) {
+    for (const key of ["energy", "alcohol"] as const) {
       expect(getTrendMetric(key, "%")).toMatchObject({
         changeUnit: "pts",
         decimals: 1,
@@ -96,16 +94,13 @@ describe("metrics and units", () => {
 
   it("reads the body-state scales from the points, keeping a 0 value", () => {
     const points = [
-      point("2026-11-01", { jointPain: 0 }),
+      point("2026-11-01", { alcohol: 0 }),
       point("2026-11-02", { alcohol: 3, energy: 4 }),
       point("2026-11-03"),
     ]
 
-    expect(getMetricPoints(points, "jointPain")).toEqual(
-      values(["2026-11-01", 0]),
-    )
     expect(getMetricPoints(points, "alcohol")).toEqual(
-      values(["2026-11-02", 3]),
+      values(["2026-11-01", 0], ["2026-11-02", 3]),
     )
     expect(getMetricPoints(points, "energy")).toEqual(values(["2026-11-02", 4]))
   })

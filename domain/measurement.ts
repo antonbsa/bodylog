@@ -16,7 +16,6 @@ export const MEASUREMENT_LIMITS = {
   sleepHours: { max: 24, min: 0 },
   disposition: { integer: true, max: 5, min: 1 },
   energy: { integer: true, max: 5, min: 1 },
-  jointPain: { integer: true, max: 5, min: 0 },
   alcohol: { integer: true, max: 3, min: 0 },
 } as const satisfies Record<string, MeasurementLimit>
 

@@ -16,7 +16,6 @@ type MeasurementRow = {
   sleep_hours: number | null
   disposition: number | null
   energy: number | null
-  joint_pain: number | null
   alcohol: number | null
   off_protocol: number | null
   sick: number | null
@@ -51,7 +50,6 @@ const measurementColumns = `
   sleep_hours,
   disposition,
   energy,
-  joint_pain,
   alcohol,
   off_protocol,
   sick,
@@ -68,7 +66,6 @@ const importableFieldColumns = [
   ["sleepHours", "sleep_hours"],
   ["disposition", "disposition"],
   ["energy", "energy"],
-  ["jointPain", "joint_pain"],
   ["alcohol", "alcohol"],
   ["offProtocol", "off_protocol"],
   ["sick", "sick"],
@@ -102,7 +99,6 @@ export class MeasurementRepository {
       sleepHours: input.sleepHours ?? null,
       disposition: input.disposition ?? null,
       energy: input.energy ?? null,
-      jointPain: input.jointPain ?? null,
       alcohol: input.alcohol ?? null,
       offProtocol: input.offProtocol || null,
       sick: input.sick || null,
@@ -126,7 +122,6 @@ export class MeasurementRepository {
             sleep_hours,
             disposition,
             energy,
-            joint_pain,
             alcohol,
             off_protocol,
             sick,
@@ -134,7 +129,7 @@ export class MeasurementRepository {
             created_at,
             updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
       )
       .bind(
@@ -149,7 +144,6 @@ export class MeasurementRepository {
         measurement.sleepHours,
         measurement.disposition,
         measurement.energy,
-        measurement.jointPain,
         measurement.alcohol,
         measurement.offProtocol ? 1 : null,
         measurement.sick ? 1 : null,
@@ -179,7 +173,6 @@ export class MeasurementRepository {
             sleep_hours = ?,
             disposition = ?,
             energy = ?,
-            joint_pain = ?,
             alcohol = ?,
             off_protocol = ?,
             sick = ?,
@@ -197,7 +190,6 @@ export class MeasurementRepository {
         input.sleepHours ?? null,
         input.disposition ?? null,
         input.energy ?? null,
-        input.jointPain ?? null,
         input.alcohol ?? null,
         input.offProtocol ? 1 : null,
         input.sick ? 1 : null,
@@ -387,7 +379,6 @@ function mapMeasurementRow(row: MeasurementRow): Measurement {
     sleepHours: row.sleep_hours,
     disposition: row.disposition,
     energy: row.energy,
-    jointPain: row.joint_pain,
     alcohol: row.alcohol,
     offProtocol: row.off_protocol === 1 ? true : null,
     sick: row.sick === 1 ? true : null,

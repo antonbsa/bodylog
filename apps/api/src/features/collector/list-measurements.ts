@@ -51,7 +51,6 @@ export async function listCollectorMeasurements(
       sleepHours: measurement.sleepHours,
       disposition: measurement.disposition,
       energy: measurement.energy,
-      jointPain: measurement.jointPain,
       alcohol: measurement.alcohol,
       offProtocol: measurement.offProtocol,
       sick: measurement.sick,

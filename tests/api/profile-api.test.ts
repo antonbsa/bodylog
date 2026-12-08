@@ -174,7 +174,6 @@ describe("profile", () => {
     const expected = [
       "disposition",
       "energy",
-      "jointPain",
       "alcohol",
       "offProtocol",
       "sick",
@@ -186,7 +185,6 @@ describe("profile", () => {
         "sick",
         "offProtocol",
         "alcohol",
-        "jointPain",
         "energy",
         "disposition",
       ],

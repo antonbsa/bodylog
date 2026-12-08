@@ -25,7 +25,6 @@ const storedMeasurement: Measurement = {
   date: "2026-06-10",
   disposition: 4,
   energy: null,
-  jointPain: null,
   alcohol: null,
   offProtocol: null,
   sick: null,
@@ -98,7 +97,6 @@ describe("measurement form values", () => {
       bodyFatPercentage: 14.5,
       disposition: 4,
       energy: null,
-      jointPain: null,
       alcohol: null,
       offProtocol: null,
       sick: null,
@@ -134,7 +132,6 @@ describe("measurement form values", () => {
       ...storedMeasurement,
       alcohol: 0,
       energy: 2,
-      jointPain: 0,
       offProtocol: true,
       sick: null,
     }
@@ -143,14 +140,12 @@ describe("measurement form values", () => {
     expect(form).toMatchObject({
       alcohol: 0,
       energy: 2,
-      jointPain: 0,
       offProtocol: true,
       sick: null,
     })
     expect(buildMeasurementInput(form)).toMatchObject({
       alcohol: 0,
       energy: 2,
-      jointPain: 0,
       offProtocol: true,
       sick: null,
     })
@@ -169,7 +164,6 @@ describe("measurement form values", () => {
     expect(EMPTY_FORM).toMatchObject({
       alcohol: null,
       energy: null,
-      jointPain: null,
       offProtocol: null,
       sick: null,
     })
@@ -191,7 +185,6 @@ describe("measurement form values", () => {
     for (const change of [
       { alcohol: 1 },
       { energy: 3 },
-      { jointPain: 2 },
       { offProtocol: true as const },
       { sick: true as const },
     ]) {

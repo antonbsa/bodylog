@@ -65,7 +65,6 @@ describe("Measurement", () => {
       sleepHours: null,
       disposition: null,
       energy: null,
-      jointPain: null,
       alcohol: null,
       offProtocol: null,
       sick: null,
@@ -82,7 +81,6 @@ describe("measurement limits", () => {
     ["sleepHours", 0, 24],
     ["disposition", 1, 5],
     ["energy", 1, 5],
-    ["jointPain", 0, 5],
     ["alcohol", 0, 3],
   ] as const)(
     "%s accepts its boundaries and rejects values beyond",
@@ -94,7 +92,7 @@ describe("measurement limits", () => {
     },
   )
 
-  it.each(["disposition", "energy", "jointPain", "alcohol"] as const)(
+  it.each(["disposition", "energy", "alcohol"] as const)(
     "requires an integer %s",
     (field) => {
       expect(isWithinMeasurementLimit(field, 2)).toBe(true)
@@ -124,7 +122,6 @@ function createMeasurement(input: {
     sleepHours: null,
     disposition: null,
     energy: null,
-    jointPain: null,
     alcohol: null,
     offProtocol: null,
     sick: null,

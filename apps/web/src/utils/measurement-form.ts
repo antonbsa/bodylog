@@ -88,7 +88,6 @@ export type FormValues = {
   digits: Record<NumericFieldKey, string>
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   alcohol: number | null
   offProtocol: true | null
   sick: true | null
@@ -111,7 +110,6 @@ export const EMPTY_FORM: FormValues = {
   },
   disposition: null,
   energy: null,
-  jointPain: null,
   alcohol: null,
   offProtocol: null,
   sick: null,
@@ -138,7 +136,6 @@ export function formFromMeasurement(
     digits,
     disposition: measurement.disposition,
     energy: measurement.energy,
-    jointPain: measurement.jointPain,
     alcohol: measurement.alcohol,
     offProtocol: measurement.offProtocol,
     sick: measurement.sick,
@@ -150,7 +147,6 @@ export function isSameForm(a: FormValues, b: FormValues): boolean {
   return (
     a.disposition === b.disposition &&
     a.energy === b.energy &&
-    a.jointPain === b.jointPain &&
     a.alcohol === b.alcohol &&
     a.offProtocol === b.offProtocol &&
     a.sick === b.sick &&
@@ -214,7 +210,6 @@ export function buildMeasurementInput(
     bodyFatPercentage: getFieldNumber(values, "bodyFatPercentage"),
     disposition: values.disposition,
     energy: values.energy,
-    jointPain: values.jointPain,
     alcohol: values.alcohol,
     offProtocol: values.offProtocol,
     sick: values.sick,

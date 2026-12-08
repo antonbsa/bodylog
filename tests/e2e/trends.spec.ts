@@ -15,7 +15,6 @@ type TrendPoint = {
   date: string
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   musclePercentage: number | null
   restingMetabolismKcal: number | null
   sleepHours: number | null
@@ -31,7 +30,6 @@ function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
     date,
     disposition: null,
     energy: null,
-    jointPain: null,
     musclePercentage: null,
     restingMetabolismKcal: null,
     sleepHours: null,
@@ -552,12 +550,12 @@ test("the picker adds the body-state scales once enabled, and charts a 0-based o
 }) => {
   await mockTrends(page, [], {
     points: [
-      point("2026-11-03", { jointPain: 0, weightKg: 80 }),
-      point("2026-11-05", { jointPain: 2, weightKg: 80 }),
-      point("2026-11-10", { jointPain: 5, weightKg: 78 }),
+      point("2026-11-03", { alcohol: 0, weightKg: 80 }),
+      point("2026-11-05", { alcohol: 1, weightKg: 80 }),
+      point("2026-11-10", { alcohol: 3, weightKg: 78 }),
     ],
   })
-  await showMeasurementFields(page, ["energy", "jointPain", "alcohol"])
+  await showMeasurementFields(page, ["energy", "alcohol"])
   await page.goto("/tendencias")
   await openPicker(page)
 
@@ -571,13 +569,12 @@ test("the picker adds the body-state scales once enabled, and charts a 0-based o
     "Sono—",
     "Disposição—",
     "Energia—",
-    "Dor5,0 /5",
-    "Álcool—",
+    "Álcool3,0 /3",
   ])
 
-  await sheetRow(page, "Dor").click()
+  await sheetRow(page, "Álcool").click()
   await expect(
-    page.getByRole("img", { name: /^Gráfico de Dor, média/ }),
+    page.getByRole("img", { name: /^Gráfico de Álcool, média/ }),
   ).toBeVisible()
 })
 

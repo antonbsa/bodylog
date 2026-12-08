@@ -9,7 +9,6 @@ export type Measurement = {
   sleepHours: number | null
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   alcohol: number | null
   /** True or null, never false: an unchecked flag is unset (ADR 0053). */
   offProtocol: true | null
@@ -33,7 +32,6 @@ export type MeasurementInput = {
   sleepHours: number | null
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   alcohol: number | null
   /** The API also accepts false and stores it as null. */
   offProtocol: boolean | null

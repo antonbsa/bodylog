@@ -77,21 +77,19 @@ describe("WeekSummary", () => {
     })
   })
 
-  it("averages energy, joint pain and alcohol ignoring missing values, and still averages a record flagged off-protocol", () => {
+  it("averages energy and alcohol ignoring missing values, and still averages a record flagged off-protocol", () => {
     const summary = WeekSummary.forRange(
       [
         measurement({
           date: "2026-06-08",
           weightKg: 70,
           energy: 4,
-          jointPain: 0,
           alcohol: 1,
         }),
         measurement({
           date: "2026-06-09",
           weightKg: 72,
           energy: 3,
-          jointPain: 3,
           alcohol: 2,
           offProtocol: true,
           sick: true,
@@ -110,7 +108,6 @@ describe("WeekSummary", () => {
     expect(summary.averages).toMatchObject({
       weightKg: 71,
       energy: 3.5,
-      jointPain: 1.5,
       alcohol: 1.5,
     })
     expect(summary.averages).not.toHaveProperty("offProtocol")
@@ -206,7 +203,6 @@ function measurement(input: {
   sleepHours?: number | null
   disposition?: number | null
   energy?: number | null
-  jointPain?: number | null
   alcohol?: number | null
   offProtocol?: true | null
   sick?: true | null
@@ -223,7 +219,6 @@ function measurement(input: {
     sleepHours: input.sleepHours ?? null,
     disposition: input.disposition ?? null,
     energy: input.energy ?? null,
-    jointPain: input.jointPain ?? null,
     alcohol: input.alcohol ?? null,
     offProtocol: input.offProtocol ?? null,
     sick: input.sick ?? null,

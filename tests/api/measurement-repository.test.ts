@@ -24,7 +24,6 @@ describe("MeasurementRepository", () => {
       sleepHours: null,
       disposition: null,
       energy: null,
-      jointPain: null,
       alcohol: null,
       offProtocol: null,
       sick: null,
@@ -67,7 +66,6 @@ describe("MeasurementRepository", () => {
       sleepHours: null,
       disposition: null,
       energy: null,
-      jointPain: null,
       alcohol: null,
       offProtocol: null,
       sick: null,
@@ -137,7 +135,6 @@ describe("MeasurementRepository", () => {
       weightKg: 72.9,
       alcohol: 3,
       energy: 1,
-      jointPain: 0,
       offProtocol: true,
       sick: false,
     })
@@ -145,7 +142,6 @@ describe("MeasurementRepository", () => {
     expect(created).toMatchObject({
       alcohol: 3,
       energy: 1,
-      jointPain: 0,
       offProtocol: true,
       sick: null,
     })
@@ -153,7 +149,6 @@ describe("MeasurementRepository", () => {
     expect(db.measurementRows(USER_ID)[0]).toMatchObject({
       alcohol: 3,
       energy: 1,
-      joint_pain: 0,
       off_protocol: 1,
       sick: null,
     })
@@ -168,7 +163,6 @@ describe("MeasurementRepository", () => {
     expect(updated).toMatchObject({
       alcohol: null,
       energy: 4,
-      jointPain: null,
       offProtocol: null,
       sick: true,
     })
@@ -190,7 +184,6 @@ describe("MeasurementRepository", () => {
       sleepHours: null,
       disposition: null,
       energy: null,
-      jointPain: null,
       alcohol: null,
       offProtocol: null,
       sick: null,

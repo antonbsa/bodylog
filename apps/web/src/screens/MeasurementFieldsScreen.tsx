@@ -43,7 +43,6 @@ const GROUPS: Array<{
       { key: "sleepHours", label: "Sono" },
       { key: "disposition", label: "Disposição" },
       { key: "energy", label: "Energia" },
-      { key: "jointPain", label: "Dor" },
       { key: "alcohol", label: "Álcool" },
     ],
     id: "state",

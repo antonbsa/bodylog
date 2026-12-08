@@ -15,7 +15,6 @@ type Averages = Partial<{
   bodyFatPercentage: number | null
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   musclePercentage: number | null
   sleepHours: number | null
   waistCm: number | null
@@ -93,7 +92,6 @@ function toWeek(week: Week, isCurrent: boolean) {
       sleepHours: null,
       disposition: null,
       energy: null,
-      jointPain: null,
       alcohol: null,
       weightKg: null,
       ...week.averages,
@@ -592,10 +590,10 @@ test("Início lists the body-state scales once the account enabled them", async 
   page,
 }) => {
   await mockHome(page, {
-    current: currentWeek([TODAY], { alcohol: 1, energy: 3.5, jointPain: 0 }),
-    previous: previousWeek({ alcohol: 2, energy: 3, jointPain: 1 }),
+    current: currentWeek([TODAY], { alcohol: 1, energy: 3.5 }),
+    previous: previousWeek({ alcohol: 2, energy: 3 }),
   })
-  await showMeasurementFields(page, ["energy", "jointPain", "alcohol"])
+  await showMeasurementFields(page, ["energy", "alcohol"])
 
   await page.goto("/")
 
@@ -603,9 +601,6 @@ test("Início lists the body-state scales once the account enabled them", async 
 
   await expect(rows.filter({ hasText: /^Energia/ })).toHaveText(
     "Energia3,5/5Subiu 0,5 pts",
-  )
-  await expect(rows.filter({ hasText: /^Dor/ })).toHaveText(
-    "Dor0,0/5Caiu 1,0 pts",
   )
   await expect(rows.filter({ hasText: /^Álcool/ })).toHaveText(
     "Álcool1,0/3Caiu 1,0 pts",

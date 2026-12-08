@@ -36,7 +36,6 @@ const VALUE_FIELDS: CsvField[] = [
   "sleepHours",
   "disposition",
   "energy",
-  "jointPain",
   "alcohol",
   "offProtocol",
   "sick",
@@ -52,7 +51,6 @@ const NUMERIC_FIELDS = [
   "sleepHours",
   "disposition",
   "energy",
-  "jointPain",
   "alcohol",
 ] as const satisfies readonly (CsvField & LimitedField)[]
 

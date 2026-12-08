@@ -63,7 +63,6 @@ describe("weekly dashboard api", () => {
           sleepHours: 7.5,
           disposition: null,
           energy: null,
-          jointPain: null,
           alcohol: null,
         },
       },
@@ -86,27 +85,24 @@ describe("weekly dashboard api", () => {
           sleepHours: null,
           disposition: null,
           energy: null,
-          jointPain: null,
           alcohol: null,
         },
       },
     })
   })
 
-  it("averages energy, joint pain and alcohol but no flag, keeping an off-protocol record in every average", async () => {
+  it("averages energy and alcohol but no flag, keeping an off-protocol record in every average", async () => {
     const { env } = createSignedInEnv([
       {
         date: "2026-06-08",
         weight_kg: 70,
         energy: 4,
-        joint_pain: 1,
         alcohol: 0,
       },
       {
         date: "2026-06-09",
         weight_kg: 72,
         energy: 2,
-        joint_pain: 3,
         alcohol: 3,
         off_protocol: 1,
         sick: 1,
@@ -123,7 +119,6 @@ describe("weekly dashboard api", () => {
     expect(current.averages).toMatchObject({
       weightKg: 71,
       energy: 3,
-      jointPain: 2,
       alcohol: 1.5,
     })
     expect(current.averages).not.toHaveProperty("offProtocol")

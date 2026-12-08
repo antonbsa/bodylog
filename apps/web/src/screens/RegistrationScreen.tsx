@@ -88,7 +88,6 @@ const numberOptions = (values: number[]): ScaleOption[] =>
 
 const DISPOSITION_OPTIONS = numberOptions([1, 2, 3, 4, 5])
 const ENERGY_OPTIONS = numberOptions([1, 2, 3, 4, 5])
-const JOINT_PAIN_OPTIONS = numberOptions([0, 1, 2, 3, 4, 5])
 const ALCOHOL_OPTIONS: ScaleOption[] = [
   { detail: "0", label: "Nenhum", value: 0 },
   { detail: "1–2", label: "Pouco", value: 1 },
@@ -202,7 +201,6 @@ export function RegistrationScreen() {
   const showSleep = isShown("sleepHours")
   const showDisposition = isShown("disposition")
   const showEnergy = isShown("energy")
-  const showJointPain = isShown("jointPain")
   const showAlcohol = isShown("alcohol")
   const showOffProtocol = isShown("offProtocol")
   const showSick = isShown("sick")
@@ -452,11 +450,7 @@ export function RegistrationScreen() {
               </>
             ) : null}
 
-            {showSleep ||
-            showDisposition ||
-            showEnergy ||
-            showJointPain ||
-            showAlcohol ? (
+            {showSleep || showDisposition || showEnergy || showAlcohol ? (
               <>
                 <h2 className={sectionTitleClass}>Como você está</h2>
                 <Card>
@@ -514,24 +508,6 @@ export function RegistrationScreen() {
                       }
                       options={ENERGY_OPTIONS}
                       value={form.energy}
-                    />
-                  ) : null}
-                  {showJointPain ? (
-                    <ScaleField
-                      caption="últimas 24h"
-                      endLabels={{ high: "Dor forte", low: "Sem dor" }}
-                      hint={
-                        previous?.jointPain != null
-                          ? `anterior: ${previous.jointPain}`
-                          : ""
-                      }
-                      id="joint-pain"
-                      label="Dor"
-                      onChange={(jointPain) =>
-                        setForm((current) => ({ ...current, jointPain }))
-                      }
-                      options={JOINT_PAIN_OPTIONS}
-                      value={form.jointPain}
                     />
                   ) : null}
                   {showAlcohol ? (

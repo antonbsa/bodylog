@@ -182,7 +182,6 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
   const sleepHours = parseOptionalFiniteNumber(body.sleepHours)
   const disposition = parseOptionalFiniteNumber(body.disposition)
   const energy = parseOptionalFiniteNumber(body.energy)
-  const jointPain = parseOptionalFiniteNumber(body.jointPain)
   const alcohol = parseOptionalFiniteNumber(body.alcohol)
   const offProtocol = parseOptionalFlag(body.offProtocol)
   const sick = parseOptionalFlag(body.sick)
@@ -196,7 +195,6 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
     sleepHours === undefined ||
     disposition === undefined ||
     energy === undefined ||
-    jointPain === undefined ||
     alcohol === undefined ||
     offProtocol === undefined ||
     sick === undefined ||
@@ -214,7 +212,6 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
     sleepHours,
     disposition,
     energy,
-    jointPain,
     alcohol,
   }
   const isOutOfLimits = Object.entries(limitedValues).some(
@@ -236,7 +233,6 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
       sleepHours,
       disposition,
       energy,
-      jointPain,
       alcohol,
       offProtocol,
       sick,

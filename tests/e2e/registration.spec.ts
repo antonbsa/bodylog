@@ -18,7 +18,6 @@ type StoredMeasurement = {
   sleepHours: number | null
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   alcohol: number | null
   offProtocol: true | null
   sick: true | null
@@ -44,7 +43,6 @@ function createMeasurement(
     createdAt: "2026-06-09T12:00:00.000Z",
     disposition: null,
     energy: null,
-    jointPain: null,
     alcohol: null,
     offProtocol: null,
     sick: null,
@@ -322,7 +320,6 @@ test("creates a measurement for today and returns to Início", async ({
         bodyFatPercentage: 14.8,
         disposition: 5,
         energy: null,
-        jointPain: null,
         musclePercentage: null,
         offProtocol: null,
         notes: "Sem café",
@@ -515,7 +512,6 @@ test("saving an edit clears emptied fields with null", async ({ page }) => {
         bodyFatPercentage: 20,
         disposition: null,
         energy: null,
-        jointPain: null,
         musclePercentage: 40,
         notes: null,
         offProtocol: null,
@@ -1299,7 +1295,6 @@ test("a record with a value in a hidden field shows it filled and saves it", asy
     bodyFatPercentage: 20,
     disposition: 4,
     energy: null,
-    jointPain: null,
     musclePercentage: 40,
     notes: "Em jejum",
     offProtocol: null,
@@ -1324,7 +1319,6 @@ test("a new record sends null for hidden fields", async ({ page }) => {
     bodyFatPercentage: null,
     disposition: null,
     energy: null,
-    jointPain: null,
     musclePercentage: null,
     notes: null,
     offProtocol: null,
@@ -1386,7 +1380,7 @@ test("the body-state fields are hidden until enabled", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Como você está" }),
   ).toBeVisible()
-  for (const name of ["Energia", "Dor", "Álcool"]) {
+  for (const name of ["Energia", "Álcool"]) {
     await expect(page.getByRole("radiogroup", { name })).toHaveCount(0)
   }
   await expect(page.getByRole("heading", { name: "Contexto" })).toHaveCount(0)
@@ -1401,7 +1395,6 @@ test("a record sets every body-state field, with captions, and saves them", asyn
     measurementFields: [
       "disposition",
       "energy",
-      "jointPain",
       "alcohol",
       "offProtocol",
       "sick",
@@ -1416,23 +1409,18 @@ test("a record sets every body-state field, with captions, and saves them", asyn
   await expect(
     page.getByText("outro horário, após comer/beber/treinar ou outra balança"),
   ).toBeVisible()
-  await expect(page.getByText("últimas 24h")).toBeVisible()
   await expect(
     page.getByText(
       "ontem; 1 dose = lata de cerveja, taça de vinho ou dose de destilado",
     ),
   ).toBeVisible()
-  for (const label of ["Sem energia", "Com energia", "Sem dor", "Dor forte"]) {
+  for (const label of ["Sem energia", "Com energia"]) {
     await expect(page.getByText(label)).toBeVisible()
   }
 
   await page
     .getByRole("radiogroup", { name: "Energia" })
     .getByRole("radio", { name: "2" })
-    .click()
-  await page
-    .getByRole("radiogroup", { name: "Dor" })
-    .getByRole("radio", { name: "0" })
     .click()
   await page
     .getByRole("radiogroup", { name: "Álcool" })
@@ -1446,7 +1434,6 @@ test("a record sets every body-state field, with captions, and saves them", asyn
   expect(state.puts[0].body).toMatchObject({
     alcohol: 2,
     energy: 2,
-    jointPain: 0,
     offProtocol: true,
     sick: true,
     weightKg: 73.1,
@@ -1471,14 +1458,14 @@ test("the Contexto section sits between Como você está and Notas", async ({
 })
 
 test("tapping the selected body-state segment clears it", async ({ page }) => {
-  const state = await mockApi(page, { measurementFields: ["jointPain"] })
+  const state = await mockApi(page, { measurementFields: ["alcohol"] })
 
   await page.goto("/registro?data=2026-06-10")
   await field(page, "Peso").pressSequentially("731")
 
   const zero = page
-    .getByRole("radiogroup", { name: "Dor" })
-    .getByRole("radio", { name: "0" })
+    .getByRole("radiogroup", { name: "Álcool" })
+    .getByRole("radio", { name: /Nenhum/ })
 
   await zero.click()
   await expect(zero).toHaveAttribute("aria-checked", "true")
@@ -1487,7 +1474,7 @@ test("tapping the selected body-state segment clears it", async ({ page }) => {
   await page.getByRole("button", { name: "Salvar" }).click()
 
   await expect(page).toHaveURL("/")
-  expect(state.puts[0].body).toMatchObject({ jointPain: null })
+  expect(state.puts[0].body).toMatchObject({ alcohol: null })
 })
 
 test("unchecking a flag sends null for it", async ({ page }) => {
@@ -1518,7 +1505,6 @@ test("a stored body-state value in a hidden field shows and is kept on save", as
         alcohol: 0,
         date: EXISTING_DATE,
         energy: 4,
-        jointPain: 3,
         offProtocol: true,
       }),
     ],
@@ -1528,8 +1514,8 @@ test("a stored body-state value in a hidden field shows and is kept on save", as
 
   await expect(
     page
-      .getByRole("radiogroup", { name: "Dor" })
-      .getByRole("radio", { name: "3" }),
+      .getByRole("radiogroup", { name: "Energia" })
+      .getByRole("radio", { name: "4" }),
   ).toHaveAttribute("aria-checked", "true")
   await expect(
     page
@@ -1547,7 +1533,6 @@ test("a stored body-state value in a hidden field shows and is kept on save", as
   expect(state.puts[0].body).toMatchObject({
     alcohol: 0,
     energy: 4,
-    jointPain: 3,
     offProtocol: true,
     sick: null,
   })

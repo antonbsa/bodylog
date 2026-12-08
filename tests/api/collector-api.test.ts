@@ -106,7 +106,6 @@ describe("GET /api/collector/measurements", () => {
       derived: { bmi: 22.35, bodyFatKg: 10.28, muscleKg: null },
       disposition: null,
       energy: null,
-      jointPain: null,
       alcohol: null,
       offProtocol: null,
       sick: null,
@@ -127,7 +126,6 @@ describe("GET /api/collector/measurements", () => {
       alcohol: 2,
       date: "2026-06-13",
       energy: 3,
-      joint_pain: 0,
       off_protocol: 1,
       sick: 1,
       weight_kg: 72,
@@ -140,7 +138,6 @@ describe("GET /api/collector/measurements", () => {
     expect(body.items.at(-1)).toMatchObject({
       alcohol: 2,
       energy: 3,
-      jointPain: 0,
       offProtocol: true,
       sick: true,
     })

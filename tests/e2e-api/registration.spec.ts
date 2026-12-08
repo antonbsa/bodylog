@@ -44,13 +44,7 @@ test("saves the body-state fields and reopens them filled", async ({
 
   const enable = await context.request.patch("/api/me", {
     data: {
-      measurementFields: [
-        "energy",
-        "jointPain",
-        "alcohol",
-        "offProtocol",
-        "sick",
-      ],
+      measurementFields: ["energy", "alcohol", "offProtocol", "sick"],
     },
   })
 
@@ -63,10 +57,6 @@ test("saves the body-state fields and reopens them filled", async ({
   await page
     .getByRole("radiogroup", { name: "Energia" })
     .getByRole("radio", { name: "4" })
-    .click()
-  await page
-    .getByRole("radiogroup", { name: "Dor" })
-    .getByRole("radio", { name: "0" })
     .click()
   await page
     .getByRole("radiogroup", { name: "Álcool" })
@@ -82,11 +72,6 @@ test("saves the body-state fields and reopens them filled", async ({
     page
       .getByRole("radiogroup", { name: "Energia" })
       .getByRole("radio", { name: "4" }),
-  ).toHaveAttribute("aria-checked", "true")
-  await expect(
-    page
-      .getByRole("radiogroup", { name: "Dor" })
-      .getByRole("radio", { name: "0" }),
   ).toHaveAttribute("aria-checked", "true")
   await expect(
     page

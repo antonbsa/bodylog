@@ -127,7 +127,7 @@ Returns the signed-in user with the profile the app needs at start.
 }
 ```
 
-`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `jointPain`, `alcohol`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `jointPain`, `alcohol`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
+`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `alcohol`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
 
 #### Response 401
 
@@ -395,7 +395,6 @@ offset=number
       "sleepHours": 7.5,
       "disposition": 4,
       "energy": 3,
-      "jointPain": 0,
       "alcohol": 1,
       "offProtocol": true,
       "sick": null,
@@ -435,7 +434,6 @@ Finds a measurement by date.
     "sleepHours": null,
     "disposition": null,
     "energy": null,
-    "jointPain": null,
     "alcohol": null,
     "offProtocol": null,
     "sick": null,
@@ -475,7 +473,6 @@ Creates or updates the measurement for a date.
   "sleepHours": 7.5,
   "disposition": 4,
   "energy": 3,
-  "jointPain": 0,
   "alcohol": 1,
   "offProtocol": true,
   "sick": null,
@@ -488,7 +485,7 @@ Creates or updates the measurement for a date.
 - `weightKg` is required.
 - Other fields accept `number` or `null` (`notes` accepts a string or `null`); an omitted field is stored as `null`.
 - `offProtocol` and `sick` accept `true`, `false`, `null` or an omitted value; `false`, `null` and omitted are all stored as `null`, so responses carry `true` or `null`. Any other type (a string, a number) is rejected with `INVALID_MEASUREMENT_INPUT`.
-- Values outside the limits are rejected with the `INVALID_MEASUREMENT_INPUT` validation error (400): weight 20–300 kg, `bodyFatPercentage` and `musclePercentage` 1–80, `restingMetabolismKcal` 500–5000, `waistCm` 30–250, `sleepHours` 0–24, `disposition` an integer 1–5, `energy` an integer 1–5, `jointPain` an integer 0–5, `alcohol` an integer 0–3 (`0` none, `1` 1–2 doses, `2` 3–4, `3` 5 or more).
+- Values outside the limits are rejected with the `INVALID_MEASUREMENT_INPUT` validation error (400): weight 20–300 kg, `bodyFatPercentage` and `musclePercentage` 1–80, `restingMetabolismKcal` 500–5000, `waistCm` 30–250, `sleepHours` 0–24, `disposition` an integer 1–5, `energy` an integer 1–5, `alcohol` an integer 0–3 (`0` none, `1` 1–2 doses, `2` 3–4, `3` 5 or more).
 - `notes` is trimmed; a blank string after trimming is stored as `null`.
 - If the date already exists, update it.
 - If the date does not exist, create it.
@@ -508,7 +505,6 @@ Creates or updates the measurement for a date.
     "sleepHours": 7.5,
     "disposition": 4,
     "energy": 3,
-    "jointPain": 0,
     "alcohol": 1,
     "offProtocol": true,
     "sick": null,
@@ -541,7 +537,7 @@ Returns the weekly summaries of the current week and the previous week.
 
 The response must include week date ranges and measurement counts so the UI can show the weekly registration count against the 7-day target.
 
-Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy`, `jointPain` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
+Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
 
 #### Response 200
 
@@ -566,7 +562,6 @@ Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI ca
       "sleepHours": 7.5,
       "disposition": 4,
       "energy": 3.5,
-      "jointPain": 0.5,
       "alcohol": 1
     }
   },
@@ -587,7 +582,6 @@ Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI ca
       "sleepHours": 7,
       "disposition": 3,
       "energy": null,
-      "jointPain": null,
       "alcohol": null
     }
   }
@@ -666,7 +660,6 @@ Returns every measurement as one point, oldest first, for the Tendências screen
       "sleepHours": 7.5,
       "disposition": 4,
       "energy": 3,
-      "jointPain": 0,
       "alcohol": 1,
       "restingMetabolismKcal": 1650,
       "bmi": 25.83
@@ -686,7 +679,7 @@ Downloads all measurements as CSV.
 #### Response 200
 
 ```csv
-date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,joint_pain,alcohol,off_protocol,sick,notes,created_at,updated_at
+date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,notes,created_at,updated_at
 2026-06-10,72.9,14.46,43.72,1700,80.5,7.5,4,3,0,1,1,,Slept well,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z
 ```
 
@@ -725,7 +718,6 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 | `sleep_hours`             | `sleep_hours`, `sono_horas`, `sono`                                      |
 | `disposition`             | `disposition`, `disposicao`                                              |
 | `energy`                  | `energy`, `energia`                                                      |
-| `joint_pain`              | `joint_pain`, `dor`                                                      |
 | `alcohol`                 | `alcohol`, `alcool`                                                      |
 | `off_protocol`            | `off_protocol`, `fora_do_padrao`, `fora_do_protocolo`                    |
 | `sick`                    | `sick`, `doente`                                                         |
@@ -903,7 +895,6 @@ to=YYYY-MM-DD
       "sleepHours": 7.5,
       "disposition": 4,
       "energy": 3,
-      "jointPain": 0,
       "alcohol": 1,
       "offProtocol": true,
       "sick": null,

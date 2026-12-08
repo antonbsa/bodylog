@@ -22,7 +22,6 @@ export type CreateMeasurementInput = {
   sleepHours?: number | null
   disposition?: number | null
   energy?: number | null
-  jointPain?: number | null
   alcohol?: number | null
   offProtocol?: boolean | null
   sick?: boolean | null
@@ -38,7 +37,6 @@ export type UpdateMeasurementByDateInput = {
   sleepHours?: number | null
   disposition?: number | null
   energy?: number | null
-  jointPain?: number | null
   alcohol?: number | null
   offProtocol?: boolean | null
   sick?: boolean | null

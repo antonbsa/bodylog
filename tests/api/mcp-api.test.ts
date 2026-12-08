@@ -322,7 +322,6 @@ describe("POST /mcp", () => {
       alcohol: 1,
       date: "2026-06-13",
       energy: 5,
-      joint_pain: 4,
       off_protocol: 1,
       weight_kg: 72,
     })
@@ -333,7 +332,6 @@ describe("POST /mcp", () => {
     expect(result.structuredContent?.items.at(-1)).toMatchObject({
       alcohol: 1,
       energy: 5,
-      jointPain: 4,
       offProtocol: true,
       sick: null,
     })

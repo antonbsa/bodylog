@@ -56,12 +56,6 @@ const FIELD_DESCRIPTIONS: Record<CsvField, FieldDescription> = {
     type: "integer",
     unit: "-",
   },
-  jointPain: {
-    description:
-      "Dor nas articulações nas últimas 24h, de 0 (sem dor) a 5 (dor forte).",
-    type: "integer",
-    unit: "-",
-  },
   alcohol: {
     description:
       "Álcool do dia anterior: 0 nenhum, 1 pouco (1 a 2 doses), 2 moderado (3 a 4), 3 muito (5 ou mais). 1 dose = lata de cerveja, taça de vinho ou dose de destilado.",

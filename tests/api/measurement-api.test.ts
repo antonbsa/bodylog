@@ -14,7 +14,6 @@ type MeasurementRow = {
   sleep_hours: number | null
   disposition: number | null
   energy: number | null
-  joint_pain: number | null
   alcohol: number | null
   off_protocol: number | null
   sick: number | null
@@ -112,7 +111,6 @@ describe("measurement api", () => {
         sleepHours: null,
         disposition: null,
         energy: null,
-        jointPain: null,
         alcohol: null,
         offProtocol: null,
         sick: null,
@@ -241,7 +239,6 @@ describe("measurement api", () => {
           sleepHours: null,
           disposition: null,
           energy: null,
-          jointPain: null,
           alcohol: null,
           offProtocol: null,
           sick: null,
@@ -265,7 +262,6 @@ describe("measurement api", () => {
           sleepHours: null,
           disposition: null,
           energy: null,
-          jointPain: null,
           alcohol: null,
           offProtocol: null,
           sick: null,
@@ -315,7 +311,6 @@ describe("measurement api", () => {
         sleepHours: 7.5,
         disposition: 4,
         energy: 3,
-        jointPain: 0,
         alcohol: 2,
         offProtocol: 1,
         notes: 'Slept well, "no" coffee',
@@ -347,9 +342,9 @@ describe("measurement api", () => {
     )
     expect(await response.text()).toBe(
       [
-        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,joint_pain,alcohol,off_protocol,sick,notes,created_at,updated_at",
-        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,3,0,2,1,,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
-        "2026-06-09,72.1,,,,,,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
+        "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,notes,created_at,updated_at",
+        '2026-06-10,72.9,14.46,43.72,1700,81.5,7.5,4,3,2,1,,"Slept well, ""no"" coffee",2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z',
+        "2026-06-09,72.1,,,,,,,,,,,,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z",
       ].join("\n"),
     )
   })
@@ -374,7 +369,7 @@ describe("measurement api", () => {
     )
 
     expect((await response.text()).split("\n")[1]).toMatch(
-      /^2026-06-10,72\.9,14\.5,,,,,,,,,,,kept,/,
+      /^2026-06-10,72\.9,14\.5,,,,,,,,,,kept,/,
     )
   })
 
@@ -425,7 +420,6 @@ describe("measurement api", () => {
       item: {
         disposition: null,
         energy: null,
-        jointPain: null,
         alcohol: null,
         offProtocol: null,
         sick: null,
@@ -445,7 +439,6 @@ describe("measurement api", () => {
     ["sleepHours", 0, 24, -0.5, 24.5],
     ["disposition", 1, 5, 0, 6],
     ["energy", 1, 5, 0, 6],
-    ["jointPain", 0, 5, -1, 6],
     ["alcohol", 0, 3, -1, 4],
   ])(
     "accepts %s at its limits and rejects values outside them",
@@ -475,7 +468,6 @@ describe("measurement api", () => {
     const created = await putMeasurement(env, {
       alcohol: 2,
       energy: 3,
-      jointPain: 0,
       offProtocol: true,
       sick: true,
       weightKg: 72.9,
@@ -486,7 +478,6 @@ describe("measurement api", () => {
       item: {
         alcohol: 2,
         energy: 3,
-        jointPain: 0,
         offProtocol: true,
         sick: true,
       },
@@ -495,7 +486,6 @@ describe("measurement api", () => {
     const edited = await putMeasurement(env, {
       alcohol: 0,
       energy: 5,
-      jointPain: 5,
       offProtocol: false,
       sick: true,
       weightKg: 72.9,
@@ -505,7 +495,6 @@ describe("measurement api", () => {
       item: {
         alcohol: 0,
         energy: 5,
-        jointPain: 5,
         offProtocol: null,
         sick: true,
       },
@@ -521,7 +510,6 @@ describe("measurement api", () => {
       item: {
         alcohol: 0,
         energy: 5,
-        jointPain: 5,
         offProtocol: null,
         sick: true,
       },
@@ -551,7 +539,6 @@ describe("measurement api", () => {
       item: {
         alcohol: null,
         energy: null,
-        jointPain: null,
         offProtocol: null,
         sick: null,
       },
@@ -560,7 +547,6 @@ describe("measurement api", () => {
 
   it.each([
     ["energy", 3.5],
-    ["jointPain", "2"],
     ["alcohol", 1.5],
     ["offProtocol", "true"],
     ["offProtocol", 1],
@@ -685,7 +671,6 @@ function createMeasurementRow(input: {
   sleepHours?: number | null
   disposition?: number | null
   energy?: number | null
-  jointPain?: number | null
   alcohol?: number | null
   offProtocol?: number | null
   sick?: number | null
@@ -703,7 +688,6 @@ function createMeasurementRow(input: {
     sleep_hours: input.sleepHours ?? null,
     disposition: input.disposition ?? null,
     energy: input.energy ?? null,
-    joint_pain: input.jointPain ?? null,
     alcohol: input.alcohol ?? null,
     off_protocol: input.offProtocol ?? null,
     sick: input.sick ?? null,

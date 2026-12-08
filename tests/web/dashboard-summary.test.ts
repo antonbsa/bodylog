@@ -31,7 +31,6 @@ describe("getVariationChip", () => {
       bodyFatPercentage: "p.p.",
       disposition: "pts",
       energy: "pts",
-      jointPain: "pts",
       musclePercentage: "p.p.",
       sleepHours: "h",
       waistCm: "cm",
@@ -75,24 +74,22 @@ describe("getVariationChip", () => {
 })
 
 describe("weekly metrics for the body-state fields", () => {
-  it("lists energy, joint pain and alcohol after disposition, with no flag", () => {
+  it("lists energy and alcohol after disposition, with no flag", () => {
     const keys = WEEKLY_METRICS.map((metric) => metric.key)
 
     expect(keys.slice(keys.indexOf("disposition"))).toEqual([
       "disposition",
       "energy",
-      "jointPain",
       "alcohol",
     ])
     expect(keys).not.toContain("offProtocol")
     expect(keys).not.toContain("sick")
     expect(
       WEEKLY_METRICS.filter((metric) =>
-        ["energy", "jointPain", "alcohol"].includes(metric.key),
+        ["energy", "alcohol"].includes(metric.key),
       ).map((metric) => [metric.label, metric.unit]),
     ).toEqual([
       ["Energia", "/5"],
-      ["Dor", "/5"],
       ["Álcool", "/3"],
     ])
   })
@@ -104,13 +101,12 @@ describe("weekly metrics for the body-state fields", () => {
       )
 
     expect(shown(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("energy")
-    expect(shown([...DEFAULT_MEASUREMENT_FIELDS, "jointPain"])).toContain(
-      "jointPain",
+    expect(shown([...DEFAULT_MEASUREMENT_FIELDS, "alcohol"])).toContain(
+      "alcohol",
     )
-    expect(shown(["energy", "jointPain", "alcohol"])).toEqual([
+    expect(shown(["energy", "alcohol"])).toEqual([
       "weightKg",
       "energy",
-      "jointPain",
       "alcohol",
     ])
   })

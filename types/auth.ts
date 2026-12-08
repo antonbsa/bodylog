@@ -7,7 +7,6 @@ export type OptionalMeasurementField =
   | "sleepHours"
   | "disposition"
   | "energy"
-  | "jointPain"
   | "alcohol"
   | "offProtocol"
   | "sick"

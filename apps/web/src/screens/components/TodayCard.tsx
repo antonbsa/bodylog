@@ -73,7 +73,7 @@ const MINI_VALUES: Array<{
   decimals: 0 | 1
   key: Exclude<
     OptionalMeasurementField,
-    "alcohol" | "energy" | "jointPain" | "notes" | "offProtocol" | "sick"
+    "alcohol" | "energy" | "notes" | "offProtocol" | "sick"
   >
   label: string
   unit: string

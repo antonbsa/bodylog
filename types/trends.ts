@@ -5,7 +5,6 @@ export type TrendPoint = {
   date: string
   disposition: number | null
   energy: number | null
-  jointPain: number | null
   alcohol: number | null
   musclePercentage: number | null
   restingMetabolismKcal: number | null
