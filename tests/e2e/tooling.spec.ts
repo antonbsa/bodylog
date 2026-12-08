@@ -41,6 +41,7 @@ async function mockWeeklyDashboard(page: Page) {
             musclePercentage: 44,
             muscleKg: 32.56,
             restingMetabolismKcal: 1700,
+            jointPain: {},
           },
         },
         previous: {
@@ -57,6 +58,7 @@ async function mockWeeklyDashboard(page: Page) {
             musclePercentage: 42.75,
             muscleKg: 30.79,
             restingMetabolismKcal: 1690,
+            jointPain: {},
           },
         },
       }),

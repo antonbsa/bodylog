@@ -156,7 +156,7 @@ async function mockApi(page: Page, reminderTime: string | null = null) {
   })
   await page.route("**/api/dashboard/weekly", (route) => {
     const week = {
-      averages: {},
+      averages: { jointPain: {} },
       isCurrentWeek: true,
       isPartialWeek: true,
       measurementCount: 0,

@@ -31,7 +31,7 @@ async function mockApi(page: Page) {
   await page.route("**/api/goal", (route) => json(route, { goal: null }))
   await page.route("**/api/dashboard/weekly", (route) => {
     const week = {
-      averages: {},
+      averages: { jointPain: {} },
       isCurrentWeek: true,
       isPartialWeek: true,
       measurementCount: 0,

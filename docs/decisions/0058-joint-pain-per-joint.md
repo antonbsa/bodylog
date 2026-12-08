@@ -40,7 +40,7 @@ ADR 0053 left joint pain out of the body-state fields because one 0–5 score mi
 - **Design for the later slices.**
   - CSV has one column per joint, `joint_pain_<snake_key>` (`joint_pain_knee_right`), exported for every catalog joint. On import an empty cell keeps the stored value (ADR 0049), so a joint's pain cannot be cleared by CSV.
   - Weekly averages are computed per joint over the days that have a value.
-  - Início shows one week row per joint with a level in the weeks it compares, and Tendências one metric per joint with a level in the account's records (one line at a time, ADR 0030).
+  - Início shows one week row per joint with a level in the weeks it compares, and Tendências one "Dor articular" metric with a select of the joints with a level in the account's records, in catalog order (one line at a time, ADR 0030).
 
 ## Consequences
 

@@ -118,6 +118,7 @@ async function mockApi(
         muscleKg: null,
         musclePercentage: null,
         restingMetabolismKcal: null,
+        jointPain: {},
         weightKg: null,
       },
       isCurrentWeek: true,
