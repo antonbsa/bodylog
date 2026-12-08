@@ -11,8 +11,6 @@
       "Bash(*d1 migrations apply*--remote*)",
       "Bash(*d1 export*--remote*)",
       "Bash(*d1 time-travel*)",
-      "Bash(npm run db:query:remote*)",
-      "Bash(npm run db:migrate:remote*)",
       "Edit(//**/.env.local)",
       "Edit(//**/.env.production)",
       "Bash(rm *.env.*)",

@@ -58,13 +58,13 @@ The dry run lists the static assets and the `DB` binding.
 Migrations are versioned under `infra/migrations/` (named `<YYYYMMDDHHMMSS>_<snake_case_name>.sql`, ADR 0045), and the deploy workflows apply pending ones: preview on merge, production on release. To apply them to production by hand:
 
 ```sh
-npm run db:migrate:remote
+npx wrangler d1 migrations apply DB --config apps/api/wrangler.toml --env production --remote
 ```
 
 Query production ad hoc with:
 
 ```sh
-npm run db:query:remote -- "SELECT COUNT(*) AS count FROM measurements"
+npx wrangler d1 execute DB --config apps/api/wrangler.toml --env production --remote --command "SELECT COUNT(*) AS count FROM measurements"
 ```
 
-Both scripts pass `--env production`; without it, `--remote` targets the placeholder local database and fails instead of reaching production data. For preview, run the same `wrangler d1` commands from `apps/api` with `--env preview --remote`.
+Both commands need `--env production`; without it, `--remote` targets the placeholder local database and fails instead of reaching production data. For preview, use `--env preview` instead.
