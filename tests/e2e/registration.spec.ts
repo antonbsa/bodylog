@@ -1,4 +1,5 @@
 import type { OptionalMeasurementField } from "../../types/auth"
+import type { JointKey, JointPain } from "../../types/measurements"
 import {
   expect,
   type Page,
@@ -21,6 +22,7 @@ type StoredMeasurement = {
   alcohol: number | null
   offProtocol: true | null
   sick: true | null
+  jointPain: JointPain
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -46,6 +48,7 @@ function createMeasurement(
     alcohol: null,
     offProtocol: null,
     sick: null,
+    jointPain: {},
     id: `measurement-${overrides.date}`,
     musclePercentage: null,
     notes: null,
@@ -88,6 +91,7 @@ async function mockApi(
     measurementFields?: OptionalMeasurementField[]
     putDelayMs?: number
     records?: StoredMeasurement[]
+    trackedJoints?: JointKey[]
   } = {},
 ): Promise<ApiState> {
   const state: ApiState = { deletedIds: [], listQueries: [], puts: [] }
@@ -96,6 +100,7 @@ async function mockApi(
     ...signedInSession.user,
     measurementFields:
       options.measurementFields ?? signedInSession.user.measurementFields,
+    trackedJoints: options.trackedJoints ?? [],
   }
 
   await page.route("**/api/auth/session", (route) =>
@@ -325,6 +330,7 @@ test("creates a measurement for today and returns to Início", async ({
         notes: "Sem café",
         restingMetabolismKcal: 1700,
         sick: null,
+        jointPain: {},
         sleepHours: null,
         waistCm: 80.5,
         weightKg: 72.4,
@@ -517,6 +523,7 @@ test("saving an edit clears emptied fields with null", async ({ page }) => {
         offProtocol: null,
         restingMetabolismKcal: 1700,
         sick: null,
+        jointPain: {},
         sleepHours: null,
         waistCm: null,
         weightKg: 73.1,
@@ -1300,6 +1307,7 @@ test("a record with a value in a hidden field shows it filled and saves it", asy
     offProtocol: null,
     restingMetabolismKcal: 1700,
     sick: null,
+    jointPain: {},
     sleepHours: 7.5,
     waistCm: 80.5,
     weightKg: 73.1,
@@ -1324,6 +1332,7 @@ test("a new record sends null for hidden fields", async ({ page }) => {
     offProtocol: null,
     restingMetabolismKcal: null,
     sick: null,
+    jointPain: {},
     sleepHours: null,
     waistCm: null,
     weightKg: 73.1,
@@ -1573,4 +1582,147 @@ test("Álcool's four two-line segments fit a 390 px screen", async ({
       await radio.evaluate((node) => node.scrollWidth <= node.clientWidth),
     ).toBe(true)
   }
+})
+
+const jointScale = (page: Page, name: string) =>
+  page.getByRole("radiogroup", { name: `Dor · ${name}` })
+
+test("Registro shows no pain scale while no joint is tracked", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+
+  await expect(page.getByRole("radiogroup", { name: /^Dor/ })).toHaveCount(0)
+})
+
+test("Como você está hides when nothing in it is shown", async ({ page }) => {
+  await mockApi(page, { measurementFields: [] })
+  await page.goto("/registro?data=2026-06-10")
+
+  await expect(page.getByText("Como você está")).toHaveCount(0)
+
+  await mockApi(page, { measurementFields: [], trackedJoints: ["kneeRight"] })
+  await page.goto("/registro?data=2026-06-11")
+
+  await expect(page.getByText("Como você está")).toBeVisible()
+})
+
+test("tracked joints get a 0 to 5 scale each, saved independently", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    records: [
+      createMeasurement({ date: PREVIOUS_DATE, jointPain: { kneeRight: 3 } }),
+    ],
+    trackedJoints: ["kneeRight", "shoulderLeft"],
+  })
+
+  await page.goto("/registro?data=2026-06-10")
+
+  const knee = jointScale(page, "Joelho direito")
+  const shoulder = jointScale(page, "Ombro esquerdo")
+
+  await expect(page.getByRole("radiogroup", { name: /^Dor/ })).toHaveCount(2)
+  await expect(knee.getByRole("radio")).toHaveText([
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+  ])
+  await expect(page.getByText("últimas 24h")).toHaveCount(2)
+  await expect(page.getByText("Sem dor")).toHaveCount(2)
+  await expect(page.getByText("Dor forte")).toHaveCount(2)
+  await expect(page.getByText("anterior: 3")).toBeVisible()
+  // Catalog order: the shoulder comes before the knee.
+  expect(
+    await page
+      .getByRole("radiogroup", { name: /^Dor/ })
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("aria-labelledby")),
+      ),
+  ).toEqual(["joint-pain-shoulderLeft-label", "joint-pain-kneeRight-label"])
+
+  await field(page, "Peso").pressSequentially("731")
+  await knee.getByRole("radio", { name: "0" }).click()
+  await page.getByRole("button", { name: "Salvar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[0].body).toMatchObject({ jointPain: { kneeRight: 0 } })
+
+  await page.goto("/registro?data=2026-06-10")
+  await shoulder.getByRole("radio", { name: "4" }).click()
+  await expect(knee.getByRole("radio", { name: "0" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  )
+  await page.getByRole("button", { name: "Atualizar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts[1].body).toMatchObject({
+    jointPain: { kneeRight: 0, shoulderLeft: 4 },
+  })
+})
+
+test("tapping the selected pain segment clears the joint from the PUT body", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    records: [
+      createMeasurement({
+        date: EXISTING_DATE,
+        jointPain: { kneeRight: 2, neck: 1 },
+      }),
+    ],
+    trackedJoints: ["kneeRight", "neck"],
+  })
+
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  const selected = jointScale(page, "Joelho direito").getByRole("radio", {
+    name: "2",
+  })
+
+  await expect(selected).toHaveAttribute("aria-checked", "true")
+  await selected.click()
+  await expect(selected).toHaveAttribute("aria-checked", "false")
+  await page.getByRole("button", { name: "Atualizar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect((state.puts[0].body as { jointPain: unknown }).jointPain).toEqual({
+    neck: 1,
+  })
+})
+
+test("a stored value for an untracked joint shows its scale and is kept on save", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    records: [
+      createMeasurement({
+        date: EXISTING_DATE,
+        jointPain: { hipRight: 0, kneeRight: 4 },
+      }),
+    ],
+    trackedJoints: ["kneeRight"],
+  })
+
+  await page.goto(`/registro?data=${EXISTING_DATE}`)
+
+  await expect(page.getByRole("radiogroup", { name: /^Dor/ })).toHaveCount(2)
+  await expect(
+    jointScale(page, "Quadril direito").getByRole("radio", { name: "0" }),
+  ).toHaveAttribute("aria-checked", "true")
+
+  await clearField(page, "Peso")
+  await field(page, "Peso").pressSequentially("731")
+  await page.getByRole("button", { name: "Atualizar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect((state.puts[0].body as { jointPain: unknown }).jointPain).toEqual({
+    hipRight: 0,
+    kneeRight: 4,
+  })
 })

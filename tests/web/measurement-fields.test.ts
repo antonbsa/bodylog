@@ -9,6 +9,7 @@ import {
   isFieldVisible,
   isMetricShown,
   toggleMeasurementField,
+  shownJoints,
   toggleTrackedJoint,
 } from "../../apps/web/src/utils/measurement-fields"
 
@@ -122,6 +123,30 @@ describe("toggleTrackedJoint", () => {
     expect(toggleTrackedJoint(["neck", "kneeRight"], "neck", false)).toEqual([
       "kneeRight",
     ])
+  })
+})
+
+describe("shownJoints", () => {
+  const stored = { ...record, jointPain: { kneeRight: 0, neck: 2 } }
+
+  it("lists the tracked joints in catalog order", () => {
+    expect(shownJoints(["kneeRight", "shoulderLeft"])).toEqual([
+      "shoulderLeft",
+      "kneeRight",
+    ])
+    expect(shownJoints([])).toEqual([])
+  })
+
+  it("adds the joints the stored record holds a level for, 0 included", () => {
+    expect(shownJoints(["shoulderLeft"], stored)).toEqual([
+      "neck",
+      "shoulderLeft",
+      "kneeRight",
+    ])
+  })
+
+  it("does not repeat a joint that is tracked and stored", () => {
+    expect(shownJoints(["neck"], stored)).toEqual(["neck", "kneeRight"])
   })
 })
 

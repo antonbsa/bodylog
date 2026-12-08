@@ -74,7 +74,7 @@ Full-screen route (for example `/registro?data=YYYY-MM-DD`), outside the tab lay
   1. Balança: peso (kg), gordura (%), músculo (%), metabolismo (kcal).
   2. Calculados, only in edit mode: IMC, gordura (kg) and músculo (kg), read only, computed from the current weight and percentages. IMC always shows; gordura (kg) shows only while gordura is shown and músculo (kg) while músculo is.
   3. Medidas: cintura (cm).
-  4. Como você está: sono (h, captioned "noite passada"), disposição, energia and álcool (ADR 0053).
+  4. Como você está: sono (h, captioned "noite passada"), disposição, energia and álcool (ADR 0053), then one 0–5 scale per shown joint (ADR 0058): labeled "Dor · Joelho direito", captioned "últimas 24h", with "Sem dor" and "Dor forte" under the ends and the "anterior: N" hint like the other scales. A joint shows when it is tracked in Ajustes or the loaded record holds a level for it, in catalog order; an empty scale is not recorded (never 0) and tapping the selected segment clears it.
   5. Contexto: two switches, "Pesagem fora do padrão" (captioned "outro horário, após comer/beber/treinar ou outra balança") and "Doente / com sintomas"; checked saves the flag and unchecked clears it (ADR 0053).
   6. Notas: a multi-line text area with the placeholder "Opcional".
 - Only weight is required.

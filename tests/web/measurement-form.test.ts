@@ -11,6 +11,7 @@ import {
   stepSleepDigits,
   validateField,
   validateForm,
+  withJointPain,
   type FormValues,
 } from "../../apps/web/src/utils/measurement-form"
 import type { Measurement } from "../../types/measurements"
@@ -101,6 +102,7 @@ describe("measurement form values", () => {
       alcohol: null,
       offProtocol: null,
       sick: null,
+      jointPain: {},
       musclePercentage: 43.7,
       notes: "Slept well",
       restingMetabolismKcal: 1700,
@@ -150,6 +152,60 @@ describe("measurement form values", () => {
       offProtocol: true,
       sick: null,
     })
+  })
+
+  it("carries every stored joint, tracked or not, 0 included, into the PUT body", () => {
+    const stored: Measurement = {
+      ...storedMeasurement,
+      jointPain: { kneeRight: 0, shoulderLeft: 3 },
+    }
+    const form = formFromMeasurement(stored)
+
+    expect(form.jointPain).toEqual({ kneeRight: 0, shoulderLeft: 3 })
+    expect(buildMeasurementInput(form)?.jointPain).toEqual({
+      kneeRight: 0,
+      shoulderLeft: 3,
+    })
+    expect(
+      buildMeasurementInput(formWith({ weightKg: "725" }))?.jointPain,
+    ).toEqual({})
+  })
+
+  it("leaves a cleared joint out of the PUT body", () => {
+    const form = formFromMeasurement({
+      ...storedMeasurement,
+      jointPain: { kneeRight: 2, neck: 1 },
+    })
+    const cleared = {
+      ...form,
+      jointPain: withJointPain(form.jointPain, "kneeRight", null),
+    }
+
+    expect(buildMeasurementInput(cleared)?.jointPain).toEqual({ neck: 1 })
+    expect(form.jointPain).toEqual({ kneeRight: 2, neck: 1 })
+  })
+
+  it("sets and replaces a joint level, keeping 0", () => {
+    expect(withJointPain({}, "neck", 0)).toEqual({ neck: 0 })
+    expect(withJointPain({ neck: 0 }, "neck", 4)).toEqual({ neck: 4 })
+  })
+
+  it("sees a changed joint level as a change", () => {
+    const base = formFromMeasurement({
+      ...storedMeasurement,
+      jointPain: { kneeRight: 2 },
+    })
+
+    expect(isSameForm(base, { ...base, jointPain: { kneeRight: 2 } })).toBe(
+      true,
+    )
+    expect(isSameForm(base, { ...base, jointPain: { kneeRight: 3 } })).toBe(
+      false,
+    )
+    expect(isSameForm(base, { ...base, jointPain: {} })).toBe(false)
+    expect(
+      isSameForm(base, { ...base, jointPain: { kneeRight: 2, neck: 0 } }),
+    ).toBe(false)
   })
 
   it("sends null for a flag that was unchecked", () => {

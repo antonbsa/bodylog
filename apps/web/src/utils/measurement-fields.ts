@@ -1,4 +1,4 @@
-import { normalizeTrackedJoints } from "../../../../domain/joints"
+import { JOINT_KEYS, normalizeTrackedJoints } from "../../../../domain/joints"
 import {
   DEFAULT_MEASUREMENT_FIELDS,
   normalizeMeasurementFields,
@@ -44,6 +44,17 @@ export function toggleTrackedJoint(
 ): JointKey[] {
   return normalizeTrackedJoints(
     on ? [...tracked, joint] : tracked.filter((item) => item !== joint),
+  )
+}
+
+/** The joints Registro shows a pain scale for, in catalog order: the tracked ones and those the stored record (not the form) holds a level for (ADR 0058). */
+export function shownJoints(
+  tracked: readonly JointKey[],
+  stored?: Measurement | null,
+): JointKey[] {
+  return JOINT_KEYS.filter(
+    (joint) =>
+      tracked.includes(joint) || (stored?.jointPain[joint] ?? null) !== null,
   )
 }
 

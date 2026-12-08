@@ -5,6 +5,7 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 
+import { JOINT_LABELS } from "../../../../domain/joints"
 import { formatApiErrorMessage } from "../../../../infra/errors"
 import { deleteMeasurement, saveMeasurementByDate } from "../api/measurements"
 import { invalidateMeasurementData, queryKeys } from "../api/queryKeys"
@@ -42,12 +43,14 @@ import {
   nextFieldToFocus,
   stepSleepDigits,
   validateForm,
+  withJointPain,
   type FormValues,
   type NumericFieldKey,
 } from "../utils/measurement-form"
 import {
   enabledMeasurementFields,
   isFieldVisible,
+  shownJoints,
 } from "../utils/measurement-fields"
 import { formatOneDecimal } from "../utils/number-format"
 import { formatMaskedDigits, numberToMaskedDigits } from "../utils/numeric-mask"
@@ -88,6 +91,7 @@ const numberOptions = (values: number[]): ScaleOption[] =>
 
 const DISPOSITION_OPTIONS = numberOptions([1, 2, 3, 4, 5])
 const ENERGY_OPTIONS = numberOptions([1, 2, 3, 4, 5])
+const JOINT_PAIN_OPTIONS = numberOptions([0, 1, 2, 3, 4, 5])
 const ALCOHOL_OPTIONS: ScaleOption[] = [
   { detail: "0", label: "Nenhum", value: 0 },
   { detail: "1–2", label: "Pouco", value: 1 },
@@ -132,7 +136,8 @@ export function RegistrationScreen() {
   )
   const data = writeSnapshot ?? liveData
   const toast = useToast()
-  const enabledFields = enabledMeasurementFields(useSessionUser().data)
+  const sessionUser = useSessionUser().data
+  const enabledFields = enabledMeasurementFields(sessionUser)
   const [form, setForm] = useState<FormValues>(EMPTY_FORM)
   const [touched, setTouched] = useState<
     Partial<Record<NumericFieldKey, true>>
@@ -205,6 +210,10 @@ export function RegistrationScreen() {
   const showOffProtocol = isShown("offProtocol")
   const showSick = isShown("sick")
   const showNotes = isShown("notes")
+  const joints = shownJoints(
+    sessionUser?.trackedJoints ?? [],
+    data?.measurement,
+  )
 
   function visibleError(key: NumericFieldKey): string {
     return touched[key] || showAllErrors ? (errors[key] ?? "") : ""
@@ -450,7 +459,11 @@ export function RegistrationScreen() {
               </>
             ) : null}
 
-            {showSleep || showDisposition || showEnergy || showAlcohol ? (
+            {showSleep ||
+            showDisposition ||
+            showEnergy ||
+            showAlcohol ||
+            joints.length > 0 ? (
               <>
                 <h2 className={sectionTitleClass}>Como você está</h2>
                 <Card>
@@ -527,6 +540,32 @@ export function RegistrationScreen() {
                       value={form.alcohol}
                     />
                   ) : null}
+                  {joints.map((joint) => (
+                    <ScaleField
+                      caption="últimas 24h"
+                      endLabels={{ high: "Dor forte", low: "Sem dor" }}
+                      hint={
+                        previous?.jointPain[joint] != null
+                          ? `anterior: ${previous.jointPain[joint]}`
+                          : ""
+                      }
+                      id={`joint-pain-${joint}`}
+                      key={joint}
+                      label={`Dor · ${JOINT_LABELS[joint]}`}
+                      onChange={(level) =>
+                        setForm((current) => ({
+                          ...current,
+                          jointPain: withJointPain(
+                            current.jointPain,
+                            joint,
+                            level,
+                          ),
+                        }))
+                      }
+                      options={JOINT_PAIN_OPTIONS}
+                      value={form.jointPain[joint] ?? null}
+                    />
+                  ))}
                 </Card>
               </>
             ) : null}

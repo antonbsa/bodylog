@@ -1,3 +1,4 @@
+import { JOINT_KEYS } from "../../../../domain/joints"
 import {
   MEASUREMENT_LIMITS,
   calculateDerivedValues,
@@ -5,6 +6,8 @@ import {
 } from "../../../../domain/measurement"
 import { maskedDigitsToNumber, numberToMaskedDigits } from "./numeric-mask"
 import type {
+  JointKey,
+  JointPain,
   Measurement,
   MeasurementDerivedValues,
   MeasurementInput,
@@ -91,6 +94,8 @@ export type FormValues = {
   alcohol: number | null
   offProtocol: true | null
   sick: true | null
+  /** Every recorded joint, tracked or not, so saving never drops one. */
+  jointPain: JointPain
   notes: string
 }
 
@@ -113,6 +118,7 @@ export const EMPTY_FORM: FormValues = {
   alcohol: null,
   offProtocol: null,
   sick: null,
+  jointPain: {},
   notes: "",
 }
 
@@ -139,6 +145,7 @@ export function formFromMeasurement(
     alcohol: measurement.alcohol,
     offProtocol: measurement.offProtocol,
     sick: measurement.sick,
+    jointPain: { ...measurement.jointPain },
     notes: measurement.notes ?? "",
   }
 }
@@ -150,9 +157,27 @@ export function isSameForm(a: FormValues, b: FormValues): boolean {
     a.alcohol === b.alcohol &&
     a.offProtocol === b.offProtocol &&
     a.sick === b.sick &&
+    JOINT_KEYS.every((joint) => a.jointPain[joint] === b.jointPain[joint]) &&
     a.notes === b.notes &&
     NUMERIC_FIELD_ORDER.every((key) => a.digits[key] === b.digits[key])
   )
+}
+
+/** The pain map with the joint set to the level; null removes it, since a joint without a level is not recorded. */
+export function withJointPain(
+  jointPain: JointPain,
+  joint: JointKey,
+  level: number | null,
+): JointPain {
+  const next = { ...jointPain }
+
+  if (level === null) {
+    delete next[joint]
+  } else {
+    next[joint] = level
+  }
+
+  return next
 }
 
 export function getFieldNumber(
@@ -213,6 +238,7 @@ export function buildMeasurementInput(
     alcohol: values.alcohol,
     offProtocol: values.offProtocol,
     sick: values.sick,
+    jointPain: { ...values.jointPain },
     musclePercentage: getFieldNumber(values, "musclePercentage"),
     notes: normalizeNotes(values.notes),
     restingMetabolismKcal: getFieldNumber(values, "restingMetabolismKcal"),
