@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["local-db/**/*.ts"]
+  "include": ["local-db/**/*.ts", "dev/**/*.ts"]
 }

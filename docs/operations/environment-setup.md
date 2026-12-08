@@ -46,7 +46,7 @@ For Google, add `http://localhost:5173/api/auth/google/callback` as an **Authori
 
 `wrangler dev` loads `.env.local` after `.env.development`, so these replace the placeholders. Without them, **Entrar com GitHub** reaches GitHub with a placeholder client id and GitHub rejects it.
 
-The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker sees the Vite origin and derives that callback even though it listens on 8787; Vite runs with `strictPort`, so the port can't drift. GitHub sign-in doesn't work from a phone via `dev:lan` (the callback stays on localhost): use **Entrar como dev** there and test GitHub sign-in on preview.
+The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker sees the Vite origin and derives that callback even though it listens on 8787. Vite runs with `strictPort`, so the port only changes when `npm run dev` moves an extra instance to 5183 and up, where GitHub and Google sign-in fail on the unregistered callback: use **Entrar como dev** there. GitHub sign-in doesn't work from a phone via `dev:lan` (the callback stays on localhost): use **Entrar como dev** there and test GitHub sign-in on preview.
 
 ## Test the Daily Reminder Locally
 

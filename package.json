@@ -11,8 +11,8 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:lan": "concurrently -k -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web -- --host 0.0.0.0\"",
+    "dev": "tsx infra/scripts/dev/cli.ts",
+    "dev:lan": "tsx infra/scripts/dev/cli.ts --host 0.0.0.0",
     "dev:api": "npm --workspace @bodylog/api run dev",
     "dev:web": "npm --workspace @bodylog/web run dev --",
     "build": "npm --workspace @bodylog/web run build",
