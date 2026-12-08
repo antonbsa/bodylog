@@ -1,4 +1,4 @@
-// PreToolUse guard for Bash: turns AGENTS.md rules that prose alone can't enforce into hard checks. They must hold in bypassPermissions mode too, where `ask` rules in settings.json never prompt.
+// PreToolUse guard for Bash: hard-enforces the repo rules prose alone cannot. They must hold in bypassPermissions mode too, where `ask` rules in settings.json never prompt.
 import { decide, readHookInput } from "./hook-io.mjs"
 
 const input = readHookInput()
@@ -29,7 +29,7 @@ function program(tokens) {
 
 // Release: publishing a GitHub release is the production deploy (ADR 0041), so agents only ever create drafts.
 const RELEASE_DENY =
-  'Publishing a GitHub release deploys production and stays a human action (AGENTS.md "Workflow"). Create it with `--draft`.'
+  'Publishing a GitHub release deploys production and stays a human action. Create it with `--draft`.'
 if (
   /\bgh\s+release\s+create\b/.test(command) &&
   !/--draft\b(?!=false)/.test(command)
@@ -50,11 +50,11 @@ if (
   decide("deny", RELEASE_DENY)
 }
 
-// Root .env.local / .env.production hold real values that exist nowhere else (AGENTS.md "Env Vars"). Only the command text is checked.
+// Root .env.local / .env.production hold real values that exist nowhere else. Only the command text is checked.
 const SECRET_ENV = /(^|[/=])\.env\.(local|production)$/
 const isSecretEnv = (token) => SECRET_ENV.test(token)
 const ENV_DENY =
-  'Writing, moving or deleting .env.local/.env.production is blocked: they hold real values that exist nowhere else (AGENTS.md "Env Vars"). Stop and ask the user to make this change.'
+  'Writing, moving or deleting .env.local/.env.production is blocked: they hold real values that exist nowhere else. Stop and ask the user to make this change.'
 
 if (
   />\|?\s*['"]?[^\s'"]*\.env\.(local|production)(?=$|[\s'";|&)])/.test(command)
@@ -77,9 +77,9 @@ for (const raw of segments(command)) {
   if (writes) decide("deny", ENV_DENY)
 }
 
-// Worktree paths stay fixed for life: Orca tracks each worktree and its chat session by path (AGENTS.md "Worktrees and `.agents/`").
+// Worktree paths stay fixed for life: Orca tracks each worktree and its chat session by path.
 const WORKTREE_DENY =
-  'Keep the worktree at its path: Orca tracks worktrees (and their chat sessions) by path, so moving one breaks the session (AGENTS.md "Worktrees and `.agents/`"). Renaming the branch with `git branch -m` is fine. Ask the user if a move is really needed.'
+  'Keep the worktree at its path: Orca tracks worktrees (and their chat sessions) by path, so moving one breaks the session. Renaming the branch with `git branch -m` is fine. Ask the user if a move is really needed.'
 for (const raw of segments(command)) {
   const [bin, ...args] = program(raw)
   const name = bin?.split("/").pop()
@@ -94,7 +94,7 @@ for (const raw of segments(command)) {
   if (movesWorktree) decide("deny", WORKTREE_DENY)
 }
 
-// Local D1: anything beyond a single read needs the user's yes every time (apps/api/AGENTS.md "D1 debug queries").
+// Local D1: anything beyond a single read needs the user's yes every time.
 // `npm run db:query:local -- "<sql>"` wraps `d1 execute`, so it is checked the same way.
 // Each invocation is checked on its own, so a write chained after a SELECT still asks.
 const D1_EXECUTE = /\bd1\s+execute\b|\bdb:query:local\b/g
