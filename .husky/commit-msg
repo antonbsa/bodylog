@@ -1,5 +1,18 @@
-# Commits carry the owner's authorship only (AGENTS.md "Commits").
+# Commits carry the owner's authorship only.
 if grep -qi '^co-authored-by:' "$1"; then
-  echo "commit-msg: remove the Co-Authored-By trailer; commits carry the owner's authorship only (AGENTS.md \"Commits\")." >&2
+  echo "commit-msg: remove the Co-Authored-By trailer; commits carry the owner's authorship only." >&2
+  exit 1
+fi
+
+subject=$(head -n 1 "$1")
+case "$subject" in
+  Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
+esac
+if ! printf '%s\n' "$subject" | grep -qE '^(feat|fix|refactor|test|docs|chore|ci)(\([a-z0-9-]+\))?!?: [^ ].*[^.]$'; then
+  echo "commit-msg: the subject must be a Conventional Commit (feat|fix|refactor|test|docs|chore|ci) with no trailing period: $subject" >&2
+  exit 1
+fi
+if [ "${#subject}" -gt 72 ]; then
+  echo "commit-msg: the subject is ${#subject} characters; keep it to 72 so it stands alone in git log --oneline." >&2
   exit 1
 fi

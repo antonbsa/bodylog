@@ -1,4 +1,4 @@
-// PreToolUse guard for Edit/Write/NotebookEdit: enforces the worktree rule from AGENTS.md "Worktrees and `.agents/`".
+// PreToolUse guard for Edit/Write/NotebookEdit: keeps tracked-file edits out of the main checkout.
 import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { dirname, relative } from "node:path"
