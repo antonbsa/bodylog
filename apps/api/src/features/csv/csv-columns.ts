@@ -33,7 +33,12 @@ export const FIELD_ALIASES: Record<CsvField, string[]> = {
   energy: ["energy", "energia", "Energia"],
   jointPain: ["joint_pain", "dor", "Dor"],
   alcohol: ["alcohol", "alcool", "Álcool"],
-  offProtocol: ["off_protocol", "fora_do_protocolo"],
+  offProtocol: [
+    "off_protocol",
+    "fora_do_padrao",
+    "fora_do_protocolo",
+    "Fora do padrão",
+  ],
   sick: ["sick", "doente", "Doente"],
   notes: ["notes", "notas"],
   createdAt: ["created_at"],

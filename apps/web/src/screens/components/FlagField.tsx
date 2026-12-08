@@ -2,6 +2,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 
 type FlagFieldProps = {
+  caption?: string
   id: string
   label: string
   /** Checked reports true and unchecked reports null: a flag is never stored as false. */
@@ -10,13 +11,24 @@ type FlagFieldProps = {
 }
 
 /** Switch row for a measurement flag. */
-export function FlagField({ id, label, onChange, value }: FlagFieldProps) {
+export function FlagField({
+  caption,
+  id,
+  label,
+  onChange,
+  value,
+}: FlagFieldProps) {
   return (
     <Label
       className="flex min-h-control w-full cursor-pointer items-center justify-between gap-3 py-2 text-base font-normal not-first:border-t not-first:border-border"
       htmlFor={id}
     >
-      {label}
+      <span className="flex min-w-0 flex-col">
+        {label}
+        {caption ? (
+          <span className="text-xs text-muted-foreground">{caption}</span>
+        ) : null}
+      </span>
       <Switch
         checked={value === true}
         id={id}

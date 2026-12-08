@@ -70,7 +70,7 @@ const FIELD_DESCRIPTIONS: Record<CsvField, FieldDescription> = {
   },
   offProtocol: {
     description:
-      "Medição feita fora do protocolo. Marcada com `1`, `true`, `sim` ou `x`; veja Campos de marcação.",
+      "Pesagem fora do padrão (outro horário, após comer, beber ou treinar, ou outra balança). Marcada com `1`, `true`, `sim` ou `x`; veja Campos de marcação.",
     type: "flag",
     unit: "-",
   },

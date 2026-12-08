@@ -69,6 +69,8 @@ describe("header aliases", () => {
     ["alcool", "alcohol"],
     ["Álcool", "alcohol"],
     ["off_protocol", "offProtocol"],
+    ["fora_do_padrao", "offProtocol"],
+    ["Fora do padrão", "offProtocol"],
     ["fora_do_protocolo", "offProtocol"],
     ["Fora do protocolo", "offProtocol"],
     ["sick", "sick"],

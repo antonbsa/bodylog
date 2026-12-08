@@ -1390,7 +1390,7 @@ test("the body-state fields are hidden until enabled", async ({ page }) => {
     await expect(page.getByRole("radiogroup", { name })).toHaveCount(0)
   }
   await expect(page.getByRole("heading", { name: "Contexto" })).toHaveCount(0)
-  await expect(page.getByLabel("Medição fora do protocolo")).toHaveCount(0)
+  await expect(page.getByLabel("Pesagem fora do padrão")).toHaveCount(0)
   await expect(page.getByLabel("Doente / com sintomas")).toHaveCount(0)
 })
 
@@ -1411,7 +1411,11 @@ test("a record sets every body-state field, with captions, and saves them", asyn
   await page.goto("/registro?data=2026-06-10")
   await field(page, "Peso").pressSequentially("731")
 
-  await expect(page.getByText("ontem (energia e foco)")).toBeVisible()
+  await expect(page.getByText("agora, ao acordar")).toBeVisible()
+  await expect(page.getByText("ontem, ao longo do dia")).toBeVisible()
+  await expect(
+    page.getByText("outro horário, após comer/beber/treinar ou outra balança"),
+  ).toBeVisible()
   await expect(page.getByText("últimas 24h")).toBeVisible()
   await expect(
     page.getByText(
@@ -1434,7 +1438,7 @@ test("a record sets every body-state field, with captions, and saves them", asyn
     .getByRole("radiogroup", { name: "Álcool" })
     .getByRole("radio", { name: /Moderado/ })
     .click()
-  await page.getByLabel("Medição fora do protocolo").click()
+  await page.getByLabel("Pesagem fora do padrão").click()
   await page.getByLabel("Doente / com sintomas").click()
   await page.getByRole("button", { name: "Salvar" }).click()
 
@@ -1463,7 +1467,7 @@ test("the Contexto section sits between Como você está and Notas", async ({
     headings.indexOf("Contexto"),
   )
   expect(headings.indexOf("Contexto")).toBeLessThan(headings.indexOf("Notas"))
-  await expect(page.getByLabel("Medição fora do protocolo")).toHaveCount(0)
+  await expect(page.getByLabel("Pesagem fora do padrão")).toHaveCount(0)
 })
 
 test("tapping the selected body-state segment clears it", async ({ page }) => {
@@ -1532,7 +1536,7 @@ test("a stored body-state value in a hidden field shows and is kept on save", as
       .getByRole("radiogroup", { name: "Álcool" })
       .getByRole("radio", { name: /Nenhum/ }),
   ).toHaveAttribute("aria-checked", "true")
-  await expect(page.getByLabel("Medição fora do protocolo")).toBeChecked()
+  await expect(page.getByLabel("Pesagem fora do padrão")).toBeChecked()
   await expect(page.getByLabel("Doente / com sintomas")).toHaveCount(0)
 
   await clearField(page, "Peso")

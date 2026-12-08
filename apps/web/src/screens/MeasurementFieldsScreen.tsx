@@ -51,7 +51,7 @@ const GROUPS: Array<{
   },
   {
     fields: [
-      { key: "offProtocol", label: "Medição fora do protocolo" },
+      { key: "offProtocol", label: "Pesagem fora do padrão" },
       { key: "sick", label: "Doente / com sintomas" },
     ],
     id: "context",

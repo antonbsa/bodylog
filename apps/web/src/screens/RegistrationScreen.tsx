@@ -482,6 +482,7 @@ export function RegistrationScreen() {
                   ) : null}
                   {showDisposition ? (
                     <ScaleField
+                      caption="agora, ao acordar"
                       endLabels={{ high: "Disposto", low: "Indisposto" }}
                       hint={
                         previous?.disposition != null
@@ -499,7 +500,7 @@ export function RegistrationScreen() {
                   ) : null}
                   {showEnergy ? (
                     <ScaleField
-                      caption="ontem (energia e foco)"
+                      caption="ontem, ao longo do dia"
                       endLabels={{ high: "Com energia", low: "Sem energia" }}
                       hint={
                         previous?.energy != null
@@ -560,8 +561,9 @@ export function RegistrationScreen() {
                 <Card>
                   {showOffProtocol ? (
                     <FlagField
+                      caption="outro horário, após comer/beber/treinar ou outra balança"
                       id="field-off-protocol"
-                      label="Medição fora do protocolo"
+                      label="Pesagem fora do padrão"
                       onChange={(offProtocol) =>
                         setForm((current) => ({ ...current, offProtocol }))
                       }

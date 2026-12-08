@@ -27,7 +27,7 @@ const DETAILED_FLAG_ICON_SIZE = 12
 
 /** The flags Histórico marks on a day, in display order. */
 const FLAG_MARKERS = [
-  { key: "offProtocol", label: "Medição fora do protocolo", Icon: Flag },
+  { key: "offProtocol", label: "Pesagem fora do padrão", Icon: Flag },
   { key: "sick", label: "Doente", Icon: Thermometer },
 ] as const
 

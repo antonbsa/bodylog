@@ -980,7 +980,7 @@ test("the body-state fields are off for a default account, in their groups", asy
     "Energia",
     "Dor",
     "Álcool",
-    "Medição fora do protocolo",
+    "Pesagem fora do padrão",
     "Doente / com sintomas",
   ]) {
     await expect(fieldSwitch(page, name)).not.toBeChecked()
@@ -993,7 +993,7 @@ test("the body-state fields are off for a default account, in their groups", asy
     "Dor",
     "Álcool",
     "Contexto",
-    "Medição fora do protocolo",
+    "Pesagem fora do padrão",
     "Doente / com sintomas",
     "Outros",
     "Cintura",

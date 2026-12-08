@@ -727,7 +727,7 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 | `energy`                  | `energy`, `energia`                                                      |
 | `joint_pain`              | `joint_pain`, `dor`                                                      |
 | `alcohol`                 | `alcohol`, `alcool`                                                      |
-| `off_protocol`            | `off_protocol`, `fora_do_protocolo`                                      |
+| `off_protocol`            | `off_protocol`, `fora_do_padrao`, `fora_do_protocolo`                    |
 | `sick`                    | `sick`, `doente`                                                         |
 | `notes`                   | `notes`, `notas`                                                         |
 | `created_at`              | `created_at`                                                             |

@@ -72,7 +72,7 @@ test("saves the body-state fields and reopens them filled", async ({
     .getByRole("radiogroup", { name: "Álcool" })
     .getByRole("radio", { name: /Pouco/ })
     .click()
-  await page.getByLabel("Medição fora do protocolo").click()
+  await page.getByLabel("Pesagem fora do padrão").click()
   await page.getByRole("button", { name: "Salvar" }).click()
   await expect(page).toHaveURL("/")
 
@@ -93,6 +93,6 @@ test("saves the body-state fields and reopens them filled", async ({
       .getByRole("radiogroup", { name: "Álcool" })
       .getByRole("radio", { name: /Pouco/ }),
   ).toHaveAttribute("aria-checked", "true")
-  await expect(page.getByLabel("Medição fora do protocolo")).toBeChecked()
+  await expect(page.getByLabel("Pesagem fora do padrão")).toBeChecked()
   await expect(page.getByLabel("Doente / com sintomas")).not.toBeChecked()
 })

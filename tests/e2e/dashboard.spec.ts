@@ -610,7 +610,7 @@ test("Início lists the body-state scales once the account enabled them", async 
   await expect(rows.filter({ hasText: /^Álcool/ })).toHaveText(
     "Álcool1,0/3Caiu 1,0 pts",
   )
-  await expect(rows.filter({ hasText: /Doente|protocolo/ })).toHaveCount(0)
+  await expect(rows.filter({ hasText: /Doente|fora do padrão/ })).toHaveCount(0)
 })
 
 test("Início with every optional metric hidden shows only the weight", async ({
