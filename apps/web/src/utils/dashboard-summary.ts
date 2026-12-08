@@ -18,7 +18,7 @@ export const WEEKLY_TARGET_DAYS = 7
 
 const DAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
-type WeeklyMetric = {
+export type WeeklyMetric = {
   /** Unit of the variation chip. */
   changeUnit: string
   key: Exclude<keyof WeeklyAverages, "jointPain"> | JointMetricKey

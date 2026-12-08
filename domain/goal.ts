@@ -4,14 +4,15 @@ import type {
   GoalMetric,
   GoalMetricStatus,
   GoalMetricValues,
+  GoalStartBound,
   GoalType,
 } from "../types/goals"
 import { MEASUREMENT_LIMITS, isWithinMeasurementLimit } from "./measurement"
 import { addDays, daysBetween, isDateOnly } from "./date"
 import { roundToTwoDecimals } from "./numeric"
 
-/** Margins that absorb daily noise when comparing the current value with the expected one (ADR 0054). */
-export const GOAL_PACE_MARGIN = {
+/** Margins that absorb daily noise around the expected value on a pace and around a Manter secondary target (ADR 0054). */
+export const GOAL_MARGIN = {
   weight: 0.3,
   bodyFat: 0.3,
   muscle: 0.3,
@@ -40,6 +41,7 @@ export type GoalField =
   | "targetBodyFatPercentage"
   | "targetMusclePercentage"
   | "targetWaistCm"
+  | "startDate"
 
 export type GoalValidation =
   | { ok: true; value: GoalInput }
@@ -87,15 +89,17 @@ export function sevenDayAverage(
   return result
 }
 
-/** Per metric: the 7-day average ending `date`, else the latest value on or before it, else null. */
+/** Per metric: the 7-day average ending `date`, else the latest value on or before it, else null. Secondary metrics then fall back to their first value after `date`. */
 export function startReference(
   records: readonly GoalRecord[],
   date: string,
 ): GoalMetricValues {
   const average = sevenDayAverage(records, date)
-  const latestFirst = records
-    .filter((record) => record.date <= date)
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+  const byDate = [...records].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  )
+  const latestFirst = byDate.filter((record) => record.date <= date).reverse()
+  const after = byDate.filter((record) => record.date > date)
   const result = { ...average }
 
   for (const key of METRIC_KEYS) {
@@ -103,9 +107,28 @@ export function startReference(
       result[key] =
         latestFirst.find((record) => record[key] != null)?.[key] ?? null
     }
+
+    // Weight never looks ahead: a goal can't start before the first weight record
+    if (result[key] === null && key !== "weightKg") {
+      result[key] = after.find((record) => record[key] != null)?.[key] ?? null
+    }
   }
 
   return result
+}
+
+/** The start reference of a goal saved again at its own start: a value whose records were since deleted falls back to the one the goal stored, so the goal stays editable. */
+export function keptStartReference(
+  reference: GoalMetricValues,
+  goal: Goal,
+): GoalMetricValues {
+  return {
+    weightKg: reference.weightKg ?? goal.startWeightKg,
+    bodyFatPercentage:
+      reference.bodyFatPercentage ?? goal.startBodyFatPercentage,
+    musclePercentage: reference.musclePercentage ?? goal.startMusclePercentage,
+    waistCm: reference.waistCm ?? goal.startWaistCm,
+  }
 }
 
 // Validation
@@ -155,10 +178,22 @@ function limitMessage(
   return `${label} precisa estar entre ${decimalComma(limit.min)} e ${decimalComma(limit.max)}.`
 }
 
-/** What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. */
+/** `YYYY-MM-DD` as the `DD/MM/AAAA` the messages show. */
+function formatDateBr(date: string): string {
+  const [year, month, day] = date.split("-")
+
+  return `${day}/${month}/${year}`
+}
+
+/**
+ * What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. `minStart` is the first day a goal may start, null when unbounded.
+ * `saved` is the active goal: its deadline stays accepted once past, and its start before `minStart` (its first records deleted), so it can still be edited.
+ */
 export function validateGoalInput(
   input: unknown,
   today: string,
+  minStart: GoalStartBound | null = null,
+  saved: Pick<Goal, "deadline" | "startDate"> | null = null,
 ): GoalValidation {
   const raw = (
     typeof input === "object" && input !== null ? input : {}
@@ -211,7 +246,7 @@ export function validateGoalInput(
         return fail("deadline", "Informe um prazo válido.")
       }
 
-      if (raw.deadline <= today) {
+      if (raw.deadline <= today && raw.deadline !== saved?.deadline) {
         return fail("deadline", "O prazo precisa ser uma data futura.")
       }
 
@@ -252,10 +287,57 @@ export function validateGoalInput(
     value[field] = target
   }
 
+  // An absent start means today, which a previous goal ending later (time zone moved back) can still rule out
+  const startDate = isUnset(raw.startDate) ? today : raw.startDate
+
+  if (!isDateOnly(startDate)) {
+    return fail("startDate", "Informe uma data de início válida.")
+  }
+
+  if (startDate > today) {
+    return fail("startDate", "A data de início não pode ser no futuro.")
+  }
+
+  if (
+    minStart !== null &&
+    startDate < minStart.date &&
+    startDate !== saved?.startDate
+  ) {
+    return fail(
+      "startDate",
+      minStart.reason === "first_weight"
+        ? `A meta precisa começar a partir de ${formatDateBr(minStart.date)}, data do primeiro registro de peso.`
+        : `A meta precisa começar depois de ${formatDateBr(addDays(minStart.date, -1))}, quando a meta anterior terminou.`,
+    )
+  }
+
+  // Only a saved deadline can be past, so only it can fall on or before the start
+  if (value.deadline != null && value.deadline <= startDate) {
+    return fail("startDate", "A meta precisa começar antes do prazo.")
+  }
+
+  if (!isUnset(raw.startDate)) {
+    value.startDate = startDate
+  }
+
   return { ok: true, value }
 }
 
-/** What needs the start reference: the side of the target and metrics with no record. */
+/** Whether the input keeps the goal's targets and pace, so a save differs at most in its start date. */
+export function hasSameTargets(goal: Goal, input: GoalInput): boolean {
+  return (
+    goal.type === input.type &&
+    goal.targetWeightKg === input.targetWeightKg &&
+    goal.toleranceKg === (input.toleranceKg ?? null) &&
+    goal.deadline === (input.deadline ?? null) &&
+    goal.weeklyRateKg === (input.weeklyRateKg ?? null) &&
+    goal.targetBodyFatPercentage === (input.targetBodyFatPercentage ?? null) &&
+    goal.targetMusclePercentage === (input.targetMusclePercentage ?? null) &&
+    goal.targetWaistCm === (input.targetWaistCm ?? null)
+  )
+}
+
+/** What needs the start reference: a start weight and the side of each target. A secondary target with no start value is allowed and tracked by distance only. */
 export function validateGoalAgainstStart(
   input: GoalInput,
   start: GoalMetricValues,
@@ -285,15 +367,8 @@ export function validateGoalAgainstStart(
     const target = input[field]
     const startValue = start[startKey]
 
-    if (target == null) {
+    if (target == null || startValue === null) {
       continue
-    }
-
-    if (startValue === null) {
-      return fail(
-        field,
-        `Registre uma medida de ${label} antes de definir esse alvo.`,
-      )
     }
 
     if (target === startValue) {
@@ -310,6 +385,13 @@ export function validateGoalAgainstStart(
 // Expected line and status
 
 export type GoalDirection = "down" | "up"
+
+// The one place the app reads a direction into a body metric: the owner's call, since a Manter target there is a limit, not a destination (ADR 0054)
+const MAINTAIN_SECONDARY_DIRECTION = {
+  bodyFat: "down",
+  muscle: "up",
+  waist: "down",
+} as const satisfies Record<Exclude<GoalMetric, "weight">, GoalDirection>
 
 /** Direction of a secondary target: where the target lies relative to its start. */
 export function secondaryDirection(
@@ -332,7 +414,8 @@ function targetOf(goal: Goal, metric: GoalMetric): number | null {
   }
 }
 
-function startOf(goal: Goal, metric: GoalMetric): number | null {
+/** The metric's start reference stored on the goal; null without one. */
+export function startOf(goal: Goal, metric: GoalMetric): number | null {
   switch (metric) {
     case "weight":
       return goal.startWeightKg
@@ -345,15 +428,14 @@ function startOf(goal: Goal, metric: GoalMetric): number | null {
   }
 }
 
-/** Null for Manter weight (a band, not a direction) and for metrics without a target. */
+/** Null for Manter weight (a band, not a direction) and for metrics without a target or, outside Manter, a start. A Manter secondary keeps the side of its limit: up for a floor, down for a ceiling. */
 export function goalDirection(
   goal: Goal,
   metric: GoalMetric,
 ): GoalDirection | null {
   const target = targetOf(goal, metric)
-  const start = startOf(goal, metric)
 
-  if (target === null || start === null) {
+  if (target === null) {
     return null
   }
 
@@ -361,7 +443,13 @@ export function goalDirection(
     return goal.type === "lose" ? "down" : goal.type === "gain" ? "up" : null
   }
 
-  return secondaryDirection(start, target)
+  if (goal.type === "maintain") {
+    return MAINTAIN_SECONDARY_DIRECTION[metric]
+  }
+
+  const start = startOf(goal, metric)
+
+  return start === null ? null : secondaryDirection(start, target)
 }
 
 /** The goal's deadline, or the date implied by its weekly rate (rounded up to a whole day); null with neither. Secondary targets inherit it. */
@@ -418,6 +506,36 @@ export function expectedValue(
   return start + (target - start) * Math.min(elapsedDays / totalDays, 1)
 }
 
+/** A Manter metric's accepted range. Weight: target ± tolerance. Muscle: a floor, body fat and waist: a ceiling, each eased by the margin. Null for weight without a tolerance; a missing bound is open. */
+export function maintainRange(
+  goal: Goal,
+  metric: GoalMetric,
+): { min: number | null; max: number | null; margin: number } | null {
+  const target = targetOf(goal, metric)
+
+  if (target === null) {
+    return null
+  }
+
+  const margin = metric === "weight" ? goal.toleranceKg : GOAL_MARGIN[metric]
+
+  if (margin === null) {
+    return null
+  }
+
+  // Rounded so a value exactly on the edge isn't pushed out by float noise
+  const min = roundToTwoDecimals(target - margin)
+  const max = roundToTwoDecimals(target + margin)
+
+  if (metric === "weight") {
+    return { min, max, margin }
+  }
+
+  return MAINTAIN_SECONDARY_DIRECTION[metric] === "up"
+    ? { min, max: null, margin }
+    : { min: null, max, margin }
+}
+
 /** Status of one metric against the goal, by precedence: reached, deadline passed, pace, distance only. Null when the metric has no target. */
 export function goalMetricStatus(
   goal: Goal,
@@ -434,12 +552,25 @@ export function goalMetricStatus(
   const remaining = roundToTwoDecimals(Math.abs(target - current))
 
   if (goal.type === "maintain") {
-    if (metric !== "weight" || goal.toleranceKg === null) {
+    const range = maintainRange(goal, metric)
+
+    if (!range) {
       return { status: "distance_only", remaining, expected: null }
     }
 
+    if (
+      (range.min === null || current >= range.min) &&
+      (range.max === null || current <= range.max)
+    ) {
+      return { status: "in_band", remaining, expected: null }
+    }
+
+    // Short of a floor or ceiling it may not have reached yet, so it isn't "out"
     return {
-      status: remaining <= goal.toleranceKg ? "in_band" : "out_of_band",
+      status:
+        range.min !== null && range.max !== null
+          ? "out_of_band"
+          : "distance_only",
       remaining,
       expected: null,
     }
@@ -468,7 +599,7 @@ export function goalMetricStatus(
 
   // Rounded so a difference of exactly the margin isn't pushed out by float noise
   const difference = Math.round((current - expected) * 1000) / 1000
-  const margin = GOAL_PACE_MARGIN[metric]
+  const margin = GOAL_MARGIN[metric]
   const ahead = direction === "down" ? -difference : difference
   const status =
     ahead > margin ? "ahead" : ahead < -margin ? "behind" : "on_pace"

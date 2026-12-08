@@ -26,7 +26,7 @@ import {
   toIsoDate,
 } from "../../utils/date-format"
 
-/** "past" picks a measurement date (up to today, marking days with a record); "future" picks a deadline (after today). */
+/** "past" picks a measurement or start date (up to today, marking days with a record); "future" picks a deadline (after today). */
 export type CalendarRange = "past" | "future"
 
 type DatePickerSheetProps = {
@@ -64,6 +64,8 @@ export function DatePickerSheet({
 
 type CalendarSheetProps = {
   date: string | null
+  /** Earliest pickable day of a "past" calendar; null for no bound. */
+  minDate?: string | null
   onSelect: (date: string) => void
   range: CalendarRange
   today: string
@@ -74,6 +76,7 @@ type CalendarSheetProps = {
 /** A bottom-sheet calendar that closes on choosing a day. */
 export function CalendarSheet({
   date,
+  minDate = null,
   onSelect,
   range,
   today,
@@ -88,6 +91,7 @@ export function CalendarSheet({
         <SheetTitle className="sr-only">Escolher data</SheetTitle>
         <Calendar
           date={date}
+          minDate={minDate}
           onSelect={(next) => {
             setOpen(false)
             onSelect(next)
@@ -143,11 +147,13 @@ const navButtonClass =
 
 function Calendar({
   date,
+  minDate,
   onSelect,
   range,
   today,
 }: {
   date: string | null
+  minDate: string | null
   onSelect: (date: string) => void
   range: CalendarRange
   today: string
@@ -158,6 +164,7 @@ function Calendar({
   )
   const recorded = useRecordedDays(getMonthRange(month).from, isPast)
   const todayDate = parseIsoDate(today)
+  const minDay = minDate ? parseIsoDate(minDate) : null
   // Only the grid's first column follows this; weekly calculations stay Monday to Sunday.
   const weekStart = getCalendarWeekStart()
 
@@ -186,11 +193,11 @@ function Calendar({
       }}
       disabled={
         isPast
-          ? { after: todayDate }
+          ? { after: todayDate, before: minDay ?? undefined }
           : { before: parseIsoDate(shiftIsoDate(today, 1)) }
       }
       endMonth={isPast ? todayDate : undefined}
-      startMonth={isPast ? undefined : todayDate}
+      startMonth={isPast ? (minDay ?? undefined) : todayDate}
       labels={{
         // The default label prefixes English "Today, " and "selected" that the locale does not translate.
         labelDayButton: (day, modifiers, options, dateLib) =>

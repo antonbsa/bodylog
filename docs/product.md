@@ -59,8 +59,8 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 ### Read the Week on Início
 
 1. The authenticated user opens the app on Início.
-2. The Today card shows today's values with "Editar", or a "Registrar hoje" action when today has no record.
-3. The "Esta semana" block shows the current week averages and their variation against the previous full week, in one neutral tone (`0031-use-neutral-variation-color.md`).
+2. The "Últimos 7 dias" card shows the 7-day weight average and, with an active goal, the remaining distance, the status and a progress track from the start to the target; without a goal it offers "Definir meta", and an account with no record offers "Registrar hoje".
+3. The "Esta semana" block shows the current week averages and their variation against the previous full week, in a neutral tone, or green and amber against an active goal (`0031-use-neutral-variation-color.md`, ADR 0054).
 4. Its header shows the recorded days as seven day dots and the count against the 7-day target, plus the comparison week and its count (`0035-use-seven-day-weekly-target.md`).
 
 ### Create a Daily Measurement
@@ -129,10 +129,10 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 ### Set a Weight Goal
 
 1. The user opens the "Meta" section in Ajustes and taps "Definir meta", which opens the goal page.
-2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance and starts with the current weight as its target, and Perder and Ganhar can take no pace, a deadline (picked in the same calendar as Registro, future days only) or a weekly rate.
+2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance and starts with the current weight as its target, and Perder and Ganhar can take no pace, a deadline (picked in the same calendar as Registro, future days only, though an expired deadline can be kept when editing) or a weekly rate.
 3. The user can fill optional secondary targets for body fat, muscle and waist; an empty one is no target.
-4. On saving, the system takes the 7-day average of each targeted metric as the start reference; with no measurement yet it asks the user to log one first.
-5. Editing a goal opens a new version from today, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
+4. On saving, the system takes the 7-day average of each targeted metric as the start reference; with no measurement yet it asks the user to log one first, while a secondary target never needs a record of its metric.
+5. The goal starts today unless the user picks an earlier "Início da meta" (from the first weight record and after the previous goal ended); editing a goal keeps its start by default and opens a new version only when its targets change and it starts later, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
 
 ### Receive the Daily Reminder
 
@@ -263,7 +263,7 @@ The system must compare the current week against the previous week.
 - Percentage-based metrics display absolute changes in percentage points.
 - The system indicates whether each metric moved up, down, or stayed stable.
 - A metric is stable when its change rounds to zero at the displayed precision (ADR 0039).
-- The UI shows variations in one neutral tone, without health advice, diagnosis, recommendations, or motivational interpretation (ADR 0031).
+- The UI shows variations in a neutral tone by default, and green or amber only for metrics an active goal targets (ADR 0031, ADR 0054), without health advice, diagnosis, recommendations, or motivational interpretation.
 
 ---
 
@@ -277,12 +277,13 @@ The system must provide a dashboard as the main screen.
 - The dashboard shows current week averages for weight and for each of body fat, muscle, waist, sleep, disposition, energy and alcohol that the account shows (ADR 0052, ADR 0053).
 - If the current week has no records yet, the dashboard summary cards show empty values (`-`) instead of another week's metrics.
 - The dashboard shows comparison against the previous week.
-- The dashboard includes a button to open the measurement form.
+- The dashboard opens with the "Últimos 7 dias" card: the weight average over today and the six days before it (a dash when none is recorded). With an active goal it adds the remaining distance, the status (Adiantado, No ritmo, Atrasado, Na faixa, Fora da faixa, Prazo encerrado, Meta atingida, or the distance alone) with an icon, in green, amber or neutral, and a track from the start to the target marking the average and today's expected value (Manter: the tolerance band; a Manter secondary is a floor for muscle or a ceiling for body fat and waist), plus a compact row per secondary target (gordura, músculo, cintura) with its own 7-day average, target, small track and status icon; without a goal it shows a discreet "Definir meta" link to the goal page (ADR 0054).
+- An account with no record at all sees a message and a "Registrar hoje" button in that card; otherwise the measurement form opens from the central add button.
 - The dashboard is mobile-first.
 - The authenticated app uses separate screens (Início, Histórico, Tendências, Ajustes) with a bottom tab bar (ADR 0033).
 - The measurement form is a full-screen route opened from the central add button or from a history row.
 - Charts are limited to the Tendências screen (ADR 0030).
-- Goal-relative color, where variations of metrics that have a target are colored by direction toward or away from it while a weight goal is active, arrives with the Início goal work (ADR 0054, FR-017); until then every variation stays neutral.
+- Goal-relative color, where variations of metrics that have a target are colored by direction toward or away from it while a weight goal is active, applies to the Início weekly chips (ADR 0054, FR-017); Tendências chips stay neutral.
 
 ---
 
@@ -407,13 +408,13 @@ The system must let the user define one weight goal with optional secondary targ
 - Ajustes has a "Meta" section: without a goal it offers "Definir meta"; with one it shows the type, target, tolerance or pace and secondary targets, with "Editar" and "Encerrar meta" after a confirmation. "Definir meta" and "Editar" open the goal page (`/meta`).
 - The goal type is Perder, Ganhar or Manter, with a required target weight. Manter takes a tolerance greater than zero and has no deadline or rate; Perder and Ganhar take no pace, a deadline or a weekly rate, never both.
 - Secondary targets for body fat, muscle and waist are optional fields, each showing the current value; each inherits the deadline and takes its direction from the start reference vs the target.
-- The start reference is the 7-day calendar average ending on the save date, falling back to the latest record; with no measurement a goal can't be created, and the message says so.
+- The goal has an "Início da meta" date, today by default, never in the future, never before the first weight record and never before the previous goal ended; the start reference is the 7-day calendar average ending on it, falling back to the latest record; with no measurement a goal can't be created, and the message says so; a secondary metric with no record up to the start takes its first record after it, and a secondary target never recorded is accepted and shows only the remaining distance.
 - Invalid goals are rejected with pt-BR messages by the same validation in the form and in the API; the form also checks the target's side against the start reference, and shows each error under its field in place of the hint; an API error shows as a toast and keeps the page open.
 - Choosing Manter fills the target weight with the current weight (the start reference), and a Manter band that leaves out the current weight shows a hint suggesting Perder or Ganhar.
-- Saving a change closes the active goal yesterday and opens a new one today; saving a goal created today overwrites it. "Encerrar meta" ends the goal and keeps its history.
+- Saving a change with a later start closes the active goal the day before it and opens a new one from there; a start that is not after the active goal's, or a change of the start alone, overwrites it. Editing keeps the active goal's start by default. "Encerrar meta" ends the goal and keeps its history.
 - A user has at most one active goal and never reads or changes another user's goals.
 - `GET /api/goals?from&to` and the MCP tool `list_goals` return the goals in force over the range. The collector endpoint and CSV carry no goals.
-- The Início goal overview, goal-relative colors and the Tendências target line arrive with the follow-up work (ADR 0054); until then Início and Tendências are unchanged.
+- The Início goal overview and goal-relative colors are in place (ADR 0054, FR-008); the Tendências target line arrives with the follow-up work, so Tendências is unchanged until then.
 
 ## Non-Functional Requirements
 
@@ -465,7 +466,7 @@ The data access layer should be isolated enough to support a future migration fr
 - Weeks run Monday to Sunday; the current week can be partial.
 - Compare the partial current week against the previous full week.
 - Show weekly averages, absolute variation, and percentage-point variation for percentage metrics.
-- Show metric direction as up/down/stable, in one neutral tone, without health advice, diagnosis, recommendations, or motivational interpretation (`0031-use-neutral-variation-color.md`).
+- Show metric direction as up/down/stable, in a neutral tone, or goal-relative green and amber for targeted metrics (`0031-use-neutral-variation-color.md`, ADR 0054), without health advice, diagnosis, recommendations, or motivational interpretation.
 - Show the weekly registration count against a 7-day target, with the recorded days (`0035-use-seven-day-weekly-target.md`).
 - Show trend charts in the Tendências screen only (`0030-allow-charts-in-trends.md`).
 

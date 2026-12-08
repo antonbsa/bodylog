@@ -2,12 +2,16 @@ import { Hono } from "hono"
 
 import type { GoalResponse, GoalSaveResponse } from "../../../../../types/goals"
 import { GoalRepository } from "../../db/repositories/goals"
-import { createNotFoundError } from "../../http/request-validation"
+import {
+  createGoalValidationError,
+  createNotFoundError,
+} from "../../http/request-validation"
 import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
-import { addDays } from "../../../../../domain/date"
+import { addDays, isDateOnly } from "../../../../../domain/date"
+import { keptStartReference } from "../../../../../domain/goal"
 import { listGoals } from "./list-goals"
-import { loadStartReference, saveGoal } from "./save-goal"
+import { loadMinStart, loadStartReference, saveGoal } from "./save-goal"
 
 /** The active goal: `GET`, `PUT` and `DELETE /api/goal`. */
 export const goalRoutes = new Hono<AppEnv>()
@@ -18,12 +22,27 @@ export const goalHistoryRoutes = new Hono<AppEnv>()
 goalRoutes.get("/", async (c) => {
   const userId = c.get("userId")
   const { timeZone } = await getUserSettings(c)
-  const [goal, startReference] = await Promise.all([
-    new GoalRepository(c.env.DB, userId).getActive(),
-    loadStartReference(c.env.DB, userId, getCurrentDateOnly(timeZone)),
-  ])
+  const today = getCurrentDateOnly(timeZone)
+  const startDate = c.req.query("startDate") ?? today
 
-  return c.json({ goal, startReference } satisfies GoalResponse)
+  if (!isDateOnly(startDate) || startDate > today) {
+    throw createGoalValidationError(
+      "Informe uma data de início válida, que não seja no futuro.",
+    )
+  }
+
+  const [goal, reference, minStart] = await Promise.all([
+    new GoalRepository(c.env.DB, userId).getActive(),
+    loadStartReference(c.env.DB, userId, startDate),
+    loadMinStart(c.env.DB, userId),
+  ])
+  // Matches what saving at the goal's own start uses, so the form's checks agree with the API
+  const startReference =
+    goal && startDate === goal.startDate
+      ? keptStartReference(reference, goal)
+      : reference
+
+  return c.json({ goal, startReference, minStart } satisfies GoalResponse)
 })
 
 goalRoutes.put("/", async (c) => {

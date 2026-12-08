@@ -7,7 +7,11 @@ test("opens authenticated and logout ends the session on the server", async ({
   await signInFreshUser(context)
 
   await page.goto("/")
-  await expect(page.getByText("Sem medida hoje.")).toBeVisible()
+  await expect(
+    page
+      .getByRole("region", { name: "Últimos 7 dias" })
+      .getByRole("button", { name: "Registrar hoje" }),
+  ).toBeVisible()
 
   const session = (await context.cookies()).find(
     ({ name }) => name === "bodylog_session",

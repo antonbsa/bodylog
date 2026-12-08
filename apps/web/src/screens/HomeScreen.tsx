@@ -1,5 +1,5 @@
 import { PageTitle } from "./components/PageTitle"
-import { TodayCard } from "./components/TodayCard"
+import { OverviewCard } from "./components/OverviewCard"
 import { WeekCard } from "./components/WeekCard"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
 import { useWeeklyDashboard } from "../hooks/useWeeklyDashboard"
@@ -15,7 +15,7 @@ export function HomeScreen() {
     <>
       <PageTitle>Início</PageTitle>
       <div className="grid gap-3">
-        <TodayCard today={today} />
+        <OverviewCard today={today} />
         <WeekCard
           dashboard={state.dashboard}
           error={state.status === "error" ? state.message : null}

@@ -48,6 +48,10 @@
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-tint: color-mix(in oklab, var(--destructive) 10%, transparent);
+  --success: oklch(0.4 0.11 150);
+  --success-muted: oklch(0.94 0.06 150);
+  --warning: oklch(0.45 0.11 70);
+  --warning-muted: oklch(0.95 0.07 85);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: #0969da;
@@ -76,6 +80,10 @@
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
     --destructive-tint: color-mix(in oklab, var(--destructive) 20%, transparent);
+    --success: oklch(0.85 0.13 150);
+    --success-muted: oklch(0.32 0.07 150);
+    --warning: oklch(0.88 0.13 85);
+    --warning-muted: oklch(0.34 0.07 75);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: #58a6ff;
@@ -104,6 +112,10 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-tint: color-mix(in oklab, var(--destructive) 20%, transparent);
+  --success: oklch(0.85 0.13 150);
+  --success-muted: oklch(0.32 0.07 150);
+  --warning: oklch(0.88 0.13 85);
+  --warning-muted: oklch(0.34 0.07 75);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #58a6ff;
@@ -166,6 +178,8 @@ h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
 /* ---------- Chips ---------- */
 .chip { display: inline-flex; align-items: center; gap: var(--space-1); background: var(--muted); color: var(--muted-foreground); border-radius: var(--radius-full); padding: var(--space-1) var(--space-3); font-size: var(--text-xs); white-space: nowrap; }
 .chip .num { font-size: var(--text-xs); }
+.chip[data-tone="toward"] { background: var(--success-muted); color: var(--success); }
+.chip[data-tone="away"] { background: var(--warning-muted); color: var(--warning); }
 
 /* ---------- Tab bar ---------- */
 .tabbar { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; background: var(--background); border-top: 1px solid var(--border); padding: var(--space-2) max(var(--space-2), env(safe-area-inset-left, 0px)) var(--space-2) max(var(--space-2), env(safe-area-inset-right, 0px)); }
@@ -196,6 +210,17 @@ h2 { margin: 0; font-size: var(--text-base); font-weight: 600; }
 .mini .k { display: block; font-size: var(--text-xs); color: var(--muted-foreground); }
 .mini .v { font-size: var(--text-base); font-weight: 500; }
 .mini .v small { font-size: var(--text-xs); color: var(--muted-foreground); margin-left: var(--space-1); }
+.ov-goal { display: grid; gap: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.ov-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); color: var(--muted-foreground); }
+.ov-line .st { text-align: right; }
+.ov-line .st b { font-weight: 500; }
+.ov-sec .k { display: block; font-size: var(--text-xs); color: var(--muted-foreground); }
+.ov-sec .v { font-size: var(--text-base); font-weight: 500; }
+.ov-sec .v small { font-size: var(--text-xs); color: var(--muted-foreground); margin-left: var(--space-1); }
+[data-tone="toward"] { color: var(--success); }
+[data-tone="away"] { color: var(--warning); }
+.ov-link { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--border); }
+.ov-link button { border: 0; background: transparent; padding: 0; font-size: var(--text-sm); color: var(--muted-foreground); text-decoration: underline; text-underline-offset: 4px; }
 .empty-msg { margin: var(--space-2) 0 var(--space-4); color: var(--muted-foreground); font-size: var(--text-base); }
 .week-head { display: flex; align-items: baseline; justify-content: space-between; }
 .week-head .count { font-size: var(--text-base); font-weight: 500; }
@@ -523,12 +548,29 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   function valHTML(m, v, cls) {
     return '<span class="num ' + (cls || "") + '">' + fmt(v, m.dec) + '</span><span class="unit">' + m.unit + "</span>";
   }
-  /** Neutral variation chip: arrow + word + magnitude, never good/bad. */
-  function chipHTML(m, cur, prev) {
-    if (cur == null || prev == null) return '<span class="chip">Sem comparação</span>';
+  /** Variation chip: arrow + word + magnitude; gray unless a goal tone is given (toward green, away amber), never alone as the signal. */
+  function chipHTML(m, cur, prev, tone) {
+    var t = ' data-tone="' + (tone || "neutral") + '"';
+    if (cur == null || prev == null) return '<span class="chip"' + t + ">Sem comparação</span>";
     var d = +(+cur.toFixed(m.dec) - +prev.toFixed(m.dec)).toFixed(m.dec);
-    if (d === 0) return '<span class="chip">' + ic("eq", 14, 2) + "Estável</span>";
-    return '<span class="chip">' + ic(d > 0 ? "up" : "dn", 14, 2) + (d > 0 ? "Subiu " : "Caiu ") + '<span class="num">' + fmt(Math.abs(d), m.dec) + "</span> " + m.du + "</span>";
+    if (d === 0) return '<span class="chip"' + t + ">" + ic("eq", 14, 2) + "Estável</span>";
+    return '<span class="chip"' + t + ">" + ic(d > 0 ? "up" : "dn", 14, 2) + (d > 0 ? "Subiu " : "Caiu ") + '<span class="num">' + fmt(Math.abs(d), m.dec) + "</span> " + m.du + "</span>";
+  }
+
+  /* ---------- Goal (Início overview and chip tones, ADR 0054) ---------- */
+  var GOAL = { start: "2026-10-20", end: "2026-12-31", weight: { from: 73, to: 70 }, fat: { from: 19.5, to: 15 }, waist: { from: 83, to: 78 }, margin: { weight: 0.3, fat: 0.3, waist: 0.5 } };
+  function goalTarget(k) { return GOAL.margin[k] ? GOAL[k] : null; }
+  function goalExpected(g) {
+    var f = Math.min(Math.max(diffDays(TODAY, GOAL.start) / diffDays(GOAL.end, GOAL.start), 0), 1);
+    return g.from + (g.to - g.from) * f;
+  }
+  /** Tone of a weekly chip: only targeted metrics that moved toward (green) or away (amber) from their target. */
+  function chipTone(k, cur, prev) {
+    var g = goalTarget(k), m = metric(k);
+    if (!g || cur == null || prev == null) return "neutral";
+    var d = +(+cur.toFixed(m.dec) - +prev.toFixed(m.dec)).toFixed(m.dec);
+    if (d === 0) return "neutral";
+    return (d < 0) === (g.to < g.from) ? "toward" : "away";
   }
 
   /* ---------- App state ---------- */
@@ -546,7 +588,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   }
 
   var screen = $("#screen"), tabbar = $("#tabbar"), appEl = $("#app");
-  function homeHash() { return records[TODAY] ? "#inicio" : "#inicio-vazio"; }
+  function homeHash() { return "#inicio"; }
   function go(hash) {
     if (location.hash === hash) route(); else location.hash = hash;
   }
@@ -635,7 +677,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     state.route = name;
     resetKeyboardLayout();
     currentReg = null;
-    var known = ["login", "login-erro", "inicio", "inicio-vazio", "registro", "registro-editar", "registro-erro", "registro-descartar", "registro-excluir", "historico", "tendencias", "ajustes", "ajustes-altura"];
+    var known = ["login", "login-erro", "inicio", "inicio-sem-meta", "inicio-vazio", "registro", "registro-editar", "registro-erro", "registro-descartar", "registro-excluir", "historico", "tendencias", "ajustes", "ajustes-altura"];
     if (known.indexOf(name) < 0) { name = "login"; }
     if (name.indexOf("registro") === 0) {
       tabbar.hidden = true;
@@ -645,8 +687,9 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     state.lastMain = name === "ajustes-altura" ? "#ajustes" : "#" + name;
     if (name.indexOf("login") === 0) { tabbar.hidden = true; renderLogin(name === "login-erro"); return; }
     if (name === "inicio-vazio") setTodayState(false);
+    else if (name.indexOf("inicio") === 0) setTodayState(true);
     tabbar.hidden = false;
-    var tab = name === "inicio-vazio" ? "inicio" : name === "ajustes-altura" ? "ajustes" : name;
+    var tab = name.indexOf("inicio") === 0 ? "inicio" : name === "ajustes-altura" ? "ajustes" : name;
     setTab(tab);
     if (tab === "inicio") renderHome();
     else if (tab === "historico") renderHistory();
@@ -680,32 +723,49 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
 
   /* ---------- Início ---------- */
   function renderHome() {
-    var rec = records[TODAY], cur = weekStart(TODAY), prev = addDays(cur, -7);
-    var curRecs = weekRecs(cur).filter(function (r) { return r.date <= TODAY; }), prevRecs = weekRecs(prev);
-    var todayHTML;
-    if (rec) {
-      var mini = [["Gordura", rec.fat, 1, "%"], ["Músculo", rec.muscle, 1, "%"], ["Metabolismo", rec.metabolism, 0, "kcal"], ["Cintura", rec.waist, 1, "cm"], ["Sono", rec.sleep, 1, "h"], ["Disposição", rec.disp, 0, "/5"]].map(function (m) {
-        return '<div class="mini"><span class="k">' + m[0] + '</span><span class="v num">' + (m[1] == null ? "—" : fmt(m[1], m[2]) + "<small>" + m[3] + "</small>") + "</span></div>";
-      }).join("");
-      todayHTML = '<div class="today-top"><span class="lbl">Hoje · ' + dayLabel(TODAY) + '</span><button type="button" id="today-edit" class="btn secondary" data-act="edit-today">Editar</button></div>' +
-        '<div class="today-val">' + valHTML(metric("weight"), rec.weight, "big") + '</div><div class="mini-grid">' + mini + "</div>";
-    } else {
-      var last = prevValue(TODAY, "weight"), lastDate = sortedDates().filter(function (d) { return d < TODAY; }).pop();
-      todayHTML = '<div class="today-top"><span class="lbl">Hoje · ' + dayLabel(TODAY) + '</span></div>' +
-        '<p class="empty-msg">Sem medida hoje.' + (last != null ? " Última: " + dayLabel(lastDate) + " · " + fmt(last, 1) + " kg." : "") + "</p>" +
+    var empty = state.route === "inicio-vazio", withGoal = state.route === "inicio";
+    var cur = weekStart(TODAY), prev = addDays(cur, -7);
+    var curRecs = empty ? [] : weekRecs(cur).filter(function (r) { return r.date <= TODAY; }), prevRecs = empty ? [] : weekRecs(prev);
+    var win = [];
+    for (var w = 0; w < 7 && !empty; w++) { var wd = addDays(TODAY, -w); if (records[wd]) win.push(records[wd]); }
+    var wm = metric("weight"), avgW = avgOf(win, wm.get);
+    var hero = '<div class="today-val">' + (avgW == null ? '<span class="num big">—</span>' : valHTML(wm, avgW, "big")) + "</div>";
+    var body;
+    if (empty) {
+      body = '<p class="empty-msg">Sem medidas ainda. Registre o primeiro peso para ver a média dos últimos 7 dias.</p>' +
         '<button type="button" id="today-register" class="btn block" data-act="today-register">Registrar hoje</button>';
+    } else if (!withGoal) {
+      body = '<div class="ov-link"><button type="button" id="set-goal" data-act="set-goal">Definir meta</button></div>';
+    } else {
+      body = '<div class="ov-goal">' + ["weight", "fat", "waist"].map(function (k) {
+        var m = metric(k), g = GOAL[k], a = k === "weight" ? avgW : avgOf(win, m.get), down = g.to < g.from;
+        var tgt = fmt(g.to, 1) + " " + m.unit, line = "", st = "";
+        if (a != null) {
+          var rem = Math.abs(a - g.to), reached = down ? a <= g.to : a >= g.to, diff = (a - goalExpected(g)) * (down ? -1 : 1);
+          var tone = "neutral", label;
+          if (reached) { tone = "toward"; label = "Meta atingida"; }
+          else {
+            label = diff > GOAL.margin[k] ? "Adiantado" : diff < -GOAL.margin[k] ? "Atrasado" : "No ritmo";
+            tone = label === "Atrasado" ? "away" : "toward";
+            st = "Faltam " + fmt(rem, 1) + " " + (k === "fat" ? "p.p." : m.unit) + " · ";
+          }
+          st += '<b data-tone="' + tone + '">' + label + "</b>";
+        }
+        if (k === "weight") return '<div class="ov-line"><span>Meta ' + tgt + '</span><span class="st">' + st + "</span></div>";
+        return '<div class="ov-line ov-sec"><div><span class="k">' + m.label + " · meta " + tgt + '</span><span class="v num">' + (a == null ? "—" : fmt(a, 1) + "<small>" + m.unit + "</small>") + '</span></div><span class="st">' + st + "</span></div>";
+      }).join("") + "</div>";
     }
     var days = "";
     for (var i = 0; i < 7; i++) {
-      var d = addDays(cur, i), cls = records[d] ? "on" : (d > TODAY ? "future" : "");
+      var d = addDays(cur, i), cls = !empty && records[d] ? "on" : (d > TODAY ? "future" : "");
       days += '<div class="day' + (d === TODAY ? " is-today" : "") + '"><span class="l">' + LETTERS[i] + '</span><span class="dot ' + cls + '"></span></div>';
     }
     var rows = ["weight", "fat", "muscle", "waist", "sleep", "disp"].map(function (k) {
       var m = metric(k), a = avgOf(curRecs, m.get), b = avgOf(prevRecs, m.get);
-      return '<div class="mrow"><div><span class="k">' + m.label + '</span><span class="v">' + (a == null ? '<span class="num">—</span>' : valHTML(m, a)) + "</span></div>" + chipHTML(m, a, b) + "</div>";
+      return '<div class="mrow"><div><span class="k">' + m.label + '</span><span class="v">' + (a == null ? '<span class="num">—</span>' : valHTML(m, a)) + "</span></div>" + chipHTML(m, a, b, withGoal ? chipTone(k, a, b) : "neutral") + "</div>";
     }).join("");
     screen.innerHTML = '<main class="main gut" id="main"><h1 class="title" tabindex="-1">Início</h1>' +
-      '<section class="card" aria-label="Hoje">' + todayHTML + "</section>" +
+      '<section class="card" aria-label="Últimos 7 dias"><div class="today-top"><span class="lbl">Últimos 7 dias</span></div>' + hero + body + "</section>" +
       '<section class="card" aria-labelledby="week-h"><div class="week-head"><h2 id="week-h">Esta semana</h2><span class="count num">' + curRecs.length + "/7</span></div>" +
       '<div class="days" role="img" aria-label="' + curRecs.length + ' de 7 dias registrados">' + days + "</div>" +
       '<p class="vs">vs ' + weekLabel(prev) + " · " + prevRecs.length + "/7</p>" + rows + "</section></main>";
@@ -1179,7 +1239,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   /* ---------- Prototype panel ---------- */
   var JUMPS = [
     ["login", "Login"], ["login-erro", "Login com erro"],
-    ["inicio", "Início com hoje"], ["inicio-vazio", "Início sem hoje"],
+    ["inicio", "Início com meta"], ["inicio-sem-meta", "Início sem meta"], ["inicio-vazio", "Início conta vazia"],
     ["registro", "Registro nova"], ["registro-editar", "Registro editando"],
     ["registro-erro", "Registro com erro"], ["registro-descartar", "Registro descartar?"],
     ["registro-excluir", "Registro excluir?"], ["historico", "Histórico"],
@@ -1209,7 +1269,6 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     if ((el = t.closest("[data-go]"))) {
       var n = el.dataset.go;
       closeLayer(true);
-      if (n === "inicio") setTodayState(true);
       if (n === "login") state.loginErrShown = false;
       state.pendingDate = null;
       go("#" + n);
@@ -1225,7 +1284,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
       var a = el.dataset.act;
       if (a === "pick-metric") openMetricSheet();
       else if (a === "today-register") { state.pendingDate = TODAY; go("#registro"); }
-      else if (a === "edit-today") { state.pendingDate = TODAY; go("#registro"); }
+      else if (a === "set-goal") toast("Definir meta: tela de meta, fora deste protótipo");
       else if (a === "height") openHeightDialog();
       else if (a === "export") toast("CSV exportado");
       else if (a === "copy-agent") toast("Instruções copiadas");

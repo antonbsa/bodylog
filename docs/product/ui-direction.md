@@ -38,18 +38,20 @@ The "BodyLog" eyebrow, the "Entrar" title, one line of intro and an "Entrar com 
 
 ### Início
 
-1. Today card, titled "Hoje · qui, 12 nov".
-   - Without a record: "Sem medida hoje." with the last record ("Última: ter, 10 nov · 72,6 kg.") and a full-width "Registrar hoje" button.
-   - With a record: a ghost "Editar" button, today's weight as a large value, and a three-column grid with gordura, músculo, metabolismo, cintura, sono and disposição, minus the fields the account hid in Ajustes (ADR 0052; the grid is left out when none is shown), with an em dash when a value is missing.
+1. "Últimos 7 dias" card.
+   - The 7-day weight average (today and the six days before it) as a large value, an em dash when the window has no record.
+   - Without a goal: a discreet "Definir meta" text link to the goal page (ADR 0054).
+   - With an active goal: below a divider, the weight line states the remaining distance ("Faltam 4,0 kg"), or "Meta 72,0 kg" once there is none to show, with the status as a pill holding an icon and the word: Adiantado (fast-forward), No ritmo (check), Atrasado (hourglass), Na faixa and Fora da faixa (target), Prazo encerrado (calendar with an X), Meta atingida (flag); a goal without a pace shows no pill. Under it, a track runs from the start reference to the target, filled up to the 7-day average with a dot there and a tick at today's expected value, labeled at its ends with the start value and date and the target value and deadline ("80,0 kg · 01/06", "72,0 kg · 01/07"). Manter with a tolerance draws the band (target ± tolerance) in the middle third of the track instead, captioned "Faixa de 74,0 a 76,0 kg"; Manter without one has no track and shows the distance as text. The status is green when toward the goal, amber when away and muted otherwise, in the pill, the fill and the dot; the icon and the word carry the meaning, color only reinforces it. Each secondary target (gordura, músculo, cintura) gets one row: its label, its 7-day average and its target ("→ 12,0 %"; in Manter "mín. 43,0 %" for muscle, "máx. 18,0 %" for body fat and waist), a small unlabeled track (fill and expected tick; in Manter the accepted range and a dot) and, leading the row, the status icon, or a neutral flag while it has only a distance to go, with the status word and the remaining distance for screen readers; a metric without a start value shows "faltam 3,0 cm" instead of the track. These rows show even for fields the account hid in Ajustes (the goal defines what is tracked).
+   - An account with no record at all: an em dash, a short message and a full-width "Registrar hoje" button. Otherwise the card has no Registrar or Editar button; the central add button opens the registration.
 2. "Esta semana" card.
    - Header with the count of recorded days up to today as `4/7`. Below it, seven day dots with the letters S T Q Q S S D (Monday to Sunday): filled means recorded, hollow means missing, dimmed means future.
    - The current day has its letter in the accent color (bold) and an accent ring around its dot, separated from the dot by a surface-colored gap.
    - A line with the comparison week and its count: "vs 2–8 nov · 6/7".
-   - One row per metric, in this order: peso, gordura, músculo, cintura, sono, disposição, energia, álcool, then (with "Dor articular" on) one "Dor · Joelho direito" row per joint with a level in either week compared, in catalog order, without the ones the account hid in Ajustes (peso always shows) and the two body-state scales until the account turns them on (ADR 0053). Each row shows the weekly average (partial current week) and a neutral variation chip against the previous full week.
+   - One row per metric, in this order: peso, gordura, músculo, cintura, sono, disposição, energia, álcool, then (with "Dor articular" on) one "Dor · Joelho direito" row per joint with a level in either week compared, in catalog order, without the ones the account hid in Ajustes (peso always shows) and the two body-state scales until the account turns them on (ADR 0053). Each row shows the weekly average (partial current week) and a variation chip against the previous full week (neutral, or green and amber against an active goal, see Variation display).
 
-While the first load is pending, Início draws both cards with skeleton blocks where the values, the count, the day dots and the chips go, so nothing shifts (a loaded field with no data keeps its muted dash); a failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
+While the first load is pending, Início draws both cards with skeleton blocks where the average, the count, the day dots and the chips go, so nothing shifts; a loaded field with no data keeps its muted dash. The overview card reserves its no-goal height, so an active goal's rows appear below it once loaded. A failed request shows its message and "Tentar de novo" inside the affected card, in the space the content would take. The weekly card uses `current` and `previous` only, so it always describes the actual current week.
 
-The weekly block has no metabolism or derived values: metabolism shows only in the Today card and the registration screen, BMI in edit mode, and fat kg and muscle kg in edit mode and Tendências (the kg unit of Gordura and Músculo).
+The weekly block has no metabolism or derived values: metabolism shows only in the registration screen, BMI in edit mode, and fat kg and muscle kg in edit mode and Tendências (the kg unit of Gordura and Músculo).
 
 ### Histórico
 
@@ -103,15 +105,16 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 - Changing the date (arrows or date picker) or tapping "Cancelar" with unsaved changes opens a dialog: "Descartar alterações?" / "Os valores digitados nesta medida serão perdidos.", with "Continuar editando" (initial focus, also what Escape does) and a danger "Descartar". Without changes the date loads or the screen closes immediately. Cancel returns to the tab the user came from.
 - "Excluir medida" opens "Excluir medida de DD/MM?" / "Esta medida será removida do histórico.", with "Cancelar" (initial focus, also Escape) and a danger "Excluir". Confirming deletes, returns to Início and shows the toast "Medida de DD/MM excluída".
 - Dialogs are `alertdialog` with a scrim, trapped focus, the page behind marked inert, and focus returned to the opener.
-- Saving returns to Início and shows the toast "Medida de DD/MM salva"; the Today card reflects the new values.
+- Saving returns to Início and shows the toast "Medida de DD/MM salva"; the "Últimos 7 dias" average reflects the new values.
 
 ### Meta
 
 Full-screen route `/meta`, outside the tab layout, opened by "Definir meta" or "Editar" in Ajustes. It follows Registro's frame: a sticky header with "Cancelar", the page title ("Definir meta" or "Editar meta"), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
 
-- A summary card on top: "Atual" (the start reference weight) → "Alvo", each an `xs` label over an `xl` value with an `xs` unit, and one line below with the distance to the target ("8,0 kg até o alvo") or, for Manter, the band ("Faixa de 79,0 a 81,0 kg"); it updates as the form changes and keeps its height while empty.
+- A summary card on top: "Atual" (the start reference weight) → "Alvo", each an `xs` label over an `xl` value with an `xs` unit, and one line below with the distance to the target ("8,0 kg até o alvo") or, for Manter, the band ("Faixa de 79,0 a 81,0 kg"); the left label reads "Em dd/mm" instead of "Atual" when the start is not today; it updates as the form changes and keeps its height while empty.
 - Objetivo: segmented Perder, Ganhar, Manter. Choosing Manter fills the target with the current weight.
 - Peso: "Peso alvo" as a Registro number row; for Manter, "Tolerância" (hint "Para cada lado do alvo."); otherwise "Prazo ou ritmo" with a hint that follows the choice and a segmented Nenhum, Prazo, Ritmo, then "Data do prazo" or "Ritmo semanal". The deadline row's value is a button ("Escolher" until chosen, then dd/mm/aaaa, with a caret) that opens Registro's bottom-sheet calendar limited to days after today, without record dots.
+- Início da meta: a date row like the deadline's ("Início da meta", dd/mm/aaaa, with a caret), shown for every type, opening the same calendar limited to today and from the first weight record or the day after the previous goal ended, whichever is later; it defaults to the active goal's start when editing and to today when creating. When the edit changes the targets and the start is after the active goal's, the row's hint reads "Uma data posterior inicia uma nova fase; a meta atual fica no histórico."
 - Outros alvos ("Opcionais, com o mesmo prazo do peso."): Gordura corporal, Músculo and Cintura as Registro number rows with the current value as the hint ("atual: 22,0"); an empty field is no target.
 - Errors follow Registro: once Salvar is tapped, the error takes the hint's place and focus moves to the field. A Manter band that leaves out the current weight replaces the target's hint with a suggestion to use Perder or Ganhar. A save failure from the API is a toast and keeps the page.
 - "Cancelar" with unsaved changes asks "Descartar alterações?" like Registro, and both Cancelar and a successful save return to Ajustes.
@@ -145,7 +148,7 @@ Grouped cards, in this order. Status feedback uses toasts (for example "CSV expo
 
 (`0031-use-neutral-variation-color.md`)
 
-A neutral chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p.p.", "Estável" (an equals icon), or "Sem comparação" when either week has no value. "Estável" means the change rounds to zero at the displayed precision (one decimal), with no per-metric thresholds; the magnitude is the difference of the rounded averages. Units: kg (also for body fat and muscle shown in kg), p.p. for body fat and muscle percentages, cm, h and pts for disposição. The chip is gray on every metric; it never uses green or red, and the accent is never used for variations or data values.
+A chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p.p.", "Estável" (an equals icon), or "Sem comparação" when either week has no value. "Estável" means the change rounds to zero at the displayed precision (one decimal), with no per-metric thresholds; the magnitude is the difference of the rounded averages. Units: kg (also for body fat and muscle shown in kg), p.p. for body fat and muscle percentages, cm, h and pts for disposição. The chip is gray by default. With an active goal (ADR 0054), the Início chip of a metric the goal targets is green when it moves toward the goal and amber when it moves away (for Manter weight: closer to or farther from the target); "Estável", "Sem comparação", untargeted metrics (sono, disposição, and any secondary without a target) and every chip without a goal stay gray, as do all Tendências chips. Color is never the only signal: the arrow and the text stay. Red is reserved for errors, and the accent is never used for variations or data values.
 
 ## Visual system
 
@@ -159,7 +162,7 @@ Dark uses neutral grays (no blue tint). Cards are separated from the page by fil
 
 ### Accent
 
-The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is the `primary` color of the theme, so it changes in one place.
+The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is the `primary` color of the theme, so it changes in one place. Green (`success`) and amber (`warning`) are the only other hues, reserved for goal-relative tones (toward and away, ADR 0054): text on a soft tinted fill, at least 4.5:1 in light and dark.
 
 ### Typography
 

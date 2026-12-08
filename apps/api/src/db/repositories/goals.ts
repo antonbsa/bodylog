@@ -56,6 +56,18 @@ export class GoalRepository {
     return row ? mapGoalRow(row) : null
   }
 
+  /** End date of the latest closed goal, null when there is none. */
+  async latestEndDate(): Promise<string | null> {
+    const row = await this.db
+      .prepare(
+        "SELECT MAX(end_date) AS end_date FROM goals WHERE user_id = ? AND end_date IS NOT NULL",
+      )
+      .bind(this.userId)
+      .first<{ end_date: string | null }>()
+
+    return row?.end_date ?? null
+  }
+
   /** Goals whose validity overlaps the inclusive range, oldest first; either bound can be omitted. */
   async list(range: { from?: string; to?: string } = {}): Promise<Goal[]> {
     const clauses = ["user_id = ?"]
@@ -89,14 +101,14 @@ export class GoalRepository {
     return created
   }
 
-  /** Replaces the targets and start references of the active goal, keeping its id and validity period, so it never overlaps the previous version. */
+  /** Replaces the targets, start date and start references of the active goal, keeping its id. */
   async overwrite(id: string, goal: NewGoal): Promise<Goal> {
     await this.db
       .prepare(
         `UPDATE goals SET type = ?, target_weight_kg = ?, tolerance_kg = ?, deadline = ?, weekly_rate_kg = ?,
            target_body_fat_percentage = ?, target_muscle_percentage = ?, target_waist_cm = ?,
            start_weight_kg = ?, start_body_fat_percentage = ?, start_muscle_percentage = ?, start_waist_cm = ?,
-           updated_at = ?
+           start_date = ?, updated_at = ?
          WHERE id = ? AND user_id = ?`,
       )
       .bind(
@@ -112,6 +124,7 @@ export class GoalRepository {
         goal.startBodyFatPercentage,
         goal.startMusclePercentage,
         goal.startWaistCm,
+        goal.startDate,
         this.now().toISOString(),
         id,
         this.userId,

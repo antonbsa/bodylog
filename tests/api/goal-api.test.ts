@@ -195,6 +195,56 @@ describe("PUT /api/goal", () => {
     })
   })
 
+  it("starts a secondary metric from its first record after a past start", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-05-01", weight_kg: 85 })
+    insertMeasurement("ana", {
+      date: "2026-05-20",
+      weight_kg: 84,
+      waist_cm: 92,
+    })
+    insertMeasurement("ana", {
+      date: "2026-05-27",
+      weight_kg: 83,
+      waist_cm: 91,
+    })
+
+    const response = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 75,
+      targetWaistCm: 85,
+      startDate: "2026-05-01",
+    })
+    const { goal } = (await response.json()) as GoalSaveResponse
+
+    expect(response.status).toBe(200)
+    expect(goal).toMatchObject({
+      startDate: "2026-05-01",
+      startWeightKg: 85,
+      startWaistCm: 92,
+    })
+  })
+
+  it("accepts a secondary target with no record and stores no start for it", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const response = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 75,
+      targetMusclePercentage: 40,
+    })
+    const { goal } = (await response.json()) as GoalSaveResponse
+
+    expect(response.status).toBe(200)
+    expect(goal).toMatchObject({
+      targetMusclePercentage: 40,
+      startMusclePercentage: null,
+    })
+  })
+
   it("rejects creating a goal with no measurements", async () => {
     const { ana, goalRows, putGoal } = setup()
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
@@ -289,7 +339,7 @@ describe("PUT /api/goal", () => {
     expect(await getGoal(ana)).toEqual(second.goal)
   })
 
-  it("overwrites an active goal dated ahead of today without changing its validity period", async () => {
+  it("moves an active goal dated ahead of today back to today when no start is given", async () => {
     const { ana, getGoal, goalRows, insertMeasurement, putGoal, sqlite } =
       setup()
 
@@ -301,17 +351,17 @@ describe("PUT /api/goal", () => {
 
     expect(goal).toMatchObject({
       id: "future",
-      startDate: "2026-06-11",
+      startDate: TODAY,
       startWeightKg: 80,
       targetWeightKg: 72,
     })
     expect(await getGoal(ana)).toEqual(goal)
     expect(goalRows("ana")).toMatchObject([
-      { id: "future", start_date: "2026-06-11", end_date: null },
+      { id: "future", start_date: TODAY, end_date: null },
     ])
   })
 
-  it("never overlaps the previous version when the time zone moves back and the active goal is overwritten", async () => {
+  it("rejects a start before the previous goal's end, so versions never overlap", async () => {
     const { ana, insertMeasurement, listGoals, putGoal, sqlite } = setup()
 
     // Version A ended 06-10 and B started 06-11, then today became 06-10 again
@@ -319,9 +369,13 @@ describe("PUT /api/goal", () => {
     seedGoal(sqlite, "ana", "a", "2026-06-01", "2026-06-10")
     seedGoal(sqlite, "ana", "b", "2026-06-11", null)
 
-    expect(
-      (await putGoal(ana, { type: "lose", targetWeightKg: 72 })).status,
-    ).toBe(200)
+    const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      message:
+        "A meta precisa começar depois de 10/06/2026, quando a meta anterior terminou.",
+    })
 
     const { items } = await listGoals(ana)
 
@@ -331,7 +385,6 @@ describe("PUT /api/goal", () => {
       ["a", "2026-06-01", "2026-06-10"],
       ["b", "2026-06-11", null],
     ])
-    expect(items[0].endDate! < items[1].startDate).toBe(true)
   })
 
   it("keeps the active goal when a later save changes nothing", async () => {
@@ -393,6 +446,361 @@ describe("PUT /api/goal", () => {
       { start_date: "2026-06-11", end_date: "2026-06-11" },
       { start_date: "2026-06-12", end_date: null },
     ])
+  })
+})
+
+describe("goal start date", () => {
+  it("starts the goal on a past date with the start reference of that day", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    insertMeasurement("ana", { date: "2026-06-03", weight_kg: 82 })
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const response = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      weeklyRateKg: 0.5,
+      startDate: "2026-06-03",
+    })
+    const { goal } = (await response.json()) as GoalSaveResponse
+
+    expect(response.status).toBe(200)
+    expect(goal).toMatchObject({
+      startDate: "2026-06-03",
+      startWeightKg: 83,
+      endDate: null,
+    })
+  })
+
+  it("checks the target against the start reference of the chosen date", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-03", weight_kg: 70 })
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const response = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-03",
+    })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      message:
+        "Para perder peso, a meta precisa ser menor que o peso atual (70 kg).",
+    })
+  })
+
+  it("rejects a start in the future", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const response = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-11",
+    })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      message: "A data de início não pode ser no futuro.",
+    })
+    expect(goalRows("ana")).toEqual([])
+  })
+
+  it("overwrites the active goal when the start moves back or stays", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const first = (await (
+      await putGoal(ana, {
+        type: "lose",
+        targetWeightKg: 72,
+        startDate: "2026-06-05",
+      })
+    ).json()) as GoalSaveResponse
+    const moved = (await (
+      await putGoal(ana, {
+        type: "lose",
+        targetWeightKg: 72,
+        startDate: "2026-06-01",
+      })
+    ).json()) as GoalSaveResponse
+
+    expect(moved.goal).toMatchObject({
+      id: first.goal.id,
+      startDate: "2026-06-01",
+      startWeightKg: 84,
+    })
+    expect(goalRows("ana")).toHaveLength(1)
+  })
+
+  it("closes the active goal the day before a later start and opens the new one there", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    insertMeasurement("ana", { date: "2026-06-07", weight_kg: 82 })
+
+    const first = (await (
+      await putGoal(ana, {
+        type: "lose",
+        targetWeightKg: 72,
+        startDate: "2026-06-01",
+      })
+    ).json()) as GoalSaveResponse
+    const second = (await (
+      await putGoal(ana, {
+        type: "lose",
+        targetWeightKg: 70,
+        startDate: "2026-06-07",
+      })
+    ).json()) as GoalSaveResponse
+
+    expect(second.goal).toMatchObject({
+      startDate: "2026-06-07",
+      startWeightKg: 83,
+    })
+    expect(goalRows("ana")).toMatchObject([
+      { id: first.goal.id, start_date: "2026-06-01", end_date: "2026-06-06" },
+      { id: second.goal.id, start_date: "2026-06-07", end_date: null },
+    ])
+  })
+
+  it("moves the start of an unchanged goal later in place, so it can move back again", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    insertMeasurement("ana", { date: "2026-06-07", weight_kg: 82 })
+
+    const input = { type: "lose", targetWeightKg: 72 }
+    const first = (await (
+      await putGoal(ana, { ...input, startDate: "2026-06-01" })
+    ).json()) as GoalSaveResponse
+    const later = (await (
+      await putGoal(ana, { ...input, startDate: "2026-06-07" })
+    ).json()) as GoalSaveResponse
+
+    expect(later.goal).toMatchObject({
+      id: first.goal.id,
+      startDate: "2026-06-07",
+      startWeightKg: 83,
+    })
+    expect(goalRows("ana")).toHaveLength(1)
+
+    const back = await putGoal(ana, { ...input, startDate: "2026-06-03" })
+
+    expect(back.status).toBe(200)
+    expect(goalRows("ana")).toMatchObject([
+      { id: first.goal.id, start_date: "2026-06-03", end_date: null },
+    ])
+  })
+
+  it("accepts the active goal's deadline once it passed, but not a new past one", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+
+    const input = { type: "lose", targetWeightKg: 72, deadline: "2026-06-20" }
+
+    await putGoal(ana, { ...input, startDate: "2026-06-01" })
+    setSystemTime("2026-06-25T12:00:00.000Z")
+
+    const kept = await putGoal(ana, {
+      ...input,
+      targetBodyFatPercentage: 20,
+      startDate: "2026-06-01",
+    })
+
+    expect(kept.status).toBe(200)
+    expect(goalRows("ana")).toHaveLength(1)
+
+    const changed = await putGoal(ana, { ...input, deadline: "2026-06-21" })
+
+    expect(changed.status).toBe(400)
+    expect(await changed.json()).toMatchObject({
+      message: "O prazo precisa ser uma data futura.",
+    })
+  })
+
+  it("keeps the active goal when the targets and the start are unchanged", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+
+    const input = { type: "lose", targetWeightKg: 72, startDate: "2026-06-01" }
+    const first = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 71 })
+
+    const again = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+
+    expect(again.goal).toEqual(first.goal)
+    expect(goalRows("ana")).toHaveLength(1)
+  })
+
+  it("rejects a start on or before the day the previous goal ended", async () => {
+    const { ana, insertMeasurement, putGoal, sqlite } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    seedGoal(sqlite, "ana", "old", "2026-05-01", "2026-06-02")
+
+    const early = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-02",
+    })
+    const ok = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-03",
+    })
+
+    expect(early.status).toBe(400)
+    expect(await early.json()).toMatchObject({
+      message:
+        "A meta precisa começar depois de 02/06/2026, quando a meta anterior terminou.",
+    })
+    expect(ok.status).toBe(200)
+  })
+
+  it("rejects a start before the first weight record", async () => {
+    const { ana, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-03", weight_kg: 84 })
+
+    const early = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-02",
+    })
+    const ok = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-03",
+    })
+
+    expect(early.status).toBe(400)
+    expect(await early.json()).toMatchObject({
+      message:
+        "A meta precisa começar a partir de 03/06/2026, data do primeiro registro de peso.",
+    })
+    expect(ok.status).toBe(200)
+  })
+
+  it("keeps a goal editable at its own start after its first records are deleted", async () => {
+    const { ana, insertMeasurement, putGoal, request, sqlite } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    insertMeasurement("ana", { date: "2026-06-05", weight_kg: 82 })
+
+    const first = (await (
+      await putGoal(ana, {
+        type: "lose",
+        targetWeightKg: 72,
+        startDate: "2026-06-01",
+      })
+    ).json()) as GoalSaveResponse
+
+    sqlite.prepare("DELETE FROM measurements WHERE date = '2026-06-01'").run()
+
+    const reference = (await (
+      await request(ana, "/api/goal?startDate=2026-06-01")
+    ).json()) as GoalResponse
+    const edited = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 70,
+      startDate: "2026-06-01",
+    })
+    const moved = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 70,
+      startDate: "2026-06-02",
+    })
+
+    expect(reference.minStart).toEqual({
+      date: "2026-06-05",
+      reason: "first_weight",
+    })
+    expect(reference.startReference.weightKg).toBe(84)
+    expect(edited.status).toBe(200)
+    expect(((await edited.json()) as GoalSaveResponse).goal).toMatchObject({
+      id: first.goal.id,
+      startDate: "2026-06-01",
+      startWeightKg: 84,
+      targetWeightKg: 70,
+    })
+    expect(moved.status).toBe(400)
+  })
+
+  it("saves an unchanged goal started today again, so its start picks up today's records", async () => {
+    const { ana, insertMeasurement, putGoal, sqlite } = setup()
+    const input = { type: "lose", targetWeightKg: 72, targetWaistCm: 78 }
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const first = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+
+    sqlite
+      .prepare("UPDATE measurements SET waist_cm = 84 WHERE date = ?")
+      .run(TODAY)
+
+    const again = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+
+    expect(first.goal.startWaistCm).toBeNull()
+    expect(again.goal).toMatchObject({ id: first.goal.id, startWaistCm: 84 })
+  })
+
+  it("has no earliest start without records or ended goals", async () => {
+    const { ana, request } = setup()
+
+    const body = (await (
+      await request(ana, "/api/goal")
+    ).json()) as GoalResponse
+
+    expect(body.minStart).toBeNull()
+  })
+
+  it("returns the start reference of the requested date and the earliest allowed start", async () => {
+    const { ana, insertMeasurement, request, sqlite } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-03", weight_kg: 82 })
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const unbounded = (await (
+      await request(ana, "/api/goal?startDate=2026-06-03")
+    ).json()) as GoalResponse
+
+    expect(unbounded.startReference.weightKg).toBe(82)
+    expect(unbounded.minStart).toEqual({
+      date: "2026-06-03",
+      reason: "first_weight",
+    })
+
+    seedGoal(sqlite, "ana", "old", "2026-05-01", "2026-06-02")
+    seedGoal(sqlite, "ana", "older", "2026-04-01", "2026-04-30")
+
+    const bounded = (await (
+      await request(ana, "/api/goal")
+    ).json()) as GoalResponse
+
+    expect(bounded.startReference.weightKg).toBe(80)
+    expect(bounded.minStart).toEqual({
+      date: "2026-06-03",
+      reason: "previous_goal",
+    })
+  })
+
+  it("rejects a malformed or future startDate query", async () => {
+    const { ana, request } = setup()
+
+    expect((await request(ana, "/api/goal?startDate=nope")).status).toBe(400)
+    expect((await request(ana, "/api/goal?startDate=2026-06-11")).status).toBe(
+      400,
+    )
   })
 })
 

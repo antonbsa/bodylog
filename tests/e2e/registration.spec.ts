@@ -87,6 +87,7 @@ async function mockApi(
   options: {
     failPut?: boolean
     heightCm?: number | null
+    listDelayAfterSaveMs?: number
     lookupDelayMs?: number
     measurementFields?: OptionalMeasurementField[]
     putDelayMs?: number
@@ -109,6 +110,9 @@ async function mockApi(
 
     return json(route, { user: sessionUser })
   })
+  await page.route("**/api/goal", (route) =>
+    json(route, { goal: null, startReference: {} }),
+  )
   await page.route("**/api/dashboard/weekly", (route) => {
     const emptyWeek = {
       averages: {
@@ -140,10 +144,16 @@ async function mockApi(
       status: 200,
     }),
   )
-  await page.route("**/api/measurements?*", (route) => {
+  await page.route("**/api/measurements?*", async (route) => {
     const url = new URL(route.request().url())
 
     state.listQueries.push(url.search)
+
+    if (options.listDelayAfterSaveMs && state.puts.length > 0) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, options.listDelayAfterSaveMs),
+      )
+    }
 
     const from = url.searchParams.get("from")
     const to = url.searchParams.get("to")
@@ -339,23 +349,36 @@ test("creates a measurement for today and returns to Início", async ({
   ])
 })
 
-test("Início shows the saved record right after saving, without the empty state", async ({
+test("Início shows the updated 7-day average right after saving, without a stale frame", async ({
   page,
 }) => {
-  await mockApi(page, { lookupDelayMs: 400, records: [previousMeasurement] })
+  await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
+  // The post-save list is slow, so Início showing the pre-save cache would be visible.
+  await mockApi(page, {
+    listDelayAfterSaveMs: 600,
+    lookupDelayMs: 400,
+    records: [previousMeasurement],
+  })
 
   await page.goto("/")
-  await expect(page.getByText("Sem medida hoje.")).toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "Últimos 7 dias" }),
+  ).toContainText("72,6")
   await page.getByRole("link", { name: "Registrar medida" }).click()
+  // The delayed lookup resets the form when it lands, so type only after it.
+  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await field(page, "Peso").pressSequentially("724")
   await page.getByRole("button", { name: "Salvar" }).click()
 
   await expect(page).toHaveURL("/")
   // A one-shot read: web-first assertions would retry until the refetch lands and hide the stale frame.
-  const todayCard = await page.getByLabel("Hoje", { exact: true }).innerText()
+  const overview = await page
+    .getByLabel("Últimos 7 dias", { exact: true })
+    .innerText()
 
-  expect(todayCard).toContain("72,4")
-  expect(todayCard).not.toContain("Sem medida hoje")
+  // The 7-day average now includes the new record (72,6 and 72,4).
+  expect(overview).not.toContain("72,6")
+  expect(overview).toContain("72,5")
 })
 
 test("saving shows a spinner and keeps the footer button width", async ({

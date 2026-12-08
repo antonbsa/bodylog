@@ -5,6 +5,8 @@ export const queryKeys = {
   apiTokens: ["api-tokens"] as const,
   dashboard: ["dashboard"] as const,
   goal: ["goal"] as const,
+  // Under the goal key so invalidating the goal also refreshes it.
+  goalAtStart: (startDate: string) => ["goal", "at-start", startDate] as const,
   historyWeeks: ["measurements", "history-weeks"] as const,
   measurementByDate: (date: string) =>
     ["measurements", "by-date", date] as const,
@@ -12,6 +14,7 @@ export const queryKeys = {
   // Keyed by the first day of the month, so the key never depends on time zones.
   measurementsOfMonth: (monthStart: string) =>
     ["measurements", "month", monthStart] as const,
+  sevenDays: (today: string) => ["measurements", "seven-days", today] as const,
   trends: ["measurements", "trends"] as const,
   previousMeasurement: (date: string) =>
     ["measurements", "previous", date] as const,
