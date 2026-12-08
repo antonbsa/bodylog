@@ -1,26 +1,15 @@
 import type { Measurement } from "./measurement"
 import { JOINT_KEYS } from "../../../../domain/joints"
-import type { JointPainAverages } from "../../../../types/dashboard"
+import type {
+  JointPainAverages,
+  MetricAverages,
+  WeeklyAverages,
+} from "../../../../types/dashboard"
 import type { JointKey } from "../../../../types/measurements"
 import { roundToTwoDecimals } from "../../../../domain/numeric"
 import type { WeekRange } from "./week-range"
 
-type MetricAverages = {
-  weightKg: number | null
-  bmi: number | null
-  bodyFatPercentage: number | null
-  bodyFatKg: number | null
-  musclePercentage: number | null
-  muscleKg: number | null
-  restingMetabolismKcal: number | null
-  waistCm: number | null
-  sleepHours: number | null
-  disposition: number | null
-  energy: number | null
-  alcohol: number | null
-}
-
-export type WeeklyAverages = MetricAverages & { jointPain: JointPainAverages }
+export type { WeeklyAverages }
 
 export const weeklyAverageMetricKeys = [
   "weightKg",
@@ -141,7 +130,10 @@ function calculateWeeklyAverages(
       const level = measurement.jointPain[joint]
 
       if (level !== undefined) {
-        jointValues.set(joint, [...(jointValues.get(joint) ?? []), level])
+        const values = jointValues.get(joint) ?? []
+
+        values.push(level)
+        jointValues.set(joint, values)
       }
     }
   }
@@ -149,7 +141,7 @@ function calculateWeeklyAverages(
   const jointPain: JointPainAverages = {}
 
   for (const [joint, values] of jointValues) {
-    jointPain[joint] = average(values) ?? undefined
+    jointPain[joint] = average(values) as number
   }
 
   return {

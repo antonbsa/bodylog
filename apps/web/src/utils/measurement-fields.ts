@@ -42,7 +42,7 @@ export function toggleMeasurementField(
   )
 }
 
-/** Whether a screen with a metric of this key shows it: weight always, the rest when enabled (a joint's metric follows the joint pain field) (no stored-value exception outside Registro). */
+/** Whether a screen shows a metric: weight always, the rest when enabled (a joint's metric follows the joint pain field), with no stored-value exception outside Registro. */
 export function isMetricShown(
   enabled: readonly OptionalMeasurementField[],
   key: string,

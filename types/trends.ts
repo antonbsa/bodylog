@@ -7,9 +7,9 @@ export type TrendPoint = {
   date: string
   disposition: number | null
   energy: number | null
+  alcohol: number | null
   /** Levels of the joints recorded that day. */
   jointPain: JointPain
-  alcohol: number | null
   musclePercentage: number | null
   restingMetabolismKcal: number | null
   sleepHours: number | null
