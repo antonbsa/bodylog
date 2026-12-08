@@ -219,7 +219,7 @@ The system must calculate derived body metrics from the stored values.
 - BMI is calculated from weight and the height the user sets in Ajustes; while no height is set, BMI shows "—" and Ajustes says the height is missing.
 - Body fat mass is calculated when weight and body fat percentage are available.
 - Muscle mass is calculated when weight and muscle percentage are available.
-- Tendências lists weight and the metrics the account shows, which includes energy and alcohol once enabled and never the two flags (ADR 0053), and one metric per joint with a pain level in the account's records once joint pain is enabled (ADR 0058); a selected metric that gets hidden falls back to weight (ADR 0052).
+- Tendências lists weight and the metrics the account shows, which includes energy and alcohol once enabled and never the two flags (ADR 0053), and one "Dor articular" metric once joint pain is enabled and a joint has a level, with a second select to pick the joint (ADR 0058); a selected metric that gets hidden falls back to weight (ADR 0052).
 - Tendências shows body fat and muscle in % or kg, the kg per record calculated from weight and the percentage.
 - Derived values are not required to be stored in the database.
 

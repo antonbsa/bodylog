@@ -593,7 +593,7 @@ test("the picker lists only weight and the metrics the account shows", async ({
   ).toHaveText(["Peso78,0 kg", "Músculo42,0 %", "Sono—", "Disposição—"])
 })
 
-test("the picker lists each joint with a recorded level once joint pain is enabled", async ({
+test("joint pain is one metric whose joint is picked in a second select", async ({
   page,
 }) => {
   await mockTrends(page, [], {
@@ -615,11 +615,15 @@ test("the picker lists each joint with a recorded level once joint pain is enabl
     .getByRole("radio")
 
   await expect(radios.filter({ hasText: /^Dor/ })).toHaveText([
-    "Dor · Pescoço1,0 /5",
-    "Dor · Joelho direito3,0 /5",
+    "Dor articular2 de 14",
   ])
 
-  await sheetRow(page, "Dor · Joelho direito").click()
+  await sheetRow(page, "Dor articular").click()
+
+  const joint = page.getByRole("combobox", { name: "Articulação" })
+
+  await expect(joint).toHaveValue("neck")
+  await joint.selectOption("kneeRight")
   await expect(
     page.getByRole("img", { name: /^Gráfico de Dor · Joelho direito, média/ }),
   ).toBeVisible()

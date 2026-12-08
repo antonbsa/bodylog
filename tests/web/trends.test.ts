@@ -15,7 +15,8 @@ import {
   getTrendMetric,
   getTrendWindow,
   getWeekStart,
-  getJointTrendMetrics,
+  getRecordedJoints,
+  getSelectionMetricKey,
   getWeeklyAverages,
   getWindowChip,
   getYAxis,
@@ -393,19 +394,22 @@ describe("joint pain trends", () => {
     point("2026-11-03"),
   ]
 
-  it("offers one metric per joint with a level in the records, in catalog order", () => {
-    expect(
-      getJointTrendMetrics(points).map((item) => [item.key, item.label]),
-    ).toEqual([
-      ["jointPain:neck", "Dor · Pescoço"],
-      ["jointPain:kneeRight", "Dor · Joelho direito"],
-    ])
-    expect(getJointTrendMetrics(points)[0]).toMatchObject({
+  it("lists the joints with a level in the records, in catalog order", () => {
+    expect(getRecordedJoints(points)).toEqual(["neck", "kneeRight"])
+    expect(getRecordedJoints(undefined)).toEqual([])
+  })
+
+  it("plots the picked joint for joint pain and the metric itself otherwise", () => {
+    expect(getSelectionMetricKey("jointPain", "kneeRight")).toBe(
+      "jointPain:kneeRight",
+    )
+    expect(getSelectionMetricKey("jointPain", undefined)).toBe("jointPain:neck")
+    expect(getSelectionMetricKey("sleepHours", "kneeRight")).toBe("sleepHours")
+    expect(getTrendMetric("jointPain:neck", "%")).toMatchObject({
       changeUnit: "pts",
       decimals: 1,
       unit: "/5",
     })
-    expect(getJointTrendMetrics(undefined)).toEqual([])
   })
 
   it("reads a joint's levels from the points and resolves its metric", () => {

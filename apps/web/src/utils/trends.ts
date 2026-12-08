@@ -8,6 +8,7 @@ import {
   type JointMetricKey,
 } from "../../../../domain/joints"
 import { calculateDerivedValues } from "../../../../domain/measurement"
+import type { JointKey } from "../../../../types/measurements"
 import type { TrendPoint } from "../../../../types/trends"
 
 export type TrendMetricKey =
@@ -82,16 +83,33 @@ export const TREND_METRICS: TrendMetric[] = [
   },
 ]
 
-/** One metric per joint with a level in the records, in catalog order. */
-export function getJointTrendMetrics(
+export const JOINT_PAIN_SELECTION = "jointPain"
+
+/** What the Métrica picker selects: a metric, or the joint pain group whose joint is picked apart. */
+export type TrendSelection =
+  | Exclude<TrendMetricKey, JointMetricKey>
+  | typeof JOINT_PAIN_SELECTION
+
+/** Joints with a level in the records, in catalog order. */
+export function getRecordedJoints(
   points: TrendPoint[] | undefined,
-): TrendMetric[] {
+): JointKey[] {
   return JOINT_KEYS.filter((joint) =>
     points?.some((point) => point.jointPain[joint] !== undefined),
-  ).map((joint) => jointTrendMetric(joint))
+  )
 }
 
-function jointTrendMetric(joint: (typeof JOINT_KEYS)[number]): TrendMetric {
+/** The metric a selection plots; the joint only matters for joint pain. */
+export function getSelectionMetricKey(
+  selection: TrendSelection,
+  joint: JointKey | undefined,
+): TrendMetricKey {
+  return selection === JOINT_PAIN_SELECTION
+    ? jointMetricKey(joint ?? JOINT_KEYS[0])
+    : selection
+}
+
+function jointTrendMetric(joint: JointKey): TrendMetric {
   return {
     changeUnit: "pts",
     decimals: 1,

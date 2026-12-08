@@ -12,20 +12,22 @@ import {
 import type { OptionalMeasurementField } from "../../../../../types/auth"
 import type { TrendPoint } from "../../../../../types/trends"
 import { filterShownMetrics } from "../../utils/measurement-fields"
+import { JOINT_KEYS } from "../../../../../domain/joints"
 import { formatFixed } from "../../utils/number-format"
 import {
+  JOINT_PAIN_SELECTION,
   TREND_METRICS,
-  getJointTrendMetrics,
   getLastValue,
+  getRecordedJoints,
   getTrendMetric,
-  type TrendMetricKey,
+  type TrendSelection,
   type TrendUnit,
 } from "../../utils/trends"
 
 type TrendMetricSheetProps = {
   enabledFields: readonly OptionalMeasurementField[]
-  metricKey: TrendMetricKey
-  onSelect: (key: TrendMetricKey) => void
+  onSelect: (key: TrendSelection) => void
+  selection: TrendSelection
   /** Undefined while the trends are loading; the rows then show no values. */
   points: TrendPoint[] | undefined
   unit: TrendUnit
@@ -47,27 +49,51 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   items[(index + step + items.length) % items.length]?.focus()
 }
 
+function formatLastValue(
+  key: Exclude<TrendSelection, typeof JOINT_PAIN_SELECTION>,
+  points: TrendPoint[] | undefined,
+  unit: TrendUnit,
+): string {
+  const metric = getTrendMetric(key, unit)
+  const value = points ? getLastValue(points, key, unit) : null
+
+  return value === null
+    ? "—"
+    : `${formatFixed(value, metric.decimals)} ${metric.unit}`
+}
+
 /** Full-width button that opens a bottom sheet listing each metric with its last recorded value. */
 export function TrendMetricSheet({
   enabledFields,
-  metricKey,
   onSelect,
   points,
+  selection,
   unit,
 }: TrendMetricSheetProps) {
   const [open, setOpen] = useState(false)
-  const current = getTrendMetric(metricKey, unit)
+  const recordedJoints = getRecordedJoints(points)
+  const items: Array<{ key: TrendSelection; label: string }> = [
+    ...TREND_METRICS.map(({ key, label }) => ({
+      key: key as TrendSelection,
+      label,
+    })),
+    ...(recordedJoints.length > 0
+      ? [{ key: JOINT_PAIN_SELECTION, label: "Dor articular" } as const]
+      : []),
+  ]
+  const currentLabel =
+    items.find((item) => item.key === selection)?.label ?? "Peso"
 
   return (
     <Sheet onOpenChange={setOpen} open={open}>
       <SheetTrigger asChild>
         <button
           aria-haspopup="dialog"
-          aria-label={`Métrica: ${current.label}`}
+          aria-label={`Métrica: ${currentLabel}`}
           className="flex min-h-control w-full items-center gap-3 rounded-xl border border-border bg-card pr-3 pl-4 text-left text-base font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           type="button"
         >
-          <span className="flex-1">{current.label}</span>
+          <span className="flex-1">{currentLabel}</span>
           <CaretDown aria-hidden className="text-muted-foreground" size={22} />
         </button>
       </SheetTrigger>
@@ -79,13 +105,13 @@ export function TrendMetricSheet({
           onKeyDown={moveFocus}
           role="radiogroup"
         >
-          {filterShownMetrics(
-            [...TREND_METRICS, ...getJointTrendMetrics(points)],
-            enabledFields,
-          ).map((item) => {
-            const metric = getTrendMetric(item.key, unit)
-            const value = points ? getLastValue(points, item.key, unit) : null
-            const isCurrent = item.key === metricKey
+          {filterShownMetrics(items, enabledFields).map((item) => {
+            // Joint pain summarizes how many joints have a level instead of one value.
+            const summary =
+              item.key === JOINT_PAIN_SELECTION
+                ? `${recordedJoints.length} de ${JOINT_KEYS.length}`
+                : formatLastValue(item.key, points, unit)
+            const isCurrent = item.key === selection
 
             return (
               <button
@@ -108,11 +134,9 @@ export function TrendMetricSheet({
                     <Check aria-hidden size={20} weight="bold" />
                   ) : null}
                 </span>
-                <span className="flex-1">{metric.label}</span>
+                <span className="flex-1">{item.label}</span>
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {value === null
-                    ? "—"
-                    : `${formatFixed(value, metric.decimals)} ${metric.unit}`}
+                  {summary}
                 </span>
               </button>
             )
