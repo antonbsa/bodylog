@@ -11,8 +11,6 @@
       "Bash(*d1 migrations apply*--remote*)",
       "Bash(*d1 export*--remote*)",
       "Bash(*d1 time-travel*)",
-      "Bash(npm run db:query:remote*)",
-      "Bash(npm run db:migrate:remote*)",
       "Edit(//**/.env.local)",
       "Edit(//**/.env.production)",
       "Bash(rm *.env.*)",
@@ -29,7 +27,7 @@
     "allow": [
       "Bash(git add *)",
       "Bash(git commit *)",
-      "Bash(npm run db:query:local -- \"SELECT*)",
+      "Bash(npm run db:query -- \"SELECT*)",
       "Bash(npx wrangler d1 execute DB --config apps/api/wrangler.toml --local --command \"SELECT*)"
     ]
   },

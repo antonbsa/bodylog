@@ -57,9 +57,9 @@ function isCommand(value: string | undefined): value is Command {
 
 function printUsage(): void {
   console.log(`Usage:
-  npm run db:setup:local
-  npm run db:seed:local -- --today YYYY-MM-DD
-  npm run db:reset:local -- --today YYYY-MM-DD
+  npm run db:setup
+  npm run db:seed -- --today YYYY-MM-DD
+  npm run db:reset -- --today YYYY-MM-DD
 
 Options:
   --today YYYY-MM-DD  Override today's date for deterministic local data.`)

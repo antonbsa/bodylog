@@ -95,16 +95,16 @@ for (const raw of segments(command)) {
 }
 
 // Local D1: anything beyond a single read needs the user's yes every time.
-// `npm run db:query:local -- "<sql>"` wraps `d1 execute`, so it is checked the same way.
+// `npm run db:query -- "<sql>"` wraps `d1 execute`, so it is checked the same way.
 // Each invocation is checked on its own, so a write chained after a SELECT still asks.
-const D1_EXECUTE = /\bd1\s+execute\b|\bdb:query:local\b/g
+const D1_EXECUTE = /\bd1\s+execute\b|\bdb:query\b/g
 const starts = [...command.matchAll(D1_EXECUTE)].map((match) => match.index)
 const invocations = starts.map((start, i) =>
   command.slice(start, starts[i + 1]),
 )
 const isSingleSelect = (invocation) => {
   const sql = invocation.match(
-    /(?:--command(?:=|\s+)|db:query:local\s+--\s+)(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))/,
+    /(?:--command(?:=|\s+)|db:query\s+--\s+)(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))/,
   )
   const query = (sql?.[1] ?? sql?.[2] ?? sql?.[3] ?? "").trim()
   return /^select\b/i.test(query) && !/;\s*\S/.test(query)

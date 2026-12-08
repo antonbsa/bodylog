@@ -32,5 +32,5 @@ One Worker, `bodylog`, serves both the built web app and the API at `https://bod
 - The installed iOS PWA keeps a first-party, same-origin cookie, which is what 0028 was working around.
 - One deploy target, one custom domain, and no origin variables in GitHub or the Worker.
 - `apps/web/public/_headers` still applies: Workers Static Assets reads it from the assets directory.
-- The placeholder `database_id` gives local dev its own empty D1 state; `npm run db:reset:local` re-seeds it. An accidental `--remote` without `--env production` fails instead of reaching production data.
+- The placeholder `database_id` gives local dev its own empty D1 state; `npm run db:reset` re-seeds it. An accidental `--remote` without `--env production` fails instead of reaching production data.
 - The production Worker is named `bodylog` (not `bodylog-api`), so its secrets are set again with `wrangler secret put ... --env production`, and the old session cookie for `api.bodylog.antonbsa.dev` no longer applies after cutover.
