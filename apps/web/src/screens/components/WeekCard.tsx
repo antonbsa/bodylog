@@ -89,7 +89,10 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                   chip,
                   {
                     current: average,
-                    previous: dashboard?.previous.averages[metric.key] ?? null,
+                    previous: getWeeklyAverage(
+                      dashboard?.previous.averages,
+                      metric.key,
+                    ),
                   },
                   goal,
                 )}
