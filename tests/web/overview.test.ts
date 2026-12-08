@@ -261,7 +261,7 @@ describe("buildOverview", () => {
     })
   })
 
-  it("reads a Manter secondary as a floor or ceiling on the side its start moved toward", () => {
+  it("reads a Manter secondary as a floor for muscle and a ceiling for body fat and waist", () => {
     const maintain = (extra: Partial<Goal>) =>
       goal({
         deadline: null,
@@ -270,67 +270,48 @@ describe("buildOverview", () => {
         type: "maintain",
         ...extra,
       })
+    // The start sits above the floor: still "at least 42", not a move down
     const muscle = (value: number) =>
       buildOverview(
         [record(75, { musclePercentage: value })],
-        maintain({ startMusclePercentage: 41, targetMusclePercentage: 43 }),
+        maintain({ startMusclePercentage: 42.76, targetMusclePercentage: 42 }),
         TODAY,
       ).secondary[0]
 
     // Within the margin short of the floor, and past it, both count as inside
-    expect(muscle(42.8)).toMatchObject({
+    expect(muscle(41.8)).toMatchObject({
       remaining: null,
       status: { kind: "in_band", label: "Na faixa", tone: "toward" },
-      targetLabel: "mín. 43,0 %",
+      targetLabel: "mín. 42,0 %",
       track: { kind: "band", end: 1, start: expect.closeTo(1 / 3) },
     })
     expect(muscle(45).status?.kind).toBe("in_band")
-    expect(muscle(42.5)).toMatchObject({
+    expect(muscle(41.5)).toMatchObject({
       remaining: "Faltam 0,5 p.p.",
       status: null,
       track: { kind: "band" },
     })
 
     const { secondary } = buildOverview(
-      [record(75, { bodyFatPercentage: 18.2 })],
-      maintain({ startBodyFatPercentage: 20, targetBodyFatPercentage: 18 }),
+      [record(75, { bodyFatPercentage: 16.15, waistCm: 83.5 })],
+      maintain({
+        startBodyFatPercentage: 16.15,
+        startWaistCm: 83.57,
+        targetBodyFatPercentage: 16.5,
+        targetWaistCm: 78,
+      }),
       TODAY,
     )
 
     expect(secondary[0]).toMatchObject({
       status: { kind: "in_band" },
-      targetLabel: "máx. 18,0 %",
+      targetLabel: "máx. 16,5 %",
       track: { kind: "band", end: expect.closeTo(2 / 3), start: 0 },
     })
-  })
-
-  it("reads a Manter secondary whose start sat on the target as a band of ± its margin", () => {
-    const waist = (value: number) =>
-      buildOverview(
-        [record(75, { waistCm: value })],
-        goal({
-          deadline: null,
-          startWaistCm: 85,
-          targetWaistCm: 85,
-          targetWeightKg: 75,
-          toleranceKg: 1,
-          type: "maintain",
-        }),
-        TODAY,
-      ).secondary[0]
-
-    expect(waist(85.5)).toMatchObject({
-      status: { kind: "in_band" },
-      targetLabel: "85,0 ± 0,5 cm",
-      track: {
-        kind: "band",
-        end: expect.closeTo(2 / 3),
-        start: expect.closeTo(1 / 3),
-      },
-    })
-    expect(waist(84.4)).toMatchObject({
-      remaining: null,
-      status: { kind: "out_of_band", label: "Fora da faixa", tone: "away" },
+    expect(secondary[1]).toMatchObject({
+      remaining: "Faltam 5,5 cm",
+      status: null,
+      targetLabel: "máx. 78,0 cm",
     })
   })
 

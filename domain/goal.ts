@@ -476,7 +476,14 @@ export function expectedValue(
   return start + (target - start) * Math.min(elapsedDays / totalDays, 1)
 }
 
-/** A Manter metric's accepted range. Weight: target ± tolerance. A secondary: a floor or ceiling (less the margin) on the side its start moved toward, or target ± margin when the start sat on the target or is missing. Null for weight without a tolerance; a missing bound is open. */
+// The one place the app reads a direction into a body metric: the owner's call, since a Manter target there is a limit, not a destination (ADR 0054)
+const MAINTAIN_SECONDARY_BOUND = {
+  bodyFat: "ceiling",
+  muscle: "floor",
+  waist: "ceiling",
+} as const satisfies Record<Exclude<GoalMetric, "weight">, "ceiling" | "floor">
+
+/** A Manter metric's accepted range. Weight: target ± tolerance. Muscle: a floor, body fat and waist: a ceiling, each eased by the margin. Null for weight without a tolerance; a missing bound is open. */
 export function maintainRange(
   goal: Goal,
   metric: GoalMetric,
@@ -496,13 +503,11 @@ export function maintainRange(
   // Rounded so a value exactly on the edge isn't pushed out by float noise
   const min = roundToTwoDecimals(target - margin)
   const max = roundToTwoDecimals(target + margin)
-  const start = startOf(goal, metric)
-
-  if (metric === "weight" || start === null || start === target) {
+  if (metric === "weight") {
     return { min, max, margin }
   }
 
-  return secondaryDirection(start, target) === "up"
+  return MAINTAIN_SECONDARY_BOUND[metric] === "floor"
     ? { min, max: null, margin }
     : { min: null, max, margin }
 }

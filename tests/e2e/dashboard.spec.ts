@@ -332,28 +332,28 @@ test("with a goal the card shows remaining, status, the track and secondary rows
   )
 })
 
-test("a Manter goal reads secondary targets as a floor, a ceiling or a band", async ({
+test("a Manter goal reads muscle as a floor and body fat and waist as ceilings", async ({
   page,
 }) => {
   await mockHome(page, {
     goal: {
       ...overviewGoal,
       deadline: null,
-      startBodyFatPercentage: 20,
-      startMusclePercentage: 41,
-      startWaistCm: 85,
-      targetBodyFatPercentage: 18,
-      targetMusclePercentage: 43,
-      targetWaistCm: 85,
+      startBodyFatPercentage: 16.15,
+      startMusclePercentage: 42.76,
+      startWaistCm: 83.57,
+      targetBodyFatPercentage: 16.5,
+      targetMusclePercentage: 42,
+      targetWaistCm: 78,
       targetWeightKg: 75,
       toleranceKg: 1,
       type: "maintain",
     },
     measurements: [
       createMeasurement(TODAY, {
-        bodyFatPercentage: 19,
-        musclePercentage: 42.8,
-        waistCm: 86,
+        bodyFatPercentage: 16.2,
+        musclePercentage: 42.7,
+        waistCm: 83.5,
         weightKg: 75.4,
       }),
     ],
@@ -364,22 +364,22 @@ test("a Manter goal reads secondary targets as a floor, a ceiling or a band", as
   const rows = overviewCard(page).locator('[data-slot="overview-secondary"]')
 
   await expect(rows).toHaveCount(3)
-  await expect(rows.nth(0)).toContainText("máx. 18,0 %")
-  await expect(rows.nth(0)).toContainText("Faltam 1,0 p.p.")
-  await expect(
-    rows.nth(0).locator('[data-slot="overview-status"]'),
-  ).toHaveCount(0)
-  await expect(
-    rows.nth(0).locator('[data-slot="overview-distance"]'),
-  ).toHaveAttribute("title", "Faltam 1,0 p.p.")
-  await expect(rows.nth(1)).toContainText("mín. 43,0 %")
+  await expect(rows.nth(0)).toContainText("máx. 16,5 %")
+  await expect(rows.nth(0).locator('[data-slot="overview-status"]')).toHaveText(
+    "Na faixa",
+  )
+  await expect(rows.nth(1)).toContainText("mín. 42,0 %")
   await expect(rows.nth(1).locator('[data-slot="overview-status"]')).toHaveText(
     "Na faixa",
   )
-  await expect(rows.nth(2)).toContainText("85,0 ± 0,5 cm")
-  await expect(rows.nth(2).locator('[data-slot="overview-status"]')).toHaveText(
-    "Fora da faixa",
-  )
+  await expect(rows.nth(2)).toContainText("máx. 78,0 cm")
+  await expect(rows.nth(2)).toContainText("Faltam 5,5 cm")
+  await expect(
+    rows.nth(2).locator('[data-slot="overview-status"]'),
+  ).toHaveCount(0)
+  await expect(
+    rows.nth(2).locator('[data-slot="overview-distance"]'),
+  ).toHaveAttribute("title", "Faltam 5,5 cm")
 })
 
 test("a failed request shows the error in the card and Tentar de novo reloads it", async ({

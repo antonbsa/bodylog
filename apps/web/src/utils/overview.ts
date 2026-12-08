@@ -50,7 +50,7 @@ export type OverviewRow = {
   status: { kind: GoalStatusKind; label: string; tone: GoalTone } | null
   /** Formatted target with its unit, null without a goal target. */
   target: string | null
-  /** How a secondary row states its target: "→ 12,0 %", or for Manter "mín. 43,0 %", "máx. 18,0 %" or "43,0 ± 0,3 %"; null without a goal target. */
+  /** How a secondary row states its target: "→ 12,0 %", or for Manter "mín. 43,0 %" or "máx. 18,0 %"; null without a goal target. */
   targetLabel: string | null
   /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
   track: OverviewTrack | null
@@ -183,19 +183,15 @@ function buildTargetLabel(
   const range =
     goal.type === "maintain" ? maintainRange(goal, config.metric) : null
 
-  if (!range) {
-    return `→ ${value}`
-  }
-
-  if (range.min === null) {
+  if (range?.min === null) {
     return `máx. ${value}`
   }
 
-  if (range.max === null) {
+  if (range?.max === null) {
     return `mín. ${value}`
   }
 
-  return `${formatOneDecimal(target)} ± ${formatOneDecimal(range.margin)} ${config.unit}`
+  return `→ ${value}`
 }
 
 function buildRow(
