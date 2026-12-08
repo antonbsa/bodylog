@@ -44,8 +44,8 @@ For a deleted database or a lost account.
 1. **Download.** In the Backblaze console, open the bucket's **Browse Files**, pick the latest `bodylog-prod-<timestamp>.sql.age` and download it.
 2. **Decrypt.** Save the key file from the password manager as `bodylog-backup-key.txt` and run `age --decrypt --identity bodylog-backup-key.txt --output dump.sql bodylog-prod-<timestamp>.sql.age`.
 3. **Empty target.** The dump creates its tables with plain `CREATE TABLE`, so the target database must not have them yet. After losing the database, create a new one with `npx wrangler d1 create bodylog-prod` and put its `database_id` in `[env.production]` of `apps/api/wrangler.toml`. After losing the account, set up the account first as in [environment setup](environment-setup.md) and [secrets](secrets.md).
-4. **Import.** Run `npx wrangler d1 execute DB --remote --env production --file=dump.sql`. The dump includes `d1_migrations`, so `npx wrangler d1 migrations apply DB --config apps/api/wrangler.toml --env production --remote` afterwards applies only migrations newer than the dump.
-5. **Check.** Run `npx wrangler d1 execute DB --config apps/api/wrangler.toml --env production --remote --command "SELECT COUNT(*) AS count, MAX(date) AS latest FROM measurements"`, then log in to the app and open Histórico.
+4. **Import.** Run `npx wrangler d1 execute DB --remote --env production --file=dump.sql`. The dump includes `d1_migrations`, so `npx wrangler d1 migrations apply DB --env production --remote` afterwards applies only migrations newer than the dump.
+5. **Check.** Run `npx wrangler d1 execute DB --env production --remote --command "SELECT COUNT(*) AS count, MAX(date) AS latest FROM measurements"`, then log in to the app and open Histórico.
 6. **Clean up.** Delete `dump.sql`, the downloaded `.sql.age` file and the local key file.
 
 ### Rehearsal Into Preview
