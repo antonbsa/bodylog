@@ -162,7 +162,7 @@ Dark uses neutral grays (no blue tint). Cards are separated from the page by fil
 
 ### Accent
 
-The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is the `primary` color of the theme, so it changes in one place. Green (`success`) and amber (`warning`) are the only other hues, reserved for goal-relative tones (toward and away, ADR 0054): text on a soft tinted fill, at least 4.5:1 in light and dark.
+The primary blue is the only accent: `#58a6ff` in dark and `#0969da` in light (`#58a6ff` on white is about 2.6:1 contrast). It is used only for the primary button, focus rings, the active tab and the central add button when it creates (the edit state is neutral), the selected disposição value, the today marker on Início, the mode badge tint and the weekly line of the trend chart. It is the `primary` color of the theme, so it changes in one place. Green (`success`) and amber (`warning`) are reserved for goal-relative tones (toward and away, ADR 0054): text on a soft tinted fill, at least 4.5:1 in light and dark. The only other hue is a muted violet (`goal`) for the goal line on Tendências, chosen because it carries no status meaning.
 
 ### Typography
 
