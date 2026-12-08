@@ -20,6 +20,31 @@ const ARBITRARY_VALUE =
 const ARBITRARY_VALUE_MESSAGE =
   "Arbitrary Tailwind values bypass the ADR 0051 scale: use a scale utility, or name the value in src/styles/tokens.css."
 
+const ASCII_ELLIPSIS = [
+  {
+    selector: "Literal[value=/\\.\\.\\.$/]",
+    message: 'User-visible text ends in "…", never "...".',
+  },
+  {
+    selector: "TemplateElement[value.raw=/\\.\\.\\.$/]",
+    message: 'User-visible text ends in "…", never "...".',
+  },
+]
+
+// Vite's dev optimizer pre-bundles a whole barrel (MBs over the LAN); the build tree-shakes it.
+const WEB_BARREL_IMPORTS = [
+  {
+    name: "@phosphor-icons/react",
+    message: 'Import each icon from "@phosphor-icons/react/dist/csr/<Icon>".',
+  },
+  {
+    name: "react-day-picker/locale",
+    message: 'Import the locale from "react-day-picker/locale/pt-BR".',
+  },
+]
+const SHARED_CODE_MESSAGE =
+  "Each app imports only its own src/ plus root domain/ and types/."
+
 export default [
   {
     ignores: [
@@ -41,23 +66,14 @@ export default [
     },
   },
   {
-    // Vite's dev optimizer pre-bundles a whole barrel (MBs over the LAN); the build tree-shakes it.
     files: ["apps/web/src/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            {
-              name: "@phosphor-icons/react",
-              message:
-                'Import each icon from "@phosphor-icons/react/dist/csr/<Icon>".',
-            },
-            {
-              name: "react-day-picker/locale",
-              message:
-                'Import the locale from "react-day-picker/locale/pt-BR".',
-            },
+          paths: WEB_BARREL_IMPORTS,
+          patterns: [
+            { group: ["**/api/src/**"], message: SHARED_CODE_MESSAGE },
           ],
         },
       ],
@@ -71,8 +87,67 @@ export default [
           selector: `TemplateElement[value.raw=/${ARBITRARY_VALUE}/]`,
           message: ARBITRARY_VALUE_MESSAGE,
         },
+        ...ASCII_ELLIPSIS,
+      ],
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "fetch",
+          message:
+            "HTTP calls live in src/api/<resource>.ts on top of api() from api/client.ts.",
+        },
       ],
     },
+  },
+  {
+    files: ["apps/web/src/api/**"],
+    rules: { "no-restricted-globals": "off" },
+  },
+  {
+    // tests/tsconfig.json compiles src/utils for the web unit tests without the `@/` alias.
+    files: ["apps/web/src/utils/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: WEB_BARREL_IMPORTS,
+          patterns: [
+            { group: ["**/api/src/**"], message: SHARED_CODE_MESSAGE },
+            {
+              group: ["@/*"],
+              message: "src/utils imports stay relative.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["apps/api/src/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["**/web/src/**"], message: SHARED_CODE_MESSAGE },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          // SQL stays behind repositories so the planned move to Postgres touches only them.
+          selector: "CallExpression[callee.property.name='prepare']",
+          message:
+            "SQL goes in src/db/repositories/, never in a route or service.",
+        },
+        ...ASCII_ELLIPSIS,
+      ],
+    },
+  },
+  {
+    files: ["apps/api/src/db/repositories/**"],
+    rules: { "no-restricted-syntax": ["error", ...ASCII_ELLIPSIS] },
   },
   {
     files: ["tests/e2e/**/*.spec.ts"],
