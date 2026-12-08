@@ -1,6 +1,7 @@
 ---
 status: Accepted
 area: product
+amended-by: ["0058"]
 ---
 
 # 0053 — Body-state Measurement Fields
@@ -30,7 +31,7 @@ The owner's training and diet plan reads body-state signals that no measurement 
 - **Non-Goal narrowed.** The product Non-Goal reads "training or diet tracking (except alcohol intake as a measurement-noise explainer)". Alcohol is recorded only to explain measurement noise, never as diet tracking.
 - **The weigh-in protocol.** A weigh-in is in protocol when taken in the morning, fasting, after the bathroom, before drinking water or training, on the usual scale; anything else is off-protocol. Disposição gets the caption "agora, ao acordar" so it reads apart from Energia, which covers the previous day.
 - **Off-protocol records are information, not exclusions.** A measurement flagged off-protocol still enters every average, trend and comparison; consumers such as the gym-tracker sync decide what to discard (ADRs 0012, 0031).
-- **Joint pain is left out.** One 0–5 score mixes joints (a knee and a shoulder) and hides the per-joint trend the persistent-pain signal reads, so joint pain gets its own per-joint decision instead of a single field.
+- **Joint pain is left out.** One 0–5 score mixes joints (a knee and a shoulder) and hides the per-joint trend the persistent-pain signal reads, so joint pain gets its own per-joint decision instead of a single field (ADR 0058).
 - **Averages and charts.** Weekly averages, the Início week card and the Tendências picker include `energy` and `alcohol`; the two flags enter neither.
 - **Energy trial.** `energy` runs for 4 weeks from the production release that ships it. At the end, compare it with `disposition` on the same days: if they are equal or within ±1 on at least 80% of the days, remove `energy` (a migration dropping the column, and this ADR amended); otherwise it stays.
 
