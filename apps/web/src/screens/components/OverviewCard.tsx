@@ -227,12 +227,40 @@ function WeightGoal({ row }: { row: OverviewRow }) {
   )
 }
 
+/** The row's leading icon: its status, a neutral flag while it only has a distance to go, or an empty slot that keeps the rows aligned. */
+function SecondaryMarker({ row }: { row: OverviewRow }) {
+  return (
+    <span className="flex size-4 shrink-0 items-center justify-center">
+      {row.status ? (
+        <span
+          className={cn("flex", textToneClass[row.status.tone])}
+          data-slot="overview-status"
+          data-tone={row.status.tone}
+          title={row.status.label}
+        >
+          <StatusIcon status={row.status} />
+          <span className="sr-only">{row.status.label}</span>
+        </span>
+      ) : row.remaining ? (
+        <span
+          className={cn("flex", textToneClass.neutral)}
+          data-slot="overview-distance"
+          title={row.remaining}
+        >
+          <Flag aria-hidden size={STATUS_ICON_SIZE} weight="bold" />
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
 function SecondaryGoal({ row }: { row: OverviewRow }) {
   return (
     <div
       className="flex items-center gap-3 text-sm"
       data-slot="overview-secondary"
     >
+      <SecondaryMarker row={row} />
       <span className="w-control shrink-0 text-muted-foreground">
         {row.label}
       </span>
@@ -249,17 +277,6 @@ function SecondaryGoal({ row }: { row: OverviewRow }) {
       ) : null}
       {row.track && row.remaining ? (
         <span className="sr-only">{row.remaining}</span>
-      ) : null}
-      {row.status ? (
-        <span
-          className={cn("flex", textToneClass[row.status.tone])}
-          data-slot="overview-status"
-          data-tone={row.status.tone}
-          title={row.status.label}
-        >
-          <StatusIcon status={row.status} />
-          <span className="sr-only">{row.status.label}</span>
-        </span>
       ) : null}
     </div>
   )

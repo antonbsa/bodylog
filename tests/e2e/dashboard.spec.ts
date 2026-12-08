@@ -369,6 +369,9 @@ test("a Manter goal reads secondary targets as a floor, a ceiling or a band", as
   await expect(
     rows.nth(0).locator('[data-slot="overview-status"]'),
   ).toHaveCount(0)
+  await expect(
+    rows.nth(0).locator('[data-slot="overview-distance"]'),
+  ).toHaveAttribute("title", "Faltam 1,0 p.p.")
   await expect(rows.nth(1)).toContainText("mín. 43,0 %")
   await expect(rows.nth(1).locator('[data-slot="overview-status"]')).toHaveText(
     "Na faixa",
