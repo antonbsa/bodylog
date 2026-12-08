@@ -129,7 +129,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 ### Set a Weight Goal
 
 1. The user opens the "Meta" section in Ajustes and taps "Definir meta", which opens the goal page.
-2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance and starts with the current weight as its target, and Perder and Ganhar can take no pace, a deadline (picked in the same calendar as Registro, future days only) or a weekly rate.
+2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance and starts with the current weight as its target, and Perder and Ganhar can take no pace, a deadline (picked in the same calendar as Registro, future days only, though an expired deadline can be kept when editing) or a weekly rate.
 3. The user can fill optional secondary targets for body fat, muscle and waist; an empty one is no target.
 4. On saving, the system takes the 7-day average of each targeted metric as the start reference; with no measurement yet it asks the user to log one first, while a secondary target never needs a record of its metric.
 5. The goal starts today unless the user picks an earlier "Início da meta" (from the first weight record and after the previous goal ended); editing a goal keeps its start by default and opens a new version only when its targets change and it starts later, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).

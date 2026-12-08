@@ -170,7 +170,13 @@ function GoalEditor({
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const footerRef = useRef<HTMLElement | null>(null)
   const currentWeightKg = startReference?.weightKg ?? null
-  const result = validateGoalForm(state, today, startReference, minStart)
+  const result = validateGoalForm(
+    state,
+    today,
+    startReference,
+    minStart,
+    goal?.deadline ?? null,
+  )
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field ? result.message : ""
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)

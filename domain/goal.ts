@@ -171,11 +171,15 @@ function formatDateBr(date: string): string {
   return `${day}/${month}/${year}`
 }
 
-/** What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. `minStart` is the first day a goal may start, null when unbounded. */
+/**
+ * What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. `minStart` is the first day a goal may start, null when unbounded.
+ * `savedDeadline` is the active goal's deadline, accepted even once past so a goal whose deadline ended can still be edited.
+ */
 export function validateGoalInput(
   input: unknown,
   today: string,
   minStart: GoalStartBound | null = null,
+  savedDeadline: string | null = null,
 ): GoalValidation {
   const raw = (
     typeof input === "object" && input !== null ? input : {}
@@ -228,7 +232,7 @@ export function validateGoalInput(
         return fail("deadline", "Informe um prazo válido.")
       }
 
-      if (raw.deadline <= today) {
+      if (raw.deadline <= today && raw.deadline !== savedDeadline) {
         return fail("deadline", "O prazo precisa ser uma data futura.")
       }
 
@@ -287,6 +291,11 @@ export function validateGoalInput(
         ? `A meta precisa começar a partir de ${formatDateBr(minStart.date)}, data do primeiro registro de peso.`
         : `A meta precisa começar depois de ${formatDateBr(addDays(minStart.date, -1))}, quando a meta anterior terminou.`,
     )
+  }
+
+  // Only a saved deadline can be past, so only it can fall on or before the start
+  if (value.deadline != null && value.deadline <= startDate) {
+    return fail("startDate", "A meta precisa começar antes do prazo.")
   }
 
   if (!isUnset(raw.startDate)) {

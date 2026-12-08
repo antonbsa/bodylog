@@ -184,6 +184,22 @@ describe("start date", () => {
     })
   })
 
+  it("keeps the saved deadline valid once past", () => {
+    const expired = form({
+      deadline: "2026-06-05",
+      paceChoice: "deadline",
+      startDate: "2026-06-01",
+    })
+
+    expect(validateGoalForm(expired, TODAY)).toMatchObject({
+      field: "deadline",
+      ok: false,
+    })
+    expect(
+      validateGoalForm(expired, TODAY, null, null, "2026-06-05"),
+    ).toMatchObject({ ok: true, value: { deadline: "2026-06-05" } })
+  })
+
   it("labels the preview's reference Atual today and Em DD/MM otherwise", () => {
     expect(startReferenceLabel(TODAY, TODAY)).toBe("Atual")
     expect(startReferenceLabel("2026-06-03", TODAY)).toBe("Em 03/06")

@@ -206,6 +206,7 @@ export function validateGoalForm(
   today: string,
   startReference: GoalMetricValues | null = null,
   minStart: GoalStartBound | null = null,
+  savedDeadline: string | null = null,
 ): GoalValidation {
   const draft: Record<string, unknown> = {
     targetWeightKg: maskedDigitsToNumber(
@@ -245,7 +246,7 @@ export function validateGoalForm(
     )
   }
 
-  const result = validateGoalInput(draft, today, minStart)
+  const result = validateGoalInput(draft, today, minStart, savedDeadline)
 
   return result.ok && startReference
     ? validateGoalAgainstStart(result.value, startReference)

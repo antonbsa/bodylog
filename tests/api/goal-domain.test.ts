@@ -229,6 +229,30 @@ describe("validateGoalInput", () => {
     ).toMatchObject({ ok: true, value: { deadline: "2026-12-11" } })
   })
 
+  it("accepts the saved deadline once past, as long as the goal starts before it", () => {
+    const saved = { ...lose, deadline: "2026-12-05", startDate: "2026-11-20" }
+
+    expect(validateGoalInput(saved, TODAY, null, "2026-12-05")).toMatchObject({
+      ok: true,
+      value: { deadline: "2026-12-05" },
+    })
+    expect(validateGoalInput(saved, TODAY, null, "2026-12-06")).toMatchObject({
+      field: "deadline",
+      message: "O prazo precisa ser uma data futura.",
+    })
+    expect(
+      validateGoalInput(
+        { ...saved, startDate: "2026-12-05" },
+        TODAY,
+        null,
+        "2026-12-05",
+      ),
+    ).toMatchObject({
+      field: "startDate",
+      message: "A meta precisa começar antes do prazo.",
+    })
+  })
+
   it("requires a weekly rate above zero", () => {
     expect(rejection({ ...lose, weeklyRateKg: 0 }).field).toBe("weeklyRateKg")
     expect(rejection({ ...lose, weeklyRateKg: -0.5 }).field).toBe(

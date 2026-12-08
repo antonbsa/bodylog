@@ -599,6 +599,33 @@ describe("goal start date", () => {
     ])
   })
 
+  it("accepts the active goal's deadline once it passed, but not a new past one", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+
+    const input = { type: "lose", targetWeightKg: 72, deadline: "2026-06-20" }
+
+    await putGoal(ana, { ...input, startDate: "2026-06-01" })
+    setSystemTime("2026-06-25T12:00:00.000Z")
+
+    const kept = await putGoal(ana, {
+      ...input,
+      targetBodyFatPercentage: 20,
+      startDate: "2026-06-01",
+    })
+
+    expect(kept.status).toBe(200)
+    expect(goalRows("ana")).toHaveLength(1)
+
+    const changed = await putGoal(ana, { ...input, deadline: "2026-06-21" })
+
+    expect(changed.status).toBe(400)
+    expect(await changed.json()).toMatchObject({
+      message: "O prazo precisa ser uma data futura.",
+    })
+  })
+
   it("keeps the active goal when the targets and the start are unchanged", async () => {
     const { ana, goalRows, insertMeasurement, putGoal } = setup()
 

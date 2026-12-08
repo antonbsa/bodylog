@@ -26,7 +26,12 @@ export async function saveGoal(
     repository.getActive(),
     loadMinStart(db, userId),
   ])
-  const parsed = validateGoalInput(body, today, minStart)
+  const parsed = validateGoalInput(
+    body,
+    today,
+    minStart,
+    active?.deadline ?? null,
+  )
 
   if (!parsed.ok) {
     throw createGoalValidationError(parsed.message)
