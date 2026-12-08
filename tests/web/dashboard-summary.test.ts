@@ -4,10 +4,11 @@ import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { filterShownMetrics } from "../../apps/web/src/utils/measurement-fields"
 import {
   WEEKLY_METRICS,
+  getJointWeeklyMetrics,
   getVariationChip,
   getWeekDays,
 } from "../../apps/web/src/utils/dashboard-summary"
-import type { WeekSummary } from "../../types/dashboard"
+import type { WeekSummary, WeeklyAverages } from "../../types/dashboard"
 
 describe("getVariationChip", () => {
   it("shows the direction word and the magnitude with the unit", () => {
@@ -141,5 +142,31 @@ describe("getWeekDays", () => {
     expect(days.filter((day) => day.isToday).map((day) => day.date)).toEqual([
       "2026-11-12",
     ])
+  })
+})
+
+describe("getJointWeeklyMetrics", () => {
+  const week = (jointPain: WeeklyAverages["jointPain"]) =>
+    ({ averages: { jointPain } }) as WeekSummary
+
+  it("lists a row for each joint with a level in either week, in catalog order", () => {
+    const rows = getJointWeeklyMetrics({
+      current: week({ kneeRight: 2, neck: 3 }),
+      previous: week({ kneeRight: 1, shoulderLeft: 4 }),
+    })
+
+    expect(rows.map((row) => [row.key, row.label, row.unit])).toEqual([
+      ["jointPain:neck", "Dor · Pescoço", "/5"],
+      ["jointPain:shoulderLeft", "Dor · Ombro esquerdo", "/5"],
+      ["jointPain:kneeRight", "Dor · Joelho direito", "/5"],
+    ])
+    expect(rows.every((row) => row.changeUnit === "pts")).toBe(true)
+  })
+
+  it("lists nothing when no joint has a level, or while loading", () => {
+    expect(
+      getJointWeeklyMetrics({ current: week({}), previous: week({}) }),
+    ).toEqual([])
+    expect(getJointWeeklyMetrics(null)).toEqual([])
   })
 })

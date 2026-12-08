@@ -31,7 +31,7 @@ async function mockApi(page: Page) {
   await page.route("**/api/goal", (route) => json(route, { goal: null }))
   await page.route("**/api/dashboard/weekly", (route) => {
     const week = {
-      averages: {},
+      averages: { jointPain: {} },
       isCurrentWeek: true,
       isPartialWeek: true,
       measurementCount: 0,
@@ -898,7 +898,7 @@ test("Ajustes shows one row with the enabled count that opens the field switches
   const row = page.getByRole("link", { name: /^Campos visíveis/ })
 
   await expect(page.getByRole("switch", { name: "Gordura" })).toHaveCount(0)
-  await expect(row).toContainText("2 de 11")
+  await expect(row).toContainText("2 de 12")
 
   await row.click()
 
@@ -945,7 +945,7 @@ test("Voltar on the field screen returns to Ajustes with the updated count", asy
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
   await expect(
     page.getByRole("link", { name: /^Campos visíveis/ }),
-  ).toContainText("2 de 11")
+  ).toContainText("2 de 12")
 })
 
 test("Campos do registro shows a switch per optional field and none for Peso", async ({
@@ -957,7 +957,7 @@ test("Campos do registro shows a switch per optional field and none for Peso", a
 
   const region = page.getByRole("region", { name: "Campos do registro" })
 
-  await expect(region.getByRole("switch")).toHaveCount(11)
+  await expect(region.getByRole("switch")).toHaveCount(12)
   await expect(region.getByText("Peso")).toBeVisible()
   await expect(region.getByRole("switch", { name: "Peso" })).toHaveCount(0)
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
@@ -979,17 +979,19 @@ test("the body-state fields are off for a default account, in their groups", asy
   for (const name of [
     "Energia",
     "Álcool",
+    "Dor articular",
     "Pesagem fora do padrão",
     "Doente / com sintomas",
   ]) {
     await expect(fieldSwitch(page, name)).not.toBeChecked()
   }
   await expect(fieldSwitch(page, "Disposição")).toBeChecked()
-  // Como você está lists the two scales after Disposição, then Contexto, then Outros.
+  // Como você está lists the two scales after Disposição, and Dor articular, then Contexto, then Outros.
   const order = [
     "Disposição",
     "Energia",
     "Álcool",
+    "Dor articular",
     "Contexto",
     "Pesagem fora do padrão",
     "Doente / com sintomas",

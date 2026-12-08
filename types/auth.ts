@@ -8,6 +8,7 @@ export type OptionalMeasurementField =
   | "disposition"
   | "energy"
   | "alcohol"
+  | "jointPain"
   | "offProtocol"
   | "sick"
   | "notes"

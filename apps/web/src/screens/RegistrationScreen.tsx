@@ -23,6 +23,7 @@ import { Button } from "../components/Button"
 import { LoadingText } from "../components/LoadingText"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
 import { FlagField } from "./components/FlagField"
+import { JointPainField } from "./components/JointPainField"
 import { ScaleField, type ScaleOption } from "./components/ScaleField"
 import { NumberField } from "./components/NumberField"
 import { RegistrationDateBar } from "./components/RegistrationDateBar"
@@ -205,6 +206,7 @@ export function RegistrationScreen() {
   const showOffProtocol = isShown("offProtocol")
   const showSick = isShown("sick")
   const showNotes = isShown("notes")
+  const showJointPain = isShown("jointPain")
 
   function visibleError(key: NumericFieldKey): string {
     return touched[key] || showAllErrors ? (errors[key] ?? "") : ""
@@ -450,7 +452,11 @@ export function RegistrationScreen() {
               </>
             ) : null}
 
-            {showSleep || showDisposition || showEnergy || showAlcohol ? (
+            {showSleep ||
+            showDisposition ||
+            showEnergy ||
+            showAlcohol ||
+            showJointPain ? (
               <>
                 <h2 className={sectionTitleClass}>Como você está</h2>
                 <Card>
@@ -525,6 +531,15 @@ export function RegistrationScreen() {
                       }
                       options={ALCOHOL_OPTIONS}
                       value={form.alcohol}
+                    />
+                  ) : null}
+                  {showJointPain ? (
+                    <JointPainField
+                      onChange={(jointPain) =>
+                        setForm((current) => ({ ...current, jointPain }))
+                      }
+                      previous={previous?.jointPain}
+                      value={form.jointPain}
                     />
                   ) : null}
                 </Card>

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest"
 
 import { getVariationChip } from "../../apps/web/src/utils/dashboard-summary"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
-import { filterShownMetrics } from "../../apps/web/src/utils/measurement-fields"
+import {
+  filterShownMetrics,
+  isMetricShown,
+} from "../../apps/web/src/utils/measurement-fields"
 import {
   MIN_TREND_POINTS,
   TREND_METRICS,
@@ -12,6 +15,8 @@ import {
   getTrendMetric,
   getTrendWindow,
   getWeekStart,
+  getRecordedJoints,
+  getSelectionMetricKey,
   getWeeklyAverages,
   getWindowChip,
   getYAxis,
@@ -30,6 +35,7 @@ function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
     disposition: null,
     energy: null,
     alcohol: null,
+    jointPain: {},
     musclePercentage: null,
     restingMetabolismKcal: null,
     sleepHours: null,
@@ -378,5 +384,47 @@ describe("getYAxis", () => {
 
     expect(axis.step).toBe(1)
     expect(axis.ticks).toEqual([71, 72, 73, 74, 75])
+  })
+})
+
+describe("joint pain trends", () => {
+  const points = [
+    point("2026-11-01", { jointPain: { kneeRight: 2 } }),
+    point("2026-11-02", { jointPain: { kneeRight: 4, neck: 1 } }),
+    point("2026-11-03"),
+  ]
+
+  it("lists the joints with a level in the records, in catalog order", () => {
+    expect(getRecordedJoints(points)).toEqual(["neck", "kneeRight"])
+    expect(getRecordedJoints(undefined)).toEqual([])
+  })
+
+  it("plots the picked joint for joint pain and the metric itself otherwise", () => {
+    expect(getSelectionMetricKey("jointPain", "kneeRight")).toBe(
+      "jointPain:kneeRight",
+    )
+    expect(getSelectionMetricKey("jointPain", undefined)).toBe("jointPain:neck")
+    expect(getSelectionMetricKey("sleepHours", "kneeRight")).toBe("sleepHours")
+    expect(getTrendMetric("jointPain:neck", "%")).toMatchObject({
+      changeUnit: "pts",
+      decimals: 1,
+      unit: "/5",
+    })
+  })
+
+  it("reads a joint's levels from the points and resolves its metric", () => {
+    expect(getMetricPoints(points, "jointPain:kneeRight")).toEqual(
+      values(["2026-11-01", 2], ["2026-11-02", 4]),
+    )
+    expect(getTrendMetric("jointPain:kneeRight", "%").label).toBe(
+      "Dor · Joelho direito",
+    )
+  })
+
+  it("shows the joint metrics only when the joint pain field is enabled", () => {
+    expect(isMetricShown(DEFAULT_MEASUREMENT_FIELDS, "jointPain:neck")).toBe(
+      false,
+    )
+    expect(isMetricShown(["jointPain"], "jointPain:neck")).toBe(true)
   })
 })

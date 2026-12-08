@@ -11,6 +11,7 @@ export const OPTIONAL_MEASUREMENT_FIELDS: readonly OptionalMeasurementField[] =
     "disposition",
     "energy",
     "alcohol",
+    "jointPain",
     "offProtocol",
     "sick",
     "notes",

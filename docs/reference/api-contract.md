@@ -25,7 +25,7 @@ respond; it does not check database connectivity.
 
 ### GET /import-format.md
 
-Public (no session, no cookie) Markdown page written as instructions for an agent that converts a spreadsheet into a CSV the [importer](#csv-import) accepts. It is rendered from the importer's own alias table (`FIELD_ALIASES`) and limits (`MEASUREMENT_LIMITS`), plus a per-field type, unit and description, so it always matches the code. Prose is pt-BR; headers, field names, units and the example are English. The agent never asks during the conversion: it extracts only the schema's data, never invents a value, drops a whole row whose value is loose or doesn't fit (ranges, text in a number, ambiguous day/month order, every row of a repeated date), uses the current year for a date without one, and hands back the CSV with a list of what it ignored. A "Campos de marcação" section explains the `off_protocol` and `sick` flags: `1`, `true`, `sim` or `x` set one, and a CSV can't clear it.
+Public (no session, no cookie) Markdown page written as instructions for an agent that converts a spreadsheet into a CSV the [importer](#csv-import) accepts. It is rendered from the importer's own alias table (`FIELD_ALIASES`) and limits (`MEASUREMENT_LIMITS`), plus a per-field type, unit and description, so it always matches the code. Prose is pt-BR; headers, field names, units and the example are English. The agent never asks during the conversion: it extracts only the schema's data, never invents a value, drops a whole row whose value is loose or doesn't fit (ranges, text in a number, ambiguous day/month order, every row of a repeated date), uses the current year for a date without one, and hands back the CSV with a list of what it ignored. A "Campos de marcação" section explains the `off_protocol` and `sick` flags: `1`, `true`, `sim` or `x` set one, and a CSV can't clear it. A "Dor por articulação" section explains the `joint_pain_*` columns: `1` to `5`, empty for no pain (never `0`), and an empty cell keeps the stored level.
 
 The response is `200` with `content-type: text/markdown; charset=utf-8` and no explicit cache header. The path is outside `/api/*`, so `/import-format.md` is listed in `run_worker_first` in every `[env.*.assets]` config (production, preview and the local-only e2e) (otherwise the SPA fallback answers with `index.html`) and proxied by Vite in development.
 
@@ -127,7 +127,7 @@ Returns the signed-in user with the profile the app needs at start.
 }
 ```
 
-`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `alcohol`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
+`heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows, in canonical order (`bodyFatPercentage`, `musclePercentage`, `restingMetabolismKcal`, `waistCm`, `sleepHours`, `disposition`, `energy`, `alcohol`, `jointPain`, `offProtocol`, `sick`, `notes`); until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
 
 #### Response 401
 
@@ -398,6 +398,7 @@ offset=number
       "alcohol": 1,
       "offProtocol": true,
       "sick": null,
+      "jointPain": { "kneeRight": 2 },
       "notes": "string or null",
       "derived": {
         "bmi": 25.83,
@@ -437,6 +438,7 @@ Finds a measurement by date.
     "alcohol": null,
     "offProtocol": null,
     "sick": null,
+    "jointPain": { "kneeRight": 2 },
     "notes": null,
     "createdAt": "string",
     "updatedAt": "string"
@@ -476,6 +478,7 @@ Creates or updates the measurement for a date.
   "alcohol": 1,
   "offProtocol": true,
   "sick": null,
+  "jointPain": { "kneeRight": 2 },
   "notes": "Slept well"
 }
 ```
@@ -486,6 +489,7 @@ Creates or updates the measurement for a date.
 - Other fields accept `number` or `null` (`notes` accepts a string or `null`); an omitted field is stored as `null`.
 - `offProtocol` and `sick` accept `true`, `false`, `null` or an omitted value; `false`, `null` and omitted are all stored as `null`, so responses carry `true` or `null`. Any other type (a string, a number) is rejected with `INVALID_MEASUREMENT_INPUT`.
 - Values outside the limits are rejected with the `INVALID_MEASUREMENT_INPUT` validation error (400): weight 20–300 kg, `bodyFatPercentage` and `musclePercentage` 1–80, `restingMetabolismKcal` 500–5000, `waistCm` 30–250, `sleepHours` 0–24, `disposition` an integer 1–5, `energy` an integer 1–5, `alcohol` an integer 0–3 (`0` none, `1` 1–2 doses, `2` 3–4, `3` 5 or more).
+- `jointPain` is a map of joint key to an integer pain level 1–5 of the last 24 hours ([ADR 0058](../decisions/0058-joint-pain-per-joint.md)). The keys are `neck`, `shoulderLeft`, `shoulderRight`, `elbowLeft`, `elbowRight`, `wristLeft`, `wristRight`, `lowerBack`, `hipLeft`, `hipRight`, `kneeLeft`, `kneeRight`, `ankleLeft` and `ankleRight`. A `null` or omitted joint is not recorded, and omitting the map is the same as `{}`; an unknown key, a non-integer or a level outside 1–5 (0 included) is rejected with `INVALID_MEASUREMENT_INPUT`. Like every other field the PUT replaces: the stored joints become exactly the non-null entries sent, so a client sends back every joint it keeps. Responses carry a sparse map with only the recorded joints, `{}` when none.
 - `notes` is trimmed; a blank string after trimming is stored as `null`.
 - If the date already exists, update it.
 - If the date does not exist, create it.
@@ -508,6 +512,7 @@ Creates or updates the measurement for a date.
     "alcohol": 1,
     "offProtocol": true,
     "sick": null,
+    "jointPain": { "kneeRight": 2 },
     "notes": "Slept well",
     "createdAt": "string",
     "updatedAt": "string"
@@ -537,7 +542,7 @@ Returns the weekly summaries of the current week and the previous week.
 
 The response must include week date ranges and measurement counts so the UI can show the weekly registration count against the 7-day target.
 
-Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
+Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). `averages.jointPain` maps each joint with a level in the week to its average over the days that have one (two decimals); a joint without a level is absent, and the map is `{}` when no day holds joint pain (ADR 0058). The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
 
 #### Response 200
 
@@ -562,7 +567,8 @@ Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI ca
       "sleepHours": 7.5,
       "disposition": 4,
       "energy": 3.5,
-      "alcohol": 1
+      "alcohol": 1,
+      "jointPain": { "kneeRight": 2.5 }
     }
   },
   "previous": {
@@ -582,7 +588,8 @@ Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI ca
       "sleepHours": 7,
       "disposition": 3,
       "energy": null,
-      "alcohol": null
+      "alcohol": null,
+      "jointPain": {}
     }
   }
 }
@@ -661,6 +668,7 @@ Returns every measurement as one point, oldest first, for the Tendências screen
       "disposition": 4,
       "energy": 3,
       "alcohol": 1,
+      "jointPain": { "kneeRight": 2 },
       "restingMetabolismKcal": 1650,
       "bmi": 25.83
     }
@@ -668,7 +676,7 @@ Returns every measurement as one point, oldest first, for the Tendências screen
 }
 ```
 
-Every metric can be `null`; the points carry no flag; `bmi` is derived from the user's height and is `null` while it is unset. No records return `{ "points": [] }`.
+Every metric can be `null`; `jointPain` is the sparse map of the joints recorded that day (`{}` when none, ADR 0058); the points carry no flag; `bmi` is derived from the user's height and is `null` while it is unset. No records return `{ "points": [] }`.
 
 ## CSV Export
 
@@ -679,8 +687,8 @@ Downloads all measurements as CSV.
 #### Response 200
 
 ```csv
-date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,notes,created_at,updated_at
-2026-06-10,72.9,14.46,43.72,1700,80.5,7.5,4,3,0,1,1,,Slept well,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z
+date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,energy,alcohol,off_protocol,sick,joint_pain_neck,joint_pain_shoulder_left,joint_pain_shoulder_right,joint_pain_elbow_left,joint_pain_elbow_right,joint_pain_wrist_left,joint_pain_wrist_right,joint_pain_lower_back,joint_pain_hip_left,joint_pain_hip_right,joint_pain_knee_left,joint_pain_knee_right,joint_pain_ankle_left,joint_pain_ankle_right,notes,created_at,updated_at
+2026-06-10,72.9,14.46,43.72,1700,80.5,7.5,4,3,0,1,1,,,,,,,,,,,,3,,,Slept well,2026-06-09T12:00:00.000Z,2026-06-09T12:00:00.000Z
 ```
 
 #### Rules
@@ -689,6 +697,7 @@ date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,wai
 - Includes raw measurement fields and audit timestamps.
 - Does not include internal database identifiers.
 - Empty optional values are exported as empty cells; a set flag (`off_protocol`, `sick`) is exported as `1`.
+- Every catalog joint has a `joint_pain_<joint>` column (snake_case key, head to toe), holding the 1–5 level or empty when the joint is not recorded that day.
 
 ## CSV Import
 
@@ -705,6 +714,7 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 - Dates are `YYYY-MM-DD` or `D/M/YYYY` (1-2 digit day and month, 4-digit year), may be mixed in one file and must be real calendar dates. `DD/MM` and 2-digit years are invalid.
 - Numbers accept a dot or comma decimal (`72.5`, `72,5`). A dot is a thousands separator only in `resting_metabolism_kcal` (`1.696` is 1696). Values with units or symbols (`72,5 kg`, `14%`, `7h`) and ranges (`6-7`) are invalid.
 - `off_protocol` and `sick` are flags: a trimmed, case-insensitive `1`, `true`, `sim` or `x` sets it, and any other non-empty value is a row error ("Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia."). An empty cell keeps the stored value, so a CSV can set a flag but never clear it.
+- `joint_pain_<joint>` columns (`joint_pain_knee_right`, one per catalog joint) take an integer 1–5; `0` or any other value is a row error ("Fora do limite. Use um número inteiro de 1 a 5."), since no pain is an empty cell, not 0. An empty cell keeps the stored level, so a CSV can record a joint's pain but never clear it (ADR 0058, ADR 0049); a row with only joint cells counts as a measurement.
 - Values follow the limits in [measurements](measurements.md#csv-format) and `domain/measurement.ts`; `notes` are trimmed and blank notes are stored as `null`.
 
 | Field                     | Accepted headers (normalized)                                            |
@@ -721,6 +731,7 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 | `alcohol`                 | `alcohol`, `alcool`                                                      |
 | `off_protocol`            | `off_protocol`, `fora_do_padrao`, `fora_do_protocolo`                    |
 | `sick`                    | `sick`, `doente`                                                         |
+| `joint_pain_<joint>`      | `joint_pain_knee_right` (14 joints), `Dor · Joelho direito`              |
 | `notes`                   | `notes`, `notas`                                                         |
 | `created_at`              | `created_at`                                                             |
 | `updated_at`              | `updated_at`                                                             |
@@ -898,6 +909,7 @@ to=YYYY-MM-DD
       "alcohol": 1,
       "offProtocol": true,
       "sick": null,
+      "jointPain": { "kneeRight": 2 },
       "notes": "string or null",
       "derived": {
         "bmi": 22.5,

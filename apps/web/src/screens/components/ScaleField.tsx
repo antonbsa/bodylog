@@ -1,4 +1,5 @@
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { cn } from "@/lib/utils"
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -13,6 +14,7 @@ export type ScaleOption = {
 
 type ScaleFieldProps = {
   caption?: string
+  className?: string
   /** The end labels sit under the first and last option. */
   endLabels?: { high: string; low: string }
   hint: string
@@ -33,6 +35,7 @@ const GRID_COLUMNS: Record<number, string> = {
 /** Segmented scale; tapping the selected option clears it. */
 export function ScaleField({
   caption,
+  className,
   endLabels,
   hint,
   id,
@@ -44,7 +47,12 @@ export function ScaleField({
   const labelId = `${id}-label`
 
   return (
-    <Field className="gap-0 py-2 not-first:border-t not-first:border-border">
+    <Field
+      className={cn(
+        "gap-0 py-2 not-first:border-t not-first:border-border",
+        className,
+      )}
+    >
       <div className="flex min-h-control items-center">
         <div className="flex min-w-0 flex-col">
           <FieldLabel id={labelId}>{label}</FieldLabel>

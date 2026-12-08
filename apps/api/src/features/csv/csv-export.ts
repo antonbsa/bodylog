@@ -1,6 +1,8 @@
+import { JOINT_KEYS } from "../../../../../domain/joints"
 import type { Measurement } from "../../../../../types/measurements"
+import { jointCsvHeader } from "./csv-columns"
 
-export const measurementCsvHeaders = [
+export const measurementCsvHeaders: readonly string[] = [
   "date",
   "weight_kg",
   "body_fat_percentage",
@@ -13,10 +15,11 @@ export const measurementCsvHeaders = [
   "alcohol",
   "off_protocol",
   "sick",
+  ...JOINT_KEYS.map(jointCsvHeader),
   "notes",
   "created_at",
   "updated_at",
-] as const
+]
 
 export function serializeMeasurementsCsv(measurements: Measurement[]): string {
   const rows = measurements.map((measurement) =>
@@ -33,6 +36,7 @@ export function serializeMeasurementsCsv(measurements: Measurement[]): string {
       measurement.alcohol,
       measurement.offProtocol,
       measurement.sick,
+      ...JOINT_KEYS.map((joint) => measurement.jointPain[joint] ?? null),
       measurement.notes,
       measurement.createdAt,
       measurement.updatedAt,

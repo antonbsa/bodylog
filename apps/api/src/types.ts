@@ -1,3 +1,5 @@
+import type { JointPainInput } from "../../../types/measurements"
+
 export type AppBindings = {
   DB: D1Database
   /** Enables `POST /api/auth/dev-login`; set to "true" only in `.env.development`. */
@@ -25,6 +27,7 @@ export type CreateMeasurementInput = {
   alcohol?: number | null
   offProtocol?: boolean | null
   sick?: boolean | null
+  jointPain?: JointPainInput
   notes?: string | null
 }
 
@@ -40,6 +43,7 @@ export type UpdateMeasurementByDateInput = {
   alcohol?: number | null
   offProtocol?: boolean | null
   sick?: boolean | null
+  jointPain?: JointPainInput
   notes?: string | null
 }
 

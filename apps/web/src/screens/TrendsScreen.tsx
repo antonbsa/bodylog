@@ -10,18 +10,23 @@ import {
   formatWeekRange,
   getTodayIsoDate,
 } from "../utils/date-format"
+import { JOINT_LABELS } from "../../../../domain/joints"
+import type { JointKey } from "../../../../types/measurements"
 import { formatFixed } from "../utils/number-format"
 import {
+  JOINT_PAIN_SELECTION,
   MIN_TREND_POINTS,
   TREND_PERIODS,
   getMetricPoints,
   getPeriodAverage,
+  getRecordedJoints,
+  getSelectionMetricKey,
   getTrendMetric,
   getTrendWindow,
   getWeeklyAverages,
   getWindowChip,
   hasUnitChoice,
-  type TrendMetricKey,
+  type TrendSelection,
   type TrendPeriod,
   type TrendUnit,
 } from "../utils/trends"
@@ -32,6 +37,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -50,22 +62,32 @@ import { TrendChart } from "./components/TrendChart"
 import { TrendMetricSheet } from "./components/TrendMetricSheet"
 
 export function TrendsScreen() {
-  const [selectedKey, setMetricKey] = useState<TrendMetricKey>("weightKg")
+  const [selected, setSelection] = useState<TrendSelection>("weightKg")
+  const [selectedJoint, setJoint] = useState<JointKey>()
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
-  // A metric hidden after it was picked falls back to weight.
-  const metricKey = isMetricShown(enabledFields, selectedKey)
-    ? selectedKey
-    : "weightKg"
+  const query = useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
+  const points = query.data?.points
+  const recordedJoints = getRecordedJoints(points)
+  // A metric hidden after it was picked, or a joint pain group left without records, falls back to weight.
+  const selection =
+    isMetricShown(enabledFields, selected) &&
+    (selected !== JOINT_PAIN_SELECTION || recordedJoints.length > 0)
+      ? selected
+      : "weightKg"
+  // The first joint with a level is the default, and replaces one whose records are gone.
+  const joint =
+    selectedJoint && recordedJoints.includes(selectedJoint)
+      ? selectedJoint
+      : recordedJoints[0]
+  const metricKey = getSelectionMetricKey(selection, joint)
   const [unit, setUnit] = useState<TrendUnit>("%")
   const [period, setPeriod] = useState<TrendPeriod>("30")
-  const query = useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
 
   useRefreshOnResume(() => {
     query.refetch()
   })
 
   const metric = getTrendMetric(metricKey, unit)
-  const points = query.data?.points
   const metricPoints = points ? getMetricPoints(points, metric.key, unit) : []
   const window = getTrendWindow(metricPoints, period, getTodayIsoDate())
   const hasEnough = window.points.length >= MIN_TREND_POINTS
@@ -79,11 +101,29 @@ export function TrendsScreen() {
       <div className="grid gap-3">
         <TrendMetricSheet
           enabledFields={enabledFields}
-          metricKey={metricKey}
-          onSelect={setMetricKey}
+          onSelect={setSelection}
           points={points}
+          selection={selection}
           unit={unit}
         />
+
+        {selection === JOINT_PAIN_SELECTION ? (
+          <Select
+            onValueChange={(value) => setJoint(value as JointKey)}
+            value={joint}
+          >
+            <SelectTrigger aria-label="Articulação">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {recordedJoints.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {JOINT_LABELS[item]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
 
         {hasUnitChoice(metricKey) ? (
           <SegmentedControl

@@ -2,6 +2,7 @@ import {
   calculateDerivedValues,
   type DerivedMeasurementValues,
 } from "../../../../domain/measurement"
+import type { JointPain } from "../../../../types/measurements"
 
 export type MeasurementFields = {
   id: string
@@ -17,6 +18,7 @@ export type MeasurementFields = {
   alcohol: number | null
   offProtocol: true | null
   sick: true | null
+  jointPain: JointPain
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -41,6 +43,7 @@ export class Measurement {
   readonly alcohol: number | null
   readonly offProtocol: true | null
   readonly sick: true | null
+  readonly jointPain: JointPain
   readonly notes: string | null
   readonly createdAt: string
   readonly updatedAt: string
@@ -59,6 +62,7 @@ export class Measurement {
     this.alcohol = fields.alcohol
     this.offProtocol = fields.offProtocol
     this.sick = fields.sick
+    this.jointPain = fields.jointPain
     this.notes = fields.notes
     this.createdAt = fields.createdAt
     this.updatedAt = fields.updatedAt
@@ -83,6 +87,7 @@ export class Measurement {
       alcohol: this.alcohol,
       offProtocol: this.offProtocol,
       sick: this.sick,
+      jointPain: this.jointPain,
       notes: this.notes,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,

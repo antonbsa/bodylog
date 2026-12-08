@@ -1,3 +1,26 @@
+/** A joint that can carry a pain level (ADR 0058); the catalog order lives in `domain/joints.ts`. */
+export type JointKey =
+  | "neck"
+  | "shoulderLeft"
+  | "shoulderRight"
+  | "elbowLeft"
+  | "elbowRight"
+  | "wristLeft"
+  | "wristRight"
+  | "lowerBack"
+  | "hipLeft"
+  | "hipRight"
+  | "kneeLeft"
+  | "kneeRight"
+  | "ankleLeft"
+  | "ankleRight"
+
+/** Pain level 0–5 of the last 24 hours per joint; a joint without a level is not recorded. */
+export type JointPain = Partial<Record<JointKey, number>>
+
+/** The `jointPain` a request sends: a joint that is null or omitted is not recorded. */
+export type JointPainInput = Partial<Record<JointKey, number | null>>
+
 export type Measurement = {
   id: string
   date: string
@@ -13,6 +36,8 @@ export type Measurement = {
   /** True or null, never false: an unchecked flag is unset (ADR 0053). */
   offProtocol: true | null
   sick: true | null
+  /** Sparse: only the recorded joints, `{}` when none. */
+  jointPain: JointPain
   notes: string | null
   createdAt: string
   updatedAt: string
@@ -36,6 +61,8 @@ export type MeasurementInput = {
   /** The API also accepts false and stores it as null. */
   offProtocol: boolean | null
   sick: boolean | null
+  /** A joint that is null or omitted is not recorded; omitting the map is the same as `{}`. */
+  jointPain?: JointPainInput
   notes: string | null
   weightKg: number
 }

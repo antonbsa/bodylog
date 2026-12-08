@@ -178,6 +178,7 @@ function measurement(input: {
     alcohol: null,
     offProtocol: null,
     sick: null,
+    jointPain: {},
     notes: null,
     createdAt: "2026-06-10T12:00:00.000Z",
     updatedAt: "2026-06-10T12:00:00.000Z",

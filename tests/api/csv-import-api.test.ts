@@ -260,6 +260,85 @@ describe("POST /api/import/csv", () => {
     })
   })
 
+  it("imports joint pain per joint and keeps the stored level of an empty cell", async () => {
+    const testEnv = createSignedInEnv([
+      { date: "2026-06-10", id: "m1", weight_kg: 70 },
+      { date: "2026-06-11", id: "m2", weight_kg: 71 },
+    ])
+
+    testEnv.insertJointPain("m1", "kneeRight", 4)
+    testEnv.insertJointPain("m1", "neck", 2)
+
+    const response = await post(
+      testEnv.env,
+      "/api/import/csv",
+      [
+        "date,weight_kg,joint_pain_knee_right,joint_pain_neck,joint_pain_hip_left",
+        "2026-06-10,,1,,",
+        "2026-06-11,,,,3",
+        "2026-06-12,72,5,,",
+      ].join("\n"),
+    )
+
+    expect(await response.json()).toEqual({
+      created: 1,
+      skippedInvalid: 0,
+      updated: 2,
+    })
+
+    const newId = (
+      testEnv.measurementRows(SIGNED_IN_USER_ID) as Array<{
+        date: string
+        id: string
+      }>
+    ).find((row) => row.date === "2026-06-12")?.id
+
+    expect(
+      testEnv
+        .jointPainRows(SIGNED_IN_USER_ID)
+        .map((row) => [row.measurement_id, row.joint, row.level]),
+    ).toEqual(
+      expect.arrayContaining([
+        ["m1", "kneeRight", 1],
+        ["m1", "neck", 2],
+        ["m2", "hipLeft", 3],
+        [newId, "kneeRight", 5],
+      ]),
+    )
+    expect(testEnv.jointPainRows(SIGNED_IN_USER_ID)).toHaveLength(4)
+  })
+
+  it("round-trips joint pain through the export and the import", async () => {
+    const source = createSignedInEnv([
+      { date: "2026-06-10", id: "m1", weight_kg: 70 },
+    ])
+
+    source.insertJointPain("m1", "kneeRight", 4)
+    source.insertJointPain("m1", "lowerBack", 2)
+
+    const exported = await app.request(
+      "/api/export/csv",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      source.env,
+    )
+    const target = createSignedInEnv()
+    const response = await post(
+      target.env,
+      "/api/import/csv",
+      await exported.text(),
+    )
+
+    expect(response.status).toBe(200)
+    expect(
+      target
+        .jointPainRows(SIGNED_IN_USER_ID)
+        .map((row) => [row.joint, row.level]),
+    ).toEqual([
+      ["kneeRight", 4],
+      ["lowerBack", 2],
+    ])
+  })
+
   it("rejects an unrecognized flag value in the preview, naming the accepted ones", async () => {
     const { env } = setup()
     const response = await post(

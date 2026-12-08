@@ -1,4 +1,16 @@
-import type { WeeklyAverages, WeekSummary } from "../../../../types/dashboard"
+import {
+  JOINT_KEYS,
+  jointMetricKey,
+  jointMetricLabel,
+  jointOfMetricKey,
+  isJointMetricKey,
+  type JointMetricKey,
+} from "../../../../domain/joints"
+import type {
+  WeeklyAverages,
+  WeeklyDashboard,
+  WeekSummary,
+} from "../../../../types/dashboard"
 import { shiftIsoDate } from "./date-format"
 import { formatFixed } from "./number-format"
 
@@ -9,7 +21,7 @@ const DAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"]
 type WeeklyMetric = {
   /** Unit of the variation chip. */
   changeUnit: string
-  key: keyof WeeklyAverages
+  key: Exclude<keyof WeeklyAverages, "jointPain"> | JointMetricKey
   label: string
   /** Unit shown next to the average. */
   unit: string
@@ -26,6 +38,38 @@ export const WEEKLY_METRICS: WeeklyMetric[] = [
   { changeUnit: "pts", key: "energy", label: "Energia", unit: "/5" },
   { changeUnit: "pts", key: "alcohol", label: "Álcool", unit: "/3" },
 ]
+
+/** A week's average for a scalar metric or a joint's row; null when the week has none. */
+export function getWeeklyAverage(
+  averages: WeeklyAverages | undefined,
+  key: WeeklyMetric["key"],
+): number | null {
+  if (isJointMetricKey(key)) {
+    return averages?.jointPain[jointOfMetricKey(key)] ?? null
+  }
+
+  return averages?.[key] ?? null
+}
+
+/** One row per joint with a level in either week the card compares, in catalog order. */
+export function getJointWeeklyMetrics(
+  dashboard: WeeklyDashboard | null,
+): WeeklyMetric[] {
+  if (dashboard === null) {
+    return []
+  }
+
+  return JOINT_KEYS.filter(
+    (joint) =>
+      dashboard.current.averages.jointPain[joint] !== undefined ||
+      dashboard.previous.averages.jointPain[joint] !== undefined,
+  ).map((joint) => ({
+    changeUnit: "pts",
+    key: jointMetricKey(joint),
+    label: jointMetricLabel(joint),
+    unit: "/5",
+  }))
+}
 
 export type VariationChip = {
   direction: "down" | "none" | "stable" | "up"

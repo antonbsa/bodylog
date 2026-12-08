@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod"
 
+import { JOINT_KEYS } from "../../../../../domain/joints"
 import { buildImportAgentPrompt } from "../../../../../domain/import-agent-prompt"
 import { ValidationError } from "../../../../../infra/errors"
 import type { GoalListResponse } from "../../../../../types/goals"
@@ -36,6 +37,7 @@ export const collectorMeasurementsOutputSchema: z.ZodType<CollectorMeasurementsR
         alcohol: nullableNumber,
         offProtocol: z.literal(true).nullable(),
         sick: z.literal(true).nullable(),
+        jointPain: z.partialRecord(z.enum(JOINT_KEYS), z.number()),
         notes: z.string().nullable(),
         derived: z.object({
           bmi: nullableNumber,

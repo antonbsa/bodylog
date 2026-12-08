@@ -1,3 +1,7 @@
+import type {
+  Measurement as ApiMeasurement,
+  MeasurementDerivedValues,
+} from "../../types/measurements"
 import {
   expect,
   hideMeasurementFields,
@@ -15,6 +19,7 @@ type Averages = Partial<{
   bodyFatPercentage: number | null
   disposition: number | null
   energy: number | null
+  jointPain: Record<string, number>
   musclePercentage: number | null
   sleepHours: number | null
   waistCm: number | null
@@ -52,12 +57,20 @@ const previousWeek = (averages: Averages = {}): Week => ({
   weekStartDate: "2026-06-01",
 })
 
-function createMeasurement(date: string, overrides: object = {}) {
+function createMeasurement(
+  date: string,
+  overrides: Partial<ApiMeasurement> = {},
+): ApiMeasurement & { derived: MeasurementDerivedValues } {
   return {
+    alcohol: null,
     bodyFatPercentage: null,
     createdAt: `${date}T12:00:00.000Z`,
     derived: { bmi: 25, bodyFatKg: null, muscleKg: null },
     disposition: null,
+    energy: null,
+    jointPain: {},
+    offProtocol: null,
+    sick: null,
     id: `measurement-${date}`,
     musclePercentage: null,
     notes: null,
@@ -93,6 +106,7 @@ function toWeek(week: Week, isCurrent: boolean) {
       disposition: null,
       energy: null,
       alcohol: null,
+      jointPain: {},
       weightKg: null,
       ...week.averages,
     },
@@ -606,6 +620,42 @@ test("Início lists the body-state scales once the account enabled them", async 
     "Álcool1,0/3Caiu 1,0 pts",
   )
   await expect(rows.filter({ hasText: /Doente|fora do padrão/ })).toHaveCount(0)
+})
+
+test("Início lists a row per joint with a level in either week once joint pain is enabled", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    current: currentWeek([TODAY], { jointPain: { kneeRight: 3, neck: 2 } }),
+    previous: previousWeek({ jointPain: { kneeRight: 2 } }),
+  })
+  await showMeasurementFields(page, ["jointPain"])
+
+  await page.goto("/")
+
+  const rows = weekCard(page).locator('[data-slot="week-row"]')
+
+  await expect(rows.filter({ hasText: /^Dor/ })).toHaveText([
+    "Dor · Pescoço2,0/5Sem comparação",
+    "Dor · Joelho direito3,0/5Subiu 1,0 pts",
+  ])
+})
+
+test("Início shows no joint rows while joint pain is hidden", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    current: currentWeek([TODAY], { jointPain: { kneeRight: 3 } }),
+    previous: previousWeek(),
+  })
+
+  await page.goto("/")
+
+  await expect(
+    weekCard(page)
+      .locator('[data-slot="week-row"]')
+      .filter({ hasText: /^Dor/ }),
+  ).toHaveCount(0)
 })
 
 test("Início with every optional metric hidden shows only the weight", async ({

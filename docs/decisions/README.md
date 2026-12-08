@@ -43,8 +43,9 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0049 — Empty CSV Cell Keeps the Stored Value](0049-empty-csv-cell-keeps-the-stored-value.md) · Accepted · amends 0043
 - [0050 — Daily Logging Reminder via Web Push](0050-daily-logging-reminder-via-web-push.md) · Accepted · amends 0046
 - [0052 — Hideable Optional Measurement Fields](0052-hideable-optional-measurement-fields.md) · Accepted
-- [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted
+- [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted · amended by 0058
 - [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031
+- [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053
 
 ### Platform
 

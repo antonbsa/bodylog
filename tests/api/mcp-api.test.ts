@@ -340,6 +340,27 @@ describe("POST /mcp", () => {
     )
   })
 
+  it("returns joint pain, equal to the HTTP collector and valid in the output schema", async () => {
+    const testEnv = await setup()
+
+    testEnv.insertMeasurement("ana", {
+      date: "2026-06-13",
+      id: "ana-13",
+      weight_kg: 72,
+    })
+    testEnv.insertJointPain("ana-13", "kneeRight", 2)
+
+    const result = await testEnv.callTool(testEnv.anaToken.token)
+
+    expect(result.isError).toBeUndefined()
+    expect(result.structuredContent?.items.at(-1)?.jointPain).toEqual({
+      kneeRight: 2,
+    })
+    expect(result.structuredContent).toEqual(
+      await testEnv.collect(testEnv.anaToken.token),
+    )
+  })
+
   it("filters by an inclusive date range", async () => {
     const { anaToken, callTool, collect } = await setup()
     const result = await callTool(anaToken.token, {

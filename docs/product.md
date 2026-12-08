@@ -70,7 +70,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 3. The system checks whether a record already exists for the selected date.
 4. If no record exists, the form is empty.
 5. The user enters at least weight.
-6. The user optionally enters body fat percentage, muscle percentage, resting metabolism, waist, sleep, disposition, and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`), plus energy, alcohol and the off-protocol and sick flags when the account turned them on (`0053-body-state-measurement-fields.md`).
+6. The user optionally enters body fat percentage, muscle percentage, resting metabolism, waist, sleep, disposition, and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`), plus energy, alcohol and the off-protocol and sick flags when the account turned them on (`0053-body-state-measurement-fields.md`), and, when the account turned it on, a 1–5 pain level of the last 24 hours for each joint they pick that day (`0058-joint-pain-per-joint.md`).
 7. The user saves.
 8. The system creates the measurement, returns to Início and confirms with a toast.
 9. Início and Histórico reflect the new record.
@@ -159,6 +159,7 @@ The system must allow the user to create a body measurement for a selected date.
 - `energy` (1–5), `alcohol` (0–3: none, little, moderate, a lot), `offProtocol` and `sick` (flags) are optional and off by default: they are not in the default set of shown fields, so every account sees them only after turning them on in Ajustes (ADR 0053).
 - `offProtocol` marks a weigh-in taken outside the usual conditions (another time, after eating, drinking or training, or another scale) and `sick` marks a day with illness or symptoms; a flagged measurement still enters every average, trend and comparison (ADR 0053).
 - Each account can hide any optional field in Ajustes; weight is always shown. A record that holds a value in a hidden field shows it filled and editable, and saving keeps it. Hiding only changes what the screens show: the API, CSV and the agent endpoints keep every field (ADR 0052).
+- "Dor articular" is an optional field like the others, off by default. In Registro the user picks any number of joints from a fixed catalog, each picked joint gets a 1–5 scale, and a picked joint left without a level is not recorded; a loaded record shows its recorded joints already picked (ADR 0058).
 - The system stores at most one measurement per date.
 - If the selected date has no record, the form is empty and creates a new measurement.
 - If the selected date already has a record, the form loads the existing data for editing.
@@ -218,7 +219,7 @@ The system must calculate derived body metrics from the stored values.
 - BMI is calculated from weight and the height the user sets in Ajustes; while no height is set, BMI shows "—" and Ajustes says the height is missing.
 - Body fat mass is calculated when weight and body fat percentage are available.
 - Muscle mass is calculated when weight and muscle percentage are available.
-- Tendências lists weight and the metrics the account shows, which includes energy and alcohol once enabled and never the two flags (ADR 0053); a selected metric that gets hidden falls back to weight (ADR 0052).
+- Tendências lists weight and the metrics the account shows, which includes energy and alcohol once enabled and never the two flags (ADR 0053), and one "Dor articular" metric once joint pain is enabled and a joint has a level, with a second select to pick the joint (ADR 0058); a selected metric that gets hidden falls back to weight (ADR 0052).
 - Tendências shows body fat and muscle in % or kg, the kg per record calculated from weight and the percentage.
 - Derived values are not required to be stored in the database.
 
@@ -244,8 +245,8 @@ The system must group measurements by week and calculate weekly averages.
 - Missing days are not counted as zero.
 - The system shows how many measurements were used in the current week.
 - The UI shows the current week registration count against a 7-day target, with the recorded days (ADR 0035).
-- The API returns weekly averages for all twelve recorded metrics: the ten above plus energy and alcohol. The two flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053).
-- Início shows up to eight of them: weight, body fat, muscle, waist, sleep, disposition, energy and alcohol, leaving out the ones the account hid in Ajustes (ADR 0052) and the two body-state scales until the account turns them on (ADR 0053); metabolism and derived values are not shown in the weekly block.
+- The API returns weekly averages for all twelve recorded metrics: the ten above plus energy and alcohol, and one average per joint with a pain level in the week (ADR 0058). The two flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053).
+- Início shows up to eight of them: weight, body fat, muscle, waist, sleep, disposition, energy and alcohol, leaving out the ones the account hid in Ajustes (ADR 0052) and the two body-state scales until the account turns them on (ADR 0053); when the account turned on joint pain, one more row per joint with a level in either week it compares (ADR 0058); metabolism and derived values are not shown in the weekly block.
 
 ---
 

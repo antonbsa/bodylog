@@ -141,6 +141,50 @@ describe("per-user data", () => {
     })
   })
 
+  it("keeps joint pain to the measurement's owner, on the same date too", async () => {
+    const { ana, bia, jointPainRows, request } = setup()
+    const put = (cookie: string, jointPain: object) =>
+      request(cookie, "/api/measurements/by-date/2026-06-08", {
+        body: JSON.stringify({ weightKg: 70, jointPain }),
+        headers: { "content-type": "application/json" },
+        method: "PUT",
+      })
+    const read = async (cookie: string) =>
+      (
+        (await (
+          await request(cookie, "/api/measurements/by-date/2026-06-08")
+        ).json()) as { item: { jointPain: object } }
+      ).item.jointPain
+    const list = async (cookie: string) =>
+      (
+        (await (await request(cookie, "/api/measurements")).json()) as {
+          items: Array<{ jointPain: object }>
+        }
+      ).items.map((item) => item.jointPain)
+
+    await put(ana, { kneeRight: 2, neck: 1 })
+    await put(bia, { hipLeft: 5 })
+    await put(ana, { kneeRight: 3 })
+
+    expect(await read(ana)).toEqual({ kneeRight: 3 })
+    expect(await read(bia)).toEqual({ hipLeft: 5 })
+    expect(await list(ana)).toEqual([{ kneeRight: 3 }])
+    expect(await list(bia)).toEqual([{}, { hipLeft: 5 }])
+    expect(jointPainRows("ana")).toEqual([
+      { joint: "kneeRight", level: 3, measurement_id: "ana-08" },
+    ])
+  })
+
+  it("never deletes another user's joint pain", async () => {
+    const { bia, insertJointPain, jointPainRows, request } = setup()
+
+    insertJointPain("ana-08", "neck", 2)
+
+    await request(bia, "/api/measurements/ana-08", { method: "DELETE" })
+
+    expect(jointPainRows("ana")).toHaveLength(1)
+  })
+
   it("never deletes another user's measurement", async () => {
     const { ana, bia, measurementRows, request } = setup()
     const response = await request(bia, "/api/measurements/ana-08", {

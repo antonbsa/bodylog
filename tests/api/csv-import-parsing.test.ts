@@ -73,6 +73,9 @@ describe("header aliases", () => {
     ["Fora do protocolo", "offProtocol"],
     ["sick", "sick"],
     ["doente", "sick"],
+    ["joint_pain_knee_right", "jointPain:kneeRight"],
+    ["Dor · Joelho direito", "jointPain:kneeRight"],
+    ["joint_pain_lower_back", "jointPain:lowerBack"],
     ["notas", "notes"],
     ["created_at", "createdAt"],
   ])("maps %s to %s", (header, field) => {
@@ -318,6 +321,44 @@ describe("row classification", () => {
     })
   })
 
+  it("reads the joint pain columns into a sparse jointPain map", () => {
+    const result = analyze(
+      "date,weight_kg,joint_pain_knee_right,Dor · Ombro esquerdo,joint_pain_neck",
+      "2026-06-10,72,3,5,",
+    )
+
+    expect(result.validRows[0]?.fields).toEqual({
+      jointPain: { kneeRight: 3, shoulderLeft: 5 },
+    })
+  })
+
+  it("rejects joint pain outside 1 to 5, naming the limits", () => {
+    const result = analyze(
+      "date,weight_kg,joint_pain_knee_right",
+      "2026-06-10,72,0",
+      "2026-06-11,72,6",
+      "2026-06-12,72,2.5",
+    )
+
+    expect(
+      result.invalidRows.map((error) => [error.row, error.column]),
+    ).toEqual([
+      [2, "joint_pain_knee_right"],
+      [3, "joint_pain_knee_right"],
+      [4, "joint_pain_knee_right"],
+    ])
+    expect(result.invalidRows[0]?.message).toContain("1 a 5")
+  })
+
+  it("counts a row with only joint pain as a measurement", () => {
+    const result = analyze(
+      "date,weight_kg,joint_pain_hip_left",
+      "2026-06-10,,2",
+    )
+
+    expect(result.noMeasurementCount).toBe(0)
+  })
+
   it("counts a row with only body-state values as a measurement", () => {
     const result = analyze("date,weight_kg,energy", "2026-06-10,,3")
 
@@ -427,6 +468,7 @@ describe("round trip", () => {
         alcohol: null,
         offProtocol: null,
         sick: null,
+        jointPain: {},
         id: "a",
         musclePercentage: 43.72,
         notes: 'Slept well, "no" coffee',
@@ -459,6 +501,7 @@ describe("round trip", () => {
         alcohol: 3,
         offProtocol: true,
         sick: null,
+        jointPain: {},
         id: "a",
         musclePercentage: null,
         notes: null,

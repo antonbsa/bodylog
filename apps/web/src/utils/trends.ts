@@ -1,12 +1,23 @@
 import { getVariationChip, type VariationChip } from "./dashboard-summary"
 import { shiftIsoDate } from "./date-format"
+import {
+  JOINT_KEYS,
+  jointMetricLabel,
+  isJointMetricKey,
+  jointMetricKey,
+  jointOfMetricKey,
+  type JointMetricKey,
+} from "../../../../domain/joints"
 import { calculateDerivedValues } from "../../../../domain/measurement"
+import type { JointKey } from "../../../../types/measurements"
 import type { TrendPoint } from "../../../../types/trends"
 
-export type TrendMetricKey = Exclude<
-  keyof TrendPoint,
-  "bmi" | "date" | "restingMetabolismKcal"
->
+export type TrendMetricKey =
+  | Exclude<
+      keyof TrendPoint,
+      "bmi" | "date" | "jointPain" | "restingMetabolismKcal"
+    >
+  | JointMetricKey
 
 /** Unit for body fat and muscle: share of the weight, or the mass it adds up to. */
 export type TrendUnit = "%" | "kg"
@@ -73,11 +84,53 @@ export const TREND_METRICS: TrendMetric[] = [
   },
 ]
 
+export const JOINT_PAIN_SELECTION = "jointPain"
+
+/** What the Métrica picker selects: a metric, or the joint pain group whose joint is picked apart. */
+export type TrendSelection =
+  | Exclude<TrendMetricKey, JointMetricKey>
+  | typeof JOINT_PAIN_SELECTION
+
+/** Joints with a level in the records, in catalog order. */
+export function getRecordedJoints(
+  points: TrendPoint[] | undefined,
+): JointKey[] {
+  return JOINT_KEYS.filter((joint) =>
+    points?.some((point) => point.jointPain[joint] !== undefined),
+  )
+}
+
+/** The metric a selection plots; the joint only matters for joint pain. */
+export function getSelectionMetricKey(
+  selection: TrendSelection,
+  joint: JointKey | undefined,
+): TrendMetricKey {
+  return selection === JOINT_PAIN_SELECTION
+    ? jointMetricKey(joint ?? JOINT_KEYS[0])
+    : selection
+}
+
+function jointTrendMetric(joint: JointKey): TrendMetric {
+  return {
+    changeUnit: "pts",
+    decimals: 1,
+    key: jointMetricKey(joint),
+    label: jointMetricLabel(joint),
+    unit: "/5",
+  }
+}
+
 /** The metric as shown for the unit; kg only applies to body fat and muscle. */
 export function getTrendMetric(
   key: TrendMetricKey,
   unit: TrendUnit,
 ): TrendMetric {
+  const joint = jointOfMetricKey(key)
+
+  if (joint !== null) {
+    return jointTrendMetric(joint)
+  }
+
   const metric =
     TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]
 
@@ -167,7 +220,9 @@ export function getMetricPoints(
   }
 
   return points.flatMap((point) => {
-    const value = point[metric]
+    const value = isJointMetricKey(metric)
+      ? (point.jointPain[jointOfMetricKey(metric)] ?? null)
+      : point[metric]
 
     return value === null ? [] : [{ date: point.date, value }]
   })

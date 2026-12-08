@@ -1,5 +1,16 @@
+import {
+  JOINT_KEYS,
+  JOINT_LABELS,
+  JOINT_PAIN_LIMIT,
+} from "../../../../../domain/joints"
 import { MEASUREMENT_LIMITS } from "../../../../../domain/measurement"
-import { FIELD_ALIASES, type CsvField } from "../csv/csv-columns"
+import {
+  FIELD_ALIASES,
+  jointCsvField,
+  jointOfCsvField,
+  type CsvField,
+  type JointCsvField,
+} from "../csv/csv-columns"
 
 type FieldDescription = {
   description: string
@@ -7,8 +18,20 @@ type FieldDescription = {
   unit: string
 }
 
+const JOINT_DESCRIPTIONS = Object.fromEntries(
+  JOINT_KEYS.map((joint) => [
+    jointCsvField(joint),
+    {
+      description: `Dor em ${JOINT_LABELS[joint].toLowerCase()} nas últimas 24h, de 1 (leve) a 5 (forte). Sem dor fica vazio, nunca 0; veja Dor por articulação.`,
+      type: "integer",
+      unit: "-",
+    },
+  ]),
+) as Record<JointCsvField, FieldDescription>
+
 /** Typed on every `CsvField` so a new field can't ship without a description on the page. */
 const FIELD_DESCRIPTIONS: Record<CsvField, FieldDescription> = {
+  ...JOINT_DESCRIPTIONS,
   date: {
     description: "Dia da medida. Obrigatório. Uma medida por data.",
     type: "date",
@@ -93,12 +116,16 @@ const FIELD_DESCRIPTIONS: Record<CsvField, FieldDescription> = {
   },
 }
 
-const EXAMPLE_CSV = `date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,notes
-2026-06-01,82.4,21.5,38.2,1696,92,7.5,4,Treino de perna
-2026-06-02,82.1,,,,,6,3,
-2026-06-03,81.9,21.3,,,,,,`
+const EXAMPLE_CSV = `date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,joint_pain_knee_right,notes
+2026-06-01,82.4,21.5,38.2,1696,92,7.5,4,2,Treino de perna
+2026-06-02,82.1,,,,,6,3,,
+2026-06-03,81.9,21.3,,,,,,,`
 
 function limitsOf(field: CsvField): string {
+  if (jointOfCsvField(field)) {
+    return `${JOINT_PAIN_LIMIT.min} a ${JOINT_PAIN_LIMIT.max} (inteiro)`
+  }
+
   if (!(field in MEASUREMENT_LIMITS)) {
     return "-"
   }
@@ -136,6 +163,10 @@ ${rows.join("\n")}
 ## Campos de marcação
 
 \`off_protocol\` e \`sick\` são marcações, não números: \`1\`, \`true\`, \`sim\` ou \`x\` (em qualquer caixa) marcam o campo, e qualquer outro valor torna a linha inválida. Célula vazia mantém o valor já salvo, então o CSV só consegue marcar, nunca desmarcar. Ao gerar o arquivo, use \`1\` para marcar e deixe vazio quando a planilha não indicar a marcação.
+
+## Dor por articulação
+
+As colunas \`joint_pain_*\` registram a dor de cada articulação nas últimas 24h, de \`1\` a \`5\`. Sem dor ou desconhecida fica vazia: o BodyLog não grava \`0\`, e uma célula vazia mantém o valor já salvo, então o CSV só consegue registrar dor, nunca apagá-la. Inclua só as colunas das articulações que a planilha traz.
 
 ## Formato de saída
 

@@ -6,6 +6,8 @@ import { useSessionUser } from "../../hooks/useSessionUser"
 import { VariationBadge } from "./VariationBadge"
 import {
   WEEKLY_METRICS,
+  getJointWeeklyMetrics,
+  getWeeklyAverage,
   WEEKLY_TARGET_DAYS,
   getVariationChip,
   getWeekDays,
@@ -28,18 +30,21 @@ const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
   const metrics = filterShownMetrics(
-    WEEKLY_METRICS,
+    [...WEEKLY_METRICS, ...getJointWeeklyMetrics(dashboard)],
     enabledMeasurementFields(useSessionUser().data),
   )
 
   return (
     <>
       {metrics.map((metric) => {
-        const average = dashboard?.current.averages[metric.key] ?? null
+        const average = getWeeklyAverage(
+          dashboard?.current.averages,
+          metric.key,
+        )
         const chip = dashboard
           ? getVariationChip(
               average,
-              dashboard.previous.averages[metric.key],
+              getWeeklyAverage(dashboard.previous.averages, metric.key),
               metric.changeUnit,
             )
           : null

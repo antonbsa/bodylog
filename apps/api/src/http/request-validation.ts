@@ -4,6 +4,11 @@ import {
   normalizeApiTokenName,
 } from "../../../../domain/api-token"
 import {
+  isJointKey,
+  isJointPainLevel,
+  recordedJointPain,
+} from "../../../../domain/joints"
+import {
   isWithinHeightLimit,
   isWithinMeasurementLimit,
   normalizeNotes,
@@ -12,7 +17,11 @@ import { isOptionalMeasurementField } from "../../../../domain/measurement-field
 import { isDateOnly } from "../../../../domain/date"
 import { isReminderTime } from "../../../../domain/reminder"
 import type { UpdateProfileRequest } from "../../../../types/auth"
-import type { MeasurementInput } from "../../../../types/measurements"
+import type {
+  JointPain,
+  JointPainInput,
+  MeasurementInput,
+} from "../../../../types/measurements"
 import type { PushSubscriptionRequest } from "../../../../types/push"
 
 type ErrorDetails = {
@@ -185,6 +194,7 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
   const alcohol = parseOptionalFiniteNumber(body.alcohol)
   const offProtocol = parseOptionalFlag(body.offProtocol)
   const sick = parseOptionalFlag(body.sick)
+  const jointPain = parseJointPain(body.jointPain)
   const notes = parseOptionalNotes(body.notes)
 
   if (
@@ -198,6 +208,7 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
     alcohol === undefined ||
     offProtocol === undefined ||
     sick === undefined ||
+    jointPain === undefined ||
     notes === undefined
   ) {
     return invalid
@@ -236,11 +247,31 @@ export function parseMeasurementInput(body: unknown): MeasurementInputResult {
       alcohol,
       offProtocol,
       sick,
+      jointPain,
       notes,
       weightKg: body.weightKg,
     },
     valid: true,
   }
+}
+
+/** The recorded joints of a `jointPain` map; undefined when it isn't a map of catalog joints to levels 1–5 or null. */
+function parseJointPain(value: unknown): JointPain | undefined {
+  if (value === undefined || value === null) {
+    return {}
+  }
+
+  if (!isRecord(value) || Array.isArray(value)) {
+    return undefined
+  }
+
+  for (const [joint, level] of Object.entries(value)) {
+    if (!isJointKey(joint) || (level !== null && !isJointPainLevel(level))) {
+      return undefined
+    }
+  }
+
+  return recordedJointPain(value as JointPainInput)
 }
 
 /** A push service endpoint: an https URL. */

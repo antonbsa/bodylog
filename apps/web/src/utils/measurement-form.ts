@@ -1,3 +1,4 @@
+import { JOINT_KEYS, recordedJointPain } from "../../../../domain/joints"
 import {
   MEASUREMENT_LIMITS,
   calculateDerivedValues,
@@ -5,6 +6,8 @@ import {
 } from "../../../../domain/measurement"
 import { maskedDigitsToNumber, numberToMaskedDigits } from "./numeric-mask"
 import type {
+  JointKey,
+  JointPainInput,
   Measurement,
   MeasurementDerivedValues,
   MeasurementInput,
@@ -91,6 +94,8 @@ export type FormValues = {
   alcohol: number | null
   offProtocol: true | null
   sick: true | null
+  /** The joints picked in Registro; null is picked without a level yet, which saves nothing. */
+  jointPain: JointPainInput
   notes: string
 }
 
@@ -113,6 +118,7 @@ export const EMPTY_FORM: FormValues = {
   alcohol: null,
   offProtocol: null,
   sick: null,
+  jointPain: {},
   notes: "",
 }
 
@@ -139,6 +145,7 @@ export function formFromMeasurement(
     alcohol: measurement.alcohol,
     offProtocol: measurement.offProtocol,
     sick: measurement.sick,
+    jointPain: { ...measurement.jointPain },
     notes: measurement.notes ?? "",
   }
 }
@@ -150,9 +157,43 @@ export function isSameForm(a: FormValues, b: FormValues): boolean {
     a.alcohol === b.alcohol &&
     a.offProtocol === b.offProtocol &&
     a.sick === b.sick &&
+    JOINT_KEYS.every(
+      (joint) => (a.jointPain[joint] ?? null) === (b.jointPain[joint] ?? null),
+    ) &&
     a.notes === b.notes &&
     NUMERIC_FIELD_ORDER.every((key) => a.digits[key] === b.digits[key])
   )
+}
+
+/** The pain map with the joint set to the level; null keeps the joint picked without a level. */
+export function withJointPain(
+  jointPain: JointPainInput,
+  joint: JointKey,
+  level: number | null,
+): JointPainInput {
+  return { ...jointPain, [joint]: level }
+}
+
+/** The pain map with the joint picked (without a level) or unpicked, dropping its level. */
+export function withJointPicked(
+  jointPain: JointPainInput,
+  joint: JointKey,
+  picked: boolean,
+): JointPainInput {
+  const next = { ...jointPain }
+
+  if (picked) {
+    next[joint] = next[joint] ?? null
+  } else {
+    delete next[joint]
+  }
+
+  return next
+}
+
+/** The picked joints, in catalog order. */
+export function pickedJoints(jointPain: JointPainInput): JointKey[] {
+  return JOINT_KEYS.filter((joint) => joint in jointPain)
 }
 
 export function getFieldNumber(
@@ -213,6 +254,7 @@ export function buildMeasurementInput(
     alcohol: values.alcohol,
     offProtocol: values.offProtocol,
     sick: values.sick,
+    jointPain: recordedJointPain(values.jointPain),
     musclePercentage: getFieldNumber(values, "musclePercentage"),
     notes: normalizeNotes(values.notes),
     restingMetabolismKcal: getFieldNumber(values, "restingMetabolismKcal"),

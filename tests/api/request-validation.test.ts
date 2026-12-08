@@ -44,6 +44,48 @@ describe("parseProfileInput measurementFields", () => {
   })
 })
 
+describe("parseMeasurementInput jointPain", () => {
+  const parse = (jointPain: unknown) =>
+    parseMeasurementInput({ weightKg: 72, jointPain })
+  const invalid = { code: "INVALID_MEASUREMENT_INPUT", valid: false }
+
+  it("accepts a map of catalog joints to integer levels 1 to 5", () => {
+    expect(parse({ kneeRight: 2, lowerBack: 1, neck: 5 })).toMatchObject({
+      measurement: { jointPain: { kneeRight: 2, lowerBack: 1, neck: 5 } },
+      valid: true,
+    })
+  })
+
+  it("drops null entries and treats an omitted or null map as empty", () => {
+    expect(parse({ kneeRight: null, neck: 1 })).toMatchObject({
+      measurement: { jointPain: { neck: 1 } },
+      valid: true,
+    })
+
+    for (const value of [undefined, null, {}]) {
+      expect(parse(value)).toMatchObject({
+        measurement: { jointPain: {} },
+        valid: true,
+      })
+    }
+  })
+
+  it.each([
+    ["an unknown joint", { elbow: 1 }],
+    ["an inherited key", { toString: 1 }],
+    ["a level above 5", { neck: 6 }],
+    ["level 0", { neck: 0 }],
+    ["a negative level", { neck: -1 }],
+    ["a fractional level", { neck: 2.5 }],
+    ["a string level", { neck: "2" }],
+    ["a boolean level", { neck: true }],
+    ["a list", [{ joint: "neck", level: 1 }]],
+    ["a string", "neck"],
+  ])("rejects %s", (_name, value) => {
+    expect(parse(value)).toEqual(invalid)
+  })
+})
+
 describe("parseMeasurementInput flags", () => {
   const parse = (extra: Record<string, unknown>) =>
     parseMeasurementInput({ weightKg: 72, ...extra })

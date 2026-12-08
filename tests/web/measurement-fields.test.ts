@@ -30,6 +30,7 @@ const record: Measurement = {
   alcohol: null,
   offProtocol: null,
   sick: null,
+  jointPain: {},
   id: "m",
   musclePercentage: null,
   notes: null,
@@ -103,6 +104,16 @@ describe("toggleMeasurementField", () => {
     expect(
       toggleMeasurementField(["notes", "waistCm"], "bodyFatPercentage", true),
     ).toEqual(["bodyFatPercentage", "waistCm", "notes"])
+  })
+})
+
+describe("isFieldVisible jointPain", () => {
+  it("shows the field when enabled, or when the stored record holds a joint", () => {
+    expect(isFieldVisible(["jointPain"], "jointPain")).toBe(true)
+    expect(isFieldVisible([], "jointPain", record)).toBe(false)
+    expect(
+      isFieldVisible([], "jointPain", { ...record, jointPain: { neck: 2 } }),
+    ).toBe(true)
   })
 })
 

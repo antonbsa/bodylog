@@ -41,6 +41,7 @@ async function mockApi(page: Page, authenticated = true) {
         musclePercentage: null,
         muscleKg: null,
         restingMetabolismKcal: null,
+        jointPain: {},
       },
     }
 
