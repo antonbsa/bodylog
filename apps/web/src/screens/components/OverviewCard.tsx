@@ -1,3 +1,9 @@
+import { CalendarX } from "@phosphor-icons/react/dist/csr/CalendarX"
+import { Check } from "@phosphor-icons/react/dist/csr/Check"
+import { FastForward } from "@phosphor-icons/react/dist/csr/FastForward"
+import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
+import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass"
+import { Target } from "@phosphor-icons/react/dist/csr/Target"
 import { useLocation } from "react-router"
 
 import { Card } from "@/components/ui/card"
@@ -9,6 +15,7 @@ import { useGoal } from "../../hooks/useGoal"
 import { useRefreshOnResume } from "../../hooks/useRefreshOnResume"
 import { useSevenDayRecords } from "../../hooks/useSevenDayRecords"
 import { useTabNavigate } from "../../hooks/useTabNavigate"
+import type { GoalStatusKind } from "../../../../../types/goals"
 import type { GoalTone } from "../../utils/goal-tone"
 import {
   buildOverview,
@@ -16,31 +23,213 @@ import {
   type OverviewRow,
 } from "../../utils/overview"
 
-const toneClass: Record<GoalTone, string> = {
+const STATUS_ICON_SIZE = 14
+
+const pillToneClass: Record<GoalTone, string> = {
+  away: "bg-warning-muted text-warning",
+  neutral: "bg-muted text-muted-foreground",
+  toward: "bg-success-muted text-success",
+}
+
+const textToneClass: Record<GoalTone, string> = {
   away: "text-warning",
   neutral: "text-muted-foreground",
   toward: "text-success",
 }
 
-function Status({ row }: { row: OverviewRow }) {
-  if (!row.remaining && !row.status) {
+const fillToneClass: Record<GoalTone, string> = {
+  away: "bg-warning",
+  neutral: "bg-muted-foreground",
+  toward: "bg-success",
+}
+
+const STATUS_ICON: Record<GoalStatusKind, typeof Check> = {
+  ahead: FastForward,
+  behind: Hourglass,
+  deadline_passed: CalendarX,
+  distance_only: Flag,
+  in_band: Target,
+  on_pace: Check,
+  out_of_band: Target,
+  reached: Flag,
+}
+
+type Status = NonNullable<OverviewRow["status"]>
+
+function StatusIcon({ status }: { status: Status }) {
+  const StatusGlyph = STATUS_ICON[status.kind]
+
+  return <StatusGlyph aria-hidden size={STATUS_ICON_SIZE} weight="bold" />
+}
+
+function StatusPill({ status }: { status: Status }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
+        pillToneClass[status.tone],
+      )}
+      data-slot="overview-status"
+      data-tone={status.tone}
+    >
+      <StatusIcon status={status} />
+      {status.label}
+    </span>
+  )
+}
+
+const percent = (fraction: number) => `${fraction * 100}%`
+
+/** Weight's track: the fill and dot at the average, a tick at today's expected point, or the Manter band around the target. */
+function Track({ row }: { row: OverviewRow }) {
+  const { status, track } = row
+
+  if (!track) {
+    return null
+  }
+
+  const tone = status?.tone ?? "neutral"
+
+  return (
+    <div aria-hidden className="grid gap-2">
+      <div className="relative h-2 rounded-full bg-muted">
+        {track.kind === "path" ? (
+          <div
+            className={cn(
+              "absolute inset-y-0 left-0 rounded-full",
+              fillToneClass[tone],
+            )}
+            style={{ width: percent(track.position) }}
+          />
+        ) : (
+          <div
+            className={cn(
+              "absolute inset-y-0 left-1/3 w-1/3 rounded-full opacity-40",
+              fillToneClass[tone],
+            )}
+          />
+        )}
+        {track.kind === "path" && track.expected !== null ? (
+          <div
+            className="absolute -top-1 h-4 -translate-x-1/2 border-l-2 border-foreground/60"
+            data-slot="overview-expected"
+            style={{ left: percent(track.expected) }}
+          />
+        ) : null}
+        <div
+          className={cn(
+            "absolute top-1/2 size-4 -translate-1/2 rounded-full border-2 border-card",
+            fillToneClass[tone],
+          )}
+          data-slot="overview-position"
+          style={{ left: percent(track.position) }}
+        />
+      </div>
+      {track.kind === "path" ? (
+        <div className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
+          <span>{track.from}</span>
+          <span>{track.to}</span>
+        </div>
+      ) : (
+        <p className="text-center text-xs text-muted-foreground tabular-nums">
+          {track.caption}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** A secondary's compact track: fill and expected tick, no labels (the row states the values). */
+function MiniTrack({ row }: { row: OverviewRow }) {
+  const { status, track } = row
+
+  if (track?.kind !== "path") {
     return null
   }
 
   return (
-    <p className="text-right text-sm text-muted-foreground">
-      {row.remaining}
-      {row.remaining && row.status ? " · " : null}
-      {row.status ? (
-        <span
-          className={cn("font-medium", toneClass[row.status.tone])}
-          data-slot="overview-status"
-          data-tone={row.status.tone}
-        >
-          {row.status.label}
+    <div
+      aria-hidden
+      className="relative h-1 w-control shrink-0 rounded-full bg-muted"
+    >
+      <div
+        className={cn(
+          "absolute inset-y-0 left-0 rounded-full",
+          fillToneClass[status?.tone ?? "neutral"],
+        )}
+        style={{ width: percent(track.position) }}
+      />
+      {track.expected !== null ? (
+        <div
+          className="absolute -top-1 h-3 -translate-x-1/2 border-l-2 border-foreground/60"
+          style={{ left: percent(track.expected) }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function WeightGoal({ row }: { row: OverviewRow }) {
+  // With a track, its end label carries the target, so the line states what's left
+  const heading =
+    row.track?.kind === "path" && row.remaining
+      ? row.remaining
+      : `Meta ${row.target}`
+
+  return (
+    <div className="grid gap-3">
+      <div className="flex min-h-tap items-center justify-between gap-3">
+        <span className="text-sm text-muted-foreground tabular-nums">
+          {heading}
+        </span>
+        {row.status ? (
+          <StatusPill status={row.status} />
+        ) : row.track?.kind !== "path" && row.remaining ? (
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {row.remaining}
+          </span>
+        ) : null}
+      </div>
+      <Track row={row} />
+    </div>
+  )
+}
+
+function SecondaryGoal({ row }: { row: OverviewRow }) {
+  return (
+    <div
+      className="flex items-center gap-3 text-sm"
+      data-slot="overview-secondary"
+    >
+      <span className="w-control shrink-0 text-muted-foreground">
+        {row.label}
+      </span>
+      <span className="min-w-0 flex-1 tabular-nums">
+        <span className="text-base font-medium">{row.average}</span>{" "}
+        <span className="text-xs text-muted-foreground">→ {row.target}</span>
+      </span>
+      {row.track ? (
+        <MiniTrack row={row} />
+      ) : row.remaining ? (
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {row.remaining.toLowerCase()}
         </span>
       ) : null}
-    </p>
+      {row.track && row.remaining ? (
+        <span className="sr-only">{row.remaining}</span>
+      ) : null}
+      {row.status ? (
+        <span
+          className={cn("flex", textToneClass[row.status.tone])}
+          data-slot="overview-status"
+          data-tone={row.status.tone}
+          title={row.status.label}
+        >
+          <StatusIcon status={row.status} />
+          <span className="sr-only">{row.status.label}</span>
+        </span>
+      ) : null}
+    </div>
   )
 }
 
@@ -153,33 +342,9 @@ export function OverviewCard({ today }: { today: string }) {
           </div>
         ) : (
           <div className="grid gap-3 border-t border-border pt-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-muted-foreground">
-                Meta {overview.weight.target}
-              </span>
-              <Status row={overview.weight} />
-            </div>
+            <WeightGoal row={overview.weight} />
             {overview.secondary.map((row) => (
-              <div
-                className="flex items-baseline justify-between gap-3"
-                data-slot="overview-secondary"
-                key={row.metric}
-              >
-                <div>
-                  <span className="block text-xs text-muted-foreground">
-                    {row.label} · meta {row.target}
-                  </span>
-                  <span className="block text-base font-medium tabular-nums">
-                    {row.average}
-                    {row.average === OVERVIEW_MISSING ? null : (
-                      <small className="ml-1 text-xs text-muted-foreground">
-                        {row.unit}
-                      </small>
-                    )}
-                  </span>
-                </div>
-                <Status row={row} />
-              </div>
+              <SecondaryGoal key={row.metric} row={row} />
             ))}
           </div>
         )}

@@ -68,7 +68,7 @@ describe("buildOverview", () => {
   ])("labels a Perder pace of %s as %s", (weight, label, tone) => {
     const { weight: row } = buildOverview([record(weight)], goal(), TODAY)
 
-    expect(row.status).toEqual({ label, tone })
+    expect(row.status).toMatchObject({ label, tone })
     expect(row.target).toBe("72,0 kg")
     expect(row.remaining).toMatch(/^Faltam \d+,\d kg$/)
   })
@@ -82,11 +82,16 @@ describe("buildOverview", () => {
   it("says Meta atingida without a remaining distance", () => {
     const { weight } = buildOverview([record(71.5)], goal(), TODAY)
 
-    expect(weight.status).toEqual({ label: "Meta atingida", tone: "toward" })
+    expect(weight.status).toEqual({
+      kind: "reached",
+      label: "Meta atingida",
+      tone: "toward",
+    })
     expect(weight.remaining).toBeNull()
+    expect(weight.track).toMatchObject({ expected: null, position: 1 })
   })
 
-  it("puts the remaining distance in the Prazo encerrado status", () => {
+  it("keeps the remaining distance beside the Prazo encerrado status", () => {
     const { weight } = buildOverview(
       [record(75)],
       goal({ deadline: "2026-06-10" }),
@@ -94,10 +99,12 @@ describe("buildOverview", () => {
     )
 
     expect(weight.status).toEqual({
-      label: "Prazo encerrado · faltam 3,0 kg",
+      kind: "deadline_passed",
+      label: "Prazo encerrado",
       tone: "neutral",
     })
-    expect(weight.remaining).toBeNull()
+    expect(weight.remaining).toBe("Faltam 3,0 kg")
+    expect(weight.track).toMatchObject({ expected: null })
   })
 
   it("shows only the distance for a goal without a deadline or rate", () => {
@@ -109,6 +116,44 @@ describe("buildOverview", () => {
 
     expect(weight.status).toBeNull()
     expect(weight.remaining).toBe("Faltam 3,0 kg")
+    expect(weight.track).toEqual({
+      expected: null,
+      from: "80,0 kg · 01/06",
+      kind: "path",
+      position: 0.625,
+      to: "72,0 kg",
+    })
+  })
+
+  it("places the average and today's expected point on the track from start to target", () => {
+    // 11 of 30 days in: expected 80 - 8 × 11/30 ≈ 77,07, so 76 is ahead of it
+    const { weight } = buildOverview([record(76)], goal(), TODAY)
+
+    expect(weight.track).toMatchObject({
+      from: "80,0 kg · 01/06",
+      kind: "path",
+      position: 0.5,
+      to: "72,0 kg · 01/07",
+    })
+    expect(
+      weight.track?.kind === "path" ? weight.track.expected : null,
+    ).toBeCloseTo(11 / 30, 2)
+  })
+
+  it("keeps the track's position at the start when the average moved away", () => {
+    const { weight } = buildOverview([record(81)], goal(), TODAY)
+
+    expect(weight.track).toMatchObject({ position: 0 })
+  })
+
+  it("ends a weekly-rate goal's track on the date the rate implies", () => {
+    const { weight } = buildOverview(
+      [record(76)],
+      goal({ deadline: null, weeklyRateKg: 1 }),
+      TODAY,
+    )
+
+    expect(weight.track).toMatchObject({ to: "72,0 kg · 27/07" })
   })
 
   it("labels Manter inside and outside the band", () => {
@@ -121,11 +166,42 @@ describe("buildOverview", () => {
 
     expect(
       buildOverview([record(75.5)], maintain, TODAY).weight.status,
-    ).toEqual({ label: "Na faixa", tone: "toward" })
+    ).toEqual({ kind: "in_band", label: "Na faixa", tone: "toward" })
     expect(buildOverview([record(77)], maintain, TODAY).weight.status).toEqual({
+      kind: "out_of_band",
       label: "Fora da faixa",
       tone: "away",
     })
+  })
+
+  it("draws Manter's band in the middle third of the track", () => {
+    const maintain = goal({
+      deadline: null,
+      targetWeightKg: 75,
+      toleranceKg: 1,
+      type: "maintain",
+    })
+    const at = (weight: number) =>
+      buildOverview([record(weight)], maintain, TODAY).weight.track
+
+    expect(at(75)).toEqual({
+      caption: "Faixa de 74,0 a 76,0 kg",
+      kind: "band",
+      position: 0.5,
+    })
+    expect(at(76)).toMatchObject({ position: 4 / 6 })
+    expect(at(90)).toMatchObject({ position: 1 })
+  })
+
+  it("draws no track for Manter without a tolerance", () => {
+    const { weight } = buildOverview(
+      [record(76)],
+      goal({ deadline: null, targetWeightKg: 75, type: "maintain" }),
+      TODAY,
+    )
+
+    expect(weight.track).toBeNull()
+    expect(weight.remaining).toBe("Faltam 1,0 kg")
   })
 
   it("lists each targeted secondary metric with its average, target and status", () => {
@@ -145,6 +221,7 @@ describe("buildOverview", () => {
       average: "19,0",
       remaining: "Faltam 3,0 p.p.",
       target: "16,0 %",
+      track: { kind: "path", position: 0.5 },
     })
     expect(secondary[1]).toMatchObject({
       average: "90,0",
@@ -164,6 +241,21 @@ describe("buildOverview", () => {
       average: "—",
       remaining: null,
       status: null,
+      track: null,
+    })
+  })
+
+  it("draws no track for a secondary without a start value", () => {
+    const { secondary } = buildOverview(
+      [record(76, { waistCm: 88 })],
+      goal({ targetWaistCm: 85 }),
+      TODAY,
+    )
+
+    expect(secondary[0]).toMatchObject({
+      remaining: "Faltam 3,0 cm",
+      status: null,
+      track: null,
     })
   })
 
@@ -182,6 +274,7 @@ describe("buildOverview", () => {
 
     expect(secondary[0].status).toBeNull()
     expect(secondary[0].remaining).toBe("Faltam 3,0 cm")
+    expect(secondary[0].track).toBeNull()
   })
 
   it("gives a secondary the tone of its own status", () => {

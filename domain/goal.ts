@@ -366,7 +366,8 @@ function targetOf(goal: Goal, metric: GoalMetric): number | null {
   }
 }
 
-function startOf(goal: Goal, metric: GoalMetric): number | null {
+/** The metric's start reference stored on the goal; null without one. */
+export function startOf(goal: Goal, metric: GoalMetric): number | null {
   switch (metric) {
     case "weight":
       return goal.startWeightKg

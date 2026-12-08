@@ -59,7 +59,7 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 ### Read the Week on Início
 
 1. The authenticated user opens the app on Início.
-2. The "Últimos 7 dias" card shows the 7-day weight average and, with an active goal, the target, the remaining distance and the status; without a goal it offers "Definir meta", and an account with no record offers "Registrar hoje".
+2. The "Últimos 7 dias" card shows the 7-day weight average and, with an active goal, the remaining distance, the status and a progress track from the start to the target; without a goal it offers "Definir meta", and an account with no record offers "Registrar hoje".
 3. The "Esta semana" block shows the current week averages and their variation against the previous full week, in a neutral tone, or green and amber against an active goal (`0031-use-neutral-variation-color.md`, ADR 0054).
 4. Its header shows the recorded days as seven day dots and the count against the 7-day target, plus the comparison week and its count (`0035-use-seven-day-weekly-target.md`).
 
@@ -277,7 +277,7 @@ The system must provide a dashboard as the main screen.
 - The dashboard shows current week averages for weight and for each of body fat, muscle, waist, sleep, disposition, energy and alcohol that the account shows (ADR 0052, ADR 0053).
 - If the current week has no records yet, the dashboard summary cards show empty values (`-`) instead of another week's metrics.
 - The dashboard shows comparison against the previous week.
-- The dashboard opens with the "Últimos 7 dias" card: the weight average over today and the six days before it (a dash when none is recorded). With an active goal it adds the weight target, the remaining distance and the status (Adiantado, No ritmo, Atrasado, Na faixa, Fora da faixa, Prazo encerrado, Meta atingida, or the distance alone), in green, amber or neutral, plus a smaller row per secondary target (gordura, músculo, cintura) with its own 7-day average and status; without a goal it shows a discreet "Definir meta" link to the goal page (ADR 0054).
+- The dashboard opens with the "Últimos 7 dias" card: the weight average over today and the six days before it (a dash when none is recorded). With an active goal it adds the remaining distance, the status (Adiantado, No ritmo, Atrasado, Na faixa, Fora da faixa, Prazo encerrado, Meta atingida, or the distance alone) with an icon, in green, amber or neutral, and a track from the start to the target marking the average and today's expected value (Manter: the tolerance band), plus a compact row per secondary target (gordura, músculo, cintura) with its own 7-day average, target, small track and status icon; without a goal it shows a discreet "Definir meta" link to the goal page (ADR 0054).
 - An account with no record at all sees a message and a "Registrar hoje" button in that card; otherwise the measurement form opens from the central add button.
 - The dashboard is mobile-first.
 - The authenticated app uses separate screens (Início, Histórico, Tendências, Ajustes) with a bottom tab bar (ADR 0033).

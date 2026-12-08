@@ -283,7 +283,7 @@ test("a window without records shows a dash but no Registrar hoje", async ({
   await expect(card).not.toContainText("Sem medidas ainda.")
 })
 
-test("with a goal the card shows target, remaining, status and secondary rows", async ({
+test("with a goal the card shows remaining, status, the track and secondary rows", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -299,8 +299,14 @@ test("with a goal the card shows target, remaining, status and secondary rows", 
   const card = overviewCard(page)
 
   await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("76,0")
-  await expect(card).toContainText("Meta 72,0 kg")
   await expect(card).toContainText("Faltam 4,0 kg")
+  await expect(card).toContainText("80,0 kg · 01/06")
+  await expect(card).toContainText("72,0 kg · 01/07")
+  await expect(card.locator('[data-slot="overview-position"]')).toHaveCSS(
+    "left",
+    /px$/,
+  )
+  await expect(card.locator('[data-slot="overview-expected"]')).toHaveCount(1)
   await expect(
     card.locator('[data-slot="overview-status"]').first(),
   ).toHaveText("Adiantado")
@@ -311,7 +317,8 @@ test("with a goal the card shows target, remaining, status and secondary rows", 
   const secondary = card.locator('[data-slot="overview-secondary"]')
 
   await expect(secondary).toHaveCount(1)
-  await expect(secondary).toContainText("Gordura · meta 12,0 %")
+  await expect(secondary).toContainText("Gordura")
+  await expect(secondary).toContainText("→ 12,0 %")
   await expect(secondary).toContainText("14,5")
   await expect(secondary).toContainText("Faltam 2,5 p.p.")
   await expect(secondary.locator('[data-slot="overview-status"]')).toHaveText(

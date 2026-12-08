@@ -1,6 +1,8 @@
 import {
+  effectiveDeadline,
   goalMetricStatus,
   sevenDayAverage,
+  startOf,
   type GoalRecord,
 } from "../../../../domain/goal"
 import type {
@@ -9,21 +11,40 @@ import type {
   GoalMetricValues,
   GoalStatusKind,
 } from "../../../../types/goals"
+import { formatDayMonth } from "./date-format"
 import { getStatusTone, type GoalTone } from "./goal-tone"
 import { formatOneDecimal } from "./number-format"
 
 export const OVERVIEW_MISSING = "—"
+
+/** Where the average sits on the goal, as fractions of the track (0 to 1). */
+export type OverviewTrack =
+  /** From the start reference (0) to the target (1); `expected` is today's point on the pace, null without one. */
+  | {
+      kind: "path"
+      position: number
+      expected: number | null
+      from: string
+      to: string
+    }
+  /** Manter with a tolerance: the band fills the middle third, so the track spans three tolerances each side. */
+  | { kind: "band"; position: number; caption: string }
+
+/** Share of the track each side of a Manter target, in tolerances. */
+const BAND_SPAN = 3
 
 export type OverviewRow = {
   /** Formatted 7-day average, or the dash when the window has no value. */
   average: string
   label: string
   metric: GoalMetric
-  /** "Faltam X unit"; null once reached, after the deadline (the status says it) and for Manter bands. */
+  /** "Faltam X unit"; null once reached and for Manter bands. */
   remaining: string | null
-  status: { label: string; tone: GoalTone } | null
+  status: { kind: GoalStatusKind; label: string; tone: GoalTone } | null
   /** Formatted target with its unit, null without a goal target. */
   target: string | null
+  /** Null without a value in the window, without a start reference or for Manter without a tolerance. */
+  track: OverviewTrack | null
   unit: string
 }
 
@@ -78,10 +99,61 @@ const METRICS: Array<{
 const STATUS_LABEL: Partial<Record<GoalStatusKind, string>> = {
   ahead: "Adiantado",
   behind: "Atrasado",
+  deadline_passed: "Prazo encerrado",
   in_band: "Na faixa",
   on_pace: "No ritmo",
   out_of_band: "Fora da faixa",
   reached: "Meta atingida",
+}
+
+function clampFraction(value: number): number {
+  return Math.min(1, Math.max(0, value))
+}
+
+function buildTrack(
+  config: (typeof METRICS)[number],
+  goal: Goal,
+  target: number,
+  current: number,
+  expected: number | null,
+): OverviewTrack | null {
+  const format = (value: number) => `${formatOneDecimal(value)} ${config.unit}`
+
+  if (goal.type === "maintain") {
+    if (config.metric !== "weight" || goal.toleranceKg === null) {
+      return null
+    }
+
+    const tolerance = goal.toleranceKg
+
+    return {
+      caption: `Faixa de ${formatOneDecimal(target - tolerance)} a ${format(target + tolerance)}`,
+      kind: "band",
+      position: clampFraction(
+        0.5 + (current - target) / (2 * BAND_SPAN * tolerance),
+      ),
+    }
+  }
+
+  const start = startOf(goal, config.metric)
+
+  if (start === null || start === target) {
+    return null
+  }
+
+  const fraction = (value: number) =>
+    clampFraction((value - start) / (target - start))
+  const deadline = effectiveDeadline(goal)
+
+  return {
+    expected: expected === null ? null : fraction(expected),
+    from: `${format(start)} · ${formatDayMonth(goal.startDate)}`,
+    kind: "path",
+    position: fraction(current),
+    to: deadline
+      ? `${format(target)} · ${formatDayMonth(deadline)}`
+      : format(target),
+  }
 }
 
 function buildRow(
@@ -100,39 +172,33 @@ function buildRow(
     status: null,
     target:
       target === null ? null : `${formatOneDecimal(target)} ${config.unit}`,
+    track: null,
     unit: config.unit,
   }
 
-  const result =
-    goal && current !== null
-      ? goalMetricStatus(goal, config.metric, current, today)
-      : null
+  if (!goal || target === null || current === null) {
+    return row
+  }
+
+  const result = goalMetricStatus(goal, config.metric, current, today)
 
   if (!result) {
     return row
   }
 
-  const amount = `${formatOneDecimal(result.remaining)} ${config.distanceUnit}`
-  const tone = getStatusTone(result.status)
+  const label = STATUS_LABEL[result.status]
+  const isBand = result.status === "in_band" || result.status === "out_of_band"
 
-  switch (result.status) {
-    case "deadline_passed":
-      return {
-        ...row,
-        status: { label: `Prazo encerrado · faltam ${amount}`, tone },
-      }
-    case "distance_only":
-      return { ...row, remaining: `Faltam ${amount}` }
-    case "in_band":
-    case "out_of_band":
-    case "reached":
-      return { ...row, status: { label: STATUS_LABEL[result.status]!, tone } }
-    default:
-      return {
-        ...row,
-        remaining: `Faltam ${amount}`,
-        status: { label: STATUS_LABEL[result.status]!, tone },
-      }
+  return {
+    ...row,
+    remaining:
+      result.status === "reached" || isBand
+        ? null
+        : `Faltam ${formatOneDecimal(result.remaining)} ${config.distanceUnit}`,
+    status: label
+      ? { kind: result.status, label, tone: getStatusTone(result.status) }
+      : null,
+    track: buildTrack(config, goal, target, current, result.expected),
   }
 }
 
