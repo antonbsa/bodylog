@@ -37,8 +37,7 @@ function tone(
   return getChipTone(
     key,
     getVariationChip(current, previous, "kg"),
-    current,
-    previous,
+    { current, previous },
     g,
   )
 }
@@ -106,16 +105,21 @@ describe("getChipTone", () => {
     expect(tone("weightKg", 74, 77, maintain)).toBe("toward")
   })
 
-  it("still gives a Manter secondary target its own direction", () => {
+  it("tones a Manter secondary by the side of its limit, whatever its start", () => {
+    // Starts past the limit's side: a ceiling above the start, a floor below it
     const maintain = goal({
       type: "maintain",
       targetWeightKg: 75,
       targetWaistCm: 85,
-      startWaistCm: 90,
+      startWaistCm: 80,
+      targetMusclePercentage: 42,
+      startMusclePercentage: 42.76,
     })
 
-    expect(tone("waistCm", 89, 90, maintain)).toBe("toward")
-    expect(tone("waistCm", 91, 90, maintain)).toBe("away")
+    expect(tone("waistCm", 81, 80, maintain)).toBe("away")
+    expect(tone("waistCm", 79, 80, maintain)).toBe("toward")
+    expect(tone("musclePercentage", 42.5, 42.7, maintain)).toBe("away")
+    expect(tone("musclePercentage", 42.9, 42.7, maintain)).toBe("toward")
   })
 })
 

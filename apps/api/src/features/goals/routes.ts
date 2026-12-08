@@ -9,6 +9,7 @@ import {
 import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
 import { addDays, isDateOnly } from "../../../../../domain/date"
+import { keptStartReference } from "../../../../../domain/goal"
 import { listGoals } from "./list-goals"
 import { loadMinStart, loadStartReference, saveGoal } from "./save-goal"
 
@@ -30,11 +31,16 @@ goalRoutes.get("/", async (c) => {
     )
   }
 
-  const [goal, startReference, minStart] = await Promise.all([
+  const [goal, reference, minStart] = await Promise.all([
     new GoalRepository(c.env.DB, userId).getActive(),
     loadStartReference(c.env.DB, userId, startDate),
     loadMinStart(c.env.DB, userId),
   ])
+  // Matches what saving at the goal's own start uses, so the form's checks agree with the API
+  const startReference =
+    goal && startDate === goal.startDate
+      ? keptStartReference(reference, goal)
+      : reference
 
   return c.json({ goal, startReference, minStart } satisfies GoalResponse)
 })

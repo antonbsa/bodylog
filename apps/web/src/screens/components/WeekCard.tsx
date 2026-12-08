@@ -87,8 +87,10 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                 tone={getChipTone(
                   metric.key,
                   chip,
-                  average,
-                  dashboard?.previous.averages[metric.key] ?? null,
+                  {
+                    current: average,
+                    previous: dashboard?.previous.averages[metric.key] ?? null,
+                  },
                   goal,
                 )}
               />

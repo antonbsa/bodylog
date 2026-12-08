@@ -11,12 +11,14 @@ const WEEKLY_GOAL_METRIC: Partial<Record<WeeklyMetric["key"], GoalMetric>> = {
   weightKg: "weight",
 }
 
+/** The two weekly averages a chip compares; null when a week has no value. */
+export type WeeklyPair = { current: number | null; previous: number | null }
+
 /** Tone of a weekly variation chip against the goal (ADR 0054); neutral unless an active goal targets the metric and the value moved. */
 export function getChipTone(
   metricKey: WeeklyMetric["key"],
   chip: VariationChip,
-  current: number | null,
-  previous: number | null,
+  { current, previous }: WeeklyPair,
   goal: Goal | null | undefined,
 ): GoalTone {
   const metric = WEEKLY_GOAL_METRIC[metricKey]

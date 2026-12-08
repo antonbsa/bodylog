@@ -63,14 +63,17 @@ export type Overview = {
   weight: OverviewRow
 }
 
-const METRICS: Array<{
+/** How one goal metric reads its average, target and units on the card. */
+type MetricConfig = {
   average: keyof GoalMetricValues
   distanceUnit: string
   label: string
   metric: GoalMetric
   target: (goal: Goal) => number | null
   unit: string
-}> = [
+}
+
+const METRICS: MetricConfig[] = [
   {
     average: "weightKg",
     distanceUnit: "kg",
@@ -120,7 +123,7 @@ function clampFraction(value: number): number {
 }
 
 function buildTrack(
-  config: (typeof METRICS)[number],
+  config: MetricConfig,
   goal: Goal,
   target: number,
   current: number,
@@ -175,7 +178,7 @@ function buildTrack(
 }
 
 function buildTargetLabel(
-  config: (typeof METRICS)[number],
+  config: MetricConfig,
   goal: Goal,
   target: number,
 ): string {
@@ -195,7 +198,7 @@ function buildTargetLabel(
 }
 
 function buildRow(
-  config: (typeof METRICS)[number],
+  config: MetricConfig,
   averages: GoalMetricValues,
   goal: Goal | null,
   today: string,

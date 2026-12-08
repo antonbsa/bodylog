@@ -691,6 +691,69 @@ describe("goal start date", () => {
     expect(ok.status).toBe(200)
   })
 
+  it("keeps a goal editable at its own start after its first records are deleted", async () => {
+    const { ana, insertMeasurement, putGoal, request, sqlite } = setup()
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    insertMeasurement("ana", { date: "2026-06-05", weight_kg: 82 })
+
+    const first = (await (
+      await putGoal(ana, {
+        type: "lose",
+        targetWeightKg: 72,
+        startDate: "2026-06-01",
+      })
+    ).json()) as GoalSaveResponse
+
+    sqlite.prepare("DELETE FROM measurements WHERE date = '2026-06-01'").run()
+
+    const reference = (await (
+      await request(ana, "/api/goal?startDate=2026-06-01")
+    ).json()) as GoalResponse
+    const edited = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 70,
+      startDate: "2026-06-01",
+    })
+    const moved = await putGoal(ana, {
+      type: "lose",
+      targetWeightKg: 70,
+      startDate: "2026-06-02",
+    })
+
+    expect(reference.minStart).toEqual({
+      date: "2026-06-05",
+      reason: "first_weight",
+    })
+    expect(reference.startReference.weightKg).toBe(84)
+    expect(edited.status).toBe(200)
+    expect(((await edited.json()) as GoalSaveResponse).goal).toMatchObject({
+      id: first.goal.id,
+      startDate: "2026-06-01",
+      startWeightKg: 84,
+      targetWeightKg: 70,
+    })
+    expect(moved.status).toBe(400)
+  })
+
+  it("saves an unchanged goal started today again, so its start picks up today's records", async () => {
+    const { ana, insertMeasurement, putGoal, sqlite } = setup()
+    const input = { type: "lose", targetWeightKg: 72, targetWaistCm: 78 }
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const first = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+
+    sqlite
+      .prepare("UPDATE measurements SET waist_cm = 84 WHERE date = ?")
+      .run(TODAY)
+
+    const again = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+
+    expect(first.goal.startWaistCm).toBeNull()
+    expect(again.goal).toMatchObject({ id: first.goal.id, startWaistCm: 84 })
+  })
+
   it("has no earliest start without records or ended goals", async () => {
     const { ana, request } = setup()
 

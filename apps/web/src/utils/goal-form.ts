@@ -207,7 +207,7 @@ export function validateGoalForm(
   today: string,
   startReference: GoalMetricValues | null = null,
   minStart: GoalStartBound | null = null,
-  savedDeadline: string | null = null,
+  saved: Pick<Goal, "deadline" | "startDate"> | null = null,
 ): GoalValidation {
   const draft: Record<string, unknown> = {
     targetWeightKg: maskedDigitsToNumber(
@@ -247,11 +247,23 @@ export function validateGoalForm(
     )
   }
 
-  const result = validateGoalInput(draft, today, minStart, savedDeadline)
+  const result = validateGoalInput(draft, today, minStart, saved)
 
   return result.ok && startReference
     ? validateGoalAgainstStart(result.value, startReference)
     : result
+}
+
+/** The start picker's earliest day: `minStart`, or the active goal's own start when it is earlier (its first records were since deleted). */
+export function earliestStart(
+  minStart: GoalStartBound | null,
+  goal: Goal | null,
+): string | null {
+  if (minStart === null) {
+    return null
+  }
+
+  return goal && goal.startDate < minStart.date ? goal.startDate : minStart.date
 }
 
 /** Warns, under "Início da meta", that saving changed targets with a start after the active goal's keeps that goal as a past phase instead of correcting it. */

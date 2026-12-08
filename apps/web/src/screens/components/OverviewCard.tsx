@@ -23,26 +23,9 @@ import {
   type OverviewRow,
   type OverviewTrack,
 } from "../../utils/overview"
+import { toneBadgeClass, toneFillClass, toneTextClass } from "./tone-class"
 
 const STATUS_ICON_SIZE = 14
-
-const pillToneClass: Record<GoalTone, string> = {
-  away: "bg-warning-muted text-warning",
-  neutral: "bg-muted text-muted-foreground",
-  toward: "bg-success-muted text-success",
-}
-
-const textToneClass: Record<GoalTone, string> = {
-  away: "text-warning",
-  neutral: "text-muted-foreground",
-  toward: "text-success",
-}
-
-const fillToneClass: Record<GoalTone, string> = {
-  away: "bg-warning",
-  neutral: "bg-muted-foreground",
-  toward: "bg-success",
-}
 
 const STATUS_ICON: Record<GoalStatusKind, typeof Check> = {
   ahead: FastForward,
@@ -68,7 +51,7 @@ function StatusPill({ status }: { status: Status }) {
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
-        pillToneClass[status.tone],
+        toneBadgeClass[status.tone],
       )}
       data-slot="overview-status"
       data-tone={status.tone}
@@ -81,28 +64,71 @@ function StatusPill({ status }: { status: Status }) {
 
 const percent = (fraction: number) => `${fraction * 100}%`
 
-function BandFill({
+const TRACK_SIZE_CLASS = {
+  large: {
+    bar: "h-2",
+    dot: "size-4 border-2 border-card",
+    tick: "h-4",
+  },
+  small: { bar: "h-1 w-control shrink-0", dot: "size-2", tick: "h-3" },
+} as const
+
+/** The bar both tracks share: fill up to the average or the Manter band, today's expected tick, and a dot at the average. */
+function TrackBar({
+  size,
   tone,
   track,
 }: {
+  size: keyof typeof TRACK_SIZE_CLASS
   tone: GoalTone
-  track: Extract<OverviewTrack, { kind: "band" }>
+  track: OverviewTrack
 }) {
+  const sizeClass = TRACK_SIZE_CLASS[size]
+
   return (
     <div
-      className={cn(
-        "absolute inset-y-0 rounded-full opacity-40",
-        fillToneClass[tone],
-      )}
-      style={{
-        left: percent(track.start),
-        width: percent(track.end - track.start),
-      }}
-    />
+      aria-hidden
+      className={cn("relative rounded-full bg-muted", sizeClass.bar)}
+    >
+      <div
+        className={cn(
+          "absolute inset-y-0 rounded-full",
+          track.kind === "band" && "opacity-40",
+          toneFillClass[tone],
+        )}
+        style={
+          track.kind === "band"
+            ? {
+                left: percent(track.start),
+                width: percent(track.end - track.start),
+              }
+            : { left: 0, width: percent(track.position) }
+        }
+      />
+      {track.kind === "path" && track.expected !== null ? (
+        <div
+          className={cn(
+            "absolute -top-1 -translate-x-1/2 border-l-2 border-foreground/60",
+            sizeClass.tick,
+          )}
+          data-slot="overview-expected"
+          style={{ left: percent(track.expected) }}
+        />
+      ) : null}
+      <div
+        className={cn(
+          "absolute top-1/2 -translate-1/2 rounded-full",
+          sizeClass.dot,
+          toneFillClass[tone],
+        )}
+        data-slot="overview-position"
+        style={{ left: percent(track.position) }}
+      />
+    </div>
   )
 }
 
-/** Weight's track: the fill and dot at the average, a tick at today's expected point, or the Manter band around the target. */
+/** Weight's track, labeled with its ends or the Manter band's caption. */
 function Track({ row }: { row: OverviewRow }) {
   const { status, track } = row
 
@@ -110,93 +136,25 @@ function Track({ row }: { row: OverviewRow }) {
     return null
   }
 
-  const tone = status?.tone ?? "neutral"
-
   return (
-    <div aria-hidden className="grid gap-2">
-      <div className="relative h-2 rounded-full bg-muted">
-        {track.kind === "path" ? (
-          <div
-            className={cn(
-              "absolute inset-y-0 left-0 rounded-full",
-              fillToneClass[tone],
-            )}
-            style={{ width: percent(track.position) }}
-          />
-        ) : (
-          <BandFill tone={tone} track={track} />
-        )}
-        {track.kind === "path" && track.expected !== null ? (
-          <div
-            className="absolute -top-1 h-4 -translate-x-1/2 border-l-2 border-foreground/60"
-            data-slot="overview-expected"
-            style={{ left: percent(track.expected) }}
-          />
-        ) : null}
-        <div
-          className={cn(
-            "absolute top-1/2 size-4 -translate-1/2 rounded-full border-2 border-card",
-            fillToneClass[tone],
-          )}
-          data-slot="overview-position"
-          style={{ left: percent(track.position) }}
-        />
-      </div>
+    <div className="grid gap-2">
+      <TrackBar size="large" tone={status?.tone ?? "neutral"} track={track} />
       {track.kind === "path" ? (
-        <div className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
+        <div
+          aria-hidden
+          className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums"
+        >
           <span>{track.from}</span>
           <span>{track.to}</span>
         </div>
       ) : (
-        <p className="text-center text-xs text-muted-foreground tabular-nums">
+        <p
+          aria-hidden
+          className="text-center text-xs text-muted-foreground tabular-nums"
+        >
           {track.caption}
         </p>
       )}
-    </div>
-  )
-}
-
-/** A secondary's compact track: fill and expected tick, or the Manter range and a dot; no labels (the row states the values). */
-function MiniTrack({ row }: { row: OverviewRow }) {
-  const { status, track } = row
-
-  if (!track) {
-    return null
-  }
-
-  const tone = status?.tone ?? "neutral"
-
-  return (
-    <div
-      aria-hidden
-      className="relative h-1 w-control shrink-0 rounded-full bg-muted"
-    >
-      {track.kind === "band" ? (
-        <>
-          <BandFill tone={tone} track={track} />
-          <div
-            className={cn(
-              "absolute top-1/2 size-2 -translate-1/2 rounded-full",
-              fillToneClass[tone],
-            )}
-            style={{ left: percent(track.position) }}
-          />
-        </>
-      ) : (
-        <div
-          className={cn(
-            "absolute inset-y-0 left-0 rounded-full",
-            fillToneClass[tone],
-          )}
-          style={{ width: percent(track.position) }}
-        />
-      )}
-      {track.kind === "path" && track.expected !== null ? (
-        <div
-          className="absolute -top-1 h-3 -translate-x-1/2 border-l-2 border-foreground/60"
-          style={{ left: percent(track.expected) }}
-        />
-      ) : null}
     </div>
   )
 }
@@ -233,7 +191,7 @@ function SecondaryMarker({ row }: { row: OverviewRow }) {
     <span className="flex size-4 shrink-0 items-center justify-center">
       {row.status ? (
         <span
-          className={cn("flex", textToneClass[row.status.tone])}
+          className={cn("flex", toneTextClass[row.status.tone])}
           data-slot="overview-status"
           data-tone={row.status.tone}
           title={row.status.label}
@@ -243,7 +201,7 @@ function SecondaryMarker({ row }: { row: OverviewRow }) {
         </span>
       ) : row.remaining ? (
         <span
-          className={cn("flex", textToneClass.neutral)}
+          className={cn("flex", toneTextClass.neutral)}
           data-slot="overview-distance"
           title={row.remaining}
         >
@@ -269,7 +227,11 @@ function SecondaryGoal({ row }: { row: OverviewRow }) {
         <span className="text-xs text-muted-foreground">{row.targetLabel}</span>
       </span>
       {row.track ? (
-        <MiniTrack row={row} />
+        <TrackBar
+          size="small"
+          tone={row.status?.tone ?? "neutral"}
+          track={row.track}
+        />
       ) : row.remaining ? (
         <span className="text-xs text-muted-foreground tabular-nums">
           {row.remaining.toLowerCase()}

@@ -1,6 +1,7 @@
 import { addDays } from "../../../../../domain/date"
 import {
   hasSameTargets,
+  keptStartReference,
   startReference,
   validateGoalAgainstStart,
   validateGoalInput,
@@ -27,12 +28,7 @@ export async function saveGoal(
     repository.getActive(),
     loadMinStart(db, userId),
   ])
-  const parsed = validateGoalInput(
-    body,
-    today,
-    minStart,
-    active?.deadline ?? null,
-  )
+  const parsed = validateGoalInput(body, today, minStart, active)
 
   if (!parsed.ok) {
     throw createGoalValidationError(parsed.message)
@@ -42,16 +38,21 @@ export async function saveGoal(
 
   const keepsTargets = active !== null && hasSameTargets(active, parsed.value)
 
-  // Before the start checks: an unchanged goal stays a no-op even once the target is reached
+  // Before the start checks: an unchanged goal stays a no-op even once the target is reached; one started today is saved again, so its references pick up today's records
   if (
     active &&
     keepsTargets &&
+    active.startDate < today &&
     (parsed.value.startDate == null || startDate === active.startDate)
   ) {
     return active
   }
 
-  const start = await loadStartReference(db, userId, startDate)
+  const reference = await loadStartReference(db, userId, startDate)
+  const start =
+    active && startDate === active.startDate
+      ? keptStartReference(reference, active)
+      : reference
   const checked = validateGoalAgainstStart(parsed.value, start)
 
   if (!checked.ok) {

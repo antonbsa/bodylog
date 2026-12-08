@@ -5,6 +5,7 @@ import {
   effectiveDeadline,
   expectedValue,
   goalDirection,
+  keptStartReference,
   goalMetricStatus,
   secondaryDirection,
   sevenDayAverage,
@@ -232,21 +233,29 @@ describe("validateGoalInput", () => {
   it("accepts the saved deadline once past, as long as the goal starts before it", () => {
     const saved = { ...lose, deadline: "2026-12-05", startDate: "2026-11-20" }
 
-    expect(validateGoalInput(saved, TODAY, null, "2026-12-05")).toMatchObject({
+    expect(
+      validateGoalInput(saved, TODAY, null, {
+        deadline: "2026-12-05",
+        startDate: "2026-11-20",
+      }),
+    ).toMatchObject({
       ok: true,
       value: { deadline: "2026-12-05" },
     })
-    expect(validateGoalInput(saved, TODAY, null, "2026-12-06")).toMatchObject({
+    expect(
+      validateGoalInput(saved, TODAY, null, {
+        deadline: "2026-12-06",
+        startDate: "2026-11-20",
+      }),
+    ).toMatchObject({
       field: "deadline",
       message: "O prazo precisa ser uma data futura.",
     })
     expect(
-      validateGoalInput(
-        { ...saved, startDate: "2026-12-05" },
-        TODAY,
-        null,
-        "2026-12-05",
-      ),
+      validateGoalInput({ ...saved, startDate: "2026-12-05" }, TODAY, null, {
+        deadline: "2026-12-05",
+        startDate: "2026-11-20",
+      }),
     ).toMatchObject({
       field: "startDate",
       message: "A meta precisa começar antes do prazo.",
@@ -301,6 +310,49 @@ describe("validateGoalInput", () => {
       validateGoalInput({ ...lose, startDate: TODAY }, TODAY),
     ).toMatchObject({ ok: true, value: { startDate: TODAY } })
     expect(validateGoalInput(lose, TODAY)).not.toHaveProperty("value.startDate")
+  })
+
+  it("accepts the saved start before the earliest start, and no other day before it", () => {
+    const bound = { date: "2026-11-10", reason: "first_weight" } as const
+    const saved = { deadline: null, startDate: "2026-11-01" }
+
+    expect(
+      validateGoalInput(
+        { ...lose, startDate: "2026-11-01" },
+        TODAY,
+        bound,
+        saved,
+      ),
+    ).toMatchObject({ ok: true, value: { startDate: "2026-11-01" } })
+    expect(
+      validateGoalInput(
+        { ...lose, startDate: "2026-11-02" },
+        TODAY,
+        bound,
+        saved,
+      ),
+    ).toMatchObject({ ok: false, field: "startDate" })
+  })
+
+  it("falls back to the stored start for a metric whose records were deleted", () => {
+    const saved = goal({ startWeightKg: 84, startWaistCm: 90 })
+
+    expect(
+      keptStartReference(
+        {
+          weightKg: null,
+          bodyFatPercentage: 20,
+          musclePercentage: null,
+          waistCm: 88,
+        },
+        saved,
+      ),
+    ).toEqual({
+      weightKg: 84,
+      bodyFatPercentage: 20,
+      musclePercentage: null,
+      waistCm: 88,
+    })
   })
 
   it("rejects a malformed, future or too early start date", () => {
@@ -495,6 +547,21 @@ describe("directions", () => {
     ).toBe("up")
     expect(goalDirection(goal(), "waist")).toBeNull()
     expect(secondaryDirection(22, 18)).toBe("down")
+  })
+
+  it("gives a Manter secondary the side of its limit, even without a start", () => {
+    const maintain = goal({
+      type: "maintain",
+      targetBodyFatPercentage: 16.5,
+      startBodyFatPercentage: 16.15,
+      targetMusclePercentage: 42,
+      startMusclePercentage: 42.76,
+      targetWaistCm: 78,
+    })
+
+    expect(goalDirection(maintain, "bodyFat")).toBe("down")
+    expect(goalDirection(maintain, "muscle")).toBe("up")
+    expect(goalDirection(maintain, "waist")).toBe("down")
     expect(secondaryDirection(18, 22)).toBe("up")
   })
 })

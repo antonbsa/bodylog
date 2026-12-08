@@ -117,6 +117,20 @@ export function startReference(
   return result
 }
 
+/** The start reference of a goal saved again at its own start: a value whose records were since deleted falls back to the one the goal stored, so the goal stays editable. */
+export function keptStartReference(
+  reference: GoalMetricValues,
+  goal: Goal,
+): GoalMetricValues {
+  return {
+    weightKg: reference.weightKg ?? goal.startWeightKg,
+    bodyFatPercentage:
+      reference.bodyFatPercentage ?? goal.startBodyFatPercentage,
+    musclePercentage: reference.musclePercentage ?? goal.startMusclePercentage,
+    waistCm: reference.waistCm ?? goal.startWaistCm,
+  }
+}
+
 // Validation
 
 const SECONDARY_FIELDS = [
@@ -173,13 +187,13 @@ function formatDateBr(date: string): string {
 
 /**
  * What the form knows: shape, limits and the pace rules. Returns the normalized input, with unset fields as null. `minStart` is the first day a goal may start, null when unbounded.
- * `savedDeadline` is the active goal's deadline, accepted even once past so a goal whose deadline ended can still be edited.
+ * `saved` is the active goal: its deadline stays accepted once past, and its start before `minStart` (its first records deleted), so it can still be edited.
  */
 export function validateGoalInput(
   input: unknown,
   today: string,
   minStart: GoalStartBound | null = null,
-  savedDeadline: string | null = null,
+  saved: Pick<Goal, "deadline" | "startDate"> | null = null,
 ): GoalValidation {
   const raw = (
     typeof input === "object" && input !== null ? input : {}
@@ -232,7 +246,7 @@ export function validateGoalInput(
         return fail("deadline", "Informe um prazo válido.")
       }
 
-      if (raw.deadline <= today && raw.deadline !== savedDeadline) {
+      if (raw.deadline <= today && raw.deadline !== saved?.deadline) {
         return fail("deadline", "O prazo precisa ser uma data futura.")
       }
 
@@ -284,7 +298,11 @@ export function validateGoalInput(
     return fail("startDate", "A data de início não pode ser no futuro.")
   }
 
-  if (minStart !== null && startDate < minStart.date) {
+  if (
+    minStart !== null &&
+    startDate < minStart.date &&
+    startDate !== saved?.startDate
+  ) {
     return fail(
       "startDate",
       minStart.reason === "first_weight"
@@ -368,6 +386,13 @@ export function validateGoalAgainstStart(
 
 export type GoalDirection = "down" | "up"
 
+// The one place the app reads a direction into a body metric: the owner's call, since a Manter target there is a limit, not a destination (ADR 0054)
+const MAINTAIN_SECONDARY_DIRECTION = {
+  bodyFat: "down",
+  muscle: "up",
+  waist: "down",
+} as const satisfies Record<Exclude<GoalMetric, "weight">, GoalDirection>
+
 /** Direction of a secondary target: where the target lies relative to its start. */
 export function secondaryDirection(
   start: number,
@@ -403,15 +428,14 @@ export function startOf(goal: Goal, metric: GoalMetric): number | null {
   }
 }
 
-/** Null for Manter weight (a band, not a direction) and for metrics without a target. */
+/** Null for Manter weight (a band, not a direction) and for metrics without a target or, outside Manter, a start. A Manter secondary keeps the side of its limit: up for a floor, down for a ceiling. */
 export function goalDirection(
   goal: Goal,
   metric: GoalMetric,
 ): GoalDirection | null {
   const target = targetOf(goal, metric)
-  const start = startOf(goal, metric)
 
-  if (target === null || start === null) {
+  if (target === null) {
     return null
   }
 
@@ -419,7 +443,13 @@ export function goalDirection(
     return goal.type === "lose" ? "down" : goal.type === "gain" ? "up" : null
   }
 
-  return secondaryDirection(start, target)
+  if (goal.type === "maintain") {
+    return MAINTAIN_SECONDARY_DIRECTION[metric]
+  }
+
+  const start = startOf(goal, metric)
+
+  return start === null ? null : secondaryDirection(start, target)
 }
 
 /** The goal's deadline, or the date implied by its weekly rate (rounded up to a whole day); null with neither. Secondary targets inherit it. */
@@ -476,13 +506,6 @@ export function expectedValue(
   return start + (target - start) * Math.min(elapsedDays / totalDays, 1)
 }
 
-// The one place the app reads a direction into a body metric: the owner's call, since a Manter target there is a limit, not a destination (ADR 0054)
-const MAINTAIN_SECONDARY_BOUND = {
-  bodyFat: "ceiling",
-  muscle: "floor",
-  waist: "ceiling",
-} as const satisfies Record<Exclude<GoalMetric, "weight">, "ceiling" | "floor">
-
 /** A Manter metric's accepted range. Weight: target ± tolerance. Muscle: a floor, body fat and waist: a ceiling, each eased by the margin. Null for weight without a tolerance; a missing bound is open. */
 export function maintainRange(
   goal: Goal,
@@ -503,11 +526,12 @@ export function maintainRange(
   // Rounded so a value exactly on the edge isn't pushed out by float noise
   const min = roundToTwoDecimals(target - margin)
   const max = roundToTwoDecimals(target + margin)
+
   if (metric === "weight") {
     return { min, max, margin }
   }
 
-  return MAINTAIN_SECONDARY_BOUND[metric] === "floor"
+  return MAINTAIN_SECONDARY_DIRECTION[metric] === "up"
     ? { min, max: null, margin }
     : { min: null, max, margin }
 }

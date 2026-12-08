@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   currentValueHint,
+  earliestStart,
   emptyGoalForm,
   formatGoalPace,
   goalPreview,
@@ -185,6 +186,19 @@ describe("start date", () => {
     })
   })
 
+  it("lets the start picker reach back to the active goal's own start", () => {
+    const bound = { date: "2026-06-05", reason: "first_weight" } as const
+
+    expect(earliestStart(null, null)).toBeNull()
+    expect(earliestStart(bound, null)).toBe("2026-06-05")
+    expect(earliestStart(bound, goal({ startDate: "2026-06-01" }))).toBe(
+      "2026-06-01",
+    )
+    expect(earliestStart(bound, goal({ startDate: "2026-06-07" }))).toBe(
+      "2026-06-05",
+    )
+  })
+
   it("keeps the saved deadline valid once past", () => {
     const expired = form({
       deadline: "2026-06-05",
@@ -197,7 +211,10 @@ describe("start date", () => {
       ok: false,
     })
     expect(
-      validateGoalForm(expired, TODAY, null, null, "2026-06-05"),
+      validateGoalForm(expired, TODAY, null, null, {
+        deadline: "2026-06-05",
+        startDate: "2026-06-01",
+      }),
     ).toMatchObject({ ok: true, value: { deadline: "2026-06-05" } })
   })
 

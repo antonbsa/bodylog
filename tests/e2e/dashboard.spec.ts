@@ -302,11 +302,11 @@ test("with a goal the card shows remaining, status, the track and secondary rows
   await expect(card).toContainText("Faltam 4,0 kg")
   await expect(card).toContainText("80,0 kg · 01/06")
   await expect(card).toContainText("72,0 kg · 01/07")
-  await expect(card.locator('[data-slot="overview-position"]')).toHaveCSS(
-    "left",
-    /px$/,
-  )
-  await expect(card.locator('[data-slot="overview-expected"]')).toHaveCount(1)
+  // The weight track comes first; Gordura's small track carries the same marks
+  await expect(
+    card.locator('[data-slot="overview-position"]').first(),
+  ).toHaveCSS("left", /px$/)
+  await expect(card.locator('[data-slot="overview-expected"]')).toHaveCount(2)
   await expect(
     card.locator('[data-slot="overview-status"]').first(),
   ).toHaveText("Adiantado")

@@ -5,17 +5,12 @@ import { Equals } from "@phosphor-icons/react/dist/csr/Equals"
 import { cn } from "@/lib/utils"
 import type { VariationChip } from "../../utils/dashboard-summary"
 import type { GoalTone } from "../../utils/goal-tone"
+import { toneBadgeClass } from "./tone-class"
 
 const CHIP_ICON_SIZE = 14
 
 const chipClass =
   "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs whitespace-nowrap"
-
-const toneClass: Record<GoalTone, string> = {
-  away: "bg-warning-muted text-warning",
-  neutral: "bg-muted text-muted-foreground",
-  toward: "bg-success-muted text-success",
-}
 
 function ChipIcon({ direction }: { direction: VariationChip["direction"] }) {
   const props = {
@@ -44,7 +39,7 @@ export function VariationBadge({
   tone?: GoalTone
 }) {
   return (
-    <span className={cn(chipClass, toneClass[tone])} data-tone={tone}>
+    <span className={cn(chipClass, toneBadgeClass[tone])} data-tone={tone}>
       <ChipIcon direction={chip.direction} />
       {chip.text}
     </span>
