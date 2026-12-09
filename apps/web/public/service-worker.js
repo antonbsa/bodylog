@@ -3,6 +3,12 @@
 const REMINDER_TAG = "daily-reminder"
 const DEFAULT_BODY = "Hora de registrar sua medição de hoje!"
 
+// With nothing cached there is no old version to keep consistent, so a new worker takes over at once instead of waiting for every window to close.
+self.addEventListener("install", () => self.skipWaiting())
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim())
+})
+
 self.addEventListener("push", (event) => {
   let data = null
 
