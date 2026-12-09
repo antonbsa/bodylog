@@ -138,8 +138,9 @@ The authenticated app has four screens behind a bottom tab bar (Início, Histór
 
 1. The user turns on "Lembrar de registrar" in Ajustes on a device; the system asks for notification permission and, the first time, sets the reminder time to 07:00.
 2. The user can change the time at any moment; it applies to every device of the account that has the reminder on.
-3. At that time on the device's clock, a device whose account has no measurement for that day gets a notification; tapping it opens Registro on today.
-4. Turning the switch off, or signing out, stops the reminder on that device only and keeps the chosen time.
+3. At that time on the device's clock, a device whose account has no measurement for that day gets a notification and a badge on the app icon; tapping it opens Registro on today.
+4. Once Início shows that day's measurement, from this or another device, the badge and any reminder still in the notification list clear.
+5. Turning the switch off, or signing out, stops the reminder on that device only and keeps the chosen time.
 
 ## Functional Requirements
 
@@ -395,6 +396,7 @@ The system must remind the user to log the day's measurement with a Web Push not
 - Turning it on asks for notification permission, subscribes the device and, the first time, saves 07:00 as the account's reminder time. Turning it off removes the device's subscription and keeps the time; turning it on again doesn't ask for permission again while it is granted.
 - While the switch is on, Ajustes shows the time, which opens a dialog to change it, and the device's time zone, read-only.
 - The notification is sent at the reminder time in the user's time zone (`America/Sao_Paulo` until the device reports one), and only when that local date has no measurement. Tapping it opens Registro.
+- Where the platform supports app badges, the notification also badges the app icon, and Início clears the badge and closes the reminder still in the notification list once it loads that day's measurement.
 - A subscription the push service reports as gone is deleted, signing out removes the current device's subscription, and a failed send is logged without a retry.
 - With permission denied the switch stays off with a line about allowing notifications; where push is unavailable (for example iOS outside an installed app) the switch is disabled with "Instale o app na tela de início para receber lembretes".
 - Only the daily logging reminder exists: there is no weekly summary, no weekday choice, no snooze and no notification actions, and preview sends nothing.

@@ -1,6 +1,7 @@
 import { PageTitle } from "./components/PageTitle"
 import { OverviewCard } from "./components/OverviewCard"
 import { WeekCard } from "./components/WeekCard"
+import { useClearDailyReminder } from "../hooks/useClearDailyReminder"
 import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
 import { useWeeklyDashboard } from "../hooks/useWeeklyDashboard"
 import { getTodayIsoDate } from "../utils/date-format"
@@ -10,6 +11,7 @@ export function HomeScreen() {
   const today = getTodayIsoDate()
 
   useRefreshOnResume(reload)
+  useClearDailyReminder(today)
 
   return (
     <>

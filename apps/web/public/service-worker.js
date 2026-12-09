@@ -23,12 +23,15 @@ self.addEventListener("push", (event) => {
 
   // The fixed tag makes a new reminder replace the previous one.
   event.waitUntil(
-    self.registration.showNotification(title, {
-      badge: "/icons/icon-192.png",
-      body,
-      icon: "/icons/icon-192.png",
-      tag: REMINDER_TAG,
-    }),
+    Promise.all([
+      self.registration.showNotification(title, {
+        badge: "/icons/icon-192.png",
+        body,
+        icon: "/icons/icon-192.png",
+        tag: REMINDER_TAG,
+      }),
+      setPendingBadge(),
+    ]),
   )
 })
 
@@ -36,6 +39,15 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close()
   event.waitUntil(openRegistro())
 })
+
+/** Marks the app icon until the app sees today logged; a missing or failing Badging API must not drop the notification. */
+async function setPendingBadge() {
+  try {
+    await self.navigator?.setAppBadge?.(1)
+  } catch {
+    // The badge is optional.
+  }
+}
 
 /** Reuses an open app window when it can be navigated, else opens a new one. */
 async function openRegistro() {
