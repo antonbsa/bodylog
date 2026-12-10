@@ -24,10 +24,18 @@ import type { AppEnv } from "./types"
 export const app = new Hono<AppEnv>()
 
 export const handleAppError: ErrorHandler<AppEnv> = (error, c) => {
-  const appError =
-    error instanceof AppError
-      ? error
-      : new InternalServerError({ cause: error })
+  if (error instanceof AppError) {
+    return c.json(error.toJSON(), error.statusCode)
+  }
+
+  console.error({
+    message: error.message,
+    method: c.req.method,
+    path: c.req.path,
+    stack: error.stack,
+  })
+
+  const appError = new InternalServerError({ cause: error })
 
   return c.json(appError.toJSON(), appError.statusCode)
 }
