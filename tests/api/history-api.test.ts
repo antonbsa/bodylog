@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { readBody } from "./contracts"
 import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
-import type { HistoryWeeksPage } from "../../contracts/history"
 
 type MeasurementRow = {
   id: string
@@ -42,9 +42,7 @@ describe("history api", () => {
       measurementRow({ date: "2026-06-08", weightKg: 74 }),
       measurementRow({ date: "2026-06-10", weightKg: 72 }),
     ])
-    const body = (await response.json()) as HistoryWeeksPage
-
-    expect(response.status).toBe(200)
+    const body = await readBody(response, "GET /api/history/weeks", 200)
     expect(body.nextBefore).toBeNull()
     expect(body.weeks.map((week) => week.summary.weekStartDate)).toEqual([
       "2026-06-08",
@@ -69,14 +67,20 @@ describe("history api", () => {
         weightKg: 70,
       })
     })
-    const first = (await (await getWeeks("", rows)).json()) as HistoryWeeksPage
+    const first = await readBody(
+      await getWeeks("", rows),
+      "GET /api/history/weeks",
+      200,
+    )
 
     expect(first.weeks).toHaveLength(8)
     expect(first.nextBefore).toBe("2026-04-20")
 
-    const second = (await (
-      await getWeeks(`?before=${first.nextBefore}`, rows)
-    ).json()) as HistoryWeeksPage
+    const second = await readBody(
+      await getWeeks(`?before=${first.nextBefore}`, rows),
+      "GET /api/history/weeks",
+      200,
+    )
 
     expect(second.weeks.map((week) => week.summary.weekStartDate)).toEqual([
       "2026-04-13",
@@ -87,14 +91,18 @@ describe("history api", () => {
   it("returns an empty page without records", async () => {
     const response = await getWeeks("", [])
 
-    expect(await response.json()).toEqual({ nextBefore: null, weeks: [] })
+    expect(await readBody(response, "GET /api/history/weeks", 200)).toEqual({
+      nextBefore: null,
+      weeks: [],
+    })
   })
 
   it("rejects an invalid before date", async () => {
     const response = await getWeeks("?before=yesterday", [])
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({ message: "Data inválida." })
+    expect(
+      await readBody(response, "GET /api/history/weeks", 400),
+    ).toMatchObject({ message: "Data inválida." })
   })
 })
 

@@ -4,6 +4,7 @@ import { app } from "../../apps/api/src/app"
 import { MeasurementRepository } from "../../apps/api/src/db/repositories/measurements"
 import { FIELD_ALIASES } from "../../apps/api/src/features/csv/csv-columns"
 import { MEASUREMENT_LIMITS } from "../../domain/measurement"
+import { readBody } from "./contracts"
 import {
   createSignedInEnv,
   createTestEnv,
@@ -92,8 +93,9 @@ describe("POST /api/import/csv/preview", () => {
     const { env, rows } = setup([{ date: "2026-06-28", weight: 80 }])
     const response = await post(env, "/api/import/csv/preview", SPREADSHEET)
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "POST /api/import/csv/preview", 200),
+    ).toEqual({
       counts: { created: 1, invalid: 2, noMeasurement: 1, updated: 1 },
       ignoredColumns: ["IMC"],
       invalidRows: [
@@ -120,7 +122,9 @@ describe("POST /api/import/csv/preview", () => {
       "date,weight_kg,waist_cm\n2026-06-10,,85\n2026-06-11,,85",
     )
 
-    expect(await response.json()).toMatchObject({
+    expect(
+      await readBody(response, "POST /api/import/csv/preview", 200),
+    ).toMatchObject({
       counts: { created: 0, invalid: 1, noMeasurement: 0, updated: 1 },
       invalidRows: [
         {
@@ -142,8 +146,9 @@ describe("POST /api/import/csv/preview", () => {
       "Data,Gordura\n1/1/2026,10",
     )
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
+    expect(
+      await readBody(response, "POST /api/import/csv/preview", 400),
+    ).toMatchObject({
       message: 'A coluna obrigatória "Peso" não foi encontrada.',
       name: "ValidationError",
     })
@@ -165,11 +170,12 @@ describe("POST /api/import/csv", () => {
     const { env, rows } = setup()
     const response = await post(env, "/api/import/csv", SPREADSHEET)
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
-      message:
-        "O arquivo tem 2 linhas inválidas. Nenhuma medida foi importada.",
-    })
+    expect(await readBody(response, "POST /api/import/csv", 400)).toMatchObject(
+      {
+        message:
+          "O arquivo tem 2 linhas inválidas. Nenhuma medida foi importada.",
+      },
+    )
     expect(rows()).toEqual([])
   })
 
@@ -179,7 +185,7 @@ describe("POST /api/import/csv", () => {
       skipInvalid: "true",
     })
 
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "POST /api/import/csv", 200)).toEqual({
       created: 2,
       skippedInvalid: 2,
       updated: 0,
@@ -207,7 +213,7 @@ describe("POST /api/import/csv", () => {
       ].join("\n"),
     )
 
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "POST /api/import/csv", 200)).toEqual({
       created: 3,
       skippedInvalid: 0,
       updated: 0,
@@ -280,7 +286,7 @@ describe("POST /api/import/csv", () => {
       ].join("\n"),
     )
 
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "POST /api/import/csv", 200)).toEqual({
       created: 1,
       skippedInvalid: 0,
       updated: 2,
@@ -346,9 +352,7 @@ describe("POST /api/import/csv", () => {
       "/api/import/csv/preview",
       "date,weight_kg,sick,energy\n2026-06-10,72,nao,6",
     )
-    const body = (await response.json()) as {
-      invalidRows: Array<{ column: string; message: string }>
-    }
+    const body = await readBody(response, "POST /api/import/csv/preview", 200)
 
     expect(body.invalidRows.map((error) => error.column)).toEqual([
       "sick",
@@ -365,7 +369,7 @@ describe("POST /api/import/csv", () => {
       "date,weight_kg\n2026-06-10,72.9",
     )
 
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "POST /api/import/csv", 200)).toEqual({
       created: 1,
       skippedInvalid: 0,
       updated: 0,
@@ -383,7 +387,7 @@ describe("POST /api/import/csv", () => {
       "Data,Peso,Cintura,Notas\n10/06/2026,72,,",
     )
 
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "POST /api/import/csv", 200)).toEqual({
       created: 0,
       skippedInvalid: 0,
       updated: 1,
@@ -408,7 +412,7 @@ describe("POST /api/import/csv", () => {
       "date,weight_kg,waist_cm\n2026-06-10,,85",
     )
 
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "POST /api/import/csv", 200)).toEqual({
       created: 0,
       skippedInvalid: 0,
       updated: 1,
@@ -545,11 +549,8 @@ describe("GET /import-format.md", () => {
       "/api/import/csv/preview",
       example as string,
     )
-    const body = (await response.json()) as {
-      counts: { created: number; invalid: number }
-    }
+    const body = await readBody(response, "POST /api/import/csv/preview", 200)
 
-    expect(response.status).toBe(200)
     expect(body.counts).toMatchObject({ created: 3, invalid: 0 })
   })
 })

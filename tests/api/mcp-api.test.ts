@@ -3,12 +3,9 @@ import { describe, expect, it } from "vitest"
 import { app } from "../../apps/api/src/app"
 import { buildImportAgentPrompt } from "../../domain/import-agent-prompt"
 import { renderImportFormat } from "../../apps/api/src/features/import-format/render-import-format"
-import type {
-  ApiTokenListResponse,
-  CreateApiTokenResponse,
-} from "../../contracts/api-tokens"
 import { GoalListResponse } from "../../contracts/goals"
 import { CollectorMeasurementsResponse } from "../../contracts/measurements"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 type ToolResult<T = CollectorMeasurementsResponse> = {
@@ -50,7 +47,7 @@ async function setup() {
   testEnv.insertMeasurement("bia", { date: "2026-06-11", weight_kg: 60 })
 
   const createToken = async (cookie: string) =>
-    (await (
+    readBody(
       await app.request(
         "/api/tokens",
         {
@@ -59,8 +56,10 @@ async function setup() {
           method: "POST",
         },
         testEnv.env,
-      )
-    ).json()) as CreateApiTokenResponse
+      ),
+      "POST /api/tokens",
+      201,
+    )
 
   const anaToken = await createToken(anaCookie)
   const biaToken = await createToken(biaCookie)
@@ -113,13 +112,15 @@ async function setup() {
   }
 
   const collect = async (token: string, query = "") =>
-    (await (
+    readBody(
       await app.request(
         `/api/collector/measurements${query}`,
         { headers: bearer(token) },
         testEnv.env,
-      )
-    ).json()) as CollectorMeasurementsResponse
+      ),
+      "GET /api/collector/measurements",
+      200,
+    )
 
   return {
     ...testEnv,
@@ -404,9 +405,8 @@ describe("POST /mcp", () => {
     ]) {
       const response = await rpc(headers, "tools/list")
 
-      expect(response.status).toBe(401)
       expect(response.headers.get("www-authenticate")).toBeNull()
-      expect(await response.json()).toMatchObject({
+      expect(await readBody(response, "ALL /mcp", 401)).toMatchObject({
         message: "Token de API inválido ou ausente.",
         name: "UnauthorizedError",
       })
@@ -437,9 +437,11 @@ describe("POST /mcp", () => {
 
     await rpc(bearer(anaToken.token), "tools/list")
 
-    const list = (await (
-      await app.request("/api/tokens", { headers: { cookie: anaCookie } }, env)
-    ).json()) as ApiTokenListResponse
+    const list = await readBody(
+      await app.request("/api/tokens", { headers: { cookie: anaCookie } }, env),
+      "GET /api/tokens",
+      200,
+    )
     const lastUsedAt = list.items[0].lastUsedAt
 
     expect(lastUsedAt).not.toBeNull()

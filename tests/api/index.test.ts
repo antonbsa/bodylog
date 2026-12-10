@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { readBody } from "./contracts"
 
 const env = {
   DB: {
@@ -14,8 +15,7 @@ describe("api base", () => {
   it("responds to the public health route with a liveness response", async () => {
     const response = await app.request("/api/health", {}, env)
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "GET /api/health", 200)).toEqual({
       ok: true,
     })
   })

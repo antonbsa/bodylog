@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
-import type {
-  ApiTokenListResponse,
-  CreateApiTokenResponse,
-} from "../../contracts/api-tokens"
-import type { CollectorMeasurementsResponse } from "../../contracts/measurements"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 /** Ana (180 cm) and Bia each sign in, own measurements and create one token through `POST /api/tokens`. */
@@ -44,7 +40,7 @@ async function setup() {
       testEnv.env,
     )
 
-    return (await response.json()) as CreateApiTokenResponse
+    return await readBody(response, "POST /api/tokens", 201)
   }
 
   const anaToken = await createToken(anaCookie)
@@ -76,8 +72,8 @@ async function hideBodyFat(testEnv: Awaited<ReturnType<typeof setup>>) {
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` })
 
-async function readBody(response: Response) {
-  return (await response.json()) as CollectorMeasurementsResponse
+function readCollected(response: Response) {
+  return readBody(response, "GET /api/collector/measurements", 200)
 }
 
 describe("GET /api/collector/measurements", () => {
@@ -85,9 +81,7 @@ describe("GET /api/collector/measurements", () => {
     const { anaToken, collect } = await setup()
     const response = await collect(bearer(anaToken.token))
 
-    expect(response.status).toBe(200)
-
-    const body = await readBody(response)
+    const body = await readCollected(response)
 
     expect(body).toMatchObject({
       count: 3,
@@ -132,7 +126,7 @@ describe("GET /api/collector/measurements", () => {
       weight_kg: 72,
     })
 
-    const body = await readBody(
+    const body = await readCollected(
       await testEnv.collect(bearer(testEnv.anaToken.token)),
     )
 
@@ -161,7 +155,7 @@ describe("GET /api/collector/measurements", () => {
     })
     testEnv.insertJointPain("bia-13", "hipLeft", 4)
 
-    const body = await readBody(
+    const body = await readCollected(
       await testEnv.collect(bearer(testEnv.anaToken.token)),
     )
 
@@ -174,7 +168,7 @@ describe("GET /api/collector/measurements", () => {
 
     await hideBodyFat(testEnv)
 
-    const body = await readBody(
+    const body = await readCollected(
       await testEnv.collect(bearer(testEnv.anaToken.token)),
     )
 
@@ -186,7 +180,7 @@ describe("GET /api/collector/measurements", () => {
 
   it("returns only the token owner's data, with a null height and BMI when unset", async () => {
     const { biaToken, collect } = await setup()
-    const body = await readBody(await collect(bearer(biaToken.token)))
+    const body = await readCollected(await collect(bearer(biaToken.token)))
 
     expect(body.count).toBe(1)
     expect(body.heightCm).toBeNull()
@@ -199,7 +193,7 @@ describe("GET /api/collector/measurements", () => {
 
   it("filters by an inclusive date range", async () => {
     const { anaToken, collect } = await setup()
-    const body = await readBody(
+    const body = await readCollected(
       await collect(bearer(anaToken.token), "?from=2026-06-11&to=2026-06-12"),
     )
 
@@ -226,7 +220,7 @@ describe("GET /api/collector/measurements", () => {
         ["2026-06-10", "2026-06-11"],
       ],
     ] as const) {
-      const body = await readBody(
+      const body = await readCollected(
         await collect(bearer(anaToken.token), `?${query}`),
       )
 
@@ -245,8 +239,10 @@ describe("GET /api/collector/measurements", () => {
       "?from=2026-06-12&to=2026-06-10",
     )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ count: 0, items: [] })
+    expect(await readCollected(response)).toMatchObject({
+      count: 0,
+      items: [],
+    })
   })
 
   it("rejects a malformed or impossible date with 400", async () => {
@@ -255,8 +251,9 @@ describe("GET /api/collector/measurements", () => {
     for (const query of ["?from=11/06/2026", "?from=", "?to=2026-02-31"]) {
       const response = await collect(bearer(anaToken.token), query)
 
-      expect(response.status, query).toBe(400)
-      expect(await response.json(), query).toMatchObject({
+      expect(
+        await readBody(response, "GET /api/collector/measurements", 400),
+      ).toMatchObject({
         message: "Data inválida.",
       })
     }
@@ -289,8 +286,9 @@ describe("GET /api/collector/measurements", () => {
     ]) {
       const response = await collect(headers)
 
-      expect(response.status).toBe(401)
-      expect(await response.json()).toMatchObject({
+      expect(
+        await readBody(response, "GET /api/collector/measurements", 401),
+      ).toMatchObject({
         message: "Token de API inválido ou ausente.",
         name: "UnauthorizedError",
       })
@@ -321,9 +319,11 @@ describe("GET /api/collector/measurements", () => {
 
     await collect(bearer(anaToken.token))
 
-    const list = (await (
-      await app.request("/api/tokens", { headers: { cookie: anaCookie } }, env)
-    ).json()) as ApiTokenListResponse
+    const list = await readBody(
+      await app.request("/api/tokens", { headers: { cookie: anaCookie } }, env),
+      "GET /api/tokens",
+      200,
+    )
     const lastUsedAt = list.items[0].lastUsedAt
 
     expect(lastUsedAt).not.toBeNull()

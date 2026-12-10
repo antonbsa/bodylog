@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
-import type {
-  Goal,
-  GoalListResponse,
-  GoalResponse,
-  GoalSaveResponse,
-} from "../../contracts/goals"
+import type { Goal, GoalListResponse } from "../../contracts/goals"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 const TODAY = "2026-06-10"
@@ -29,11 +25,10 @@ function setup() {
       method: "PUT",
     })
   const getGoal = async (cookie: string) =>
-    ((await (await request(cookie, "/api/goal")).json()) as GoalResponse).goal
+    (await readBody(await request(cookie, "/api/goal"), "GET /api/goal", 200))
+      .goal
   const listGoals = async (cookie: string, query = "") =>
-    (await (
-      await request(cookie, `/api/goals${query}`)
-    ).json()) as GoalListResponse
+    readBody(await request(cookie, `/api/goals${query}`), "GET /api/goals", 200)
   const goalRows = (userId: string) =>
     testEnv.sqlite
       .prepare(
@@ -115,9 +110,11 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: "2026-06-08", weight_kg: 80 })
     insertMeasurement("ana", { date: "2026-06-10", weight_kg: 81.5 })
 
-    const body = (await (
-      await request(ana, "/api/goal")
-    ).json()) as GoalResponse
+    const body = await readBody(
+      await request(ana, "/api/goal"),
+      "GET /api/goal",
+      200,
+    )
 
     expect(body.startReference).toEqual({
       weightKg: 80.75,
@@ -149,9 +146,7 @@ describe("PUT /api/goal", () => {
       targetBodyFatPercentage: 18,
       targetWaistCm: 85,
     })
-    const { goal } = (await response.json()) as GoalSaveResponse
-
-    expect(response.status).toBe(200)
+    const { goal } = await readBody(response, "PUT /api/goal", 200)
     expect(goal).toMatchObject({
       type: "lose",
       targetWeightKg: 72,
@@ -181,13 +176,15 @@ describe("PUT /api/goal", () => {
     })
     insertMeasurement("ana", { date: "2026-05-20", weight_kg: 84 })
 
-    const { goal } = (await (
+    const { goal } = await readBody(
       await putGoal(ana, {
         type: "lose",
         targetWeightKg: 75,
         targetBodyFatPercentage: 20,
-      })
-    ).json()) as GoalSaveResponse
+      }),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(goal).toMatchObject({
       startWeightKg: 84,
@@ -216,9 +213,7 @@ describe("PUT /api/goal", () => {
       targetWaistCm: 85,
       startDate: "2026-05-01",
     })
-    const { goal } = (await response.json()) as GoalSaveResponse
-
-    expect(response.status).toBe(200)
+    const { goal } = await readBody(response, "PUT /api/goal", 200)
     expect(goal).toMatchObject({
       startDate: "2026-05-01",
       startWeightKg: 85,
@@ -236,9 +231,7 @@ describe("PUT /api/goal", () => {
       targetWeightKg: 75,
       targetMusclePercentage: 40,
     })
-    const { goal } = (await response.json()) as GoalSaveResponse
-
-    expect(response.status).toBe(200)
+    const { goal } = await readBody(response, "PUT /api/goal", 200)
     expect(goal).toMatchObject({
       targetMusclePercentage: 40,
       startMusclePercentage: null,
@@ -249,8 +242,7 @@ describe("PUT /api/goal", () => {
     const { ana, goalRows, putGoal } = setup()
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
       message: "Registre uma medida antes de definir uma meta.",
       name: "ValidationError",
     })
@@ -269,11 +261,10 @@ describe("PUT /api/goal", () => {
     })
     const wrongSide = await putGoal(ana, { type: "lose", targetWeightKg: 85 })
 
-    expect(past.status).toBe(400)
-    expect(await past.json()).toMatchObject({
+    expect(await readBody(past, "PUT /api/goal", 400)).toMatchObject({
       message: "O prazo precisa ser uma data futura.",
     })
-    expect(await wrongSide.json()).toMatchObject({
+    expect(await readBody(wrongSide, "PUT /api/goal", 400)).toMatchObject({
       message:
         "Para perder peso, a meta precisa ser menor que o peso atual (80 kg).",
     })
@@ -283,8 +274,7 @@ describe("PUT /api/goal", () => {
     const { ana, putGoal } = setup()
     const response = await putGoal(ana, "nope")
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
       message: "Escolha Perder, Ganhar ou Manter.",
     })
   })
@@ -294,15 +284,19 @@ describe("PUT /api/goal", () => {
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const first = (await (
-      await putGoal(ana, { type: "lose", targetWeightKg: 72 })
-    ).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, { type: "lose", targetWeightKg: 72 }),
+      "PUT /api/goal",
+      200,
+    )
 
     insertMeasurement("ana", { date: "2026-06-09", weight_kg: 82 })
 
-    const second = (await (
-      await putGoal(ana, { type: "lose", targetWeightKg: 70 })
-    ).json()) as GoalSaveResponse
+    const second = await readBody(
+      await putGoal(ana, { type: "lose", targetWeightKg: 70 }),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(second.goal.id).toBe(first.goal.id)
     expect(second.goal).toMatchObject({ targetWeightKg: 70, startWeightKg: 81 })
@@ -314,16 +308,20 @@ describe("PUT /api/goal", () => {
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const first = (await (
-      await putGoal(ana, { type: "lose", targetWeightKg: 72 })
-    ).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, { type: "lose", targetWeightKg: 72 }),
+      "PUT /api/goal",
+      200,
+    )
 
     setSystemTime("2026-06-12T12:00:00.000Z")
     insertMeasurement("ana", { date: "2026-06-12", weight_kg: 79 })
 
-    const second = (await (
-      await putGoal(ana, { type: "lose", targetWeightKg: 70 })
-    ).json()) as GoalSaveResponse
+    const second = await readBody(
+      await putGoal(ana, { type: "lose", targetWeightKg: 70 }),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(second.goal.id).not.toBe(first.goal.id)
     expect(second.goal).toMatchObject({
@@ -347,7 +345,7 @@ describe("PUT /api/goal", () => {
     seedGoal(sqlite, "ana", "future", "2026-06-11", null)
 
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
-    const { goal } = (await response.json()) as GoalSaveResponse
+    const { goal } = await readBody(response, "PUT /api/goal", 200)
 
     expect(goal).toMatchObject({
       id: "future",
@@ -371,8 +369,7 @@ describe("PUT /api/goal", () => {
 
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
       message:
         "A meta precisa começar depois de 10/06/2026, quando a meta anterior terminou.",
     })
@@ -393,12 +390,20 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const input = { type: "lose", targetWeightKg: 72, weeklyRateKg: 0.5 }
-    const first = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, input),
+      "PUT /api/goal",
+      200,
+    )
 
     setSystemTime("2026-06-15T12:00:00.000Z")
     insertMeasurement("ana", { date: "2026-06-15", weight_kg: 78 })
 
-    const again = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+    const again = await readBody(
+      await putGoal(ana, input),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(again.goal).toEqual(first.goal)
     expect(goalRows("ana")).toHaveLength(1)
@@ -410,15 +415,17 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const input = { type: "lose", targetWeightKg: 72 }
-    const first = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, input),
+      "PUT /api/goal",
+      200,
+    )
 
     setSystemTime("2026-07-01T12:00:00.000Z")
     insertMeasurement("ana", { date: "2026-07-01", weight_kg: 71 })
 
     const again = await putGoal(ana, input)
-
-    expect(again.status).toBe(200)
-    expect(((await again.json()) as GoalSaveResponse).goal.id).toBe(
+    expect((await readBody(again, "PUT /api/goal", 200)).goal.id).toBe(
       first.goal.id,
     )
     expect(goalRows("ana")).toHaveLength(1)
@@ -434,9 +441,11 @@ describe("PUT /api/goal", () => {
     setSystemTime("2026-06-10T23:30:00.000Z")
     insertMeasurement("ana", { date: "2026-06-11", weight_kg: 80 })
 
-    const first = (await (
-      await putGoal(ana, { type: "lose", targetWeightKg: 72 })
-    ).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, { type: "lose", targetWeightKg: 72 }),
+      "PUT /api/goal",
+      200,
+    )
 
     setSystemTime("2026-06-11T23:30:00.000Z")
     await putGoal(ana, { type: "lose", targetWeightKg: 70 })
@@ -463,9 +472,7 @@ describe("goal start date", () => {
       weeklyRateKg: 0.5,
       startDate: "2026-06-03",
     })
-    const { goal } = (await response.json()) as GoalSaveResponse
-
-    expect(response.status).toBe(200)
+    const { goal } = await readBody(response, "PUT /api/goal", 200)
     expect(goal).toMatchObject({
       startDate: "2026-06-03",
       startWeightKg: 83,
@@ -485,8 +492,7 @@ describe("goal start date", () => {
       startDate: "2026-06-03",
     })
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
       message:
         "Para perder peso, a meta precisa ser menor que o peso atual (70 kg).",
     })
@@ -503,8 +509,7 @@ describe("goal start date", () => {
       startDate: "2026-06-11",
     })
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
       message: "A data de início não pode ser no futuro.",
     })
     expect(goalRows("ana")).toEqual([])
@@ -516,20 +521,24 @@ describe("goal start date", () => {
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const first = (await (
+    const first = await readBody(
       await putGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-05",
-      })
-    ).json()) as GoalSaveResponse
-    const moved = (await (
+      }),
+      "PUT /api/goal",
+      200,
+    )
+    const moved = await readBody(
       await putGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-01",
-      })
-    ).json()) as GoalSaveResponse
+      }),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(moved.goal).toMatchObject({
       id: first.goal.id,
@@ -545,20 +554,24 @@ describe("goal start date", () => {
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: "2026-06-07", weight_kg: 82 })
 
-    const first = (await (
+    const first = await readBody(
       await putGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-01",
-      })
-    ).json()) as GoalSaveResponse
-    const second = (await (
+      }),
+      "PUT /api/goal",
+      200,
+    )
+    const second = await readBody(
       await putGoal(ana, {
         type: "lose",
         targetWeightKg: 70,
         startDate: "2026-06-07",
-      })
-    ).json()) as GoalSaveResponse
+      }),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(second.goal).toMatchObject({
       startDate: "2026-06-07",
@@ -577,12 +590,16 @@ describe("goal start date", () => {
     insertMeasurement("ana", { date: "2026-06-07", weight_kg: 82 })
 
     const input = { type: "lose", targetWeightKg: 72 }
-    const first = (await (
-      await putGoal(ana, { ...input, startDate: "2026-06-01" })
-    ).json()) as GoalSaveResponse
-    const later = (await (
-      await putGoal(ana, { ...input, startDate: "2026-06-07" })
-    ).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, { ...input, startDate: "2026-06-01" }),
+      "PUT /api/goal",
+      200,
+    )
+    const later = await readBody(
+      await putGoal(ana, { ...input, startDate: "2026-06-07" }),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(later.goal).toMatchObject({
       id: first.goal.id,
@@ -620,8 +637,7 @@ describe("goal start date", () => {
 
     const changed = await putGoal(ana, { ...input, deadline: "2026-06-21" })
 
-    expect(changed.status).toBe(400)
-    expect(await changed.json()).toMatchObject({
+    expect(await readBody(changed, "PUT /api/goal", 400)).toMatchObject({
       message: "O prazo precisa ser uma data futura.",
     })
   })
@@ -632,11 +648,19 @@ describe("goal start date", () => {
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
 
     const input = { type: "lose", targetWeightKg: 72, startDate: "2026-06-01" }
-    const first = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, input),
+      "PUT /api/goal",
+      200,
+    )
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 71 })
 
-    const again = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+    const again = await readBody(
+      await putGoal(ana, input),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(again.goal).toEqual(first.goal)
     expect(goalRows("ana")).toHaveLength(1)
@@ -659,8 +683,7 @@ describe("goal start date", () => {
       startDate: "2026-06-03",
     })
 
-    expect(early.status).toBe(400)
-    expect(await early.json()).toMatchObject({
+    expect(await readBody(early, "PUT /api/goal", 400)).toMatchObject({
       message:
         "A meta precisa começar depois de 02/06/2026, quando a meta anterior terminou.",
     })
@@ -683,8 +706,7 @@ describe("goal start date", () => {
       startDate: "2026-06-03",
     })
 
-    expect(early.status).toBe(400)
-    expect(await early.json()).toMatchObject({
+    expect(await readBody(early, "PUT /api/goal", 400)).toMatchObject({
       message:
         "A meta precisa começar a partir de 03/06/2026, data do primeiro registro de peso.",
     })
@@ -697,19 +719,23 @@ describe("goal start date", () => {
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: "2026-06-05", weight_kg: 82 })
 
-    const first = (await (
+    const first = await readBody(
       await putGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-01",
-      })
-    ).json()) as GoalSaveResponse
+      }),
+      "PUT /api/goal",
+      200,
+    )
 
     sqlite.prepare("DELETE FROM measurements WHERE date = '2026-06-01'").run()
 
-    const reference = (await (
-      await request(ana, "/api/goal?startDate=2026-06-01")
-    ).json()) as GoalResponse
+    const reference = await readBody(
+      await request(ana, "/api/goal?startDate=2026-06-01"),
+      "GET /api/goal",
+      200,
+    )
     const edited = await putGoal(ana, {
       type: "lose",
       targetWeightKg: 70,
@@ -726,8 +752,7 @@ describe("goal start date", () => {
       reason: "first_weight",
     })
     expect(reference.startReference.weightKg).toBe(84)
-    expect(edited.status).toBe(200)
-    expect(((await edited.json()) as GoalSaveResponse).goal).toMatchObject({
+    expect((await readBody(edited, "PUT /api/goal", 200)).goal).toMatchObject({
       id: first.goal.id,
       startDate: "2026-06-01",
       startWeightKg: 84,
@@ -742,13 +767,21 @@ describe("goal start date", () => {
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const first = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+    const first = await readBody(
+      await putGoal(ana, input),
+      "PUT /api/goal",
+      200,
+    )
 
     sqlite
       .prepare("UPDATE measurements SET waist_cm = 84 WHERE date = ?")
       .run(TODAY)
 
-    const again = (await (await putGoal(ana, input)).json()) as GoalSaveResponse
+    const again = await readBody(
+      await putGoal(ana, input),
+      "PUT /api/goal",
+      200,
+    )
 
     expect(first.goal.startWaistCm).toBeNull()
     expect(again.goal).toMatchObject({ id: first.goal.id, startWaistCm: 84 })
@@ -757,9 +790,11 @@ describe("goal start date", () => {
   it("has no earliest start without records or ended goals", async () => {
     const { ana, request } = setup()
 
-    const body = (await (
-      await request(ana, "/api/goal")
-    ).json()) as GoalResponse
+    const body = await readBody(
+      await request(ana, "/api/goal"),
+      "GET /api/goal",
+      200,
+    )
 
     expect(body.minStart).toBeNull()
   })
@@ -770,9 +805,11 @@ describe("goal start date", () => {
     insertMeasurement("ana", { date: "2026-06-03", weight_kg: 82 })
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const unbounded = (await (
-      await request(ana, "/api/goal?startDate=2026-06-03")
-    ).json()) as GoalResponse
+    const unbounded = await readBody(
+      await request(ana, "/api/goal?startDate=2026-06-03"),
+      "GET /api/goal",
+      200,
+    )
 
     expect(unbounded.startReference.weightKg).toBe(82)
     expect(unbounded.minStart).toEqual({
@@ -783,9 +820,11 @@ describe("goal start date", () => {
     seedGoal(sqlite, "ana", "old", "2026-05-01", "2026-06-02")
     seedGoal(sqlite, "ana", "older", "2026-04-01", "2026-04-30")
 
-    const bounded = (await (
-      await request(ana, "/api/goal")
-    ).json()) as GoalResponse
+    const bounded = await readBody(
+      await request(ana, "/api/goal"),
+      "GET /api/goal",
+      200,
+    )
 
     expect(bounded.startReference.weightKg).toBe(80)
     expect(bounded.minStart).toEqual({
@@ -812,8 +851,9 @@ describe("DELETE /api/goal", () => {
 
     const response = await request(ana, "/api/goal", { method: "DELETE" })
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    expect(await readBody(response, "DELETE /api/goal", 200)).toEqual({
+      ok: true,
+    })
     expect(await getGoal(ana)).toBeNull()
     expect(goalRows("ana")).toMatchObject([
       { id: "g1", end_date: "2026-06-09" },
@@ -838,8 +878,7 @@ describe("DELETE /api/goal", () => {
 
     const response = await request(ana, "/api/goal", { method: "DELETE" })
 
-    expect(response.status).toBe(404)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "DELETE /api/goal", 404)).toMatchObject({
       message: "Você não tem uma meta ativa.",
     })
   })
@@ -887,10 +926,10 @@ describe("GET /api/goals", () => {
       "/api/goals?from=2026-06-02&to=2026-06-01",
     )
 
-    expect(badDate.status).toBe(400)
-    expect(await badDate.json()).toMatchObject({ message: "Data inválida." })
-    expect(reversed.status).toBe(400)
-    expect(await reversed.json()).toMatchObject({
+    expect(await readBody(badDate, "GET /api/goals", 400)).toMatchObject({
+      message: "Data inválida.",
+    })
+    expect(await readBody(reversed, "GET /api/goals", 400)).toMatchObject({
       message: "Período inválido.",
     })
   })

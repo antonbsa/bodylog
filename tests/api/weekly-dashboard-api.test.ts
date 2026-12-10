@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { readBody } from "./contracts"
 import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
 import { getCurrentDateOnly } from "../../apps/api/src/http/user-settings"
-import type { WeeklyDashboard } from "../../contracts/dashboard"
 
 type MeasurementRow = {
   id: string
@@ -42,8 +42,7 @@ describe("weekly dashboard api", () => {
       env,
     )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "GET /api/dashboard/weekly", 200)).toEqual({
       current: {
         weekStartDate: "2026-06-08",
         weekEndDate: "2026-06-14",
@@ -115,7 +114,11 @@ describe("weekly dashboard api", () => {
       { headers: { cookie: SIGNED_IN_COOKIE } },
       env,
     )
-    const { current } = (await response.json()) as WeeklyDashboard
+    const { current } = await readBody(
+      response,
+      "GET /api/dashboard/weekly",
+      200,
+    )
 
     expect(current.measurementCount).toBe(2)
     expect(current.averages).toMatchObject({
@@ -142,7 +145,11 @@ describe("weekly dashboard api", () => {
       { headers: { cookie: SIGNED_IN_COOKIE } },
       env,
     )
-    const { current, previous } = (await response.json()) as WeeklyDashboard
+    const { current, previous } = await readBody(
+      response,
+      "GET /api/dashboard/weekly",
+      200,
+    )
 
     expect(current.averages.jointPain).toEqual({ kneeRight: 2.5, neck: 5 })
     expect(previous.averages.jointPain).toEqual({})
@@ -163,9 +170,7 @@ describe("weekly dashboard api", () => {
       },
       env,
     )
-    const body = (await response.json()) as WeeklyDashboard
-
-    expect(response.status).toBe(200)
+    const body = await readBody(response, "GET /api/dashboard/weekly", 200)
     expect(body.current.weekStartDate).toBe("2026-06-08")
     expect(body.current.weekEndDate).toBe("2026-06-14")
   })

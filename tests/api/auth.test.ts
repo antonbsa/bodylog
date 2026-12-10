@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { app } from "../../apps/api/src/app"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
+import { type ResponseRoute, readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -35,8 +36,9 @@ describe("auth session", () => {
     const { env } = createTestEnv()
     const response = await app.request("/api/auth/session", {}, env)
 
-    expect(response.status).toBe(401)
-    expect(await response.json()).toEqual(unauthorizedBody)
+    expect(await readBody(response, "GET /api/auth/session", 401)).toEqual(
+      unauthorizedBody,
+    )
   })
 
   it("returns the signed-in user", async () => {
@@ -54,8 +56,7 @@ describe("auth session", () => {
       env,
     )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "GET /api/auth/session", 200)).toEqual({
       user: {
         displayName: "Ana",
         email: "ana@example.com",
@@ -198,8 +199,9 @@ describe("auth logout", () => {
       env,
     )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    expect(await readBody(response, "POST /api/auth/logout", 200)).toEqual({
+      ok: true,
+    })
     expect(response.headers.get("set-cookie")).toContain("Max-Age=0")
     expect(sqlite.prepare("SELECT * FROM sessions").all()).toEqual([])
 
@@ -256,9 +258,8 @@ describe("dev login", () => {
       { method: "POST" },
       env,
     )
-    const firstBody = (await first.json()) as { user: { id: string } }
+    const firstBody = await readBody(first, "POST /api/auth/dev-login", 200)
 
-    expect(first.status).toBe(200)
     expect(firstBody).toEqual({
       user: {
         displayName: "Dev",
@@ -270,7 +271,9 @@ describe("dev login", () => {
         timeZone: null,
       },
     })
-    expect(await second.json()).toEqual(firstBody)
+    expect(await readBody(second, "POST /api/auth/dev-login", 200)).toEqual(
+      firstBody,
+    )
     expect(sqlite.prepare("SELECT * FROM user_identities").all()).toEqual([
       expect.objectContaining({
         provider: "dev",
@@ -289,7 +292,9 @@ describe("dev login", () => {
       env,
     )
 
-    expect(await session.json()).toEqual(firstBody)
+    expect(await readBody(session, "GET /api/auth/session", 200)).toEqual(
+      firstBody,
+    )
   })
 
   it("ends the session the browser already had when it signs in again", async () => {
@@ -397,7 +402,7 @@ describe("protected api routes", () => {
   // Derived from the mounted app, so a router added outside `protectedApi` fails here instead of answering without a session.
   const publicPath = /^\/api\/(auth\/|health$)|^\/import-format\.md$/
   const apiTokenPath = /^\/api\/collector\/|^\/mcp$/
-  const protectedRoutes: Array<[string, string]> = [
+  const protectedRoutes: Array<[ResponseRoute, string, string]> = [
     ...new Set(
       app.routes
         .filter((route) => route.method !== "ALL")
@@ -405,12 +410,13 @@ describe("protected api routes", () => {
           (route) =>
             !publicPath.test(route.path) && !apiTokenPath.test(route.path),
         )
-        .map(
-          (route) =>
-            `${route.method} ${route.path.replace(/:\w+/g, "2026-06-11")}`,
-        ),
+        .map((route) => `${route.method} ${route.path}`),
     ),
-  ].map((key) => key.split(" ") as [string, string])
+  ].map((key) => {
+    const [method, path] = key.split(" ") as [string, string]
+
+    return [key as ResponseRoute, method, path.replace(/:\w+/g, "2026-06-11")]
+  })
 
   it("covers every mounted data route", () => {
     expect(protectedRoutes.length).toBeGreaterThan(20)
@@ -419,11 +425,10 @@ describe("protected api routes", () => {
   it("answers 401 without a session", async () => {
     const { env } = createTestEnv()
 
-    for (const [method, path] of protectedRoutes) {
+    for (const [route, method, path] of protectedRoutes) {
       const response = await app.request(path, { method }, env)
 
-      expect(response.status, `${method} ${path}`).toBe(401)
-      expect(await response.json()).toEqual(unauthorizedBody)
+      expect(await readBody(response, route, 401)).toEqual(unauthorizedBody)
     }
   })
 
@@ -433,7 +438,7 @@ describe("protected api routes", () => {
 
     sqlite.prepare("DELETE FROM sessions").run()
 
-    for (const [method, path] of protectedRoutes) {
+    for (const [, method, path] of protectedRoutes) {
       const response = await app.request(
         path,
         { headers: { cookie }, method },

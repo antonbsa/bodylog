@@ -69,7 +69,9 @@ export const RESPONSE_CONTRACTS = {
 } as const satisfies Record<string, Partial<Record<number, z.ZodType>>>
 
 type Registry = typeof RESPONSE_CONTRACTS
-type Route = keyof Registry
+/** A `METHOD /path` key of `app`, as `app.routes` lists it. */
+export type ResponseRoute = keyof Registry
+type Route = ResponseRoute
 
 type BodyOf<R extends Route, S extends number> = S extends ErrorStatusCode
   ? SerializedAppError

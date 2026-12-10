@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
-import type {
-  ApiTokenListResponse,
-  CreateApiTokenResponse,
-} from "../../contracts/api-tokens"
-import type { WeeklyDashboard } from "../../contracts/dashboard"
-import type { HistoryWeeksPage } from "../../contracts/history"
-import type { TrendsResponse } from "../../contracts/trends"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 /** Ana and Bia each have a record on 2026-06-08; only Bia has one on 2026-06-09. */
@@ -62,25 +56,33 @@ afterEach(() => {
 describe("per-user data", () => {
   it("lists only the caller's measurements", async () => {
     const { ana, request } = setup()
-    const body = (await (await request(ana, "/api/measurements")).json()) as {
-      items: Array<{ id: string }>
-    }
+    const body = await readBody(
+      await request(ana, "/api/measurements"),
+      "GET /api/measurements",
+      200,
+    )
 
     expect(body.items.map((item) => item.id)).toEqual(["ana-08"])
   })
 
   it("loads the caller's record for a date another user also recorded", async () => {
     const { ana, bia, request } = setup()
-    const anaItem = await (
-      await request(ana, "/api/measurements/by-date/2026-06-08")
-    ).json()
+    const anaItem = await readBody(
+      await request(ana, "/api/measurements/by-date/2026-06-08"),
+      "GET /api/measurements/by-date/:date",
+      200,
+    )
 
     expect(anaItem).toMatchObject({ item: { id: "ana-08", weightKg: 60 } })
     expect(
       (await request(ana, "/api/measurements/by-date/2026-06-09")).status,
     ).toBe(404)
     expect(
-      await (await request(bia, "/api/measurements/by-date/2026-06-09")).json(),
+      await readBody(
+        await request(bia, "/api/measurements/by-date/2026-06-09"),
+        "GET /api/measurements/by-date/:date",
+        200,
+      ),
     ).toMatchObject({ item: { id: "bia-09" } })
   })
 
@@ -125,9 +127,11 @@ describe("per-user data", () => {
     await put(bia, { energy: 5, sick: true })
 
     const read = async (cookie: string) =>
-      (await (
-        await request(cookie, "/api/measurements/by-date/2026-06-10")
-      ).json()) as { item: Record<string, unknown> }
+      readBody(
+        await request(cookie, "/api/measurements/by-date/2026-06-10"),
+        "GET /api/measurements/by-date/:date",
+        200,
+      )
 
     expect((await read(ana)).item).toMatchObject({
       energy: 2,
@@ -151,15 +155,19 @@ describe("per-user data", () => {
       })
     const read = async (cookie: string) =>
       (
-        (await (
-          await request(cookie, "/api/measurements/by-date/2026-06-08")
-        ).json()) as { item: { jointPain: object } }
+        await readBody(
+          await request(cookie, "/api/measurements/by-date/2026-06-08"),
+          "GET /api/measurements/by-date/:date",
+          200,
+        )
       ).item.jointPain
     const list = async (cookie: string) =>
       (
-        (await (await request(cookie, "/api/measurements")).json()) as {
-          items: Array<{ jointPain: object }>
-        }
+        await readBody(
+          await request(cookie, "/api/measurements"),
+          "GET /api/measurements",
+          200,
+        )
       ).items.map((item) => item.jointPain)
 
     await put(ana, { kneeRight: 2, neck: 1 })
@@ -201,15 +209,21 @@ describe("per-user data", () => {
 
   it("builds the dashboard, history and trends from the caller's records", async () => {
     const { ana, request } = setup()
-    const dashboard = (await (
-      await request(ana, "/api/dashboard/weekly")
-    ).json()) as WeeklyDashboard
-    const history = (await (
-      await request(ana, "/api/history/weeks")
-    ).json()) as HistoryWeeksPage
-    const trends = (await (
-      await request(ana, "/api/trends")
-    ).json()) as TrendsResponse
+    const dashboard = await readBody(
+      await request(ana, "/api/dashboard/weekly"),
+      "GET /api/dashboard/weekly",
+      200,
+    )
+    const history = await readBody(
+      await request(ana, "/api/history/weeks"),
+      "GET /api/history/weeks",
+      200,
+    )
+    const trends = await readBody(
+      await request(ana, "/api/trends"),
+      "GET /api/trends",
+      200,
+    )
 
     expect(dashboard.current.recordedDates).toEqual(["2026-06-08"])
     expect(dashboard.current.averages.weightKg).toBe(60)
@@ -231,9 +245,11 @@ describe("per-user data", () => {
   it("previews and imports into the caller's account only", async () => {
     const { ana, measurementRows, request } = setup()
     const file = "date,weight_kg\n2026-06-08,61\n2026-06-09,62\n"
-    const preview = await (
-      await request(ana, "/api/import/csv/preview", csvUpload(file))
-    ).json()
+    const preview = await readBody(
+      await request(ana, "/api/import/csv/preview", csvUpload(file)),
+      "POST /api/import/csv/preview",
+      200,
+    )
 
     // Bia's 2026-06-09 doesn't count as an update for Ana.
     expect(preview).toMatchObject({ counts: { created: 1, updated: 1 } })
@@ -258,18 +274,22 @@ describe("per-user data", () => {
   it("lists and revokes only the caller's API tokens", async () => {
     const { ana, bia, request, sqlite } = setup()
     const create = async (cookie: string, name: string) =>
-      (await (
+      await readBody(
         await request(cookie, "/api/tokens", {
           body: JSON.stringify({ name }),
           headers: { "content-type": "application/json" },
           method: "POST",
-        })
-      ).json()) as CreateApiTokenResponse
+        }),
+        "POST /api/tokens",
+        201,
+      )
     const listNames = async (cookie: string) =>
       (
-        (await (
-          await request(cookie, "/api/tokens")
-        ).json()) as ApiTokenListResponse
+        await readBody(
+          await request(cookie, "/api/tokens"),
+          "GET /api/tokens",
+          200,
+        )
       ).items.map((item) => item.name)
     const anaToken = await create(ana, "Agente")
 
@@ -330,7 +350,9 @@ describe("per-user data", () => {
         .all()
 
     expect((await putGoal(ana, 55)).status).toBe(200)
-    expect(await (await request(bia, "/api/goal")).json()).toEqual({
+    expect(
+      await readBody(await request(bia, "/api/goal"), "GET /api/goal", 200),
+    ).toEqual({
       goal: null,
       minStart: { date: "2026-06-08", reason: "first_weight" },
       startReference: {
@@ -340,7 +362,9 @@ describe("per-user data", () => {
         waistCm: null,
       },
     })
-    expect(await (await request(bia, "/api/goals")).json()).toEqual({
+    expect(
+      await readBody(await request(bia, "/api/goals"), "GET /api/goals", 200),
+    ).toEqual({
       items: [],
     })
     expect((await request(bia, "/api/goal", { method: "DELETE" })).status).toBe(
@@ -364,13 +388,15 @@ describe("per-user data", () => {
   it("serves each token's owner only their own measurements through /mcp", async () => {
     const { ana, bia, env, request } = setup()
     const createToken = async (cookie: string) =>
-      (await (
+      readBody(
         await request(cookie, "/api/tokens", {
           body: JSON.stringify({ name: "Agente" }),
           headers: { "content-type": "application/json" },
           method: "POST",
-        })
-      ).json()) as CreateApiTokenResponse
+        }),
+        "POST /api/tokens",
+        201,
+      )
     const listWeights = async (token: string) => {
       const response = await app.request(
         "/mcp",

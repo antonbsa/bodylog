@@ -2,14 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
-import type { SessionResponse } from "../../contracts/auth"
-import type { WeeklyDashboard } from "../../contracts/dashboard"
-import type {
-  HistoryMeasurement,
-  HistoryWeeksPage,
-} from "../../contracts/history"
-import type { MeasurementLookup } from "../../contracts/measurements"
-import type { TrendsResponse } from "../../contracts/trends"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 const invalidProfileBody = {
@@ -38,9 +31,11 @@ function setup() {
     })
   const session = async (cookie: string) =>
     (
-      (await (
-        await request(cookie, "/api/auth/session")
-      ).json()) as SessionResponse
+      await readBody(
+        await request(cookie, "/api/auth/session"),
+        "GET /api/auth/session",
+        200,
+      )
     ).user
 
   return { ...testEnv, ana, bia, patchMe, request, session }
@@ -77,8 +72,7 @@ describe("profile", () => {
       timeZone: "Asia/Tokyo",
     })
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "PATCH /api/me", 200)).toEqual({
       user: {
         displayName: "ana",
         email: null,
@@ -111,8 +105,7 @@ describe("profile", () => {
     const { ana, patchMe, session } = setup()
     const response = await patchMe(ana, { reminderTime: "07:30" })
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "PATCH /api/me", 200)).toMatchObject({
       user: { reminderTime: "07:30" },
     })
     expect(await session(ana)).toMatchObject({ reminderTime: "07:30" })
@@ -204,8 +197,7 @@ describe("profile", () => {
     })
     const expected = ["bodyFatPercentage", "waistCm", "notes"]
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "PATCH /api/me", 200)).toMatchObject({
       user: { measurementFields: expected },
     })
     expect(await session(ana)).toMatchObject({ measurementFields: expected })
@@ -296,8 +288,9 @@ describe("profile", () => {
 
     const response = await patchMe(ana, body)
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual(invalidProfileBody)
+    expect(await readBody(response, "PATCH /api/me", 400)).toEqual(
+      invalidProfileBody,
+    )
     expect(await session(ana)).toMatchObject({
       heightCm: 168,
       timeZone: "America/Sao_Paulo",
@@ -361,21 +354,31 @@ describe("BMI from the user's height", () => {
   it("is null everywhere while the height is unset", async () => {
     const { ana, request } = setupWithMeasurement()
 
-    const list = (await (await request(ana, "/api/measurements")).json()) as {
-      items: HistoryMeasurement[]
-    }
-    const lookup = (await (
-      await request(ana, "/api/measurements/by-date/2026-06-09")
-    ).json()) as MeasurementLookup
-    const dashboard = (await (
-      await request(ana, "/api/dashboard/weekly")
-    ).json()) as WeeklyDashboard
-    const history = (await (
-      await request(ana, "/api/history/weeks")
-    ).json()) as HistoryWeeksPage
-    const trends = (await (
-      await request(ana, "/api/trends")
-    ).json()) as TrendsResponse
+    const list = await readBody(
+      await request(ana, "/api/measurements"),
+      "GET /api/measurements",
+      200,
+    )
+    const lookup = await readBody(
+      await request(ana, "/api/measurements/by-date/2026-06-09"),
+      "GET /api/measurements/by-date/:date",
+      200,
+    )
+    const dashboard = await readBody(
+      await request(ana, "/api/dashboard/weekly"),
+      "GET /api/dashboard/weekly",
+      200,
+    )
+    const history = await readBody(
+      await request(ana, "/api/history/weeks"),
+      "GET /api/history/weeks",
+      200,
+    )
+    const trends = await readBody(
+      await request(ana, "/api/trends"),
+      "GET /api/trends",
+      200,
+    )
 
     expect(list.items[0]?.derived).toEqual({
       bmi: null,
@@ -397,23 +400,31 @@ describe("BMI from the user's height", () => {
     await patchMe(bia, { heightCm: 180 })
 
     const bmiOf = async (cookie: string) => {
-      const list = (await (
-        await request(cookie, "/api/measurements")
-      ).json()) as {
-        items: HistoryMeasurement[]
-      }
-      const lookup = (await (
-        await request(cookie, "/api/measurements/by-date/2026-06-09")
-      ).json()) as MeasurementLookup
-      const dashboard = (await (
-        await request(cookie, "/api/dashboard/weekly")
-      ).json()) as WeeklyDashboard
-      const history = (await (
-        await request(cookie, "/api/history/weeks")
-      ).json()) as HistoryWeeksPage
-      const trends = (await (
-        await request(cookie, "/api/trends")
-      ).json()) as TrendsResponse
+      const list = await readBody(
+        await request(cookie, "/api/measurements"),
+        "GET /api/measurements",
+        200,
+      )
+      const lookup = await readBody(
+        await request(cookie, "/api/measurements/by-date/2026-06-09"),
+        "GET /api/measurements/by-date/:date",
+        200,
+      )
+      const dashboard = await readBody(
+        await request(cookie, "/api/dashboard/weekly"),
+        "GET /api/dashboard/weekly",
+        200,
+      )
+      const history = await readBody(
+        await request(cookie, "/api/history/weeks"),
+        "GET /api/history/weeks",
+        200,
+      )
+      const trends = await readBody(
+        await request(cookie, "/api/trends"),
+        "GET /api/trends",
+        200,
+      )
 
       return {
         dashboard: dashboard.current.averages.bmi,
@@ -449,9 +460,11 @@ describe("today from the user's time zone", () => {
 
   it("falls back to America/Sao_Paulo while no zone is stored", async () => {
     const { ana, request } = setup()
-    const dashboard = (await (
-      await request(ana, "/api/dashboard/weekly")
-    ).json()) as WeeklyDashboard
+    const dashboard = await readBody(
+      await request(ana, "/api/dashboard/weekly"),
+      "GET /api/dashboard/weekly",
+      200,
+    )
 
     expect(dashboard.current.weekStartDate).toBe("2026-06-08")
   })
@@ -467,12 +480,16 @@ describe("today from the user's time zone", () => {
     }
 
     const weekOf = async (cookie: string) => {
-      const dashboard = (await (
-        await request(cookie, "/api/dashboard/weekly")
-      ).json()) as WeeklyDashboard
-      const history = (await (
-        await request(cookie, "/api/history/weeks")
-      ).json()) as HistoryWeeksPage
+      const dashboard = await readBody(
+        await request(cookie, "/api/dashboard/weekly"),
+        "GET /api/dashboard/weekly",
+        200,
+      )
+      const history = await readBody(
+        await request(cookie, "/api/history/weeks"),
+        "GET /api/history/weeks",
+        200,
+      )
 
       return {
         currentWeekStart: dashboard.current.weekStartDate,
