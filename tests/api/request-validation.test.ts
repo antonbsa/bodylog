@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parseProfileInput } from "../../apps/api/src/http/request-validation"
+import { UpdateProfileRequest } from "../../contracts/auth"
 import { MeasurementInput } from "../../contracts/measurements"
 import { isDateOnly } from "../../domain/date"
 
@@ -21,14 +21,22 @@ describe("isDateOnly", () => {
   })
 })
 
-describe("parseProfileInput measurementFields", () => {
+describe("UpdateProfileRequest measurementFields", () => {
   it("accepts a list of optional field keys, alone or with other fields", () => {
     expect(
-      parseProfileInput({ measurementFields: ["waistCm", "notes"] }),
-    ).toEqual({ measurementFields: ["waistCm", "notes"] })
-    expect(parseProfileInput({ heightCm: 170, measurementFields: [] })).toEqual(
-      { heightCm: 170, measurementFields: [] },
-    )
+      UpdateProfileRequest.safeParse({
+        measurementFields: ["waistCm", "notes"],
+      }),
+    ).toMatchObject({
+      data: { measurementFields: ["waistCm", "notes"] },
+      success: true,
+    })
+    expect(
+      UpdateProfileRequest.safeParse({ heightCm: 170, measurementFields: [] }),
+    ).toMatchObject({
+      data: { heightCm: 170, measurementFields: [] },
+      success: true,
+    })
   })
 
   it.each([
@@ -38,7 +46,9 @@ describe("parseProfileInput measurementFields", () => {
     ["a non-array", "notes"],
     ["null", null],
   ])("rejects %s", (_, measurementFields) => {
-    expect(parseProfileInput({ measurementFields })).toBeNull()
+    expect(UpdateProfileRequest.safeParse({ measurementFields }).success).toBe(
+      false,
+    )
   })
 })
 

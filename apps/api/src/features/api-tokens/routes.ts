@@ -1,9 +1,10 @@
 import { Hono } from "hono"
 
 import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
-import type {
-  ApiTokenListResponse,
-  CreateApiTokenResponse,
+import {
+  CreateApiTokenRequest,
+  type ApiTokenListResponse,
+  type CreateApiTokenResponse,
 } from "../../../../../contracts/api-tokens"
 import type { OkResponse } from "../../../../../contracts/http"
 import { ApiTokenRepository } from "../../db/repositories/api-tokens"
@@ -12,7 +13,7 @@ import {
   createApiTokenLimitError,
   createNotFoundError,
   createValidationError,
-  parseApiTokenName,
+  parseBody,
 } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
 
@@ -29,12 +30,11 @@ apiTokenRoutes.get("/", async (c) => {
 })
 
 apiTokenRoutes.post("/", async (c) => {
-  const body: unknown = await c.req.json().catch(() => null)
-  const name = parseApiTokenName(body)
-
-  if (name === null) {
-    throw createValidationError("INVALID_API_TOKEN_NAME")
-  }
+  const { name } = await parseBody(
+    c,
+    CreateApiTokenRequest,
+    "INVALID_API_TOKEN_NAME",
+  )
 
   const token = `${API_TOKEN_PREFIX}${createOpaqueSecret()}`
   const repository = new ApiTokenRepository(c.env.DB, c.get("userId"))

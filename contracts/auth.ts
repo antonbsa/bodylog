@@ -1,5 +1,8 @@
 import * as z from "zod"
 
+import { isWithinHeightLimit } from "../domain/measurement"
+import { isReminderTime } from "../domain/reminder"
+
 /** The keys of the measurement fields an account can hide; weight is always shown. */
 export const OptionalMeasurementField = z.enum([
   "bodyFatPercentage",
@@ -39,11 +42,32 @@ export const SessionResponse = z.strictObject({
 })
 export type SessionResponse = z.infer<typeof SessionResponse>
 
+/**
+ * An IANA zone name Intl accepts, refusing UTC offsets like "+03:00" even where Intl takes them.
+ * Kept as sent: the app compares it with the device's own spelling, which the Worker's ICU may canonicalize differently.
+ */
+function isTimeZone(value: string): boolean {
+  if (!/^[A-Za-z][\w+\-/]*$/.test(value)) {
+    return false
+  }
+
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value }).format()
+
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Body of `PATCH /api/me`: at least one field; a null height or reminder time clears it, and `measurementFields` replaces the whole list. */
-export const UpdateProfileRequest = z.strictObject({
-  heightCm: z.number().nullable().optional(),
-  timeZone: z.string().optional(),
-  reminderTime: z.string().nullable().optional(),
-  measurementFields: z.array(OptionalMeasurementField).optional(),
-})
+export const UpdateProfileRequest = z
+  .object({
+    heightCm: z.number().refine(isWithinHeightLimit).nullable().optional(),
+    timeZone: z.string().refine(isTimeZone).optional(),
+    reminderTime: z.string().refine(isReminderTime).nullable().optional(),
+    measurementFields: z.array(OptionalMeasurementField).optional(),
+  })
+  // A field sent as null is present, so this counts keys rather than values.
+  .refine((update) => Object.keys(update).length > 0)
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>

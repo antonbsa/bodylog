@@ -7,12 +7,21 @@ export const VapidPublicKeyResponse = z.strictObject({
 })
 export type VapidPublicKeyResponse = z.infer<typeof VapidPublicKeyResponse>
 
+/** A push service endpoint: an https URL. */
+const PushEndpoint = z.string().refine((value) => {
+  try {
+    return new URL(value).protocol === "https:"
+  } catch {
+    return false
+  }
+})
+
 /** Body of `POST /api/push-subscriptions`: the shape of `PushSubscription.toJSON()`. */
-export const PushSubscriptionRequest = z.strictObject({
-  endpoint: z.string(),
-  keys: z.strictObject({
-    auth: z.string(),
-    p256dh: z.string(),
+export const PushSubscriptionRequest = z.object({
+  endpoint: PushEndpoint,
+  keys: z.object({
+    auth: z.string().min(1),
+    p256dh: z.string().min(1),
   }),
 })
 export type PushSubscriptionRequest = z.infer<typeof PushSubscriptionRequest>
@@ -26,8 +35,8 @@ export const PushDevice = z.strictObject({
 export type PushDevice = z.infer<typeof PushDevice>
 
 /** Body of `DELETE /api/push-subscriptions`. */
-export const DeletePushSubscriptionRequest = z.strictObject({
-  endpoint: z.string(),
+export const DeletePushSubscriptionRequest = z.object({
+  endpoint: PushEndpoint,
 })
 export type DeletePushSubscriptionRequest = z.infer<
   typeof DeletePushSubscriptionRequest

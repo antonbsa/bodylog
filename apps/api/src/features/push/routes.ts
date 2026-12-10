@@ -1,14 +1,14 @@
 import { Hono } from "hono"
 
 import type { OkResponse } from "../../../../../contracts/http"
-import type { VapidPublicKeyResponse } from "../../../../../contracts/push"
+import {
+  DeletePushSubscriptionRequest,
+  PushSubscriptionRequest,
+  type VapidPublicKeyResponse,
+} from "../../../../../contracts/push"
 import { getVapidKeys } from "../../config"
 import { PushSubscriptionRepository } from "../../db/repositories/push-subscriptions"
-import {
-  createValidationError,
-  parsePushEndpoint,
-  parsePushSubscription,
-} from "../../http/request-validation"
+import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
 
 export const pushRoutes = new Hono<AppEnv>()
@@ -22,13 +22,11 @@ pushRoutes.get("/vapid-public-key", (c) => {
 export const pushSubscriptionRoutes = new Hono<AppEnv>()
 
 pushSubscriptionRoutes.post("/", async (c) => {
-  const subscription = parsePushSubscription(
-    await c.req.json().catch(() => null),
+  const subscription = await parseBody(
+    c,
+    PushSubscriptionRequest,
+    "INVALID_PUSH_SUBSCRIPTION",
   )
-
-  if (!subscription) {
-    throw createValidationError("INVALID_PUSH_SUBSCRIPTION")
-  }
 
   await new PushSubscriptionRepository(c.env.DB).upsert(
     c.get("userId"),
@@ -40,11 +38,11 @@ pushSubscriptionRoutes.post("/", async (c) => {
 
 // Deleting an endpoint the caller doesn't hold is a no-op, so sign-out never fails on a stale row.
 pushSubscriptionRoutes.delete("/", async (c) => {
-  const endpoint = parsePushEndpoint(await c.req.json().catch(() => null))
-
-  if (!endpoint) {
-    throw createValidationError("INVALID_PUSH_SUBSCRIPTION")
-  }
+  const { endpoint } = await parseBody(
+    c,
+    DeletePushSubscriptionRequest,
+    "INVALID_PUSH_SUBSCRIPTION",
+  )
 
   await new PushSubscriptionRepository(c.env.DB).deleteForUser(
     c.get("userId"),
