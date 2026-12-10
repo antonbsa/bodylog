@@ -1,14 +1,10 @@
-import {
-  type ApiError,
-  createFallbackApiError,
-  parseApiError,
-} from "../../../../infra/errors"
+import { type ApiError, createFallbackApiError, parseApiError } from "@errors"
 import type {
   SessionResponse,
   SessionUser,
   UpdateProfileRequest,
-} from "../../../../contracts/auth"
-import { api, request } from "./client"
+} from "@contracts/auth"
+import { api, request } from "@/api/client"
 
 type LoginResult =
   | {

@@ -3,8 +3,8 @@ import type {
   ApiTokenSummary,
   CreateApiTokenRequest,
   CreateApiTokenResponse,
-} from "../../../../contracts/api-tokens"
-import { request } from "./client"
+} from "@contracts/api-tokens"
+import { request } from "@/api/client"
 
 export async function listApiTokens(): Promise<ApiTokenSummary[]> {
   const payload = await request<ApiTokenListResponse>(

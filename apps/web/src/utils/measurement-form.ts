@@ -1,17 +1,20 @@
-import { JOINT_KEYS, recordedJointPain } from "../../../../domain/joints"
+import { JOINT_KEYS, recordedJointPain } from "@domain/joints"
 import {
   MEASUREMENT_LIMITS,
   calculateDerivedValues,
   normalizeNotes,
-} from "../../../../domain/measurement"
-import { maskedDigitsToNumber, numberToMaskedDigits } from "./numeric-mask"
+} from "@domain/measurement"
+import {
+  maskedDigitsToNumber,
+  numberToMaskedDigits,
+} from "@/utils/numeric-mask"
 import type {
   JointKey,
   JointPainInput,
   Measurement,
   MeasurementDerivedValues,
   MeasurementInput,
-} from "../../../../contracts/measurements"
+} from "@contracts/measurements"
 
 export type NumericFieldKey =
   | "bodyFatPercentage"

@@ -4,8 +4,8 @@ import type {
   GoalListResponse,
   GoalResponse,
   GoalSaveResponse,
-} from "../../../../contracts/goals"
-import { request } from "./client"
+} from "@contracts/goals"
+import { request } from "@/api/client"
 
 /** The active goal (null while the user has none), the start reference a goal starting today would get, and the earliest allowed start. */
 export function getGoal(): Promise<GoalResponse> {

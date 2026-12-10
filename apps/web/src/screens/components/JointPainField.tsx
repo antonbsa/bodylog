@@ -12,22 +12,18 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
-import {
-  JOINT_KEYS,
-  JOINT_LABELS,
-  JOINT_PAIN_LABEL,
-} from "../../../../../domain/joints"
+import { JOINT_KEYS, JOINT_LABELS, JOINT_PAIN_LABEL } from "@domain/joints"
 import type {
   JointKey,
   JointPain,
   JointPainInput,
-} from "../../../../../contracts/measurements"
+} from "@contracts/measurements"
 import {
   pickedJoints,
   withJointPain,
   withJointPicked,
-} from "../../utils/measurement-form"
-import { ScaleField, type ScaleOption } from "./ScaleField"
+} from "@/utils/measurement-form"
+import { ScaleField, type ScaleOption } from "@/screens/components/ScaleField"
 
 const SHEET_TITLE = "Articulações com dor"
 

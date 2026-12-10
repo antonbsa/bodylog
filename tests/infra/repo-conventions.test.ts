@@ -93,8 +93,8 @@ describe("eslint", () => {
 
   // zod must stay out of the web bundle, so web may only erase its contracts imports.
   it.each([
-    ["apps/web/src/api/x.ts", "../../../../contracts/goals"],
-    ["apps/web/src/utils/x.ts", "../../../../contracts/goals"],
+    ["apps/web/src/api/x.ts", "@contracts/goals"],
+    ["apps/web/src/utils/x.ts", "@contracts/goals"],
   ])(
     "forbids a value import from contracts in %s",
     (filename, path) => {
@@ -114,8 +114,8 @@ describe("eslint", () => {
       const rules = lintedRules(
         filename,
         [
-          'import type { Goal } from "../../../../contracts/goals"',
-          'import { type GoalType } from "../../../../contracts/goals"',
+          'import type { Goal } from "@contracts/goals"',
+          'import { type GoalType } from "@contracts/goals"',
           "",
           "export type X = [Goal, GoalType]",
           "",
@@ -137,8 +137,27 @@ describe("eslint", () => {
       rules.filter(
         (rule) => rule === "@typescript-eslint/no-restricted-imports",
       ),
-    ).toHaveLength(2)
+    ).toHaveLength(3)
   }, 30_000)
+
+  // The web app reaches its own source and the shared root code only through aliases.
+  it("rejects relative imports in web source", () => {
+    for (const specifier of [
+      "./number-format",
+      "../api/client",
+      "../../../../domain/goal",
+    ]) {
+      expect(
+        lintedRules("apps/web/src/utils/sample.ts", `import "${specifier}"\n`),
+      ).toContain("@typescript-eslint/no-restricted-imports")
+    }
+    expect(
+      lintedRules(
+        "apps/web/src/utils/sample.ts",
+        'import "@/utils/number-format"\n',
+      ),
+    ).not.toContain("@typescript-eslint/no-restricted-imports")
+  }, 60_000)
 })
 
 describe("CI Playwright image", () => {

@@ -1,10 +1,10 @@
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { Button } from "../../components/Button"
-import { Skeleton } from "../../components/Skeleton"
-import { useGoal } from "../../hooks/useGoal"
-import { useSessionUser } from "../../hooks/useSessionUser"
-import { VariationBadge } from "./VariationBadge"
+import { Button } from "@/components/Button"
+import { Skeleton } from "@/components/Skeleton"
+import { useGoal } from "@/hooks/useGoal"
+import { useSessionUser } from "@/hooks/useSessionUser"
+import { VariationBadge } from "@/screens/components/VariationBadge"
 import {
   WEEKLY_METRICS,
   getJointWeeklyMetrics,
@@ -12,15 +12,15 @@ import {
   WEEKLY_TARGET_DAYS,
   getVariationChip,
   getWeekDays,
-} from "../../utils/dashboard-summary"
-import { getChipTone } from "../../utils/goal-tone"
-import { formatWeekRange } from "../../utils/date-format"
+} from "@/utils/dashboard-summary"
+import { getChipTone } from "@/utils/goal-tone"
+import { formatWeekRange } from "@/utils/date-format"
 import {
   enabledMeasurementFields,
   filterShownMetrics,
-} from "../../utils/measurement-fields"
-import { formatOneDecimal } from "../../utils/number-format"
-import type { WeeklyDashboard } from "../../../../../contracts/dashboard"
+} from "@/utils/measurement-fields"
+import { formatOneDecimal } from "@/utils/number-format"
+import type { WeeklyDashboard } from "@contracts/dashboard"
 
 const MISSING = "—"
 const dayClass =

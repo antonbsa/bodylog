@@ -5,16 +5,16 @@ import {
   sevenDayAverage,
   startOf,
   type GoalRecord,
-} from "../../../../domain/goal"
+} from "@domain/goal"
 import type {
   Goal,
   GoalMetric,
   GoalMetricValues,
   GoalStatusKind,
-} from "../../../../contracts/goals"
-import { formatDayMonth } from "./date-format"
-import { getStatusTone, type GoalTone } from "./goal-tone"
-import { formatOneDecimal } from "./number-format"
+} from "@contracts/goals"
+import { formatDayMonth } from "@/utils/date-format"
+import { getStatusTone, type GoalTone } from "@/utils/goal-tone"
+import { formatOneDecimal } from "@/utils/number-format"
 
 export const OVERVIEW_MISSING = "—"
 

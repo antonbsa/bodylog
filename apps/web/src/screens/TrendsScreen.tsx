@@ -1,20 +1,20 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import { getGoalHistory } from "../api/goal"
-import { getTrends } from "../api/trends"
-import { queryKeys } from "../api/queryKeys"
-import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
+import { formatApiErrorMessage } from "@errors"
+import { getGoalHistory } from "@/api/goal"
+import { getTrends } from "@/api/trends"
+import { queryKeys } from "@/api/queryKeys"
+import { useRefreshOnResume } from "@/hooks/useRefreshOnResume"
 import {
   formatDayMonth,
   formatWeekRange,
   getTodayIsoDate,
-} from "../utils/date-format"
-import { JOINT_LABELS } from "../../../../domain/joints"
-import type { JointKey } from "../../../../contracts/measurements"
-import { getGoalLine } from "../utils/goal-line"
-import { formatFixed } from "../utils/number-format"
+} from "@/utils/date-format"
+import { JOINT_LABELS } from "@domain/joints"
+import type { JointKey } from "@contracts/measurements"
+import { getGoalLine } from "@/utils/goal-line"
+import { formatFixed } from "@/utils/number-format"
 import {
   JOINT_PAIN_SELECTION,
   MIN_TREND_POINTS,
@@ -31,7 +31,7 @@ import {
   type TrendSelection,
   type TrendPeriod,
   type TrendUnit,
-} from "../utils/trends"
+} from "@/utils/trends"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Card } from "@/components/ui/card"
 import {
@@ -51,17 +51,17 @@ import {
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
-import { Button } from "../components/Button"
-import { useSessionUser } from "../hooks/useSessionUser"
+import { Button } from "@/components/Button"
+import { useSessionUser } from "@/hooks/useSessionUser"
 import {
   enabledMeasurementFields,
   isMetricShown,
-} from "../utils/measurement-fields"
-import { Skeleton } from "../components/Skeleton"
-import { PageTitle } from "./components/PageTitle"
-import { VariationBadge } from "./components/VariationBadge"
-import { TrendChart } from "./components/TrendChart"
-import { TrendMetricSheet } from "./components/TrendMetricSheet"
+} from "@/utils/measurement-fields"
+import { Skeleton } from "@/components/Skeleton"
+import { PageTitle } from "@/screens/components/PageTitle"
+import { VariationBadge } from "@/screens/components/VariationBadge"
+import { TrendChart } from "@/screens/components/TrendChart"
+import { TrendMetricSheet } from "@/screens/components/TrendMetricSheet"
 
 export function TrendsScreen() {
   const [selected, setSelection] = useState<TrendSelection>("weightKg")

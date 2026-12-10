@@ -15,11 +15,11 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
-import { Button } from "../../components/Button"
-import { useCopyFeedback } from "../../hooks/useCopyFeedback"
-import { CopyButton } from "./CopyButton"
-import { CopyStatus } from "./CopyStatus"
-import { settingsRowClass } from "./SettingsRow"
+import { Button } from "@/components/Button"
+import { useCopyFeedback } from "@/hooks/useCopyFeedback"
+import { CopyButton } from "@/screens/components/CopyButton"
+import { CopyStatus } from "@/screens/components/CopyStatus"
+import { settingsRowClass } from "@/screens/components/SettingsRow"
 
 const CLIENTS = [
   { label: "Claude.ai", value: "claude-ai" },

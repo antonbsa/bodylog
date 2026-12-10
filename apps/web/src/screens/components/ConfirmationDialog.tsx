@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Button } from "../../components/Button"
+import { Button } from "@/components/Button"
 
 type ConfirmationDialogVariant = "primary" | "secondary" | "danger"
 

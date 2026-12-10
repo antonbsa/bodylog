@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import { getWeeklyDashboard } from "../api/dashboard"
-import { queryKeys } from "../api/queryKeys"
-import type { WeeklyDashboard } from "../../../../contracts/dashboard"
+import { formatApiErrorMessage } from "@errors"
+import { getWeeklyDashboard } from "@/api/dashboard"
+import { queryKeys } from "@/api/queryKeys"
+import type { WeeklyDashboard } from "@contracts/dashboard"
 
 export type WeeklyDashboardState = {
   dashboard: WeeklyDashboard | null

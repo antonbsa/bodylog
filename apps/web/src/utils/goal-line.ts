@@ -1,16 +1,16 @@
-import type { Goal } from "../../../../contracts/goals"
+import type { Goal } from "@contracts/goals"
 import {
   effectiveDeadline,
   expectedValue,
   goalMetricOf,
   targetOf,
-} from "../../../../domain/goal"
+} from "@domain/goal"
 import {
   hasUnitChoice,
   type MetricPoint,
   type TrendMetricKey,
   type TrendUnit,
-} from "./trends"
+} from "@/utils/trends"
 
 /** One goal version's line over the part of the window it was in force; always at least two days. */
 export type GoalLineSegment = { goalId: string; points: MetricPoint[] }

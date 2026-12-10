@@ -1,13 +1,10 @@
 import {
   DEFAULT_MEASUREMENT_FIELDS,
   normalizeMeasurementFields,
-} from "../../../../domain/measurement-fields"
-import { jointOfMetricKey } from "../../../../domain/joints"
-import type {
-  OptionalMeasurementField,
-  SessionUser,
-} from "../../../../contracts/auth"
-import type { Measurement } from "../../../../contracts/measurements"
+} from "@domain/measurement-fields"
+import { jointOfMetricKey } from "@domain/joints"
+import type { OptionalMeasurementField, SessionUser } from "@contracts/auth"
+import type { Measurement } from "@contracts/measurements"
 
 /** The fields the account shows; the default set applies while the session user isn't loaded. */
 export function enabledMeasurementFields(

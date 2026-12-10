@@ -6,7 +6,7 @@ import {
   digitsFromFieldValue,
   digitsFromPastedText,
   formatMaskedDigits,
-} from "../utils/numeric-mask"
+} from "@/utils/numeric-mask"
 
 type MaskedNumberInputProps = {
   "aria-describedby"?: string

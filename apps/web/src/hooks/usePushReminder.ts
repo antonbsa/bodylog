@@ -1,20 +1,20 @@
 import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
-import { DEFAULT_REMINDER_TIME } from "../../../../domain/reminder"
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import type { PushSubscriptionRequest } from "../../../../contracts/push"
-import { updateProfile } from "../api/auth"
-import { getVapidPublicKey, savePushSubscription } from "../api/push"
-import { queryKeys } from "../api/queryKeys"
-import { getDeviceSubscription, unsubscribeDevice } from "../utils/push-device"
-import { isPushSupported, urlBase64ToUint8Array } from "../utils/push-support"
+import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
+import { formatApiErrorMessage } from "@errors"
+import type { PushSubscriptionRequest } from "@contracts/push"
+import { updateProfile } from "@/api/auth"
+import { getVapidPublicKey, savePushSubscription } from "@/api/push"
+import { queryKeys } from "@/api/queryKeys"
+import { getDeviceSubscription, unsubscribeDevice } from "@/utils/push-device"
+import { isPushSupported, urlBase64ToUint8Array } from "@/utils/push-support"
 import {
   getCachedReminderOn,
   saveCachedReminderOn,
-} from "../utils/reminder-cache"
-import { useSessionUser } from "./useSessionUser"
-import { useToast } from "./useToast"
+} from "@/utils/reminder-cache"
+import { useSessionUser } from "@/hooks/useSessionUser"
+import { useToast } from "@/hooks/useToast"
 
 /** Subscription state of this device: cached until the browser answers; `null` while neither is known. */
 export function usePushReminder() {

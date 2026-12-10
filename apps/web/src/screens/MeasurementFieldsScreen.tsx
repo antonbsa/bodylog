@@ -8,22 +8,22 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import { JOINT_PAIN_LABEL } from "../../../../domain/joints"
-import type {
-  OptionalMeasurementField,
-  SessionUser,
-} from "../../../../contracts/auth"
-import { updateProfile } from "../api/auth"
-import { queryKeys } from "../api/queryKeys"
-import { useSessionUser } from "../hooks/useSessionUser"
-import { useToast } from "../hooks/useToast"
+import { formatApiErrorMessage } from "@errors"
+import { JOINT_PAIN_LABEL } from "@domain/joints"
+import type { OptionalMeasurementField, SessionUser } from "@contracts/auth"
+import { updateProfile } from "@/api/auth"
+import { queryKeys } from "@/api/queryKeys"
+import { useSessionUser } from "@/hooks/useSessionUser"
+import { useToast } from "@/hooks/useToast"
 import {
   enabledMeasurementFields,
   toggleMeasurementField,
-} from "../utils/measurement-fields"
-import { PageTitle } from "./components/PageTitle"
-import { SettingsRowText, settingsRowClass } from "./components/SettingsRow"
+} from "@/utils/measurement-fields"
+import { PageTitle } from "@/screens/components/PageTitle"
+import {
+  SettingsRowText,
+  settingsRowClass,
+} from "@/screens/components/SettingsRow"
 
 const GROUPS: Array<{
   fields: Array<{ key: OptionalMeasurementField; label: string }>

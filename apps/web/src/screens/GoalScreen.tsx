@@ -26,23 +26,23 @@ import {
 } from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
 
-import type { GoalField } from "../../../../domain/goal"
-import { formatApiErrorMessage } from "../../../../infra/errors"
+import type { GoalField } from "@domain/goal"
+import { formatApiErrorMessage } from "@errors"
 import type {
   Goal,
   GoalMetricValues,
   GoalStartBound,
   GoalType,
-} from "../../../../contracts/goals"
-import { getGoalAtStart, saveGoal } from "../api/goal"
-import { queryKeys } from "../api/queryKeys"
-import { Button } from "../components/Button"
-import { LoadingText } from "../components/LoadingText"
-import { useGoal } from "../hooks/useGoal"
-import { useKeyboardOpenFlag } from "../hooks/useKeyboardOpenFlag"
-import { useTabNavigate } from "../hooks/useTabNavigate"
-import { useToast } from "../hooks/useToast"
-import { formatDisplayDateFromIso, getTodayIsoDate } from "../utils/date-format"
+} from "@contracts/goals"
+import { getGoalAtStart, saveGoal } from "@/api/goal"
+import { queryKeys } from "@/api/queryKeys"
+import { Button } from "@/components/Button"
+import { LoadingText } from "@/components/LoadingText"
+import { useGoal } from "@/hooks/useGoal"
+import { useKeyboardOpenFlag } from "@/hooks/useKeyboardOpenFlag"
+import { useTabNavigate } from "@/hooks/useTabNavigate"
+import { useToast } from "@/hooks/useToast"
+import { formatDisplayDateFromIso, getTodayIsoDate } from "@/utils/date-format"
 import {
   GOAL_PACE_HINTS,
   GOAL_PACE_OPTIONS,
@@ -65,11 +65,14 @@ import {
   validateGoalForm,
   type GoalFormState,
   type GoalPaceChoice,
-} from "../utils/goal-form"
-import { ConfirmationDialog } from "./components/ConfirmationDialog"
-import { CalendarSheet, type CalendarRange } from "./components/DatePickerSheet"
-import { NumberField } from "./components/NumberField"
-import { PageTitle } from "./components/PageTitle"
+} from "@/utils/goal-form"
+import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+import {
+  CalendarSheet,
+  type CalendarRange,
+} from "@/screens/components/DatePickerSheet"
+import { NumberField } from "@/screens/components/NumberField"
+import { PageTitle } from "@/screens/components/PageTitle"
 
 const SETTINGS_PATH = "/ajustes"
 
