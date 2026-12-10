@@ -1,27 +1,15 @@
+import type { Context } from "hono"
+import type * as z from "zod"
+
 import { NotFoundError, ValidationError } from "../../../../infra/errors"
 import {
   API_TOKEN_NAME_MAX_LENGTH,
   normalizeApiTokenName,
 } from "../../../../domain/api-token"
-import {
-  isJointKey,
-  isJointPainLevel,
-  recordedJointPain,
-} from "../../../../domain/joints"
-import {
-  isWithinHeightLimit,
-  isWithinMeasurementLimit,
-  normalizeNotes,
-} from "../../../../domain/measurement"
+import { isWithinHeightLimit } from "../../../../domain/measurement"
 import { isOptionalMeasurementField } from "../../../../domain/measurement-fields"
-import { isDateOnly } from "../../../../domain/date"
 import { isReminderTime } from "../../../../domain/reminder"
 import type { UpdateProfileRequest } from "../../../../contracts/auth"
-import type {
-  JointPain,
-  JointPainInput,
-  MeasurementInput,
-} from "../../../../contracts/measurements"
 import type { PushSubscriptionRequest } from "../../../../contracts/push"
 
 type ErrorDetails = {
@@ -29,32 +17,7 @@ type ErrorDetails = {
   message: string
 }
 
-type MeasurementInputResult =
-  | {
-      measurement: MeasurementInput
-      valid: true
-    }
-  | {
-      code: "INVALID_MEASUREMENT_INPUT"
-      valid: false
-    }
-
-type MeasurementListQueryResult =
-  | {
-      query: {
-        from?: string
-        limit?: number
-        offset?: number
-        to?: string
-      }
-      valid: true
-    }
-  | {
-      code: "INVALID_MEASUREMENTS_QUERY"
-      valid: false
-    }
-
-type ValidationErrorCode =
+export type ValidationErrorCode =
   | "DUPLICATE_API_TOKEN_NAME"
   | "INVALID_API_TOKEN_NAME"
   | "INVALID_DATE"
@@ -124,6 +87,39 @@ const NOT_FOUND_ERROR_DETAILS: Record<NotFoundErrorCode, ErrorDetails> = {
   },
 }
 
+/** Parses `value` with `schema`, throwing the `code` validation error (never the schema's own issues) when it doesn't fit. */
+export function parseInput<S extends z.ZodType>(
+  schema: S,
+  value: unknown,
+  code: ValidationErrorCode,
+): z.output<S> {
+  const result = schema.safeParse(value)
+
+  if (!result.success) {
+    throw createValidationError(code)
+  }
+
+  return result.data
+}
+
+/** The JSON body of the request, parsed with `schema`; a body that isn't JSON is invalid like any other. */
+export async function parseBody<S extends z.ZodType>(
+  c: Context,
+  schema: S,
+  code: ValidationErrorCode,
+): Promise<z.output<S>> {
+  return parseInput(schema, await c.req.json().catch(() => null), code)
+}
+
+/** The query string of the request, parsed with `schema`. */
+export function parseQuery<S extends z.ZodType>(
+  c: Context,
+  schema: S,
+  code: ValidationErrorCode,
+): z.output<S> {
+  return parseInput(schema, c.req.query(), code)
+}
+
 export function createValidationError(
   code: ValidationErrorCode,
 ): ValidationError {
@@ -173,105 +169,6 @@ export function parseApiTokenName(body: unknown): string | null {
   return isRecord(body) && typeof body.name === "string"
     ? normalizeApiTokenName(body.name)
     : null
-}
-
-export function parseMeasurementInput(body: unknown): MeasurementInputResult {
-  const invalid = { code: "INVALID_MEASUREMENT_INPUT", valid: false } as const
-
-  if (!isRecord(body) || !isFiniteNumber(body.weightKg)) {
-    return invalid
-  }
-
-  const bodyFatPercentage = parseOptionalFiniteNumber(body.bodyFatPercentage)
-  const musclePercentage = parseOptionalFiniteNumber(body.musclePercentage)
-  const restingMetabolismKcal = parseOptionalFiniteNumber(
-    body.restingMetabolismKcal,
-  )
-  const waistCm = parseOptionalFiniteNumber(body.waistCm)
-  const sleepHours = parseOptionalFiniteNumber(body.sleepHours)
-  const disposition = parseOptionalFiniteNumber(body.disposition)
-  const energy = parseOptionalFiniteNumber(body.energy)
-  const alcohol = parseOptionalFiniteNumber(body.alcohol)
-  const offProtocol = parseOptionalFlag(body.offProtocol)
-  const sick = parseOptionalFlag(body.sick)
-  const jointPain = parseJointPain(body.jointPain)
-  const notes = parseOptionalNotes(body.notes)
-
-  if (
-    bodyFatPercentage === undefined ||
-    musclePercentage === undefined ||
-    restingMetabolismKcal === undefined ||
-    waistCm === undefined ||
-    sleepHours === undefined ||
-    disposition === undefined ||
-    energy === undefined ||
-    alcohol === undefined ||
-    offProtocol === undefined ||
-    sick === undefined ||
-    jointPain === undefined ||
-    notes === undefined
-  ) {
-    return invalid
-  }
-
-  const limitedValues = {
-    weightKg: body.weightKg,
-    bodyFatPercentage,
-    musclePercentage,
-    restingMetabolismKcal,
-    waistCm,
-    sleepHours,
-    disposition,
-    energy,
-    alcohol,
-  }
-  const isOutOfLimits = Object.entries(limitedValues).some(
-    ([field, value]) =>
-      value !== null &&
-      !isWithinMeasurementLimit(field as keyof typeof limitedValues, value),
-  )
-
-  if (isOutOfLimits) {
-    return invalid
-  }
-
-  return {
-    measurement: {
-      bodyFatPercentage,
-      musclePercentage,
-      restingMetabolismKcal,
-      waistCm,
-      sleepHours,
-      disposition,
-      energy,
-      alcohol,
-      offProtocol,
-      sick,
-      jointPain,
-      notes,
-      weightKg: body.weightKg,
-    },
-    valid: true,
-  }
-}
-
-/** The recorded joints of a `jointPain` map; undefined when it isn't a map of catalog joints to levels 1–5 or null. */
-function parseJointPain(value: unknown): JointPain | undefined {
-  if (value === undefined || value === null) {
-    return {}
-  }
-
-  if (!isRecord(value) || Array.isArray(value)) {
-    return undefined
-  }
-
-  for (const [joint, level] of Object.entries(value)) {
-    if (!isJointKey(joint) || (level !== null && !isJointPainLevel(level))) {
-      return undefined
-    }
-  }
-
-  return recordedJointPain(value as JointPainInput)
 }
 
 /** A push service endpoint: an https URL. */
@@ -397,100 +294,10 @@ function isTimeZone(value: unknown): value is string {
   }
 }
 
-export function parseMeasurementListQuery(
-  query: Record<string, string>,
-): MeasurementListQueryResult {
-  const from = query.from
-  const to = query.to
-  const limit = parseOptionalNonNegativeInteger(query.limit, {
-    max: 100,
-    min: 1,
-  })
-  const offset = parseOptionalNonNegativeInteger(query.offset, {
-    max: 10000,
-    min: 0,
-  })
-
-  if (
-    (from !== undefined && !isDateOnly(from)) ||
-    (to !== undefined && !isDateOnly(to)) ||
-    limit === null ||
-    offset === null
-  ) {
-    return {
-      code: "INVALID_MEASUREMENTS_QUERY",
-      valid: false,
-    }
-  }
-
-  return {
-    query: {
-      ...(from === undefined ? {} : { from }),
-      ...(limit === undefined ? {} : { limit }),
-      ...(offset === undefined ? {} : { offset }),
-      ...(to === undefined ? {} : { to }),
-    },
-    valid: true,
-  }
-}
-
-function parseOptionalNonNegativeInteger(
-  value: string | undefined,
-  options: {
-    max: number
-    min: number
-  },
-): number | null | undefined {
-  if (value === undefined) {
-    return undefined
-  }
-
-  if (!/^\d+$/.test(value)) {
-    return null
-  }
-
-  const parsedValue = Number(value)
-
-  return parsedValue >= options.min && parsedValue <= options.max
-    ? parsedValue
-    : null
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value)
-}
-
-function parseOptionalFiniteNumber(value: unknown): number | null | undefined {
-  if (value === null || value === undefined) {
-    return null
-  }
-
-  if (!isFiniteNumber(value)) {
-    return undefined
-  }
-
-  return value
-}
-
-/** A flag is true or unset: false and null both mean unset, and any other type is invalid (undefined). */
-function parseOptionalFlag(value: unknown): true | null | undefined {
-  if (value === true) {
-    return true
-  }
-
-  return value === false || value === null || value === undefined
-    ? null
-    : undefined
-}
-
-function parseOptionalNotes(value: unknown): string | null | undefined {
-  if (value === null || value === undefined) {
-    return null
-  }
-
-  return typeof value === "string" ? normalizeNotes(value) : undefined
 }

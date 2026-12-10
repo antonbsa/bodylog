@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  parseMeasurementInput,
-  parseProfileInput,
-} from "../../apps/api/src/http/request-validation"
+import { parseProfileInput } from "../../apps/api/src/http/request-validation"
+import { MeasurementInput } from "../../contracts/measurements"
 import { isDateOnly } from "../../domain/date"
 
 describe("isDateOnly", () => {
@@ -44,28 +42,27 @@ describe("parseProfileInput measurementFields", () => {
   })
 })
 
-describe("parseMeasurementInput jointPain", () => {
+describe("MeasurementInput jointPain", () => {
   const parse = (jointPain: unknown) =>
-    parseMeasurementInput({ weightKg: 72, jointPain })
-  const invalid = { code: "INVALID_MEASUREMENT_INPUT", valid: false }
+    MeasurementInput.safeParse({ weightKg: 72, jointPain })
 
   it("accepts a map of catalog joints to integer levels 1 to 5", () => {
     expect(parse({ kneeRight: 2, lowerBack: 1, neck: 5 })).toMatchObject({
-      measurement: { jointPain: { kneeRight: 2, lowerBack: 1, neck: 5 } },
-      valid: true,
+      data: { jointPain: { kneeRight: 2, lowerBack: 1, neck: 5 } },
+      success: true,
     })
   })
 
   it("drops null entries and treats an omitted or null map as empty", () => {
     expect(parse({ kneeRight: null, neck: 1 })).toMatchObject({
-      measurement: { jointPain: { neck: 1 } },
-      valid: true,
+      data: { jointPain: { neck: 1 } },
+      success: true,
     })
 
     for (const value of [undefined, null, {}]) {
       expect(parse(value)).toMatchObject({
-        measurement: { jointPain: {} },
-        valid: true,
+        data: { jointPain: {} },
+        success: true,
       })
     }
   })
@@ -73,6 +70,7 @@ describe("parseMeasurementInput jointPain", () => {
   it.each([
     ["an unknown joint", { elbow: 1 }],
     ["an inherited key", { toString: 1 }],
+    ["an own __proto__ key", JSON.parse('{"__proto__":1}')],
     ["a level above 5", { neck: 6 }],
     ["level 0", { neck: 0 }],
     ["a negative level", { neck: -1 }],
@@ -82,25 +80,25 @@ describe("parseMeasurementInput jointPain", () => {
     ["a list", [{ joint: "neck", level: 1 }]],
     ["a string", "neck"],
   ])("rejects %s", (_name, value) => {
-    expect(parse(value)).toEqual(invalid)
+    expect(parse(value).success).toBe(false)
   })
 })
 
-describe("parseMeasurementInput flags", () => {
+describe("MeasurementInput flags", () => {
   const parse = (extra: Record<string, unknown>) =>
-    parseMeasurementInput({ weightKg: 72, ...extra })
+    MeasurementInput.safeParse({ weightKg: 72, ...extra })
 
   it.each(["offProtocol", "sick"])("accepts true for %s", (flag) => {
     expect(parse({ [flag]: true })).toMatchObject({
-      measurement: { [flag]: true },
-      valid: true,
+      data: { [flag]: true },
+      success: true,
     })
   })
 
   it.each([false, null, undefined])("turns %s into an unset flag", (value) => {
     expect(parse({ offProtocol: value, sick: value })).toMatchObject({
-      measurement: { offProtocol: null, sick: null },
-      valid: true,
+      data: { offProtocol: null, sick: null },
+      success: true,
     })
   })
 
@@ -108,18 +106,15 @@ describe("parseMeasurementInput flags", () => {
     "rejects strings and numbers for %s",
     (flag) => {
       for (const value of ["true", "sim", "", 1, 0]) {
-        expect(parse({ [flag]: value })).toEqual({
-          code: "INVALID_MEASUREMENT_INPUT",
-          valid: false,
-        })
+        expect(parse({ [flag]: value }).success).toBe(false)
       }
     },
   )
 
   it("leaves the flags unset when omitted", () => {
     expect(parse({})).toMatchObject({
-      measurement: { offProtocol: null, sick: null },
-      valid: true,
+      data: { offProtocol: null, sick: null },
+      success: true,
     })
   })
 })
