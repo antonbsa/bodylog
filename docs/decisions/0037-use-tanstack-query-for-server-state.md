@@ -1,6 +1,7 @@
 ---
 status: Accepted
 area: web
+amended-by: ["0059"]
 ---
 
 # 0037 — Use TanStack Query for Server State
