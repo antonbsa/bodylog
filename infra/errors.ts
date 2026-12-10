@@ -1,6 +1,6 @@
 import type { ErrorStatusCode, SerializedAppError } from "../contracts/http"
 
-type ErrorFallback = {
+export type ErrorFallback = {
   action: string
   message: string
 }
