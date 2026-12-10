@@ -2,14 +2,13 @@ import {
   type ApiError,
   createFallbackApiError,
   parseApiError,
-  throwApiError,
 } from "../../../../infra/errors"
 import type {
   SessionResponse,
   SessionUser,
   UpdateProfileRequest,
 } from "../../../../contracts/auth"
-import { api } from "./client"
+import { api, request } from "./client"
 
 type LoginResult =
   | {
@@ -37,21 +36,21 @@ export async function updateProfile(
   update: UpdateProfileRequest,
   signal?: AbortSignal,
 ): Promise<SessionUser> {
-  const response = await api("/api/me", {
-    body: JSON.stringify(update),
-    headers: { "content-type": "application/json" },
-    method: "PATCH",
-    signal,
-  })
-
-  if (!response.ok) {
-    await throwApiError(response, {
+  const payload = await request<SessionResponse>(
+    "/api/me",
+    {
+      body: JSON.stringify(update),
+      headers: { "content-type": "application/json" },
+      method: "PATCH",
+      signal,
+    },
+    {
       action: "Verifique sua conexão e tente novamente.",
       message: "Não foi possível salvar o perfil.",
-    })
-  }
+    },
+  )
 
-  return ((await response.json()) as SessionResponse).user
+  return payload.user
 }
 
 /** Signs in as the local seed user; the API answers 404 outside `npm run dev`. */
@@ -82,12 +81,12 @@ export async function devLogin(): Promise<LoginResult> {
 }
 
 export async function logout(): Promise<void> {
-  const response = await api("/api/auth/logout", { method: "POST" })
-
-  if (!response.ok) {
-    await throwApiError(response, {
+  await request<unknown>(
+    "/api/auth/logout",
+    { method: "POST" },
+    {
       action: "Entre novamente e tente sair mais uma vez.",
       message: "Não foi possível encerrar a sessão.",
-    })
-  }
+    },
+  )
 }

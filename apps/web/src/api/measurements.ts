@@ -1,5 +1,5 @@
 import { createFallbackApiError, throwApiError } from "../../../../infra/errors"
-import { api } from "./client"
+import { api, request } from "./client"
 import type {
   CsvImportPreview,
   CsvImportResult,
@@ -28,20 +28,14 @@ export async function listMeasurements(options: {
     query.set("to", options.to)
   }
 
-  const response = await api(`/api/measurements?${query}`, {
-    method: "GET",
-  })
-
-  if (!response.ok) {
-    await throwApiError(response, {
+  const payload = await request<{ items: ListedMeasurement[] }>(
+    `/api/measurements?${query}`,
+    { method: "GET" },
+    {
       action: "Atualize a página e tente novamente.",
       message: "Não foi possível carregar o histórico.",
-    })
-  }
-
-  const payload = (await response.json()) as {
-    items: ListedMeasurement[]
-  }
+    },
+  )
 
   return payload.items
 }
@@ -71,37 +65,31 @@ export async function saveMeasurementByDate(
   date: string,
   input: MeasurementInput,
 ): Promise<Measurement> {
-  const response = await api(`/api/measurements/by-date/${date}`, {
-    body: JSON.stringify(input),
-    headers: { "content-type": "application/json" },
-    method: "PUT",
-  })
-
-  if (!response.ok) {
-    await throwApiError(response, {
+  const payload = await request<{ item: Measurement }>(
+    `/api/measurements/by-date/${date}`,
+    {
+      body: JSON.stringify(input),
+      headers: { "content-type": "application/json" },
+      method: "PUT",
+    },
+    {
       action: "Revise os campos da medida e tente novamente.",
       message: "Não foi possível salvar a medida.",
-    })
-  }
-
-  const payload = (await response.json()) as {
-    item: Measurement
-  }
+    },
+  )
 
   return payload.item
 }
 
 export async function deleteMeasurement(id: string): Promise<void> {
-  const response = await api(`/api/measurements/${id}`, {
-    method: "DELETE",
-  })
-
-  if (!response.ok) {
-    await throwApiError(response, {
+  await request<unknown>(
+    `/api/measurements/${id}`,
+    { method: "DELETE" },
+    {
       action: "Atualize o histórico e tente novamente.",
       message: "Não foi possível excluir a medida.",
-    })
-  }
+    },
+  )
 }
 
 export async function exportMeasurementsCsv(): Promise<Blob> {
