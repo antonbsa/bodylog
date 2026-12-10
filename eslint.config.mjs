@@ -58,7 +58,7 @@ const WEB_CONTRACTS_TYPE_ONLY = {
   allowTypeImports: true,
 }
 const NO_RELATIVE_WEB_IMPORT = {
-  group: ["./*", "../*"],
+  group: [".", "..", "./*", "../*"],
   message:
     "Import web source through @/, @domain/*, @contracts/* or @errors, not relative paths.",
 }

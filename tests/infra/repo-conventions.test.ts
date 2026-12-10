@@ -146,11 +146,21 @@ describe("eslint", () => {
       "./number-format",
       "../api/client",
       "../../../../domain/goal",
+      ".",
+      "..",
+      "./",
+      "../",
     ]) {
       expect(
         lintedRules("apps/web/src/utils/sample.ts", `import "${specifier}"\n`),
       ).toContain("@typescript-eslint/no-restricted-imports")
     }
+    expect(
+      lintedRules(
+        "apps/web/src/screens/components/sample.tsx",
+        'import "../x"\n',
+      ),
+    ).toContain("@typescript-eslint/no-restricted-imports")
     expect(
       lintedRules(
         "apps/web/src/utils/sample.ts",
