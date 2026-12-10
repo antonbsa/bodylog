@@ -78,6 +78,49 @@ describe("POST /api/tokens", () => {
     expect(tokenRows()).toEqual([])
   })
 
+  it.each([
+    ["null", "null"],
+    ["an array", "[]"],
+    ["a string", '"x"'],
+    ["malformed JSON", "{"],
+    ["empty", ""],
+  ])("rejects a body that is %s", async (_, raw) => {
+    const { ana, request, tokenRows } = setup()
+    const response = await request(
+      { cookie: ana, "content-type": "application/json" },
+      "/api/tokens",
+      { body: raw, method: "POST" },
+    )
+
+    expect(await readBody(response, "POST /api/tokens", 400)).toMatchObject({
+      message: "Nome do token inválido.",
+    })
+    expect(tokenRows()).toEqual([])
+  })
+
+  it("trims the stored name and ignores unknown keys", async () => {
+    const { ana, request, tokenRows } = setup()
+    const response = await request(
+      { cookie: ana, "content-type": "application/json" },
+      "/api/tokens",
+      { body: JSON.stringify({ foo: 1, name: "  Agente  " }), method: "POST" },
+    )
+
+    expect((await readBody(response, "POST /api/tokens", 201)).item.name).toBe(
+      "Agente",
+    )
+    expect(tokenRows()).toEqual([expect.objectContaining({ name: "Agente" })])
+  })
+
+  it("accepts a padded name that is 50 characters once trimmed", async () => {
+    const { ana, create } = setup()
+    const response = await create(ana, ` ${"a".repeat(50)} `)
+
+    expect((await readBody(response, "POST /api/tokens", 201)).item.name).toBe(
+      "a".repeat(50),
+    )
+  })
+
   it("accepts a name of exactly 50 characters", async () => {
     const { ana, create } = setup()
 

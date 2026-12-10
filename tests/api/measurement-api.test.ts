@@ -310,6 +310,110 @@ describe("measurement api", () => {
     })
   })
 
+  it.each(["limit=100", "limit=007", "offset=10000", "offset=0", "foo=bar"])(
+    "accepts the list query %s",
+    async (query) => {
+      const response = await app.request(
+        `/api/measurements?${query}`,
+        { headers: { cookie: await createSessionCookieHeader() } },
+        createEnv(),
+      )
+
+      expect(await readBody(response, "GET /api/measurements", 200)).toEqual({
+        items: [],
+      })
+    },
+  )
+
+  it.each([
+    "limit=101",
+    "limit=abc",
+    "limit=1.5",
+    "limit=-1",
+    "limit=+5",
+    "limit=",
+    "offset=10001",
+    "offset=-1",
+    "offset=abc",
+    "from=2026-02-30",
+    "from=10/06/2026",
+    "from=",
+    "to=2026-13-01",
+    "to=",
+  ])("rejects the list query %s", async (query) => {
+    const response = await app.request(
+      `/api/measurements?${query}`,
+      { headers: { cookie: await createSessionCookieHeader() } },
+      createEnv(),
+    )
+
+    expect(await readBody(response, "GET /api/measurements", 400)).toEqual({
+      action: "Revise os filtros de listagem e tente novamente.",
+      message: "Parâmetros de listagem inválidos.",
+      name: "ValidationError",
+      statusCode: 400,
+    })
+  })
+
+  it("lists nothing, without an error, when from is after to", async () => {
+    const env = createEnv([
+      createMeasurementRow({ date: "2026-06-10", id: "m1", weightKg: 72.9 }),
+    ])
+    const response = await app.request(
+      "/api/measurements?from=2026-06-12&to=2026-06-01",
+      { headers: { cookie: await createSessionCookieHeader() } },
+      env,
+    )
+
+    expect(await readBody(response, "GET /api/measurements", 200)).toEqual({
+      items: [],
+    })
+  })
+
+  it.each([
+    ["null", "null"],
+    ["an array", "[]"],
+    ["a string", '"x"'],
+    ["a number", "42"],
+    ["malformed JSON", "{"],
+    ["an empty body", ""],
+  ])("rejects a PUT body that is %s", async (_name, raw) => {
+    const env = createEnv()
+    const response = await putRawMeasurement(env, "2026-06-10", raw)
+
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 400),
+    ).toEqual({
+      action: "Revise os campos da medida e tente novamente.",
+      message: "Dados da medida inválidos.",
+      name: "ValidationError",
+      statusCode: 400,
+    })
+  })
+
+  it("ignores unknown keys in a PUT body and stores nothing of them", async () => {
+    const response = await putMeasurement(createEnv(), {
+      foo: 1,
+      weightKg: 72.9,
+    })
+    const { item } = await readBody(
+      response,
+      "PUT /api/measurements/by-date/:date",
+      200,
+    )
+
+    expect(item).not.toHaveProperty("foo")
+    expect(item.weightKg).toBe(72.9)
+  })
+
+  it("reports an invalid path date before looking at the body", async () => {
+    const response = await putRawMeasurement(createEnv(), "2026-02-30", "{")
+
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 400),
+    ).toMatchObject({ message: "Data inválida." })
+  })
+
   it("exports measurements as CSV with documented headers and row values", async () => {
     const testEnv = createSignedInEnv([
       createMeasurementRow({
@@ -749,6 +853,27 @@ describe("measurement api", () => {
     })
   })
 })
+
+function putRawMeasurement(
+  env: ReturnType<typeof createEnv>,
+  date: string,
+  body: string,
+): Promise<Response> {
+  return Promise.resolve(
+    app.request(
+      `/api/measurements/by-date/${date}`,
+      {
+        body,
+        headers: {
+          "content-type": "application/json",
+          cookie: SIGNED_IN_COOKIE,
+        },
+        method: "PUT",
+      },
+      env,
+    ),
+  )
+}
 
 async function putMeasurement(
   env: ReturnType<typeof createEnv>,
