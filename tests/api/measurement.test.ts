@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest"
 
-import { Measurement } from "../../apps/api/src/domain/measurement"
+import type { Measurement } from "../../contracts/measurements"
 import {
+  calculateDerivedValues,
   isWithinMeasurementLimit,
   normalizeNotes,
 } from "../../domain/measurement"
 
 const HEIGHT_CM = 168
 
-describe("Measurement", () => {
+describe("calculateDerivedValues", () => {
   it("computes BMI from the configured height in centimeters", () => {
     const measurement = createMeasurement({
       weightKg: 72.9,
@@ -16,7 +17,7 @@ describe("Measurement", () => {
       musclePercentage: null,
     })
 
-    expect(measurement.getDerivedValues(HEIGHT_CM).bmi).toBe(25.83)
+    expect(calculateDerivedValues(measurement, HEIGHT_CM).bmi).toBe(25.83)
   })
 
   it("computes body fat mass and muscle mass when percentages are present", () => {
@@ -26,7 +27,7 @@ describe("Measurement", () => {
       musclePercentage: 43.72,
     })
 
-    expect(measurement.getDerivedValues(HEIGHT_CM)).toEqual({
+    expect(calculateDerivedValues(measurement, HEIGHT_CM)).toEqual({
       bmi: 25.83,
       bodyFatKg: 10.54,
       muscleKg: 31.87,
@@ -40,38 +41,10 @@ describe("Measurement", () => {
       musclePercentage: null,
     })
 
-    expect(measurement.getDerivedValues(HEIGHT_CM)).toEqual({
+    expect(calculateDerivedValues(measurement, HEIGHT_CM)).toEqual({
       bmi: 25.83,
       bodyFatKg: null,
       muscleKg: null,
-    })
-  })
-
-  it("serializes to plain measurement fields without derived values", () => {
-    const measurement = createMeasurement({
-      weightKg: 72.9,
-      bodyFatPercentage: 14.46,
-      musclePercentage: 43.72,
-    })
-
-    expect(JSON.parse(JSON.stringify(measurement))).toEqual({
-      id: "measurement-1",
-      date: "2026-06-09",
-      weightKg: 72.9,
-      bodyFatPercentage: 14.46,
-      musclePercentage: 43.72,
-      restingMetabolismKcal: null,
-      waistCm: null,
-      sleepHours: null,
-      disposition: null,
-      energy: null,
-      alcohol: null,
-      offProtocol: null,
-      sick: null,
-      jointPain: {},
-      notes: null,
-      createdAt: "2026-06-09T12:00:00.000Z",
-      updatedAt: "2026-06-09T12:00:00.000Z",
     })
   })
 })
@@ -112,7 +85,7 @@ function createMeasurement(input: {
   musclePercentage: number | null
   weightKg: number
 }): Measurement {
-  return new Measurement({
+  return {
     id: "measurement-1",
     date: "2026-06-09",
     weightKg: input.weightKg,
@@ -130,5 +103,5 @@ function createMeasurement(input: {
     notes: null,
     createdAt: "2026-06-09T12:00:00.000Z",
     updatedAt: "2026-06-09T12:00:00.000Z",
-  })
+  }
 }

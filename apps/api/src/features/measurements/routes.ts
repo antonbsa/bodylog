@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 
 import { isDateOnly } from "../../../../../domain/date"
+import { calculateDerivedValues } from "../../../../../domain/measurement"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   createNotFoundError,
@@ -33,8 +34,8 @@ measurementRoutes.get("/", async (c) => {
 
   return c.json({
     items: measurements.map((measurement) => ({
-      ...measurement.toJSON(),
-      derived: measurement.getDerivedValues(heightCm),
+      ...measurement,
+      derived: calculateDerivedValues(measurement, heightCm),
     })),
   } satisfies MeasurementListResponse)
 })

@@ -1,11 +1,11 @@
-import type { Measurement } from "./measurement"
+import { calculateDerivedValues } from "../../../../domain/measurement"
 import { JOINT_KEYS } from "../../../../domain/joints"
 import type {
   JointPainAverages,
   MetricAverages,
   WeeklyAverages,
 } from "../../../../contracts/dashboard"
-import type { JointKey } from "../../../../contracts/measurements"
+import type { JointKey, Measurement } from "../../../../contracts/measurements"
 import { roundToTwoDecimals } from "../../../../domain/numeric"
 import type { WeekRange } from "./week-range"
 
@@ -102,7 +102,7 @@ function calculateWeeklyAverages(
   const jointValues = new Map<JointKey, number[]>()
 
   for (const measurement of measurements) {
-    const derivedValues = measurement.getDerivedValues(heightCm)
+    const derivedValues = calculateDerivedValues(measurement, heightCm)
 
     accumulators.weightKg.values.push(measurement.weightKg)
     addOptionalValue(accumulators.bmi, derivedValues.bmi)
