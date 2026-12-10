@@ -71,9 +71,11 @@ export const RESPONSE_CONTRACTS = {
 type Registry = typeof RESPONSE_CONTRACTS
 /** A `METHOD /path` key of `app`, as `app.routes` lists it. */
 export type ResponseRoute = keyof Registry
-type Route = ResponseRoute
 
-type BodyOf<R extends Route, S extends number> = S extends ErrorStatusCode
+type BodyOf<
+  R extends ResponseRoute,
+  S extends number,
+> = S extends ErrorStatusCode
   ? SerializedAppError
   : Registry[R] extends infer Entry
     ? S extends keyof Entry
@@ -84,12 +86,12 @@ type BodyOf<R extends Route, S extends number> = S extends ErrorStatusCode
     : never
 
 /** The statuses `route` can be read with: its success statuses and every error status. */
-type StatusOf<R extends Route> =
+type StatusOf<R extends ResponseRoute> =
   | Extract<keyof Registry[R], number>
   | ErrorStatusCode
 
 /** Asserts the status and JSON content type of `response`, parses its whole body with the contract of `route` at `status`, and returns it typed. */
-export async function readBody<R extends Route, S extends StatusOf<R>>(
+export async function readBody<R extends ResponseRoute, S extends StatusOf<R>>(
   response: Response,
   route: R,
   status: S,
@@ -116,6 +118,13 @@ export async function readBody<R extends Route, S extends StatusOf<R>>(
     result.success,
     `${label}: body breaks its contract\n${result.error ? z.prettifyError(result.error) : ""}`,
   ).toBe(true)
+
+  if (status >= 400) {
+    expect(
+      (result.data as SerializedAppError).statusCode,
+      `${label}: statusCode of the error body`,
+    ).toBe(status)
+  }
 
   return result.data as BodyOf<R, S>
 }

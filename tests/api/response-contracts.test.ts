@@ -73,4 +73,22 @@ describe("readBody", () => {
       readBody(json(error, { status: 401 }), "GET /api/trends", 401),
     ).resolves.toEqual(error)
   })
+
+  it("rejects an error body whose statusCode differs from the response status", async () => {
+    await expect(
+      readBody(
+        json(
+          {
+            action: "Verifique.",
+            message: "Não encontrado.",
+            name: "NotFoundError",
+            statusCode: 400,
+          },
+          { status: 404 },
+        ),
+        "GET /api/trends",
+        404,
+      ),
+    ).rejects.toThrow(/statusCode of the error body/)
+  })
 })
