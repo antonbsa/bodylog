@@ -1,4 +1,7 @@
-import type { JointPainInput } from "../../../contracts/measurements"
+import type {
+  Measurement,
+  MeasurementInput,
+} from "../../../contracts/measurements"
 
 export type AppBindings = {
   DB: D1Database
@@ -14,38 +17,12 @@ export type AppBindings = {
   VAPID_PRIVATE_KEY: string
 }
 
-export type CreateMeasurementInput = {
-  date: string
-  weightKg: number
-  bodyFatPercentage?: number | null
-  musclePercentage?: number | null
-  restingMetabolismKcal?: number | null
-  waistCm?: number | null
-  sleepHours?: number | null
-  disposition?: number | null
-  energy?: number | null
-  alcohol?: number | null
-  offProtocol?: boolean | null
-  sick?: boolean | null
-  jointPain?: JointPainInput
-  notes?: string | null
-}
+/** A measurement write: only the weight is required, since the repository defaults the other fields to null. */
+export type UpdateMeasurementByDateInput = Partial<MeasurementInput> &
+  Pick<MeasurementInput, "weightKg">
 
-export type UpdateMeasurementByDateInput = {
-  weightKg: number
-  bodyFatPercentage?: number | null
-  musclePercentage?: number | null
-  restingMetabolismKcal?: number | null
-  waistCm?: number | null
-  sleepHours?: number | null
-  disposition?: number | null
-  energy?: number | null
-  alcohol?: number | null
-  offProtocol?: boolean | null
-  sick?: boolean | null
-  jointPain?: JointPainInput
-  notes?: string | null
-}
+export type CreateMeasurementInput = UpdateMeasurementByDateInput &
+  Pick<Measurement, "date">
 
 export type AppEnv = {
   Bindings: AppBindings
