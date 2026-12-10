@@ -1,7 +1,10 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
 import type { WeeklyDashboard } from "../../../../../contracts/dashboard"
-import { getPreviousWeekRange, getWeekRange } from "../../domain/week-range"
-import { WeekSummary } from "../../domain/week-summary"
+import {
+  getPreviousWeekRange,
+  getWeekRange,
+} from "../../../../../domain/week-range"
+import { WeekSummary } from "../../../../../domain/week-summary"
 
 type WeeklyDashboardConfig = {
   currentDate: string

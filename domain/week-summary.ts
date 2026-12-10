@@ -1,12 +1,12 @@
-import { calculateDerivedValues } from "../../../../domain/measurement"
-import { JOINT_KEYS } from "../../../../domain/joints"
+import { calculateDerivedValues } from "./measurement"
+import { JOINT_KEYS } from "./joints"
 import type {
   JointPainAverages,
   MetricAverages,
   WeeklyAverages,
-} from "../../../../contracts/dashboard"
-import type { JointKey, Measurement } from "../../../../contracts/measurements"
-import { roundToTwoDecimals } from "../../../../domain/numeric"
+} from "../contracts/dashboard"
+import type { JointKey, Measurement } from "../contracts/measurements"
+import { roundToTwoDecimals } from "./numeric"
 import type { WeekRange } from "./week-range"
 
 export type { WeeklyAverages }

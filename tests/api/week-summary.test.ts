@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import type { Measurement } from "../../contracts/measurements"
-import { getWeekRange } from "../../apps/api/src/domain/week-range"
-import { WeekSummary } from "../../apps/api/src/domain/week-summary"
+import { getWeekRange } from "../../domain/week-range"
+import { WeekSummary } from "../../domain/week-summary"
 
 const HEIGHT_CM = 168
 
