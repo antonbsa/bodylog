@@ -18,7 +18,7 @@ import { TabLayout } from "./screens/TabLayout"
 import { TrendsScreen } from "./screens/TrendsScreen"
 import { unsubscribeDevice } from "./utils/push-device"
 import { getTimeZoneToSync } from "./utils/time-zone-sync"
-import type { SessionUser } from "../../../types/auth"
+import type { SessionUser } from "../../../contracts/auth"
 
 type AuthState = "checking" | "authenticated" | "unauthenticated"
 

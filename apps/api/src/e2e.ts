@@ -1,7 +1,7 @@
 import { Hono } from "hono"
 
 import { isDateOnly } from "../../../domain/date"
-import type { SessionResponse } from "../../../types/auth"
+import type { SessionResponse } from "../../../contracts/auth"
 import { app, handleAppError, handleNotFound } from "./app"
 import { MeasurementRepository } from "./db/repositories/measurements"
 import { UserRepository } from "./db/repositories/users"

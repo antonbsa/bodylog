@@ -52,8 +52,8 @@ import {
 } from "../utils/measurement-fields"
 import { formatOneDecimal } from "../utils/number-format"
 import { formatMaskedDigits, numberToMaskedDigits } from "../utils/numeric-mask"
-import type { OptionalMeasurementField } from "../../../../types/auth"
-import type { ListedMeasurement } from "../types"
+import type { OptionalMeasurementField } from "../../../../contracts/auth"
+import type { ListedMeasurement } from "../../../../contracts/measurements"
 
 /** Awaits fresh data for what Início reads, so it never mounts on pre-write cache; failed refetches don't throw. */
 async function refreshHomeData(queryClient: QueryClient) {

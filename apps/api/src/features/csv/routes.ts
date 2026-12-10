@@ -2,6 +2,10 @@ import { Hono, type Context } from "hono"
 
 import { ValidationError } from "../../../../../infra/errors"
 import { MeasurementRepository } from "../../db/repositories/measurements"
+import type {
+  CsvImportPreview,
+  CsvImportResult,
+} from "../../../../../contracts/measurements"
 import type { AppEnv } from "../../types"
 import { serializeMeasurementsCsv } from "./csv-export"
 import { importMeasurementsCsv, previewMeasurementsCsv } from "./csv-import"
@@ -43,24 +47,22 @@ async function readUpload(c: Context<AppEnv>) {
 csvImportRoutes.post("/csv/preview", async (c) => {
   const { bytes } = await readUpload(c)
 
-  return c.json(
-    await previewMeasurementsCsv(
-      bytes,
-      new MeasurementRepository(c.env.DB, c.get("userId")),
-    ),
+  const preview = await previewMeasurementsCsv(
+    bytes,
+    new MeasurementRepository(c.env.DB, c.get("userId")),
   )
+
+  return c.json(preview satisfies CsvImportPreview)
 })
 
 csvImportRoutes.post("/csv", async (c) => {
   const { bytes, skipInvalid } = await readUpload(c)
 
-  return c.json(
-    await importMeasurementsCsv(
-      bytes,
-      new MeasurementRepository(c.env.DB, c.get("userId")),
-      {
-        skipInvalid,
-      },
-    ),
+  const result = await importMeasurementsCsv(
+    bytes,
+    new MeasurementRepository(c.env.DB, c.get("userId")),
+    { skipInvalid },
   )
+
+  return c.json(result satisfies CsvImportResult)
 })

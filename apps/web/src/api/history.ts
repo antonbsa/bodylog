@@ -1,6 +1,6 @@
 import { throwApiError } from "../../../../infra/errors"
 import { api } from "./client"
-import type { HistoryWeeksPage } from "../../../../types/history"
+import type { HistoryWeeksPage } from "../../../../contracts/history"
 
 export async function getHistoryWeeks(
   before?: string,

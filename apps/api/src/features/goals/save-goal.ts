@@ -11,7 +11,7 @@ import type {
   Goal,
   GoalInput,
   GoalStartBound,
-} from "../../../../../types/goals"
+} from "../../../../../contracts/goals"
 import { GoalRepository, type NewGoal } from "../../db/repositories/goals"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import { createGoalValidationError } from "../../http/request-validation"

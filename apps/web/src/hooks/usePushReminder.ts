@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import { DEFAULT_REMINDER_TIME } from "../../../../domain/reminder"
 import { formatApiErrorMessage } from "../../../../infra/errors"
-import type { PushSubscriptionRequest } from "../../../../types/push"
+import type { PushSubscriptionRequest } from "../../../../contracts/push"
 import { updateProfile } from "../api/auth"
 import { getVapidPublicKey, savePushSubscription } from "../api/push"
 import { queryKeys } from "../api/queryKeys"

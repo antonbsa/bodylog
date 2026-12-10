@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/sheet"
 
 import { Button } from "../../components/Button"
-import type { CsvImportPreview } from "../../../../../types/measurements"
+import type { CsvImportPreview } from "../../../../../contracts/measurements"
 import { formatDisplayDateFromIso } from "../../utils/date-format"
 import {
   describeImportErrorGroup,

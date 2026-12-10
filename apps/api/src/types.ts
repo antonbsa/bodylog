@@ -1,4 +1,4 @@
-import type { JointPainInput } from "../../../types/measurements"
+import type { JointPainInput } from "../../../contracts/measurements"
 
 export type AppBindings = {
   DB: D1Database

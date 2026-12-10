@@ -1,7 +1,7 @@
 import type {
   Measurement as ApiMeasurement,
   MeasurementDerivedValues,
-} from "../../types/measurements"
+} from "../../contracts/measurements"
 import {
   expect,
   hideMeasurementFields,

@@ -5,7 +5,7 @@ import {
   getVariationChip,
   type WeeklyMetric,
 } from "../../apps/web/src/utils/dashboard-summary"
-import type { Goal, GoalStatusKind } from "../../types/goals"
+import type { Goal, GoalStatusKind } from "../../contracts/goals"
 
 function goal(overrides: Partial<Goal> = {}): Goal {
   return {

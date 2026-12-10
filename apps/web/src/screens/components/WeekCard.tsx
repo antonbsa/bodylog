@@ -20,7 +20,7 @@ import {
   filterShownMetrics,
 } from "../../utils/measurement-fields"
 import { formatOneDecimal } from "../../utils/number-format"
-import type { WeeklyDashboard } from "../../../../../types/dashboard"
+import type { WeeklyDashboard } from "../../../../../contracts/dashboard"
 
 const MISSING = "—"
 const dayClass =

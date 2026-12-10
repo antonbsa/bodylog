@@ -7,7 +7,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
-import type { Goal, GoalListResponse } from "../../types/goals"
+import type { Goal, GoalListResponse } from "../../contracts/goals"
 
 type TrendPoint = {
   alcohol: number | null

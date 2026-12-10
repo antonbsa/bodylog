@@ -13,7 +13,7 @@ import {
   validateGoalAgainstStart,
   validateGoalInput,
 } from "../../domain/goal"
-import type { Goal, GoalInput } from "../../types/goals"
+import type { Goal, GoalInput } from "../../contracts/goals"
 
 const TODAY = "2026-12-10"
 

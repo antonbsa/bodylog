@@ -9,7 +9,12 @@ import {
   parseMeasurementListQuery,
 } from "../../http/request-validation"
 import { getUserSettings } from "../../http/user-settings"
-import type { MeasurementLookup } from "../../../../../types/measurements"
+import type { OkResponse } from "../../../../../contracts/http"
+import type {
+  MeasurementListResponse,
+  MeasurementLookup,
+  MeasurementSaveResponse,
+} from "../../../../../contracts/measurements"
 import type { AppEnv } from "../../types"
 
 export const measurementRoutes = new Hono<AppEnv>()
@@ -31,7 +36,7 @@ measurementRoutes.get("/", async (c) => {
       ...measurement.toJSON(),
       derived: measurement.getDerivedValues(heightCm),
     })),
-  })
+  } satisfies MeasurementListResponse)
 })
 
 measurementRoutes.get("/by-date/:date", async (c) => {
@@ -70,16 +75,19 @@ measurementRoutes.put("/by-date/:date", async (c) => {
 
   const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
   const existingMeasurement = await repository.getByDate(date)
-  const measurement = existingMeasurement
+  const saved = existingMeasurement
     ? await repository.updateByDate(date, input.measurement)
     : await repository.create({
         date,
         ...input.measurement,
       })
 
-  return c.json({
-    item: measurement,
-  })
+  // Null only when the row vanishes between the lookup and the update.
+  if (!saved) {
+    throw createNotFoundError("MEASUREMENT_NOT_FOUND")
+  }
+
+  return c.json({ item: saved } satisfies MeasurementSaveResponse)
 })
 
 measurementRoutes.delete("/:id", async (c) => {
@@ -96,7 +104,5 @@ measurementRoutes.delete("/:id", async (c) => {
     throw createNotFoundError("MEASUREMENT_NOT_FOUND")
   }
 
-  return c.json({
-    ok: true,
-  })
+  return c.json({ ok: true } satisfies OkResponse)
 })

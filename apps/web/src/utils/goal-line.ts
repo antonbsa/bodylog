@@ -1,4 +1,4 @@
-import type { Goal } from "../../../../types/goals"
+import type { Goal } from "../../../../contracts/goals"
 import {
   effectiveDeadline,
   expectedValue,

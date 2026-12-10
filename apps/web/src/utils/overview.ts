@@ -11,7 +11,7 @@ import type {
   GoalMetric,
   GoalMetricValues,
   GoalStatusKind,
-} from "../../../../types/goals"
+} from "../../../../contracts/goals"
 import { formatDayMonth } from "./date-format"
 import { getStatusTone, type GoalTone } from "./goal-tone"
 import { formatOneDecimal } from "./number-format"

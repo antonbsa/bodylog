@@ -3,7 +3,7 @@ import type {
   GoalInput,
   GoalMetricValues,
   GoalStartBound,
-} from "../../types/goals"
+} from "../../contracts/goals"
 import {
   expect,
   type Page,

@@ -6,7 +6,7 @@ import type {
   GoalMetricValues,
   GoalStartBound,
   GoalType,
-} from "../types/goals"
+} from "../contracts/goals"
 import { MEASUREMENT_LIMITS, isWithinMeasurementLimit } from "./measurement"
 import { addDays, daysBetween, isDateOnly } from "./date"
 import { roundToTwoDecimals } from "./numeric"

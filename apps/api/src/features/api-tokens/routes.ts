@@ -4,7 +4,8 @@ import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
 import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
-} from "../../../../../types/api-tokens"
+} from "../../../../../contracts/api-tokens"
+import type { OkResponse } from "../../../../../contracts/http"
 import { ApiTokenRepository } from "../../db/repositories/api-tokens"
 import { createOpaqueSecret, hashSecret } from "../../http/credentials"
 import {
@@ -22,9 +23,9 @@ export const apiTokenRoutes = new Hono<AppEnv>()
 
 apiTokenRoutes.get("/", async (c) => {
   const repository = new ApiTokenRepository(c.env.DB, c.get("userId"))
-  const body: ApiTokenListResponse = { items: await repository.list() }
-
-  return c.json(body)
+  return c.json({
+    items: await repository.list(),
+  } satisfies ApiTokenListResponse)
 })
 
 apiTokenRoutes.post("/", async (c) => {
@@ -48,9 +49,10 @@ apiTokenRoutes.post("/", async (c) => {
       : createValidationError("DUPLICATE_API_TOKEN_NAME")
   }
 
-  const response: CreateApiTokenResponse = { item: result.token, token }
-
-  return c.json(response, 201)
+  return c.json(
+    { item: result.token, token } satisfies CreateApiTokenResponse,
+    201,
+  )
 })
 
 apiTokenRoutes.delete("/:id", async (c) => {
@@ -60,5 +62,5 @@ apiTokenRoutes.delete("/:id", async (c) => {
     throw createNotFoundError("API_TOKEN_NOT_FOUND")
   }
 
-  return c.json({ ok: true })
+  return c.json({ ok: true } satisfies OkResponse)
 })

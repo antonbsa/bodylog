@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { app } from "../../apps/api/src/app"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 const ORIGIN = "https://bodylog.example"
@@ -183,7 +184,7 @@ describe("GET /api/auth/github/callback", () => {
       env,
     )
 
-    expect(await session.json()).toEqual({
+    expect(await readBody(session, "GET /api/auth/session", 200)).toEqual({
       user: {
         displayName: "Mona Octocat",
         email: "mona@example.com",

@@ -4,10 +4,10 @@ import type {
   CsvImportPreview,
   CsvImportResult,
   Measurement,
+  ListedMeasurement,
   MeasurementInput,
   MeasurementLookup,
-} from "../../../../types/measurements"
-import type { ListedMeasurement } from "../types"
+} from "../../../../contracts/measurements"
 
 export async function listMeasurements(options: {
   from?: string

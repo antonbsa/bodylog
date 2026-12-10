@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
-import type { SessionUser } from "../../types/auth"
-import type { Measurement } from "../../types/measurements"
+import type { SessionUser } from "../../contracts/auth"
+import type { Measurement } from "../../contracts/measurements"
 import {
   enabledMeasurementFields,
   filterShownMetrics,

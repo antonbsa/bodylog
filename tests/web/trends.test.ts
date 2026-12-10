@@ -22,7 +22,7 @@ import {
   getYAxis,
   type MetricPoint,
 } from "../../apps/web/src/utils/trends"
-import type { TrendPoint } from "../../types/trends"
+import type { TrendPoint } from "../../contracts/trends"
 
 const TODAY = "2026-11-13"
 const weight = getTrendMetric("weightKg", "%")

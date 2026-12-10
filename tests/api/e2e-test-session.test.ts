@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import e2eApp from "../../apps/api/src/e2e"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 function postTestSession(
@@ -54,9 +55,7 @@ describe("POST /api/test/session", () => {
       { headers: { cookie } },
       env,
     )
-    const { items } = (await list.json()) as {
-      items: Array<{ bodyFatPercentage: number | null; date: string }>
-    }
+    const { items } = await readBody(list, "GET /api/measurements", 200)
 
     expect(session.status).toBe(200)
     expect(items.map(({ date }) => date)).toEqual(["2026-06-10", "2026-06-09"])
@@ -78,7 +77,9 @@ describe("POST /api/test/session", () => {
     const secondUser = (await second.json()) as { user: { id: string } }
 
     expect(firstUser.user.id).not.toBe(secondUser.user.id)
-    expect(await list.json()).toEqual({ items: [] })
+    expect(await readBody(list, "GET /api/measurements", 200)).toEqual({
+      items: [],
+    })
   })
 
   it.each([

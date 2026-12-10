@@ -1,5 +1,5 @@
-import type { OptionalMeasurementField } from "../../types/auth"
-import type { JointPain } from "../../types/measurements"
+import type { OptionalMeasurementField } from "../../contracts/auth"
+import type { JointPain } from "../../contracts/measurements"
 import {
   expect,
   type Page,

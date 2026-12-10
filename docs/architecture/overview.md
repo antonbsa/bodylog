@@ -33,7 +33,7 @@ infra/
   migrations/ Cloudflare D1 migrations
   scripts/    local infrastructure and docs tooling
   errors.ts   shared structured error definitions
-types/      shared API/web TypeScript shapes
+contracts/  zod schemas and inferred types of the API wire shapes (web imports types only)
 domain/     shared pure measurement rules (limits, notes, derived values)
 ```
 

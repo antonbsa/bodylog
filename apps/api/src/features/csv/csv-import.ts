@@ -18,7 +18,7 @@ import type {
   CsvImportPreview,
   CsvImportResult,
   CsvImportRowError,
-} from "../../../../../types/measurements"
+} from "../../../../../contracts/measurements"
 import {
   findCsvField,
   jointCsvField,

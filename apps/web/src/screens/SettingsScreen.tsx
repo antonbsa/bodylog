@@ -24,7 +24,7 @@ import {
   importMeasurementsCsv,
   previewMeasurementsCsv,
 } from "../api/measurements"
-import type { CsvImportPreview } from "../../../../types/measurements"
+import type { CsvImportPreview } from "../../../../contracts/measurements"
 import { AiAgentsSection } from "./components/AiAgentsSection"
 import { ConfirmationDialog } from "./components/ConfirmationDialog"
 import { CsvFormatDialog } from "./components/CsvFormatDialog"

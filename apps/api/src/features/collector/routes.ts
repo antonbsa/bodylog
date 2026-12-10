@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 
 import { requireApiToken } from "../../http/require-api-token"
+import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
 import type { AppEnv } from "../../types"
 import { listCollectorMeasurements } from "./list-measurements"
 
@@ -13,5 +14,5 @@ collectorRoutes.get("/measurements", requireApiToken, async (c) => {
     to: c.req.query("to") ?? null,
   })
 
-  return c.json(body)
+  return c.json(body satisfies CollectorMeasurementsResponse)
 })

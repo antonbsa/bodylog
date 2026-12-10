@@ -2,7 +2,7 @@ import type {
   CsvImportPreview,
   CsvImportResult,
   CsvImportRowError,
-} from "../../../../types/measurements"
+} from "../../../../contracts/measurements"
 
 export type ImportErrorGroup = {
   column: string

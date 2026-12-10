@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 
-import type { SessionResponse } from "../../../../../types/auth"
+import type { OkResponse } from "../../../../../contracts/http"
+import type { SessionResponse } from "../../../../../contracts/auth"
 import { NotFoundError, UnauthorizedError } from "../../../../../infra/errors"
 import { isDevLoginEnabled } from "../../config"
 import { UserRepository } from "../../db/repositories/users"
@@ -28,9 +29,7 @@ authRoutes.get("/session", requireSession, async (c) => {
 authRoutes.post("/logout", async (c) => {
   await endSession(c)
 
-  return c.json({
-    ok: true,
-  })
+  return c.json({ ok: true } satisfies OkResponse)
 })
 
 authRoutes.post("/dev-login", async (c) => {

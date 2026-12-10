@@ -1,5 +1,5 @@
 import { isJointKey, recordedJointPain } from "../../../../../domain/joints"
-import type { JointPain } from "../../../../../types/measurements"
+import type { JointPain } from "../../../../../contracts/measurements"
 import { Measurement } from "../../domain/measurement"
 import type {
   CreateMeasurementInput,

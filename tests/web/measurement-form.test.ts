@@ -16,7 +16,7 @@ import {
   withJointPicked,
   type FormValues,
 } from "../../apps/web/src/utils/measurement-form"
-import type { Measurement } from "../../types/measurements"
+import type { Measurement } from "../../contracts/measurements"
 
 function formWith(digits: Partial<FormValues["digits"]>): FormValues {
   return { ...EMPTY_FORM, digits: { ...EMPTY_FORM.digits, ...digits } }

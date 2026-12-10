@@ -21,7 +21,7 @@ import type {
   JointKey,
   JointPain,
   JointPainInput,
-} from "../../../../../types/measurements"
+} from "../../../../../contracts/measurements"
 import {
   pickedJoints,
   withJointPain,

@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 
-import type { VapidPublicKeyResponse } from "../../../../../types/push"
+import type { OkResponse } from "../../../../../contracts/http"
+import type { VapidPublicKeyResponse } from "../../../../../contracts/push"
 import { getVapidKeys } from "../../config"
 import { PushSubscriptionRepository } from "../../db/repositories/push-subscriptions"
 import {
@@ -13,11 +14,9 @@ import type { AppEnv } from "../../types"
 export const pushRoutes = new Hono<AppEnv>()
 
 pushRoutes.get("/vapid-public-key", (c) => {
-  const body: VapidPublicKeyResponse = {
+  return c.json({
     publicKey: getVapidKeys(c.env).publicKey,
-  }
-
-  return c.json(body)
+  } satisfies VapidPublicKeyResponse)
 })
 
 export const pushSubscriptionRoutes = new Hono<AppEnv>()
@@ -36,7 +35,7 @@ pushSubscriptionRoutes.post("/", async (c) => {
     subscription,
   )
 
-  return c.json({ ok: true })
+  return c.json({ ok: true } satisfies OkResponse)
 })
 
 // Deleting an endpoint the caller doesn't hold is a no-op, so sign-out never fails on a stale row.
@@ -52,5 +51,5 @@ pushSubscriptionRoutes.delete("/", async (c) => {
     endpoint,
   )
 
-  return c.json({ ok: true })
+  return c.json({ ok: true } satisfies OkResponse)
 })

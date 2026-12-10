@@ -3,7 +3,7 @@ import type {
   DeletePushSubscriptionRequest,
   PushSubscriptionRequest,
   VapidPublicKeyResponse,
-} from "../../../../types/push"
+} from "../../../../contracts/push"
 import { api } from "./client"
 
 export async function getVapidPublicKey(): Promise<string> {

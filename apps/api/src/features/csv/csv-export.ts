@@ -1,5 +1,5 @@
 import { JOINT_KEYS } from "../../../../../domain/joints"
-import type { Measurement } from "../../../../../types/measurements"
+import type { Measurement } from "../../../../../contracts/measurements"
 import { jointCsvHeader } from "./csv-columns"
 
 export const measurementCsvHeaders: readonly string[] = [

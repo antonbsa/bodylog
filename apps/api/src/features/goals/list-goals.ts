@@ -1,4 +1,4 @@
-import type { GoalListResponse } from "../../../../../types/goals"
+import type { GoalListResponse } from "../../../../../contracts/goals"
 import { isDateOnly } from "../../../../../domain/date"
 import { GoalRepository } from "../../db/repositories/goals"
 import { createValidationError } from "../../http/request-validation"

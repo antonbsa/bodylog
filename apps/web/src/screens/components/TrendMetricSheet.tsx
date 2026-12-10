@@ -9,8 +9,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import type { OptionalMeasurementField } from "../../../../../types/auth"
-import type { TrendPoint } from "../../../../../types/trends"
+import type { OptionalMeasurementField } from "../../../../../contracts/auth"
+import type { TrendPoint } from "../../../../../contracts/trends"
 import { filterShownMetrics } from "../../utils/measurement-fields"
 import { JOINT_KEYS, JOINT_PAIN_LABEL } from "../../../../../domain/joints"
 import { formatFixed } from "../../utils/number-format"

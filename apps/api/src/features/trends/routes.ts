@@ -2,6 +2,7 @@ import { Hono } from "hono"
 
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import { getUserSettings } from "../../http/user-settings"
+import type { TrendsResponse } from "../../../../../contracts/trends"
 import type { AppEnv } from "../../types"
 import { getTrends } from "./trends-service"
 
@@ -12,5 +13,7 @@ trendsRoutes.get("/", async (c) => {
 
   const { heightCm } = await getUserSettings(c)
 
-  return c.json(await getTrends(repository, { heightCm }))
+  return c.json(
+    (await getTrends(repository, { heightCm })) satisfies TrendsResponse,
+  )
 })

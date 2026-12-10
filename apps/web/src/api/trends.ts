@@ -1,6 +1,6 @@
 import { throwApiError } from "../../../../infra/errors"
 import { api } from "./client"
-import type { TrendsResponse } from "../../../../types/trends"
+import type { TrendsResponse } from "../../../../contracts/trends"
 
 export async function getTrends(): Promise<TrendsResponse> {
   const response = await api("/api/trends", { method: "GET" })

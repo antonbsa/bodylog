@@ -1,6 +1,6 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
 import type { Measurement } from "../../domain/measurement"
-import type { HistoryWeeksPage } from "../../../../../types/history"
+import type { HistoryWeeksPage } from "../../../../../contracts/history"
 import { getWeekRange } from "../../domain/week-range"
 import { WeekSummary } from "../../domain/week-summary"
 

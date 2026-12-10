@@ -1,4 +1,4 @@
-import type { OptionalMeasurementField } from "../types/auth"
+import type { OptionalMeasurementField } from "../contracts/auth"
 
 /** Every optional measurement field, in the order screens list them; weight and the date are always shown. */
 export const OPTIONAL_MEASUREMENT_FIELDS: readonly OptionalMeasurementField[] =

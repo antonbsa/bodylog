@@ -6,7 +6,7 @@ import {
   describeImportErrorGroup,
   groupImportErrors,
 } from "../../apps/web/src/utils/csv-import-summary"
-import type { CsvImportPreview } from "../../types/measurements"
+import type { CsvImportPreview } from "../../contracts/measurements"
 
 const preview: CsvImportPreview = {
   counts: { created: 0, invalid: 0, noMeasurement: 0, updated: 0 },

@@ -4,7 +4,7 @@ import type {
   ApiTokenSummary,
   CreateApiTokenRequest,
   CreateApiTokenResponse,
-} from "../../../../types/api-tokens"
+} from "../../../../contracts/api-tokens"
 import { api } from "./client"
 
 export async function listApiTokens(): Promise<ApiTokenSummary[]> {

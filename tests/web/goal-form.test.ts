@@ -15,7 +15,7 @@ import {
   validateGoalForm,
   type GoalFormState,
 } from "../../apps/web/src/utils/goal-form"
-import type { Goal } from "../../types/goals"
+import type { Goal } from "../../contracts/goals"
 
 const TODAY = "2026-06-10"
 

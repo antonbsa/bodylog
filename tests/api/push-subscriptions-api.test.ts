@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
-import type { VapidPublicKeyResponse } from "../../types/push"
+import type { VapidPublicKeyResponse } from "../../contracts/push"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 const subscription = {
@@ -40,8 +41,9 @@ describe("GET /api/push/vapid-public-key", () => {
     const { ana, request } = setup()
     const response = await request(ana, "/api/push/vapid-public-key")
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "GET /api/push/vapid-public-key", 200),
+    ).toEqual({
       publicKey: "test-vapid-public-key",
     } satisfies VapidPublicKeyResponse)
   })
@@ -59,8 +61,9 @@ describe("POST /api/push-subscriptions", () => {
     const { ana, rows, send } = setup()
     const response = await send(ana, "POST", subscription)
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    expect(
+      await readBody(response, "POST /api/push-subscriptions", 200),
+    ).toEqual({ ok: true })
     expect(rows()).toEqual([
       {
         auth: "auth-secret",
@@ -124,8 +127,9 @@ describe("POST /api/push-subscriptions", () => {
     const { ana, rows, send } = setup()
     const response = await send(ana, "POST", body)
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "POST /api/push-subscriptions", 400),
+    ).toEqual({
       action: "Ative o lembrete de novo e tente outra vez.",
       message: "Inscrição de notificações inválida.",
       name: "ValidationError",
@@ -156,8 +160,9 @@ describe("DELETE /api/push-subscriptions", () => {
       endpoint: subscription.endpoint,
     })
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    expect(
+      await readBody(response, "POST /api/push-subscriptions", 200),
+    ).toEqual({ ok: true })
     expect(rows()).toEqual([])
   })
 

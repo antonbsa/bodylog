@@ -2,10 +2,7 @@ import { createHash } from "node:crypto"
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
-import type {
-  ApiTokenListResponse,
-  CreateApiTokenResponse,
-} from "../../types/api-tokens"
+import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 function setup() {
@@ -26,9 +23,11 @@ function setup() {
     })
 
   const list = async (cookie: string) =>
-    (await (
-      await request({ cookie }, "/api/tokens")
-    ).json()) as ApiTokenListResponse
+    await readBody(
+      await request({ cookie }, "/api/tokens"),
+      "GET /api/tokens",
+      200,
+    )
 
   const revoke = (cookie: string, id: string) =>
     request({ cookie }, `/api/tokens/${id}`, { method: "DELETE" })
@@ -45,9 +44,7 @@ describe("POST /api/tokens", () => {
   it("returns the token once and stores only its hash", async () => {
     const { ana, create, tokenRows } = setup()
     const response = await create(ana, "  Agente  ")
-    const body = (await response.json()) as CreateApiTokenResponse
-
-    expect(response.status).toBe(201)
+    const body = await readBody(response, "POST /api/tokens", 201)
     expect(body.token).toMatch(/^bl_[A-Za-z0-9_-]{43}$/)
     expect(body.item).toEqual({
       createdAt: expect.any(String),
@@ -75,8 +72,7 @@ describe("POST /api/tokens", () => {
     const { ana, create, tokenRows } = setup()
     const response = await create(ana, name)
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({
+    expect(await readBody(response, "POST /api/tokens", 400)).toMatchObject({
       message: "Nome do token inválido.",
     })
     expect(tokenRows()).toEqual([])
@@ -94,8 +90,7 @@ describe("POST /api/tokens", () => {
     await create(ana, "Agente")
     const duplicate = await create(ana, " Agente ")
 
-    expect(duplicate.status).toBe(400)
-    expect(await duplicate.json()).toMatchObject({
+    expect(await readBody(duplicate, "POST /api/tokens", 400)).toMatchObject({
       message: "Já existe um token com esse nome.",
     })
     expect((await create(bia, "Agente")).status).toBe(201)
@@ -110,8 +105,7 @@ describe("POST /api/tokens", () => {
 
     const fourth = await create(ana, "Quatro")
 
-    expect(fourth.status).toBe(400)
-    expect(await fourth.json()).toMatchObject({
+    expect(await readBody(fourth, "POST /api/tokens", 400)).toMatchObject({
       action: "Revogue um token para criar outro.",
       message: "Você já tem 3 tokens.",
     })
@@ -126,12 +120,16 @@ describe("POST /api/tokens", () => {
 describe("GET /api/tokens", () => {
   it("lists the caller's tokens, oldest first, never with the token itself", async () => {
     const { ana, create, request } = setup()
-    const first = (await (
-      await create(ana, "Agente")
-    ).json()) as CreateApiTokenResponse
-    const second = (await (
-      await create(ana, "Planilha")
-    ).json()) as CreateApiTokenResponse
+    const first = await readBody(
+      await create(ana, "Agente"),
+      "POST /api/tokens",
+      201,
+    )
+    const second = await readBody(
+      await create(ana, "Planilha"),
+      "POST /api/tokens",
+      201,
+    )
 
     const response = await request({ cookie: ana }, "/api/tokens")
     const text = await response.text()
@@ -146,13 +144,16 @@ describe("GET /api/tokens", () => {
 describe("DELETE /api/tokens/:id", () => {
   it("deletes the caller's token", async () => {
     const { ana, create, list, revoke, tokenRows } = setup()
-    const { item } = (await (
-      await create(ana, "Agente")
-    ).json()) as CreateApiTokenResponse
+    const { item } = await readBody(
+      await create(ana, "Agente"),
+      "POST /api/tokens",
+      201,
+    )
     const response = await revoke(ana, item.id)
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
+    expect(await readBody(response, "DELETE /api/tokens/:id", 200)).toEqual({
+      ok: true,
+    })
     expect(tokenRows()).toEqual([])
     expect((await list(ana)).items).toEqual([])
   })
@@ -161,8 +162,9 @@ describe("DELETE /api/tokens/:id", () => {
     const { ana, revoke } = setup()
     const response = await revoke(ana, "missing")
 
-    expect(response.status).toBe(404)
-    expect(await response.json()).toMatchObject({
+    expect(
+      await readBody(response, "DELETE /api/tokens/:id", 404),
+    ).toMatchObject({
       message: "Token não encontrado.",
     })
   })
@@ -171,9 +173,11 @@ describe("DELETE /api/tokens/:id", () => {
 describe("token management authorization", () => {
   it("requires a session, and a personal token is not one", async () => {
     const { ana, create, request } = setup()
-    const { item, token } = (await (
-      await create(ana, "Agente")
-    ).json()) as CreateApiTokenResponse
+    const { item, token } = await readBody(
+      await create(ana, "Agente"),
+      "POST /api/tokens",
+      201,
+    )
 
     const anonymous: Record<string, string>[] = [
       {},

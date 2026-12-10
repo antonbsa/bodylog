@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { readBody } from "./contracts"
 import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
 
 type MeasurementRow = {
@@ -35,8 +36,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "GET /api/measurements/by-date/:date", 404),
+    ).toEqual({
       action: "Atualize o histórico e tente novamente.",
       message: "Medida não encontrada.",
       name: "NotFoundError",
@@ -64,8 +66,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 200),
+    ).toEqual({
       item: expect.objectContaining({
         id: expect.any(String),
         date: "2026-06-10",
@@ -98,8 +101,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(loadResponse.status).toBe(200)
-    expect(await loadResponse.json()).toEqual({
+    expect(
+      await readBody(loadResponse, "GET /api/measurements/by-date/:date", 200),
+    ).toEqual({
       item: {
         id: "existing-measurement",
         date: "2026-06-10",
@@ -140,8 +144,13 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(updateResponse.status).toBe(200)
-    expect(await updateResponse.json()).toEqual({
+    expect(
+      await readBody(
+        updateResponse,
+        "PUT /api/measurements/by-date/:date",
+        200,
+      ),
+    ).toEqual({
       item: expect.objectContaining({
         id: "existing-measurement",
         date: "2026-06-10",
@@ -183,8 +192,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 400),
+    ).toEqual({
       action: "Revise os campos da medida e tente novamente.",
       message: "Dados da medida inválidos.",
       name: "ValidationError",
@@ -226,8 +236,7 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "GET /api/measurements", 200)).toEqual({
       items: [
         {
           id: "newest",
@@ -293,8 +302,7 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({
+    expect(await readBody(response, "GET /api/measurements", 400)).toEqual({
       action: "Revise os filtros de listagem e tente novamente.",
       message: "Parâmetros de listagem inválidos.",
       name: "ValidationError",
@@ -390,8 +398,9 @@ describe("measurement api", () => {
       weightKg: 72.9,
     })
 
-    expect(putResponse.status).toBe(200)
-    expect(await putResponse.json()).toMatchObject({
+    expect(
+      await readBody(putResponse, "PUT /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: {
         disposition: 4,
         notes: "Slept well",
@@ -406,7 +415,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(await loadResponse.json()).toMatchObject({
+    expect(
+      await readBody(loadResponse, "GET /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: {
         disposition: 4,
         notes: "Slept well",
@@ -422,8 +433,9 @@ describe("measurement api", () => {
       weightKg: 72.9,
     })
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: {
         disposition: null,
         energy: null,
@@ -480,8 +492,9 @@ describe("measurement api", () => {
       weightKg: 72.9,
     })
 
-    expect(created.status).toBe(200)
-    expect(await created.json()).toMatchObject({
+    expect(
+      await readBody(created, "PUT /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: {
         alcohol: 2,
         energy: 3,
@@ -498,7 +511,9 @@ describe("measurement api", () => {
       weightKg: 72.9,
     })
 
-    expect(await edited.json()).toMatchObject({
+    expect(
+      await readBody(edited, "PUT /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: {
         alcohol: 0,
         energy: 5,
@@ -513,7 +528,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(await loaded.json()).toMatchObject({
+    expect(
+      await readBody(loaded, "GET /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: {
         alcohol: 0,
         energy: 5,
@@ -524,9 +541,12 @@ describe("measurement api", () => {
   })
 
   describe("joint pain", () => {
-    const readJointPain = async (response: Response) =>
-      ((await response.json()) as { item: { jointPain: unknown } }).item
-        .jointPain
+    const savedJointPain = async (response: Response) =>
+      (await readBody(response, "PUT /api/measurements/by-date/:date", 200))
+        .item.jointPain
+    const loadedJointPain = async (response: Response) =>
+      (await readBody(response, "GET /api/measurements/by-date/:date", 200))
+        .item.jointPain
     const load = (env: ReturnType<typeof createEnv>) =>
       app.request(
         "/api/measurements/by-date/2026-06-10",
@@ -538,9 +558,9 @@ describe("measurement api", () => {
       const env = createEnv()
 
       expect(
-        await readJointPain(await putMeasurement(env, { weightKg: 72.9 })),
+        await savedJointPain(await putMeasurement(env, { weightKg: 72.9 })),
       ).toEqual({})
-      expect(await readJointPain(await load(env))).toEqual({})
+      expect(await loadedJointPain(await load(env))).toEqual({})
     })
 
     it("stores levels, treats null as not recorded and reads a sparse map", async () => {
@@ -550,8 +570,11 @@ describe("measurement api", () => {
         weightKg: 72.9,
       })
 
-      expect(await readJointPain(saved)).toEqual({ kneeRight: 2, lowerBack: 1 })
-      expect(await readJointPain(await load(env))).toEqual({
+      expect(await savedJointPain(saved)).toEqual({
+        kneeRight: 2,
+        lowerBack: 1,
+      })
+      expect(await loadedJointPain(await load(env))).toEqual({
         kneeRight: 2,
         lowerBack: 1,
       })
@@ -563,8 +586,8 @@ describe("measurement api", () => {
       )
 
       expect(
-        ((await list.json()) as { items: Array<{ jointPain: unknown }> })
-          .items[0]?.jointPain,
+        (await readBody(list, "GET /api/measurements", 200)).items[0]
+          ?.jointPain,
       ).toEqual({ kneeRight: 2, lowerBack: 1 })
     })
 
@@ -577,7 +600,7 @@ describe("measurement api", () => {
       })
 
       expect(
-        await readJointPain(
+        await savedJointPain(
           await putMeasurement(env, {
             jointPain: { kneeRight: 3 },
             weightKg: 72.9,
@@ -585,7 +608,7 @@ describe("measurement api", () => {
         ),
       ).toEqual({ kneeRight: 3 })
       expect(
-        await readJointPain(await putMeasurement(env, { weightKg: 72.9 })),
+        await savedJointPain(await putMeasurement(env, { weightKg: 72.9 })),
       ).toEqual({})
     })
 
@@ -613,7 +636,9 @@ describe("measurement api", () => {
 
     const response = await putMeasurement(env, { weightKg: 73 })
 
-    expect(await response.json()).toMatchObject({
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: { energy: null, offProtocol: null },
     })
   })
@@ -621,7 +646,9 @@ describe("measurement api", () => {
   it("reads the body-state fields as null when never set", async () => {
     const response = await putMeasurement(createEnv(), { weightKg: 72.9 })
 
-    expect(await response.json()).toMatchObject({
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 200),
+    ).toMatchObject({
       item: {
         alcohol: null,
         energy: null,
@@ -680,8 +707,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "DELETE /api/measurements/:id", 200),
+    ).toEqual({
       ok: true,
     })
 
@@ -711,8 +739,9 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({
+    expect(
+      await readBody(response, "DELETE /api/measurements/:id", 404),
+    ).toEqual({
       action: "Atualize o histórico e tente novamente.",
       message: "Medida não encontrada.",
       name: "NotFoundError",

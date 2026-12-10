@@ -77,6 +77,68 @@ describe("eslint", () => {
 
     expect(result.stdout.trim()).toBe("undefined")
   }, 30_000)
+
+  /** Lints `code` as if it lived at `filename` and returns the ids of the rules it breaks. */
+  function lintedRules(filename: string, code: string): string[] {
+    const result = spawnSync(
+      "npx",
+      ["eslint", "--stdin", "--stdin-filename", filename, "--format", "json"],
+      { cwd: new URL(".", root).pathname, encoding: "utf8", input: code },
+    )
+
+    return JSON.parse(result.stdout)[0].messages.map(
+      (message: { ruleId: string }) => message.ruleId,
+    )
+  }
+
+  // zod must stay out of the web bundle, so web may only erase its contracts imports.
+  it.each([
+    ["apps/web/src/api/x.ts", "../../../../contracts/goals"],
+    ["apps/web/src/utils/x.ts", "../../../../contracts/goals"],
+  ])(
+    "forbids a value import from contracts in %s",
+    (filename, path) => {
+      const rules = lintedRules(
+        filename,
+        `import { Goal } from "${path}"\n\nexport const x = Goal\n`,
+      )
+
+      expect(rules).toContain("@typescript-eslint/no-restricted-imports")
+    },
+    30_000,
+  )
+
+  it.each(["apps/web/src/api/x.ts", "apps/web/src/utils/x.ts"])(
+    "allows type imports from contracts in %s",
+    (filename) => {
+      const rules = lintedRules(
+        filename,
+        [
+          'import type { Goal } from "../../../../contracts/goals"',
+          'import { type GoalType } from "../../../../contracts/goals"',
+          "",
+          "export type X = [Goal, GoalType]",
+          "",
+        ].join("\n"),
+      )
+
+      expect(rules).not.toContain("@typescript-eslint/no-restricted-imports")
+    },
+    30_000,
+  )
+
+  it("keeps the other web import restrictions", () => {
+    const rules = lintedRules(
+      "apps/web/src/x.ts",
+      'import { Plus } from "@phosphor-icons/react"\nimport { app } from "../../api/src/app"\n\nexport const x = [Plus, app]\n',
+    )
+
+    expect(
+      rules.filter(
+        (rule) => rule === "@typescript-eslint/no-restricted-imports",
+      ),
+    ).toHaveLength(2)
+  }, 30_000)
 })
 
 describe("CI Playwright image", () => {

@@ -1,6 +1,6 @@
 import { throwApiError } from "../../../../infra/errors"
 import { api } from "./client"
-import type { WeeklyDashboard } from "../../../../types/dashboard"
+import type { WeeklyDashboard } from "../../../../contracts/dashboard"
 
 export async function getWeeklyDashboard(): Promise<WeeklyDashboard> {
   const response = await api("/api/dashboard/weekly", { method: "GET" })

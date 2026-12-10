@@ -5,7 +5,7 @@ import type {
   GoalListResponse,
   GoalResponse,
   GoalSaveResponse,
-} from "../../../../types/goals"
+} from "../../../../contracts/goals"
 import { api } from "./client"
 
 /** The active goal (null while the user has none), the start reference a goal starting today would get, and the earliest allowed start. */

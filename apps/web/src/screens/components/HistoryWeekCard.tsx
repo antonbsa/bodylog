@@ -18,8 +18,8 @@ import {
   isMetricShown,
 } from "../../utils/measurement-fields"
 import { formatFixed, formatOneDecimal } from "../../utils/number-format"
-import type { OptionalMeasurementField } from "../../../../../types/auth"
-import type { HistoryWeek } from "../../../../../types/history"
+import type { OptionalMeasurementField } from "../../../../../contracts/auth"
+import type { HistoryWeek } from "../../../../../contracts/history"
 
 const MISSING = "—"
 const MARKER_ICON_SIZE = 16

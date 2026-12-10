@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { readBody } from "./contracts"
 import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
-import type { TrendsResponse } from "../../types/trends"
 
 type MeasurementRow = {
   id: string
@@ -46,9 +46,7 @@ describe("trends api", () => {
         weight_kg: 74,
       }),
     ])
-    const body = (await response.json()) as TrendsResponse
-
-    expect(response.status).toBe(200)
+    const body = await readBody(response, "GET /api/trends", 200)
     expect(body.points.map((point) => point.date)).toEqual([
       "2026-05-01",
       "2026-06-10",
@@ -83,7 +81,7 @@ describe("trends api", () => {
       { headers: { cookie: SIGNED_IN_COOKIE } },
       env,
     )
-    const body = (await response.json()) as TrendsResponse
+    const body = await readBody(response, "GET /api/trends", 200)
 
     expect(body.points.map((point) => point.jointPain)).toEqual([
       { kneeRight: 3 },
@@ -98,13 +96,15 @@ describe("trends api", () => {
         {},
       ),
     )
-    const body = (await (await getTrends(rows)).json()) as TrendsResponse
+    const body = await readBody(await getTrends(rows), "GET /api/trends", 200)
 
     expect(body.points).toHaveLength(150)
   })
 
   it("returns no points without records", async () => {
-    expect(await (await getTrends([])).json()).toEqual({ points: [] })
+    expect(await readBody(await getTrends([]), "GET /api/trends", 200)).toEqual(
+      { points: [] },
+    )
   })
 })
 
