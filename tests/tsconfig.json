@@ -1,6 +1,12 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    "paths": {
+      "@/*": ["../apps/web/src/*"],
+      "@domain/*": ["../domain/*"],
+      "@contracts/*": ["../contracts/*"],
+      "@errors": ["../infra/errors.ts"]
+    },
     "types": ["@cloudflare/workers-types", "vitest/globals"]
   },
   "include": [
