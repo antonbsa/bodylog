@@ -2,7 +2,7 @@ import {
   calculateDerivedValues,
   type DerivedMeasurementValues,
 } from "../../../../domain/measurement"
-import type { JointPain } from "../../../../types/measurements"
+import type { JointPain } from "../../../../contracts/measurements"
 
 export type MeasurementFields = {
   id: string

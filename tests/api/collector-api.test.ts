@@ -4,8 +4,8 @@ import { app } from "../../apps/api/src/app"
 import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
-} from "../../types/api-tokens"
-import type { CollectorMeasurementsResponse } from "../../types/measurements"
+} from "../../contracts/api-tokens"
+import type { CollectorMeasurementsResponse } from "../../contracts/measurements"
 import { createTestEnv } from "./test-env"
 
 /** Ana (180 cm) and Bia each sign in, own measurements and create one token through `POST /api/tokens`. */

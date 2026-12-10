@@ -4,7 +4,7 @@ const scripts = "*.{js,jsx,mjs,cjs,ts,tsx}"
 
 /** Typecheck projects a staged file can break; `tests` also compiles the app sources. */
 function projectsFor(file) {
-  if (/^(types|domain)\//.test(file) || file === "infra/errors.ts") {
+  if (/^(contracts|domain)\//.test(file) || file === "infra/errors.ts") {
     return ["shared", "api", "web", "tests"]
   }
   if (file.startsWith("apps/api/")) return ["api", "tests"]

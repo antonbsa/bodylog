@@ -10,7 +10,7 @@ import type {
   WeeklyAverages,
   WeeklyDashboard,
   WeekSummary,
-} from "../../../../types/dashboard"
+} from "../../../../contracts/dashboard"
 import { shiftIsoDate } from "./date-format"
 import { formatFixed } from "./number-format"
 

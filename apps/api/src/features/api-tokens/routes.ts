@@ -4,7 +4,7 @@ import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
 import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
-} from "../../../../../types/api-tokens"
+} from "../../../../../contracts/api-tokens"
 import { ApiTokenRepository } from "../../db/repositories/api-tokens"
 import { createOpaqueSecret, hashSecret } from "../../http/credentials"
 import {

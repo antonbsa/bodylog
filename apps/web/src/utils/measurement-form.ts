@@ -11,7 +11,7 @@ import type {
   Measurement,
   MeasurementDerivedValues,
   MeasurementInput,
-} from "../../../../types/measurements"
+} from "../../../../contracts/measurements"
 
 export type NumericFieldKey =
   | "bodyFatPercentage"

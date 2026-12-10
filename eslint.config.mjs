@@ -45,7 +45,7 @@ const WEB_BARREL_IMPORTS = [
 // Selectors every api file gets, repositories included.
 const API_SYNTAX = [...ASCII_ELLIPSIS]
 const SHARED_CODE_MESSAGE =
-  "Each app imports only its own src/ plus root domain/ and types/."
+  "Each app imports only its own src/ plus root domain/ and contracts/."
 const NO_API_SRC_IMPORT = {
   group: ["**/api/src/**"],
   message: SHARED_CODE_MESSAGE,

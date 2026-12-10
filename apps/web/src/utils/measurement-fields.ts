@@ -6,8 +6,8 @@ import { jointOfMetricKey } from "../../../../domain/joints"
 import type {
   OptionalMeasurementField,
   SessionUser,
-} from "../../../../types/auth"
-import type { Measurement } from "../../../../types/measurements"
+} from "../../../../contracts/auth"
+import type { Measurement } from "../../../../contracts/measurements"
 
 /** The fields the account shows; the default set applies while the session user isn't loaded. */
 export function enabledMeasurementFields(

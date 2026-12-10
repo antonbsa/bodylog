@@ -3,7 +3,7 @@ import {
   isOptionalMeasurementField,
   normalizeMeasurementFields,
 } from "../../../../../domain/measurement-fields"
-import type { OptionalMeasurementField } from "../../../../../types/auth"
+import type { OptionalMeasurementField } from "../../../../../contracts/auth"
 
 export type User = {
   id: string

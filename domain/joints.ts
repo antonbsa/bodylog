@@ -1,4 +1,8 @@
-import type { JointKey, JointPain, JointPainInput } from "../types/measurements"
+import type {
+  JointKey,
+  JointPain,
+  JointPainInput,
+} from "../contracts/measurements"
 
 /** Label of the "Dor articular" field and of its Tendências selection. */
 export const JOINT_PAIN_LABEL = "Dor articular"

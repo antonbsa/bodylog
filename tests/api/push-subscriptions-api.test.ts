@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
-import type { VapidPublicKeyResponse } from "../../types/push"
+import type { VapidPublicKeyResponse } from "../../contracts/push"
 import { createTestEnv } from "./test-env"
 
 const subscription = {

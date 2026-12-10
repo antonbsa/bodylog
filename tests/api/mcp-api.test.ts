@@ -7,9 +7,9 @@ import { collectorMeasurementsOutputSchema } from "../../apps/api/src/features/m
 import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
-} from "../../types/api-tokens"
-import type { GoalListResponse } from "../../types/goals"
-import type { CollectorMeasurementsResponse } from "../../types/measurements"
+} from "../../contracts/api-tokens"
+import type { GoalListResponse } from "../../contracts/goals"
+import type { CollectorMeasurementsResponse } from "../../contracts/measurements"
 import { createTestEnv } from "./test-env"
 
 type ToolResult<T = CollectorMeasurementsResponse> = {

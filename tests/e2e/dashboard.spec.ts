@@ -1,7 +1,7 @@
 import type {
   Measurement as ApiMeasurement,
   MeasurementDerivedValues,
-} from "../../types/measurements"
+} from "../../contracts/measurements"
 import {
   expect,
   hideMeasurementFields,
@@ -11,7 +11,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
-import type { Goal } from "../../types/goals"
+import type { Goal } from "../../contracts/goals"
 
 const TODAY = "2026-06-12"
 

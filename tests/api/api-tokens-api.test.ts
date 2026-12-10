@@ -5,7 +5,7 @@ import { app } from "../../apps/api/src/app"
 import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
-} from "../../types/api-tokens"
+} from "../../contracts/api-tokens"
 import { createTestEnv } from "./test-env"
 
 function setup() {

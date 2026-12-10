@@ -1,4 +1,4 @@
-import type { ApiTokenSummary } from "../../../../types/api-tokens"
+import type { ApiTokenSummary } from "../../../../contracts/api-tokens"
 import { formatDisplayDateFromIso, toIsoDate } from "./date-format"
 
 /** The secondary line of a token row: last four characters, creation and last use, as local dates. */

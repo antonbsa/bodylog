@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
-import type { SessionResponse } from "../../types/auth"
-import type { WeeklyDashboard } from "../../types/dashboard"
-import type { HistoryMeasurement, HistoryWeeksPage } from "../../types/history"
-import type { MeasurementLookup } from "../../types/measurements"
-import type { TrendsResponse } from "../../types/trends"
+import type { SessionResponse } from "../../contracts/auth"
+import type { WeeklyDashboard } from "../../contracts/dashboard"
+import type {
+  HistoryMeasurement,
+  HistoryWeeksPage,
+} from "../../contracts/history"
+import type { MeasurementLookup } from "../../contracts/measurements"
+import type { TrendsResponse } from "../../contracts/trends"
 import { createTestEnv } from "./test-env"
 
 const invalidProfileBody = {

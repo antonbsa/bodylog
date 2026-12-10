@@ -11,8 +11,10 @@ import {
   shiftIsoDate,
 } from "../utils/date-format"
 import { recordedDaysQuery } from "./useRecordedDays"
-import type { Measurement } from "../../../../types/measurements"
-import type { ListedMeasurement } from "../types"
+import type {
+  ListedMeasurement,
+  Measurement,
+} from "../../../../contracts/measurements"
 
 export type RegistrationData = {
   date: string

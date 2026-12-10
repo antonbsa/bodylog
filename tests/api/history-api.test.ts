@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
-import type { HistoryWeeksPage } from "../../types/history"
+import type { HistoryWeeksPage } from "../../contracts/history"
 
 type MeasurementRow = {
   id: string

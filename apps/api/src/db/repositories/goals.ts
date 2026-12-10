@@ -1,4 +1,4 @@
-import type { Goal } from "../../../../../types/goals"
+import type { Goal } from "../../../../../contracts/goals"
 
 /** A goal version to store: everything but the id and the end date, which the repository sets. */
 export type NewGoal = Omit<Goal, "endDate" | "id">

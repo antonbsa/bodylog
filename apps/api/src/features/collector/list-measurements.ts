@@ -1,6 +1,6 @@
 import { isDateOnly } from "../../../../../domain/date"
 import { UnauthorizedError } from "../../../../../infra/errors"
-import type { CollectorMeasurementsResponse } from "../../../../../types/measurements"
+import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import { UserRepository } from "../../db/repositories/users"
 import { createValidationError } from "../../http/request-validation"

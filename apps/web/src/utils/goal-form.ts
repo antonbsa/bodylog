@@ -10,7 +10,7 @@ import type {
   GoalMetricValues,
   GoalStartBound,
   GoalType,
-} from "../../../../types/goals"
+} from "../../../../contracts/goals"
 import { formatDayMonth, formatDisplayDateFromIso } from "./date-format"
 import { NUMERIC_FIELDS, type NumericFieldConfig } from "./measurement-form"
 import { formatFixed, formatPreciseDisplayNumber } from "./number-format"

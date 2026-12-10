@@ -7,7 +7,7 @@ import {
 import type {
   OptionalMeasurementField,
   SessionResponse,
-} from "../../types/auth"
+} from "../../contracts/auth"
 
 import type { Page } from "@playwright/test"
 

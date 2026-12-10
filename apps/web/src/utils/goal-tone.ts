@@ -1,4 +1,4 @@
-import type { Goal, GoalStatusKind } from "../../../../types/goals"
+import type { Goal, GoalStatusKind } from "../../../../contracts/goals"
 import { goalDirection, goalMetricOf } from "../../../../domain/goal"
 import type { VariationChip, WeeklyMetric } from "./dashboard-summary"
 

@@ -9,7 +9,7 @@ import {
   parseMeasurementListQuery,
 } from "../../http/request-validation"
 import { getUserSettings } from "../../http/user-settings"
-import type { MeasurementLookup } from "../../../../../types/measurements"
+import type { MeasurementLookup } from "../../../../../contracts/measurements"
 import type { AppEnv } from "../../types"
 
 export const measurementRoutes = new Hono<AppEnv>()

@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 
-import type { VapidPublicKeyResponse } from "../../../../../types/push"
+import type { VapidPublicKeyResponse } from "../../../../../contracts/push"
 import { getVapidKeys } from "../../config"
 import { PushSubscriptionRepository } from "../../db/repositories/push-subscriptions"
 import {

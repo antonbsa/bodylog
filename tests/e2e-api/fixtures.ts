@@ -1,6 +1,6 @@
 import type { BrowserContext } from "@playwright/test"
 
-import type { MeasurementInput } from "../../types/measurements"
+import type { MeasurementInput } from "../../contracts/measurements"
 
 export { expect, test } from "@playwright/test"
 

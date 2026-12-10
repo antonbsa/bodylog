@@ -12,7 +12,7 @@ import {
   getTodayIsoDate,
 } from "../utils/date-format"
 import { JOINT_LABELS } from "../../../../domain/joints"
-import type { JointKey } from "../../../../types/measurements"
+import type { JointKey } from "../../../../contracts/measurements"
 import { getGoalLine } from "../utils/goal-line"
 import { formatFixed } from "../utils/number-format"
 import {

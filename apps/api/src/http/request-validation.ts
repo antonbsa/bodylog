@@ -16,13 +16,13 @@ import {
 import { isOptionalMeasurementField } from "../../../../domain/measurement-fields"
 import { isDateOnly } from "../../../../domain/date"
 import { isReminderTime } from "../../../../domain/reminder"
-import type { UpdateProfileRequest } from "../../../../types/auth"
+import type { UpdateProfileRequest } from "../../../../contracts/auth"
 import type {
   JointPain,
   JointPainInput,
   MeasurementInput,
-} from "../../../../types/measurements"
-import type { PushSubscriptionRequest } from "../../../../types/push"
+} from "../../../../contracts/measurements"
+import type { PushSubscriptionRequest } from "../../../../contracts/push"
 
 type ErrorDetails = {
   action: string

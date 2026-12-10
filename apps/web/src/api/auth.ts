@@ -8,7 +8,7 @@ import type {
   SessionResponse,
   SessionUser,
   UpdateProfileRequest,
-} from "../../../../types/auth"
+} from "../../../../contracts/auth"
 import { api } from "./client"
 
 type LoginResult =

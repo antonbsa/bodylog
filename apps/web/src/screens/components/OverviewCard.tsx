@@ -15,7 +15,7 @@ import { useGoal } from "../../hooks/useGoal"
 import { useRefreshOnResume } from "../../hooks/useRefreshOnResume"
 import { useSevenDayRecords } from "../../hooks/useSevenDayRecords"
 import { useTabNavigate } from "../../hooks/useTabNavigate"
-import type { GoalStatusKind } from "../../../../../types/goals"
+import type { GoalStatusKind } from "../../../../../contracts/goals"
 import type { GoalTone } from "../../utils/goal-tone"
 import {
   buildOverview,

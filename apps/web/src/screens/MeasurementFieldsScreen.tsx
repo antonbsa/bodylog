@@ -13,7 +13,7 @@ import { JOINT_PAIN_LABEL } from "../../../../domain/joints"
 import type {
   OptionalMeasurementField,
   SessionUser,
-} from "../../../../types/auth"
+} from "../../../../contracts/auth"
 import { updateProfile } from "../api/auth"
 import { queryKeys } from "../api/queryKeys"
 import { useSessionUser } from "../hooks/useSessionUser"

@@ -9,8 +9,8 @@ import {
   type JointMetricKey,
 } from "../../../../domain/joints"
 import { calculateDerivedValues } from "../../../../domain/measurement"
-import type { JointKey } from "../../../../types/measurements"
-import type { TrendPoint } from "../../../../types/trends"
+import type { JointKey } from "../../../../contracts/measurements"
+import type { TrendPoint } from "../../../../contracts/trends"
 
 export type TrendMetricKey =
   | Exclude<

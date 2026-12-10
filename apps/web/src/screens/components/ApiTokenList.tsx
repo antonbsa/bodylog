@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "../../../../../infra/errors"
 import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
-import type { ApiTokenSummary } from "../../../../../types/api-tokens"
+import type { ApiTokenSummary } from "../../../../../contracts/api-tokens"
 import { listApiTokens, revokeApiToken } from "../../api/api-tokens"
 import { queryKeys } from "../../api/queryKeys"
 import { LoadingText } from "../../components/LoadingText"

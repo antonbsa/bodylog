@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { buildOverview } from "../../apps/web/src/utils/overview"
-import type { Goal } from "../../types/goals"
+import type { Goal } from "../../contracts/goals"
 
 const TODAY = "2026-06-12"
 

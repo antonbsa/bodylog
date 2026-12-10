@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
-import type { TrendsResponse } from "../../types/trends"
+import type { TrendsResponse } from "../../contracts/trends"
 
 type MeasurementRow = {
   id: string

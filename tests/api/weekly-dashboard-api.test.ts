@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { app } from "../../apps/api/src/app"
 import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
 import { getCurrentDateOnly } from "../../apps/api/src/http/user-settings"
-import type { WeeklyDashboard } from "../../types/dashboard"
+import type { WeeklyDashboard } from "../../contracts/dashboard"
 
 type MeasurementRow = {
   id: string

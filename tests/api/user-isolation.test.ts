@@ -4,10 +4,10 @@ import { app } from "../../apps/api/src/app"
 import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
-} from "../../types/api-tokens"
-import type { WeeklyDashboard } from "../../types/dashboard"
-import type { HistoryWeeksPage } from "../../types/history"
-import type { TrendsResponse } from "../../types/trends"
+} from "../../contracts/api-tokens"
+import type { WeeklyDashboard } from "../../contracts/dashboard"
+import type { HistoryWeeksPage } from "../../contracts/history"
+import type { TrendsResponse } from "../../contracts/trends"
 import { createTestEnv } from "./test-env"
 
 /** Ana and Bia each have a record on 2026-06-08; only Bia has one on 2026-06-09. */

@@ -8,7 +8,7 @@ import {
   getVariationChip,
   getWeekDays,
 } from "../../apps/web/src/utils/dashboard-summary"
-import type { WeekSummary, WeeklyAverages } from "../../types/dashboard"
+import type { WeekSummary, WeeklyAverages } from "../../contracts/dashboard"
 
 describe("getVariationChip", () => {
   it("shows the direction word and the magnitude with the unit", () => {

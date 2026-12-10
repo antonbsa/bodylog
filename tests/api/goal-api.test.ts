@@ -6,7 +6,7 @@ import type {
   GoalListResponse,
   GoalResponse,
   GoalSaveResponse,
-} from "../../types/goals"
+} from "../../contracts/goals"
 import { createTestEnv } from "./test-env"
 
 const TODAY = "2026-06-10"

@@ -1,11 +1,4 @@
-export type ErrorStatusCode = 400 | 401 | 404 | 405 | 500 | 503
-
-export type SerializedAppError = {
-  action: string
-  message: string
-  name: string
-  statusCode: ErrorStatusCode
-}
+import type { ErrorStatusCode, SerializedAppError } from "../contracts/http"
 
 type ErrorFallback = {
   action: string

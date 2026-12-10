@@ -1,6 +1,9 @@
 import { Hono } from "hono"
 
-import type { GoalResponse, GoalSaveResponse } from "../../../../../types/goals"
+import type {
+  GoalResponse,
+  GoalSaveResponse,
+} from "../../../../../contracts/goals"
 import { GoalRepository } from "../../db/repositories/goals"
 import {
   createGoalValidationError,

@@ -1,4 +1,4 @@
-import type { ApiTokenSummary } from "../../types/api-tokens"
+import type { ApiTokenSummary } from "../../contracts/api-tokens"
 import {
   expect,
   type Page,

@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 
-import type { SessionResponse } from "../../../../../types/auth"
+import type { SessionResponse } from "../../../../../contracts/auth"
 import { NotFoundError, UnauthorizedError } from "../../../../../infra/errors"
 import { isDevLoginEnabled } from "../../config"
 import { UserRepository } from "../../db/repositories/users"

@@ -6,7 +6,7 @@ import {
 } from "../../db/repositories/push-subscriptions"
 import { DEFAULT_TIME_ZONE, getCurrentDateOnly } from "../../http/user-settings"
 import type { AppBindings } from "../../types"
-import type { PushDevice } from "../../../../../types/push"
+import type { PushDevice } from "../../../../../contracts/push"
 import { sendWebPush, type WebPushResult } from "../push/web-push"
 import { isReminderDue } from "./due"
 

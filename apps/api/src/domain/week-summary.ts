@@ -4,8 +4,8 @@ import type {
   JointPainAverages,
   MetricAverages,
   WeeklyAverages,
-} from "../../../../types/dashboard"
-import type { JointKey } from "../../../../types/measurements"
+} from "../../../../contracts/dashboard"
+import type { JointKey } from "../../../../contracts/measurements"
 import { roundToTwoDecimals } from "../../../../domain/numeric"
 import type { WeekRange } from "./week-range"
 

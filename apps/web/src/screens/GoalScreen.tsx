@@ -33,7 +33,7 @@ import type {
   GoalMetricValues,
   GoalStartBound,
   GoalType,
-} from "../../../../types/goals"
+} from "../../../../contracts/goals"
 import { getGoalAtStart, saveGoal } from "../api/goal"
 import { queryKeys } from "../api/queryKeys"
 import { Button } from "../components/Button"
