@@ -1,9 +1,11 @@
 import { Hono } from "hono"
 
 import type {
+  GoalListResponse,
   GoalResponse,
   GoalSaveResponse,
 } from "../../../../../contracts/goals"
+import type { OkResponse } from "../../../../../contracts/http"
 import { GoalRepository } from "../../db/repositories/goals"
 import {
   createGoalValidationError,
@@ -79,7 +81,7 @@ goalRoutes.delete("/", async (c) => {
     await repository.end(active.id, addDays(today, -1))
   }
 
-  return c.json({ ok: true })
+  return c.json({ ok: true } satisfies OkResponse)
 })
 
 goalHistoryRoutes.get("/", async (c) => {
@@ -88,5 +90,5 @@ goalHistoryRoutes.get("/", async (c) => {
     to: c.req.query("to") ?? null,
   })
 
-  return c.json(body)
+  return c.json(body satisfies GoalListResponse)
 })

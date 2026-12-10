@@ -1,77 +1,15 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod"
 
-import { JOINT_KEYS } from "../../../../../domain/joints"
 import { buildImportAgentPrompt } from "../../../../../domain/import-agent-prompt"
 import { ValidationError } from "../../../../../infra/errors"
-import type { GoalListResponse } from "../../../../../contracts/goals"
-import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
+import { GoalListResponse } from "../../../../../contracts/goals"
+import { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
 import { listCollectorMeasurements } from "../collector/list-measurements"
 import { listGoals } from "../goals/list-goals"
 import { renderImportFormat } from "../import-format/render-import-format"
 
 const IMPORT_FORMAT_URI = "bodylog://import-format"
-
-const nullableNumber = z.number().nullable()
-
-/** Mirrors `CollectorMeasurementsResponse`; the type annotation fails to compile when the schema lacks a field of the response. */
-export const collectorMeasurementsOutputSchema: z.ZodType<CollectorMeasurementsResponse> =
-  z.object({
-    count: z.number(),
-    filters: z.object({
-      from: z.string().nullable(),
-      to: z.string().nullable(),
-    }),
-    heightCm: nullableNumber,
-    items: z.array(
-      z.object({
-        date: z.string(),
-        weightKg: z.number(),
-        bodyFatPercentage: nullableNumber,
-        musclePercentage: nullableNumber,
-        restingMetabolismKcal: nullableNumber,
-        waistCm: nullableNumber,
-        sleepHours: nullableNumber,
-        disposition: nullableNumber,
-        energy: nullableNumber,
-        alcohol: nullableNumber,
-        offProtocol: z.literal(true).nullable(),
-        sick: z.literal(true).nullable(),
-        jointPain: z.partialRecord(z.enum(JOINT_KEYS), z.number()),
-        notes: z.string().nullable(),
-        derived: z.object({
-          bmi: nullableNumber,
-          bodyFatKg: nullableNumber,
-          muscleKg: nullableNumber,
-        }),
-        createdAt: z.string(),
-        updatedAt: z.string(),
-      }),
-    ),
-  })
-
-/** Mirrors `GoalListResponse`; the type annotation fails to compile when the schema lacks a field of the response. */
-export const goalListOutputSchema: z.ZodType<GoalListResponse> = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      type: z.enum(["lose", "gain", "maintain"]),
-      targetWeightKg: z.number(),
-      toleranceKg: nullableNumber,
-      deadline: z.string().nullable(),
-      weeklyRateKg: nullableNumber,
-      targetBodyFatPercentage: nullableNumber,
-      targetMusclePercentage: nullableNumber,
-      targetWaistCm: nullableNumber,
-      startWeightKg: z.number(),
-      startBodyFatPercentage: nullableNumber,
-      startMusclePercentage: nullableNumber,
-      startWaistCm: nullableNumber,
-      startDate: z.string(),
-      endDate: z.string().nullable(),
-    }),
-  ),
-})
 
 /** Builds the read-only server for one request; the tools only ever see the data of `userId`. */
 export function createMcpServer(db: D1Database, userId: string): McpServer {
@@ -99,7 +37,7 @@ export function createMcpServer(db: D1Database, userId: string): McpServer {
           .optional()
           .describe("Data final, inclusiva, no formato YYYY-MM-DD."),
       }),
-      outputSchema: collectorMeasurementsOutputSchema,
+      outputSchema: CollectorMeasurementsResponse,
       annotations: { readOnlyHint: true },
     },
     async ({ from, to }) => {
@@ -145,7 +83,7 @@ export function createMcpServer(db: D1Database, userId: string): McpServer {
           .optional()
           .describe("Data final, inclusiva, no formato YYYY-MM-DD."),
       }),
-      outputSchema: goalListOutputSchema,
+      outputSchema: GoalListResponse,
       annotations: { readOnlyHint: true },
     },
     async ({ from, to }) => {

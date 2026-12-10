@@ -2,6 +2,7 @@ import { Hono } from "hono"
 
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
+import type { WeeklyDashboard } from "../../../../../contracts/dashboard"
 import type { AppEnv } from "../../types"
 import { getWeeklyDashboard } from "./weekly-dashboard-service"
 
@@ -15,5 +16,5 @@ dashboardRoutes.get("/weekly", async (c) => {
     heightCm,
   })
 
-  return c.json(dashboard)
+  return c.json(dashboard satisfies WeeklyDashboard)
 })

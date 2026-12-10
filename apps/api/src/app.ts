@@ -19,6 +19,7 @@ import { measurementRoutes } from "./features/measurements/routes"
 import { trendsRoutes } from "./features/trends/routes"
 import { pushRoutes, pushSubscriptionRoutes } from "./features/push/routes"
 import { requireSession } from "./http/require-session"
+import type { OkResponse, SerializedAppError } from "../../../contracts/http"
 import type { AppEnv } from "./types"
 
 export const app = new Hono<AppEnv>()
@@ -29,7 +30,10 @@ export const handleAppError: ErrorHandler<AppEnv> = (error, c) => {
       ? error
       : new InternalServerError({ cause: error })
 
-  return c.json(appError.toJSON(), appError.statusCode)
+  return c.json(
+    appError.toJSON() satisfies SerializedAppError,
+    appError.statusCode,
+  )
 }
 
 // In production only /api/* and the paths in run_worker_first reach the Worker; other paths are static assets or the SPA.
@@ -39,16 +43,14 @@ export const handleNotFound: NotFoundHandler<AppEnv> = (c) => {
     message: "Rota não encontrada.",
   })
 
-  return c.json(error.toJSON(), error.statusCode)
+  return c.json(error.toJSON() satisfies SerializedAppError, error.statusCode)
 }
 
 app.onError(handleAppError)
 app.notFound(handleNotFound)
 
 app.get("/api/health", (c) => {
-  return c.json({
-    ok: true,
-  })
+  return c.json({ ok: true } satisfies OkResponse)
 })
 
 app.route("/", importFormatRoutes)

@@ -3,13 +3,12 @@ import { describe, expect, it } from "vitest"
 import { app } from "../../apps/api/src/app"
 import { buildImportAgentPrompt } from "../../domain/import-agent-prompt"
 import { renderImportFormat } from "../../apps/api/src/features/import-format/render-import-format"
-import { collectorMeasurementsOutputSchema } from "../../apps/api/src/features/mcp/server"
 import type {
   ApiTokenListResponse,
   CreateApiTokenResponse,
 } from "../../contracts/api-tokens"
-import type { GoalListResponse } from "../../contracts/goals"
-import type { CollectorMeasurementsResponse } from "../../contracts/measurements"
+import { GoalListResponse } from "../../contracts/goals"
+import { CollectorMeasurementsResponse } from "../../contracts/measurements"
 import { createTestEnv } from "./test-env"
 
 type ToolResult<T = CollectorMeasurementsResponse> = {
@@ -390,7 +389,7 @@ describe("POST /mcp", () => {
     const { anaToken, collect } = await setup()
 
     expect(
-      collectorMeasurementsOutputSchema.safeParse(await collect(anaToken.token))
+      CollectorMeasurementsResponse.safeParse(await collect(anaToken.token))
         .success,
     ).toBe(true)
   })
