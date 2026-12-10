@@ -281,6 +281,7 @@ describe("profile", () => {
     ["a null measurement field list", { measurementFields: null }],
     ["a body with neither field", {}],
     ["a body that isn't an object", "168"],
+    ["a body that is an array", []],
   ])("rejects %s with 400 and keeps the stored profile", async (_, body) => {
     const { ana, patchMe, session } = setup()
 
@@ -294,6 +295,30 @@ describe("profile", () => {
     expect(await session(ana)).toMatchObject({
       heightCm: 168,
       timeZone: "America/Sao_Paulo",
+    })
+  })
+
+  it.each([50, 250])("accepts a height of %s", async (heightCm) => {
+    const { ana, patchMe, session } = setup()
+    const response = await patchMe(ana, { heightCm })
+
+    expect(response.status).toBe(200)
+    expect(await session(ana)).toMatchObject({ heightCm })
+  })
+
+  it("ignores unknown keys in the body", async () => {
+    const { ana, patchMe, session } = setup()
+    const response = await patchMe(ana, { foo: 1, heightCm: 170 })
+
+    expect(response.status).toBe(200)
+    expect(await session(ana)).toEqual({
+      displayName: "ana",
+      email: null,
+      heightCm: 170,
+      id: "ana",
+      measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+      reminderTime: null,
+      timeZone: null,
     })
   })
 
