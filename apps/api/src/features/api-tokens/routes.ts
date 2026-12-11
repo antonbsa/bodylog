@@ -7,7 +7,6 @@ import {
   type CreateApiTokenResponse,
 } from "../../../../../contracts/api-tokens"
 import type { OkResponse } from "../../../../../contracts/http"
-import { ApiTokenRepository } from "../../db/repositories/api-tokens"
 import { createOpaqueSecret, hashSecret } from "../../http/credentials"
 import {
   createApiTokenLimitError,
@@ -23,7 +22,7 @@ const API_TOKEN_PREFIX = "bl_"
 export const apiTokenRoutes = new Hono<AppEnv>()
 
 apiTokenRoutes.get("/", async (c) => {
-  const repository = new ApiTokenRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").apiTokens
   return c.json({
     items: await repository.list(),
   } satisfies ApiTokenListResponse)
@@ -37,7 +36,7 @@ apiTokenRoutes.post("/", async (c) => {
   )
 
   const token = `${API_TOKEN_PREFIX}${createOpaqueSecret()}`
-  const repository = new ApiTokenRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").apiTokens
   const result = await repository.create(
     { lastFour: token.slice(-4), name, tokenHash: await hashSecret(token) },
     MAX_API_TOKENS_PER_USER,
@@ -56,7 +55,7 @@ apiTokenRoutes.post("/", async (c) => {
 })
 
 apiTokenRoutes.delete("/:id", async (c) => {
-  const repository = new ApiTokenRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").apiTokens
 
   if (!(await repository.delete(c.req.param("id")))) {
     throw createNotFoundError("API_TOKEN_NOT_FOUND")

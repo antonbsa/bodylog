@@ -5,6 +5,7 @@ import { buildImportAgentPrompt } from "../../../../../domain/import-agent-promp
 import { ValidationError } from "../../../../../infra/errors"
 import { GoalListResponse } from "../../../../../contracts/goals"
 import { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
+import { GoalRepository } from "../../db/repositories/goals"
 import { listCollectorMeasurements } from "../collector/list-measurements"
 import { listGoals } from "../goals/list-goals"
 import { renderImportFormat } from "../import-format/render-import-format"
@@ -88,7 +89,7 @@ export function createMcpServer(db: D1Database, userId: string): McpServer {
     },
     async ({ from, to }) => {
       try {
-        const body = await listGoals(db, userId, {
+        const body = await listGoals(new GoalRepository(db, userId), {
           from: from ?? null,
           to: to ?? null,
         })

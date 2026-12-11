@@ -4,6 +4,7 @@ import type {
   MeasurementInput,
 } from "../../../contracts/measurements"
 
+import type { RequestRepositories } from "./http/request-repositories"
 import type { User } from "./db/repositories/users"
 
 export type AppBindings = {
@@ -40,6 +41,8 @@ export type AppEnv = {
     userId: string
     /** The signed-in user; set by `requireSession` only. */
     user: User
+    /** Set with `userId`, so a handler never builds a repository. */
+    repositories: RequestRepositories
   }
 }
 

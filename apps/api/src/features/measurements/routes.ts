@@ -2,7 +2,6 @@ import { Hono } from "hono"
 
 import { isDateOnly } from "../../../../../domain/date"
 import { calculateDerivedValues } from "../../../../../domain/measurement"
-import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   createNotFoundError,
   createValidationError,
@@ -30,7 +29,7 @@ measurementRoutes.get("/", async (c) => {
     "INVALID_MEASUREMENTS_QUERY",
   )
 
-  const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").measurements
   const measurements = await repository.list(listQuery)
   const { heightCm } = c.get("user")
 
@@ -49,7 +48,7 @@ measurementRoutes.get("/by-date/:date", async (c) => {
     throw createValidationError("INVALID_DATE")
   }
 
-  const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").measurements
   const measurement = await repository.getByDate(date)
 
   if (!measurement) {
@@ -75,7 +74,7 @@ measurementRoutes.put("/by-date/:date", async (c) => {
     "INVALID_MEASUREMENT_INPUT",
   )
 
-  const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").measurements
   const existingMeasurement = await repository.getByDate(date)
   const saved = existingMeasurement
     ? await repository.updateByDate(date, input)
@@ -99,7 +98,7 @@ measurementRoutes.delete("/:id", async (c) => {
     throw createValidationError("INVALID_MEASUREMENT_ID")
   }
 
-  const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").measurements
   const deleted = await repository.delete(id)
 
   if (!deleted) {

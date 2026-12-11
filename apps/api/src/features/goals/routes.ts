@@ -6,7 +6,6 @@ import type {
   GoalSaveResponse,
 } from "../../../../../contracts/goals"
 import type { OkResponse } from "../../../../../contracts/http"
-import { GoalRepository } from "../../db/repositories/goals"
 import {
   createGoalValidationError,
   createNotFoundError,
@@ -25,7 +24,7 @@ export const goalRoutes = new Hono<AppEnv>()
 export const goalHistoryRoutes = new Hono<AppEnv>()
 
 goalRoutes.get("/", async (c) => {
-  const userId = c.get("userId")
+  const repositories = c.get("repositories")
   const timeZone = userTimeZone(c.get("user"))
   const today = getCurrentDateOnly(timeZone)
   const startDate = c.req.query("startDate") ?? today
@@ -37,9 +36,9 @@ goalRoutes.get("/", async (c) => {
   }
 
   const [goal, reference, minStart] = await Promise.all([
-    new GoalRepository(c.env.DB, userId).getActive(),
-    loadStartReference(c.env.DB, userId, startDate),
-    loadMinStart(c.env.DB, userId),
+    repositories.goals.getActive(),
+    loadStartReference(repositories, startDate),
+    loadMinStart(repositories),
   ])
   // Matches what saving at the goal's own start uses, so the form's checks agree with the API
   const startReference =
@@ -54,8 +53,7 @@ goalRoutes.put("/", async (c) => {
   const body: unknown = await c.req.json().catch(() => null)
   const timeZone = userTimeZone(c.get("user"))
   const goal = await saveGoal(
-    c.env.DB,
-    c.get("userId"),
+    c.get("repositories"),
     body,
     getCurrentDateOnly(timeZone),
   )
@@ -64,7 +62,7 @@ goalRoutes.put("/", async (c) => {
 })
 
 goalRoutes.delete("/", async (c) => {
-  const repository = new GoalRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").goals
   const active = await repository.getActive()
 
   if (!active) {
@@ -85,7 +83,7 @@ goalRoutes.delete("/", async (c) => {
 })
 
 goalHistoryRoutes.get("/", async (c) => {
-  const body = await listGoals(c.env.DB, c.get("userId"), {
+  const body = await listGoals(c.get("repositories").goals, {
     from: c.req.query("from") ?? null,
     to: c.req.query("to") ?? null,
   })

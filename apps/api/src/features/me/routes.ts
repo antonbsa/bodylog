@@ -5,7 +5,6 @@ import {
   type SessionResponse,
 } from "../../../../../contracts/auth"
 import { UnauthorizedError } from "../../../../../infra/errors"
-import { UserRepository } from "../../db/repositories/users"
 import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
 
@@ -18,10 +17,9 @@ meRoutes.patch("/", async (c) => {
     "INVALID_PROFILE_INPUT",
   )
 
-  const user = await new UserRepository(c.env.DB).updateProfile(
-    c.get("userId"),
-    update,
-  )
+  const user = await c
+    .get("repositories")
+    .users.updateProfile(c.get("userId"), update)
 
   if (!user) {
     throw new UnauthorizedError()
