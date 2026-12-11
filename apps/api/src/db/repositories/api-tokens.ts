@@ -1,7 +1,7 @@
 import { and, count, eq, sql } from "drizzle-orm"
 
 import type { ApiTokenSummary } from "../../../../../contracts/api-tokens"
-import { columnName, createDb, type Db } from "../client"
+import { columnName, columnsWithout, createDb, type Db } from "../client"
 import { apiTokens } from "../schema"
 
 export type NewApiToken = {
@@ -37,13 +37,7 @@ export class ApiTokenRepository {
 
   async list(): Promise<ApiTokenSummary[]> {
     return this.db
-      .select({
-        createdAt: apiTokens.createdAt,
-        id: apiTokens.id,
-        lastFour: apiTokens.lastFour,
-        lastUsedAt: apiTokens.lastUsedAt,
-        name: apiTokens.name,
-      })
+      .select(columnsWithout(apiTokens, "userId", "tokenHash"))
       .from(apiTokens)
       .where(eq(apiTokens.userId, this.userId))
       .orderBy(apiTokens.createdAt, sql`rowid`)

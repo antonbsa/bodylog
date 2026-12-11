@@ -3,7 +3,6 @@ import {
   asc,
   desc,
   eq,
-  getTableColumns,
   gte,
   inArray,
   lt,
@@ -23,7 +22,7 @@ import type {
   ImportedMeasurementRow,
   UpdateMeasurementByDateInput,
 } from "../../types"
-import { createDb, type Db, excluded } from "../client"
+import { columnsWithout, createDb, type Db, excluded } from "../client"
 import { measurementJointPain, measurements } from "../schema"
 
 type MeasurementRepositoryOptions = {
@@ -42,26 +41,25 @@ type ListMeasurementsOptions = {
 }
 
 // The owner stays out of the response.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { userId: _owner, ...selectedColumns } = getTableColumns(measurements)
+const selectedColumns = columnsWithout(measurements, "userId")
 
 type MeasurementRow = Omit<typeof measurements.$inferSelect, "userId">
 type MeasurementInsert = typeof measurements.$inferInsert
 type Statement = BatchItem<"sqlite">
 
-const importableFields = [
-  "bodyFatPercentage",
-  "musclePercentage",
-  "restingMetabolismKcal",
-  "waistCm",
-  "sleepHours",
-  "disposition",
-  "energy",
-  "alcohol",
-  "offProtocol",
-  "sick",
-  "notes",
-] as const
+// Every optional column is importable; the weight, the keys and the timestamps are set by the importer.
+const importableColumns = columnsWithout(
+  measurements,
+  "id",
+  "userId",
+  "date",
+  "weightKg",
+  "createdAt",
+  "updatedAt",
+)
+const importableFields = Object.keys(
+  importableColumns,
+) as (keyof typeof importableColumns)[]
 
 /** Every query is scoped to the one user the repository is built for. */
 export class MeasurementRepository {

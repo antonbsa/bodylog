@@ -1,17 +1,7 @@
-import {
-  and,
-  eq,
-  getTableColumns,
-  gte,
-  isNull,
-  lte,
-  max,
-  or,
-  sql,
-} from "drizzle-orm"
+import { and, eq, gte, isNull, lte, max, or, sql } from "drizzle-orm"
 
 import type { Goal } from "../../../../../contracts/goals"
-import { createDb, type Db } from "../client"
+import { columnsWithout, createDb, type Db } from "../client"
 import { goals } from "../schema"
 
 /** A goal version to store: everything but the id and the end date, which the repository sets. */
@@ -22,14 +12,7 @@ type GoalRepositoryOptions = {
   now?: () => Date
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- the owner and the timestamps stay out of the goal selection */
-const {
-  userId: _owner,
-  createdAt: _created,
-  updatedAt: _updated,
-  ...goalColumns
-} = getTableColumns(goals)
-/* eslint-enable @typescript-eslint/no-unused-vars */
+const goalColumns = columnsWithout(goals, "userId", "createdAt", "updatedAt")
 
 /** One user's goal versions; every statement is scoped to that user. */
 export class GoalRepository {
@@ -152,6 +135,8 @@ export class GoalRepository {
 }
 
 /** The column is plain text; the repository only ever stores a valid type. */
-function mapGoalRow(row: Omit<Goal, "type"> & { type: string }): Goal {
+function mapGoalRow(
+  row: Omit<typeof goals.$inferSelect, "userId" | "createdAt" | "updatedAt">,
+): Goal {
   return { ...row, type: row.type as Goal["type"] }
 }

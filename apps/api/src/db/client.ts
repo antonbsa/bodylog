@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm"
+import { getTableColumns, sql } from "drizzle-orm"
 import { toSnakeCase } from "drizzle-orm/casing"
 import { drizzle } from "drizzle-orm/d1"
-import type { SQLiteColumn } from "drizzle-orm/sqlite-core"
+import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core"
 
 export function createDb(d1: D1Database) {
   return drizzle(d1, { casing: "snake_case" })
@@ -17,4 +17,16 @@ export function columnName(column: SQLiteColumn) {
 /** The value an INSERT proposed for `column`, for `ON CONFLICT DO UPDATE`. */
 export function excluded(column: SQLiteColumn) {
   return sql`excluded.${columnName(column)}`
+}
+
+/** The table's columns minus `keys`, as a selection: what a read returns without the owner, timestamps or secrets. */
+export function columnsWithout<
+  Table extends SQLiteTable,
+  Key extends keyof Table["_"]["columns"],
+>(table: Table, ...keys: Key[]) {
+  return Object.fromEntries(
+    Object.entries(getTableColumns(table)).filter(
+      ([key]) => !(keys as string[]).includes(key),
+    ),
+  ) as Omit<Table["_"]["columns"], Key>
 }

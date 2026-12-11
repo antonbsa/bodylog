@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, notInArray, sql } from "drizzle-orm"
+import { and, eq, notInArray, sql } from "drizzle-orm"
 
 import {
   DEFAULT_MEASUREMENT_FIELDS,
@@ -6,7 +6,7 @@ import {
   normalizeMeasurementFields,
 } from "../../../../../domain/measurement-fields"
 import type { OptionalMeasurementField } from "../../../../../contracts/auth"
-import { createDb, type Db } from "../client"
+import { columnsWithout, createDb, type Db } from "../client"
 import { userIdentities, users } from "../schema"
 
 export type User = {
@@ -35,16 +35,8 @@ export type ProviderProfile = {
   email: string | null
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- the timestamps stay out of the user selection */
-const {
-  createdAt: _created,
-  updatedAt: _updated,
-  ...selectedColumns
-} = getTableColumns(users)
-/* eslint-enable @typescript-eslint/no-unused-vars */
-
 /** The user columns every read returns, shared with the session join. */
-export const userColumns = selectedColumns
+export const userColumns = columnsWithout(users, "createdAt", "updatedAt")
 
 export type UserRow = Omit<typeof users.$inferSelect, "createdAt" | "updatedAt">
 
@@ -95,15 +87,14 @@ export class UserRepository {
   /** Returns the identity's user with its display name and email refreshed; a new identity joins the user owning its verified email, or creates one. */
   async upsertFromProfile(profile: ProviderProfile): Promise<User> {
     const timestamp = this.now().toISOString()
+    const identity = and(
+      eq(userIdentities.provider, profile.provider),
+      eq(userIdentities.providerUserId, profile.providerUserId),
+    )
     const [existing] = await this.db
       .select({ userId: userIdentities.userId })
       .from(userIdentities)
-      .where(
-        and(
-          eq(userIdentities.provider, profile.provider),
-          eq(userIdentities.providerUserId, profile.providerUserId),
-        ),
-      )
+      .where(identity)
 
     if (existing) {
       // A linked user keeps its email when this identity has no verified one; another identity may still verify it.
@@ -119,12 +110,7 @@ export class UserRepository {
         this.db
           .update(userIdentities)
           .set({ email: profile.email })
-          .where(
-            and(
-              eq(userIdentities.provider, profile.provider),
-              eq(userIdentities.providerUserId, profile.providerUserId),
-            ),
-          ),
+          .where(identity),
       ])
 
       const user = await this.getById(existing.userId)
