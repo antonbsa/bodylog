@@ -10,14 +10,10 @@ async function signedIn(page: Page) {
   )
 }
 
-function unauthorized(page: Page, url: string) {
-  return page.route(url, (route) =>
-    route.fulfill({
-      body: JSON.stringify(new UnauthorizedError().toJSON()),
-      contentType: "application/json",
-      status: 401,
-    }),
-  )
+const unauthorizedResponse = {
+  body: JSON.stringify(new UnauthorizedError().toJSON()),
+  contentType: "application/json",
+  status: 401,
 }
 
 test("a 401 on a read returns to the login screen", async ({ page }) => {
@@ -25,7 +21,9 @@ test("a 401 on a read returns to the login screen", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByRole("link", { name: "Histórico" })).toBeVisible()
 
-  await unauthorized(page, "**/api/history/weeks*")
+  await page.route("**/api/history/weeks*", (route) =>
+    route.fulfill(unauthorizedResponse),
+  )
   await page.getByRole("link", { name: "Histórico" }).click()
 
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
@@ -36,11 +34,7 @@ test("a 401 on a write returns to the login screen", async ({ page }) => {
   await signedIn(page)
   await page.route("**/api/measurements/by-date/*", (route) =>
     route.request().method() === "PUT"
-      ? route.fulfill({
-          body: JSON.stringify(new UnauthorizedError().toJSON()),
-          contentType: "application/json",
-          status: 401,
-        })
+      ? route.fulfill(unauthorizedResponse)
       : route.fulfill({
           body: JSON.stringify({ message: "Medida não encontrada." }),
           contentType: "application/json",

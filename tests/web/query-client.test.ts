@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it } from "vitest"
 
 import { createQueryClient } from "../../apps/web/src/api/query-client"
@@ -20,7 +21,7 @@ function seed() {
   return queryClient
 }
 
-async function failQuery(queryClient: ReturnType<typeof seed>, error: unknown) {
+async function failQuery(queryClient: QueryClient, error: unknown) {
   await queryClient
     .fetchQuery({
       queryFn: () => Promise.reject(error),
@@ -29,10 +30,7 @@ async function failQuery(queryClient: ReturnType<typeof seed>, error: unknown) {
     .catch(() => undefined)
 }
 
-async function failMutation(
-  queryClient: ReturnType<typeof seed>,
-  error: unknown,
-) {
+async function failMutation(queryClient: QueryClient, error: unknown) {
   await queryClient
     .getMutationCache()
     .build(queryClient, { mutationFn: () => Promise.reject(error) })
@@ -40,13 +38,13 @@ async function failMutation(
     .catch(() => undefined)
 }
 
-function expectReset(queryClient: ReturnType<typeof seed>) {
+function expectReset(queryClient: QueryClient) {
   expect(queryClient.getQueryData(queryKeys.sessionUser)).toBeNull()
   expect(queryClient.getQueryData(queryKeys.dashboard)).toBeUndefined()
   expect(queryClient.getMutationCache().getAll()).toHaveLength(0)
 }
 
-function expectIntact(queryClient: ReturnType<typeof seed>) {
+function expectIntact(queryClient: QueryClient) {
   expect(queryClient.getQueryData(queryKeys.sessionUser)).toEqual({ id: "u1" })
   expect(queryClient.getQueryData(queryKeys.dashboard)).toEqual({ weight: 80 })
 }
