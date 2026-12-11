@@ -102,7 +102,7 @@ Colors are CSS custom properties in the tokens stylesheet, which is also the Tai
 
 ### Source Layout
 
-The API is organized by feature: each feature owns its routes and services, repositories hold all D1 access, and a small set of HTTP helpers covers request validation, the session and API-token guards, the user's height and time zone, and secret hashing. Request and response schemas, pure domain rules and the error classes are shared with the web app from the repo root. The folder map and the conventions for adding a route are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md).
+The API is organized by feature: each feature owns its routes and services, repositories hold all D1 access, and a small set of HTTP helpers covers request validation, the session and API-token guards, the user's height and time zone, and secret hashing. Request and response schemas, pure domain rules and the error classes are shared with the web app from the repo root. The conventions lint and tests do not enforce are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md).
 
 Public routes are the auth flow, the health check and the import-format page. The collector route sits behind the personal-API-token guard, which accepts only a token in `Authorization: Bearer` and resolves it to its owner (ADR 0047); `/mcp` is guarded the same way for every method and builds one MCP server per request for that user (ADR 0048). Every other feature router is mounted under its own `/api/<prefix>` behind the session guard, which resolves the request's user and gives handlers that user's repositories. A new data router gets the guard by being added to the mount list, and unknown `/api/*` paths still answer 404 rather than 401.
 
@@ -112,7 +112,7 @@ A `* * * * *` Cron Trigger in `[env.production]` only (preview sends nothing) ca
 
 ## Database
 
-Cloudflare D1 today, with a planned later migration to serverless Postgres. The app avoids spreading database-specific logic across handlers. SQL and persistence details should be isolated behind repositories, which query D1 through Drizzle ORM from one schema, with migrations generated from it, and the conventions are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md) ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
+Cloudflare D1 today, with a planned later migration to serverless Postgres. The app avoids spreading database-specific logic across handlers. SQL and persistence details should be isolated behind repositories, which query D1 through Drizzle ORM from one schema, with migrations generated from it, and the conventions are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md#database) ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
 
 ## Suggested Layers
 
@@ -245,7 +245,7 @@ Guidelines:
 - Treat CSV import/export as sensitive data movement.
 - Do not commit real personal data, exported CSV backups, secrets, or production database files.
 - Avoid health interpretation, diagnosis, recommendations, or motivational value judgments.
-- Scope every new query on user data to the session's user, and cover it in the user-isolation tests ([API conventions](../../apps/api/AGENTS.md)).
+- Scope every new query on user data to the session's user, and cover it in the user-isolation tests ([API conventions](../../apps/api/AGENTS.md#rules-no-check-enforces)).
 
 ### Data Correctness
 

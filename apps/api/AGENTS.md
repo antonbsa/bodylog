@@ -1,3 +1,17 @@
 # API Guidance
 
-The Hono Worker in `apps/api/src`, backed by D1.
+The Hono Worker in `apps/api/src`, backed by D1. Request and response schemas live in root `contracts/`, limits in `domain/`, error classes in `infra/errors.ts`.
+
+## Rules no check enforces
+
+- A new query on user data needs a case in `tests/api/user-isolation.test.ts`; feature tests stay green when another user's rows leak.
+- Logs never hold OAuth codes or tokens, session ids, CSV contents or measurement values. Log a library error as `name: message`, as `oauth-flow.ts` does: its `cause` can carry a token response.
+- The user's "today" and week come from `userTimeZone`, never the server clock; tests in UTC pass while users near midnight get the wrong day.
+- Parse request input with `parseBody`, `parseQuery` or `parseInput` from `apps/api/src/http/request-validation.ts`; a failure throws `createValidationError(code)`, which keeps zod issues out of the response.
+- API tests read bodies with `readBody(response, route, status)` from `tests/api/contracts.ts`; a bare `response.json()` skips the contract check.
+- Read rows with `columnsWithout` so internal columns stay out of responses.
+
+## Database
+
+- After a schema change run `npm run db:generate -- --name <snake_case_name>` and read the SQL (it can recreate a table). Migration conflict after a rebase: ADR 0060.
+- D1 allows 100 bound parameters per query ([Cloudflare limits](https://developers.cloudflare.com/d1/platform/limits/)): filter by range or join instead of `IN (...)` over user rows, as `readJointPain` does. A `db.batch()` is the transaction for multi-statement writes and needs at least one statement.
