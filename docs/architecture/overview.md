@@ -34,7 +34,7 @@ infra/
   scripts/    local infrastructure and docs tooling
   errors.ts   shared structured error definitions
 contracts/  zod schemas and inferred types of the API wire shapes (web imports types only)
-domain/     shared pure measurement rules (limits, notes, derived values, week range and summary)
+domain/     shared pure measurement rules (limits, notes, derived values, week range, summary and comparison)
 ```
 
 The root package owns shared scripts for installation, typechecking, tests, D1 commands, and deployment entry points.

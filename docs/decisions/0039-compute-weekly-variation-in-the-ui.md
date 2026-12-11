@@ -20,3 +20,5 @@ The endpoint returns only `{ current, previous }`, each a weekly summary with av
 ## Consequences
 
 The API no longer exposes deltas, relative percentages or direction. Percentage metrics are still shown in percentage points by the UI. This supersedes the threshold and `display` fallback rules that were documented in `docs/reference/database.md`, `docs/reference/api-contract.md` and `docs/product.md`; no earlier ADR defined them.
+
+Amendment: the Variation rule lives in `domain/week-comparison.ts`, shared by the web and server-side callers such as the push job; the endpoint still returns only `{ current, previous }`.

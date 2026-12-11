@@ -6,6 +6,7 @@ import {
   isJointMetricKey,
   type JointMetricKey,
 } from "@domain/joints"
+import { variationOf } from "@domain/week-comparison"
 import type {
   WeeklyAverages,
   WeeklyDashboard,
@@ -76,34 +77,27 @@ export type VariationChip = {
   text: string
 }
 
-function roundTo(value: number, decimals: number): number {
-  return Number(value.toFixed(decimals))
-}
-
-/** Neutral chip text; "Estável" means the change rounds to zero at the displayed precision (`decimals`). */
+/** Neutral chip text phrasing the domain Variation at the displayed precision (`decimals`). */
 export function getVariationChip(
   current: number | null | undefined,
   previous: number | null | undefined,
   unit: string,
   decimals = 1,
 ): VariationChip {
-  if (current == null || previous == null) {
-    return { direction: "none", text: "Sem comparação" }
+  const { direction, change } = variationOf(current, previous, decimals)
+
+  if (direction === "none") {
+    return { direction, text: "Sem comparação" }
   }
 
-  const change = roundTo(
-    roundTo(current, decimals) - roundTo(previous, decimals),
-    decimals,
-  )
-
-  if (change === 0) {
-    return { direction: "stable", text: "Estável" }
+  if (direction === "stable") {
+    return { direction, text: "Estável" }
   }
 
-  const word = change > 0 ? "Subiu" : "Caiu"
+  const word = direction === "up" ? "Subiu" : "Caiu"
 
   return {
-    direction: change > 0 ? "up" : "down",
+    direction,
     text: `${word} ${formatFixed(Math.abs(change), decimals)} ${unit}`,
   }
 }
