@@ -20,10 +20,10 @@ import { PageTitle } from "@/components/page-title"
 import { updateProfile } from "@/api/auth"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import {
-  exportMeasurementsCsv,
-  importMeasurementsCsv,
-  previewMeasurementsCsv,
-} from "@/api/measurements"
+  useExportMeasurementsCsv,
+  useImportMeasurementsCsv,
+  usePreviewMeasurementsCsv,
+} from "@/hooks/use-measurements"
 import type { CsvImportPreview } from "@contracts/measurements"
 import { AiAgentsSection } from "@/routes/settings/ai-agents-section"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
@@ -73,9 +73,12 @@ export function SettingsScreen() {
   )
   const [calendarWeekStart, setCalendarWeekStart] =
     useState(getCalendarWeekStart)
-  const [isExporting, setIsExporting] = useState(false)
-  const [isPreviewing, setIsPreviewing] = useState(false)
-  const [isImporting, setIsImporting] = useState(false)
+  const exportMutation = useExportMeasurementsCsv()
+  const previewMutation = usePreviewMeasurementsCsv()
+  const importMutation = useImportMeasurementsCsv()
+  const isExporting = exportMutation.isPending
+  const isPreviewing = previewMutation.isPending
+  const isImporting = importMutation.isPending
   const [pendingImport, setPendingImport] = useState<{
     file: File
     preview: CsvImportPreview
@@ -120,10 +123,9 @@ export function SettingsScreen() {
   }
 
   function handleExportCsv() {
-    setIsExporting(true)
-
-    exportMeasurementsCsv()
-      .then((csvBlob) => {
+    exportMutation.mutate(undefined, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSuccess: (csvBlob) => {
         const url = URL.createObjectURL(csvBlob)
         const link = document.createElement("a")
 
@@ -132,9 +134,8 @@ export function SettingsScreen() {
         link.click()
         URL.revokeObjectURL(url)
         toast.showSuccess("CSV exportado")
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setIsExporting(false))
+      },
+    })
   }
 
   function handleChooseImportFile(file: File | undefined) {
@@ -146,12 +147,10 @@ export function SettingsScreen() {
       return
     }
 
-    setIsPreviewing(true)
-
-    previewMeasurementsCsv(file)
-      .then((preview) => setPendingImport({ file, preview }))
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setIsPreviewing(false))
+    previewMutation.mutate(file, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSuccess: (preview) => setPendingImport({ file, preview }),
+    })
   }
 
   function handleConfirmImport(skipInvalid: boolean) {
@@ -159,18 +158,15 @@ export function SettingsScreen() {
       return
     }
 
-    setIsImporting(true)
-
-    importMeasurementsCsv(pendingImport.file, { skipInvalid })
-      .then(async (result) => {
-        await invalidateMeasurementData(queryClient)
-        toast.showSuccess(formatImportResultMessage(result))
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => {
-        setIsImporting(false)
-        setPendingImport(null)
-      })
+    importMutation.mutate(
+      { file: pendingImport.file, skipInvalid },
+      {
+        onError: (error) => toast.showError(formatApiErrorMessage(error)),
+        onSettled: () => setPendingImport(null),
+        onSuccess: (result) =>
+          toast.showSuccess(formatImportResultMessage(result)),
+      },
+    )
   }
 
   function handleLogoutDialogOpenChange(open: boolean) {

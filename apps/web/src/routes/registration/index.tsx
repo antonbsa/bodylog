@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react"
 import { useLocation, useSearchParams } from "react-router"
-import { useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 
 import { formatApiErrorMessage } from "@errors"
-import { deleteMeasurement, saveMeasurementByDate } from "@/api/measurements"
-import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import {
+  useDeleteMeasurement,
   useRegistrationData,
+  useSaveMeasurement,
   type RegistrationData,
 } from "@/hooks/use-measurements"
 import { useSessionUser } from "@/hooks/use-session-user"
@@ -54,19 +53,6 @@ import { formatOneDecimal } from "@/lib/number-format"
 import { formatMaskedDigits, numberToMaskedDigits } from "@/lib/numeric-mask"
 import type { OptionalMeasurementField } from "@contracts/auth"
 import type { ListedMeasurement } from "@contracts/measurements"
-
-/** Awaits fresh data for what Início reads, so it never mounts on pre-write cache; failed refetches don't throw. */
-async function refreshHomeData(queryClient: QueryClient) {
-  const today = getTodayIsoDate()
-
-  // Invalidation refetches only active queries; Início's queries are inactive while Registro is open.
-  await Promise.all([
-    invalidateMeasurementData(queryClient),
-    ...[queryKeys.dashboard, queryKeys.sevenDays(today)].map((queryKey) =>
-      queryClient.refetchQueries({ exact: true, queryKey, type: "inactive" }),
-    ),
-  ])
-}
 
 const sectionTitleClass =
   "mt-4 mb-2 text-sm font-semibold text-muted-foreground"
@@ -117,7 +103,6 @@ export function RegistrationScreen() {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const { navigate, replace } = useTabNavigate()
-  const queryClient = useQueryClient()
   const today = getTodayIsoDate()
   const requestedDate = searchParams.get("data")
   const date = isPastOrTodayIsoDate(requestedDate) ? requestedDate : today
@@ -135,8 +120,10 @@ export function RegistrationScreen() {
     Partial<Record<NumericFieldKey, true>>
   >({})
   const [showAllErrors, setShowAllErrors] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
+  const saveMutation = useSaveMeasurement()
+  const deleteMutation = useDeleteMeasurement()
+  const isSubmitting = saveMutation.isPending
+  const isDeleting = deleteMutation.isPending
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [syncedData, setSyncedData] = useState<RegistrationData | null>(null)
   const footerRef = useRef<HTMLElement | null>(null)
@@ -275,7 +262,7 @@ export function RegistrationScreen() {
     }
   }
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (isBusy || isUnchangedEdit) {
@@ -300,40 +287,39 @@ export function RegistrationScreen() {
       return
     }
 
-    setIsSubmitting(true)
     setWriteSnapshot(data)
-
-    try {
-      await saveMeasurementByDate(date, input)
-      await refreshHomeData(queryClient)
-      toast.showSuccess(`Medida de ${formatDayMonth(date)} salva`)
-      navigate("/")
-    } catch (error) {
-      toast.showError(formatApiErrorMessage(error))
-      setWriteSnapshot(null)
-      setIsSubmitting(false)
-    }
+    saveMutation.mutate(
+      { date, input },
+      {
+        onError: (error) => {
+          toast.showError(formatApiErrorMessage(error))
+          setWriteSnapshot(null)
+        },
+        onSuccess: () => {
+          toast.showSuccess(`Medida de ${formatDayMonth(date)} salva`)
+          navigate("/")
+        },
+      },
+    )
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!data?.measurement) {
       return
     }
 
-    setIsDeleting(true)
     setWriteSnapshot(data)
-
-    try {
-      await deleteMeasurement(data.measurement.id)
-      await refreshHomeData(queryClient)
-      toast.showSuccess(`Medida de ${formatDayMonth(date)} excluída`)
-      navigate("/")
-    } catch (error) {
-      toast.showError(formatApiErrorMessage(error))
-      setWriteSnapshot(null)
-      setIsDeleting(false)
-      setDialog(null)
-    }
+    deleteMutation.mutate(data.measurement.id, {
+      onError: (error) => {
+        toast.showError(formatApiErrorMessage(error))
+        setWriteSnapshot(null)
+        setDialog(null)
+      },
+      onSuccess: () => {
+        toast.showSuccess(`Medida de ${formatDayMonth(date)} excluída`)
+        navigate("/")
+      },
+    })
   }
 
   const badge = isLoading ? (

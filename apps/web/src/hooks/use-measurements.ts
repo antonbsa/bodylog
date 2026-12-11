@@ -1,25 +1,40 @@
 import {
   useInfiniteQuery,
+  useMutation,
   useQuery,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
 } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
 
 import { formatApiErrorMessage } from "@errors"
 import { getWeeklyDashboard } from "@/api/dashboard"
 import { getHistoryWeeks } from "@/api/history"
-import { getMeasurementByDate, listMeasurements } from "@/api/measurements"
-import { queryKeys } from "@/api/query-keys"
+import {
+  deleteMeasurement,
+  exportMeasurementsCsv,
+  getMeasurementByDate,
+  importMeasurementsCsv,
+  listMeasurements,
+  previewMeasurementsCsv,
+  saveMeasurementByDate,
+} from "@/api/measurements"
+import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { getTrends } from "@/api/trends"
 import {
   getMonthRange,
+  getTodayIsoDate,
   isPastOrTodayIsoDate,
   parseIsoDate,
   shiftIsoDate,
 } from "@/lib/date-format"
 import type { HistoryWeeksPage } from "@contracts/history"
-import type { ListedMeasurement, Measurement } from "@contracts/measurements"
+import type {
+  ListedMeasurement,
+  Measurement,
+  MeasurementInput,
+} from "@contracts/measurements"
 
 // The list endpoint caps `limit` at 100, which covers any month.
 const MONTH_LIMIT = 100
@@ -184,4 +199,77 @@ export function useHistoryWeeksQuery() {
 
 export function useTrends() {
   return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
+}
+
+/** Awaits fresh data for what Início reads, so it never mounts on pre-write cache; failed refetches don't throw. */
+async function refreshHomeData(queryClient: QueryClient) {
+  const today = getTodayIsoDate()
+
+  // Invalidation refetches only active queries; Início's queries are inactive while Registro is open.
+  await Promise.all([
+    invalidateMeasurementData(queryClient),
+    ...[queryKeys.dashboard, queryKeys.sevenDays(today)].map((queryKey) =>
+      queryClient.refetchQueries({ exact: true, queryKey, type: "inactive" }),
+    ),
+  ])
+}
+
+/** Saves the record of a date; stays pending until Início's data is fresh. */
+export function useSaveMeasurement() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({
+      date,
+      input,
+    }: {
+      date: string
+      input: MeasurementInput
+    }) => {
+      await saveMeasurementByDate(date, input)
+      await refreshHomeData(queryClient)
+    },
+  })
+}
+
+/** Deletes a record by id; stays pending until Início's data is fresh. */
+export function useDeleteMeasurement() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await deleteMeasurement(id)
+      await refreshHomeData(queryClient)
+    },
+  })
+}
+
+/** Validates a CSV on the server without writing anything. */
+export function usePreviewMeasurementsCsv() {
+  return useMutation({ mutationFn: previewMeasurementsCsv })
+}
+
+/** Imports a CSV; stays pending until the measurement queries are refreshed. */
+export function useImportMeasurementsCsv() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({
+      file,
+      skipInvalid,
+    }: {
+      file: File
+      skipInvalid: boolean
+    }) => {
+      const result = await importMeasurementsCsv(file, { skipInvalid })
+
+      await invalidateMeasurementData(queryClient)
+
+      return result
+    },
+  })
+}
+
+export function useExportMeasurementsCsv() {
+  return useMutation({ mutationFn: exportMeasurementsCsv })
 }
