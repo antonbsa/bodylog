@@ -1,6 +1,4 @@
-import { useRef } from "react"
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
-import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
@@ -10,15 +8,13 @@ import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "@errors"
 import { JOINT_PAIN_LABEL } from "@domain/joints"
-import type { OptionalMeasurementField, SessionUser } from "@contracts/auth"
-import { updateProfile } from "@/api/auth"
-import { queryKeys } from "@/api/query-keys"
-import { useSessionUser } from "@/hooks/use-session-user"
-import { useToast } from "@/hooks/use-toast"
+import type { OptionalMeasurementField } from "@contracts/auth"
 import {
-  enabledMeasurementFields,
-  toggleMeasurementField,
-} from "@/lib/measurement-fields"
+  useSessionUser,
+  useToggleMeasurementField,
+} from "@/hooks/use-session-user"
+import { useToast } from "@/hooks/use-toast"
+import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import { PageTitle } from "@/components/page-title"
 import {
   SettingsRowText,
@@ -68,76 +64,16 @@ const GROUPS: Array<{
   },
 ]
 
-// A request that never answers would hold every later save in the queue behind it.
-const SAVE_TIMEOUT_MS = 15_000
-
 const groupTitleClass = "pt-3 text-xs font-semibold text-muted-foreground"
 
 /** Ajustes subscreen that picks which optional fields Registro, Início, Tendências and Histórico show (ADR 0052); each switch saves at once. */
 export function MeasurementFieldsScreen() {
-  const queryClient = useQueryClient()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const enabled = enabledMeasurementFields(user)
-  // Saves run one after another so the server applies them in click order; only the latest one writes the cache.
-  const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
-  const latestSave = useRef(0)
-  const confirmedFields = useRef(user?.measurementFields ?? null)
-
-  if (user && confirmedFields.current === null) {
-    confirmedFields.current = user.measurementFields
-  }
-
-  function handleToggle(field: OptionalMeasurementField, on: boolean) {
-    const current = queryClient.getQueryData<SessionUser>(queryKeys.sessionUser)
-
-    if (!current) {
-      return
-    }
-
-    const next = toggleMeasurementField(
-      enabledMeasurementFields(current),
-      field,
-      on,
-    )
-    const save = ++latestSave.current
-
-    queryClient.setQueryData(queryKeys.sessionUser, {
-      ...current,
-      measurementFields: next,
-    })
-
-    saveQueue.current = saveQueue.current.then(() =>
-      updateProfile(
-        { measurementFields: next },
-        AbortSignal.timeout(SAVE_TIMEOUT_MS),
-      )
-        .then((updated) => {
-          confirmedFields.current = updated.measurementFields
-
-          if (save === latestSave.current) {
-            queryClient.setQueryData(queryKeys.sessionUser, updated)
-          }
-        })
-        .catch((error: unknown) => {
-          // A superseded failure stays silent: the later save carries its change.
-          if (save !== latestSave.current) {
-            return
-          }
-
-          // Only the field list reverts; other profile edits made since stay.
-          queryClient.setQueryData<SessionUser>(
-            queryKeys.sessionUser,
-            (cached) =>
-              cached && {
-                ...cached,
-                measurementFields: confirmedFields.current ?? [],
-              },
-          )
-          toast.showError(formatApiErrorMessage(error))
-        }),
-    )
-  }
+  const handleToggle = useToggleMeasurementField((error) =>
+    toast.showError(formatApiErrorMessage(error)),
+  )
 
   return (
     <>

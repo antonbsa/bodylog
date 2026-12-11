@@ -1,24 +1,21 @@
 import { useEffect, useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { formatApiErrorMessage } from "@errors"
 import type { PushSubscriptionRequest } from "@contracts/push"
-import { updateProfile } from "@/api/auth"
 import { getVapidPublicKey, savePushSubscription } from "@/api/push"
-import { queryKeys } from "@/api/query-keys"
 import { getDeviceSubscription, unsubscribeDevice } from "@/lib/push-device"
 import {
   isPushSupported,
   urlBase64ToUint8Array,
 } from "@/routes/settings/push-support"
 import { getCachedReminderOn, saveCachedReminderOn } from "@/lib/reminder-cache"
-import { useSessionUser } from "@/hooks/use-session-user"
+import { useSessionUser, useUpdateProfile } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 
 /** Subscription state of this device: cached until the browser answers; `null` while neither is known. */
 export function usePushReminder() {
-  const queryClient = useQueryClient()
+  const updateProfile = useUpdateProfile()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const isSupported = isPushSupported(window)
@@ -78,11 +75,7 @@ export function usePushReminder() {
 
     // The first time on saves the default time; later times keep the stored one.
     if (user?.reminderTime === null) {
-      const updated = await updateProfile({
-        reminderTime: DEFAULT_REMINDER_TIME,
-      })
-
-      queryClient.setQueryData(queryKeys.sessionUser, updated)
+      await updateProfile.mutateAsync({ reminderTime: DEFAULT_REMINDER_TIME })
     }
 
     const registration = await navigator.serviceWorker.ready

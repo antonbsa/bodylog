@@ -1,6 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from "react"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
@@ -17,8 +16,6 @@ import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
 import { formatApiErrorMessage } from "@errors"
 import { BusyLabel } from "@/components/busy-button"
 import { PageTitle } from "@/components/page-title"
-import { updateProfile } from "@/api/auth"
-import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import {
   useExportMeasurementsCsv,
   useImportMeasurementsCsv,
@@ -38,7 +35,7 @@ import {
   settingsRowClass,
 } from "@/routes/settings/settings-row"
 import { useSession } from "@/hooks/use-session"
-import { useSessionUser } from "@/hooks/use-session-user"
+import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 import {
   getThemePreference,
@@ -61,12 +58,12 @@ const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
 ]
 
 export function SettingsScreen() {
-  const queryClient = useQueryClient()
   const { logout } = useSession()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
-  const [isSavingHeight, setIsSavingHeight] = useState(false)
+  const saveHeight = useSaveHeight()
+  const isSavingHeight = saveHeight.isPending
   const themePreference = useSyncExternalStore(
     subscribeToTheme,
     getThemePreference,
@@ -88,18 +85,13 @@ export function SettingsScreen() {
   const importFileInputRef = useRef<HTMLInputElement | null>(null)
 
   function handleSaveHeight(heightCm: number) {
-    setIsSavingHeight(true)
-
-    updateProfile({ heightCm })
-      .then(async (updatedUser) => {
-        queryClient.setQueryData(queryKeys.sessionUser, updatedUser)
-        // BMI on every screen comes from the height.
-        await invalidateMeasurementData(queryClient)
+    saveHeight.mutate(heightCm, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSuccess: () => {
         setIsHeightDialogOpen(false)
         toast.showSuccess("Altura salva")
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setIsSavingHeight(false))
+      },
+    })
   }
 
   function handleHeightDialogOpenChange(open: boolean) {
