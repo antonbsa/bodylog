@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 
 import { clearReminderOnceLogged } from "@/routes/home/daily-reminder"
-import { useSevenDayRecords } from "@/routes/home/use-seven-day-records"
+import { useSevenDayRecords } from "@/hooks/use-measurements"
 
 /** Clears the daily reminder's leftovers whenever the 7-day records show today logged. */
 export function useClearDailyReminder(today: string) {

@@ -1,24 +1,28 @@
 import { useEffect, useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { formatApiErrorMessage } from "@errors"
 import type { PushSubscriptionRequest } from "@contracts/push"
-import { updateProfile } from "@/api/auth"
-import { getVapidPublicKey, savePushSubscription } from "@/api/push"
-import { queryKeys } from "@/api/query-keys"
-import { getDeviceSubscription, unsubscribeDevice } from "@/lib/push-device"
+import { getDeviceSubscription } from "@/lib/push-device"
 import {
   isPushSupported,
   urlBase64ToUint8Array,
 } from "@/routes/settings/push-support"
 import { getCachedReminderOn, saveCachedReminderOn } from "@/lib/reminder-cache"
-import { useSessionUser } from "@/hooks/use-session-user"
+import {
+  useFetchVapidPublicKey,
+  useSavePushSubscription,
+  useUnsubscribeDevice,
+} from "@/hooks/use-push"
+import { useSessionUser, useUpdateProfile } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 
 /** Subscription state of this device: cached until the browser answers; `null` while neither is known. */
 export function usePushReminder() {
-  const queryClient = useQueryClient()
+  const updateProfile = useUpdateProfile()
+  const { mutateAsync: saveSubscription } = useSavePushSubscription()
+  const { mutateAsync: unsubscribe } = useUnsubscribeDevice()
+  const fetchVapidPublicKey = useFetchVapidPublicKey()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const isSupported = isPushSupported(window)
@@ -53,7 +57,7 @@ export function usePushReminder() {
         setIsOn(subscription !== null)
 
         if (subscription) {
-          savePushSubscription(
+          saveSubscription(
             subscription.toJSON() as PushSubscriptionRequest,
           ).catch(() => undefined)
         }
@@ -63,7 +67,7 @@ export function usePushReminder() {
     return () => {
       isCurrent = false
     }
-  }, [isSupported])
+  }, [isSupported, saveSubscription])
 
   async function enable() {
     if (Notification.permission !== "granted") {
@@ -78,23 +82,17 @@ export function usePushReminder() {
 
     // The first time on saves the default time; later times keep the stored one.
     if (user?.reminderTime === null) {
-      const updated = await updateProfile({
-        reminderTime: DEFAULT_REMINDER_TIME,
-      })
-
-      queryClient.setQueryData(queryKeys.sessionUser, updated)
+      await updateProfile.mutateAsync({ reminderTime: DEFAULT_REMINDER_TIME })
     }
 
     const registration = await navigator.serviceWorker.ready
     const subscription = await registration.pushManager.subscribe({
-      applicationServerKey: urlBase64ToUint8Array(await getVapidPublicKey()),
+      applicationServerKey: urlBase64ToUint8Array(await fetchVapidPublicKey()),
       userVisibleOnly: true,
     })
 
     try {
-      await savePushSubscription(
-        subscription.toJSON() as PushSubscriptionRequest,
-      )
+      await saveSubscription(subscription.toJSON() as PushSubscriptionRequest)
     } catch (error) {
       // A browser subscription without an API row would look on while nothing is sent.
       await subscription.unsubscribe().catch(() => undefined)
@@ -105,7 +103,7 @@ export function usePushReminder() {
   }
 
   async function disable() {
-    await unsubscribeDevice()
+    await unsubscribe()
     setIsOn(false)
   }
 

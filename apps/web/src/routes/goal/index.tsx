@@ -5,11 +5,6 @@ import {
   type ReactNode,
   type SubmitEvent,
 } from "react"
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 
@@ -34,11 +29,9 @@ import type {
   GoalStartBound,
   GoalType,
 } from "@contracts/goals"
-import { getGoalAtStart, saveGoal } from "@/api/goal"
-import { queryKeys } from "@/api/query-keys"
 import { Button } from "@/components/busy-button"
 import { LoadingText } from "@/components/loading-text"
-import { useGoal } from "@/hooks/use-goal"
+import { useGoal, useGoalAtStart, useSaveGoal } from "@/hooks/use-goal"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
@@ -149,7 +142,6 @@ function GoalEditor({
   /** The start reference of today; the form refetches it when the start date moves. */
   startReference: GoalMetricValues
 }) {
-  const queryClient = useQueryClient()
   const toast = useToast()
   const { navigate } = useTabNavigate()
   const today = getTodayIsoDate()
@@ -157,12 +149,12 @@ function GoalEditor({
     goal ? goalToForm(goal) : emptyGoalForm(today),
   )
   const [state, setState] = useState(initial)
-  const referenceQuery = useQuery({
-    enabled: state.startDate !== today,
-    placeholderData: keepPreviousData,
-    queryFn: () => getGoalAtStart(state.startDate),
-    queryKey: queryKeys.goalAtStart(state.startDate),
-  })
+  const referenceQuery = useGoalAtStart(
+    state.startDate,
+    state.startDate !== today,
+  )
+  const saveMutation = useSaveGoal()
+  const isSaving = saveMutation.isPending
   const startReference =
     state.startDate === today
       ? todayReference
@@ -172,7 +164,6 @@ function GoalEditor({
     state.startDate !== today &&
     (referenceQuery.isFetching || referenceQuery.isPlaceholderData)
   const [showErrors, setShowErrors] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const footerRef = useRef<HTMLElement | null>(null)
   const currentWeightKg = startReference?.weightKg ?? null
@@ -190,7 +181,7 @@ function GoalEditor({
     navigate(SETTINGS_PATH)
   }
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (isSaving) {
@@ -207,17 +198,13 @@ function GoalEditor({
       return
     }
 
-    setIsSaving(true)
-
-    try {
-      await saveGoal(result.value)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.goal })
-      toast.showSuccess("Meta salva.")
-      leave()
-    } catch (error) {
-      toast.showError(formatApiErrorMessage(error))
-      setIsSaving(false)
-    }
+    saveMutation.mutate(result.value, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSuccess: () => {
+        toast.showSuccess("Meta salva.")
+        leave()
+      },
+    })
   }
 
   const numberFieldProps = {

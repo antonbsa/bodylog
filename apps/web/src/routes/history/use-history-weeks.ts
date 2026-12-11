@@ -1,9 +1,6 @@
-import { useInfiniteQuery, type InfiniteData } from "@tanstack/react-query"
-
 import { formatApiErrorMessage } from "@errors"
-import { getHistoryWeeks } from "@/api/history"
-import { queryKeys } from "@/api/query-keys"
-import type { HistoryWeek, HistoryWeeksPage } from "@contracts/history"
+import { useHistoryWeeksQuery } from "@/hooks/use-measurements"
+import type { HistoryWeek } from "@contracts/history"
 
 export type HistoryWeeksState = {
   hasMore: boolean
@@ -19,18 +16,7 @@ export function useHistoryWeeks(): {
   reload: () => void
   state: HistoryWeeksState
 } {
-  const query = useInfiniteQuery<
-    HistoryWeeksPage,
-    Error,
-    InfiniteData<HistoryWeeksPage, string | undefined>,
-    typeof queryKeys.historyWeeks,
-    string | undefined
-  >({
-    getNextPageParam: (lastPage) => lastPage.nextBefore ?? undefined,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => getHistoryWeeks(pageParam),
-    queryKey: queryKeys.historyWeeks,
-  })
+  const query = useHistoryWeeksQuery()
 
   const weeks = query.data?.pages.flatMap((page) => page.weeks) ?? []
   const status = query.data ? "loaded" : query.isError ? "error" : "loading"

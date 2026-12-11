@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 
 import { formatApiErrorMessage } from "@errors"
 import {
@@ -18,8 +17,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/busy-button"
-import { createApiToken } from "@/api/api-tokens"
-import { queryKeys } from "@/api/query-keys"
+import { useCreateApiToken } from "@/hooks/use-api-tokens"
 import { useCopyFeedback } from "@/routes/settings/use-copy-feedback"
 import { CopyButton } from "@/routes/settings/copy-button"
 import { CopyStatus } from "@/routes/settings/copy-status"
@@ -36,10 +34,10 @@ export function CreateApiTokenDialog({
   onOpenChange,
   open,
 }: CreateApiTokenDialogProps) {
-  const queryClient = useQueryClient()
   const [name, setName] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
+  const createMutation = useCreateApiToken()
+  const isCreating = createMutation.isPending
   const [createdToken, setCreatedToken] = useState<string | null>(null)
   const { copy, copyStatus, isFading, isJustCopied, reset } = useCopyFeedback()
   const [isCopyFromIcon, setIsCopyFromIcon] = useState(false)
@@ -78,19 +76,14 @@ export function CreateApiTokenDialog({
       return
     }
 
-    setIsCreating(true)
     setError(null)
-
-    createApiToken(normalizedName)
-      .then(async (created) => {
+    createMutation.mutate(normalizedName, {
+      onError: (createError) => setError(formatApiErrorMessage(createError)),
+      onSuccess: (created) => {
         setCreatedToken(created.token)
         copyToken(created.token)
-        await queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens })
-      })
-      .catch((createError: unknown) =>
-        setError(formatApiErrorMessage(createError)),
-      )
-      .finally(() => setIsCreating(false))
+      },
+    })
   }
 
   /** Copies the token; with `fromIcon`, the icon also turns into a check until the feedback fades. */

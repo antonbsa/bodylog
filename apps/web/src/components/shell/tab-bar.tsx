@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query"
 import { NavLink, useLocation } from "react-router"
 
 import { cn } from "@/lib/utils"
-import { lookupQuery } from "@/hooks/use-registration-data"
+import { lookupQuery } from "@/hooks/use-measurements"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { getTodayIsoDate } from "@/lib/date-format"
 

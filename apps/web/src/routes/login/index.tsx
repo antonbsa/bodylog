@@ -11,8 +11,8 @@ import {
   authTitleClass,
   linkClass,
 } from "@/components/shell/auth-shell"
-import { devLogin } from "@/api/auth"
 import { useSession } from "@/hooks/use-session"
+import { useDevLogin } from "@/hooks/use-session-user"
 import {
   getSignInErrorMessage,
   withoutSignInError,
@@ -23,7 +23,8 @@ export function LoginScreen() {
   const [errorMessage, setErrorMessage] = useState(
     () => getSignInErrorMessage(window.location.search) ?? "",
   )
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const devLoginMutation = useDevLogin()
+  const isSubmitting = devLoginMutation.isPending
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("error")) {
@@ -35,20 +36,18 @@ export function LoginScreen() {
     }
   }, [])
 
-  async function handleDevLogin() {
+  function handleDevLogin() {
     setErrorMessage("")
-    setIsSubmitting(true)
+    devLoginMutation.mutate(undefined, {
+      onSuccess: async (result) => {
+        if (result.ok) {
+          await completeLogin()
+          return
+        }
 
-    const result = await devLogin()
-
-    setIsSubmitting(false)
-
-    if (result.ok) {
-      await completeLogin()
-      return
-    }
-
-    setErrorMessage(formatApiErrorMessage(result.error))
+        setErrorMessage(formatApiErrorMessage(result.error))
+      },
+    })
   }
 
   return (

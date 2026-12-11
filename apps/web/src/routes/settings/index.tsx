@@ -1,6 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from "react"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
@@ -17,13 +16,11 @@ import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
 import { formatApiErrorMessage } from "@errors"
 import { BusyLabel } from "@/components/busy-button"
 import { PageTitle } from "@/components/page-title"
-import { updateProfile } from "@/api/auth"
-import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import {
-  exportMeasurementsCsv,
-  importMeasurementsCsv,
-  previewMeasurementsCsv,
-} from "@/api/measurements"
+  useExportMeasurementsCsv,
+  useImportMeasurementsCsv,
+  usePreviewMeasurementsCsv,
+} from "@/hooks/use-measurements"
 import type { CsvImportPreview } from "@contracts/measurements"
 import { AiAgentsSection } from "@/routes/settings/ai-agents-section"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
@@ -38,7 +35,7 @@ import {
   settingsRowClass,
 } from "@/routes/settings/settings-row"
 import { useSession } from "@/hooks/use-session"
-import { useSessionUser } from "@/hooks/use-session-user"
+import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 import {
   getThemePreference,
@@ -61,21 +58,24 @@ const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
 ]
 
 export function SettingsScreen() {
-  const queryClient = useQueryClient()
   const { logout } = useSession()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
-  const [isSavingHeight, setIsSavingHeight] = useState(false)
+  const saveHeight = useSaveHeight()
+  const isSavingHeight = saveHeight.isPending
   const themePreference = useSyncExternalStore(
     subscribeToTheme,
     getThemePreference,
   )
   const [calendarWeekStart, setCalendarWeekStart] =
     useState(getCalendarWeekStart)
-  const [isExporting, setIsExporting] = useState(false)
-  const [isPreviewing, setIsPreviewing] = useState(false)
-  const [isImporting, setIsImporting] = useState(false)
+  const exportMutation = useExportMeasurementsCsv()
+  const previewMutation = usePreviewMeasurementsCsv()
+  const importMutation = useImportMeasurementsCsv()
+  const isExporting = exportMutation.isPending
+  const isPreviewing = previewMutation.isPending
+  const isImporting = importMutation.isPending
   const [pendingImport, setPendingImport] = useState<{
     file: File
     preview: CsvImportPreview
@@ -85,18 +85,13 @@ export function SettingsScreen() {
   const importFileInputRef = useRef<HTMLInputElement | null>(null)
 
   function handleSaveHeight(heightCm: number) {
-    setIsSavingHeight(true)
-
-    updateProfile({ heightCm })
-      .then(async (updatedUser) => {
-        queryClient.setQueryData(queryKeys.sessionUser, updatedUser)
-        // BMI on every screen comes from the height.
-        await invalidateMeasurementData(queryClient)
+    saveHeight.mutate(heightCm, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSuccess: () => {
         setIsHeightDialogOpen(false)
         toast.showSuccess("Altura salva")
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setIsSavingHeight(false))
+      },
+    })
   }
 
   function handleHeightDialogOpenChange(open: boolean) {
@@ -120,10 +115,9 @@ export function SettingsScreen() {
   }
 
   function handleExportCsv() {
-    setIsExporting(true)
-
-    exportMeasurementsCsv()
-      .then((csvBlob) => {
+    exportMutation.mutate(undefined, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSuccess: (csvBlob) => {
         const url = URL.createObjectURL(csvBlob)
         const link = document.createElement("a")
 
@@ -132,9 +126,8 @@ export function SettingsScreen() {
         link.click()
         URL.revokeObjectURL(url)
         toast.showSuccess("CSV exportado")
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setIsExporting(false))
+      },
+    })
   }
 
   function handleChooseImportFile(file: File | undefined) {
@@ -146,12 +139,10 @@ export function SettingsScreen() {
       return
     }
 
-    setIsPreviewing(true)
-
-    previewMeasurementsCsv(file)
-      .then((preview) => setPendingImport({ file, preview }))
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setIsPreviewing(false))
+    previewMutation.mutate(file, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSuccess: (preview) => setPendingImport({ file, preview }),
+    })
   }
 
   function handleConfirmImport(skipInvalid: boolean) {
@@ -159,18 +150,15 @@ export function SettingsScreen() {
       return
     }
 
-    setIsImporting(true)
-
-    importMeasurementsCsv(pendingImport.file, { skipInvalid })
-      .then(async (result) => {
-        await invalidateMeasurementData(queryClient)
-        toast.showSuccess(formatImportResultMessage(result))
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => {
-        setIsImporting(false)
-        setPendingImport(null)
-      })
+    importMutation.mutate(
+      { file: pendingImport.file, skipInvalid },
+      {
+        onError: (error) => toast.showError(formatApiErrorMessage(error)),
+        onSettled: () => setPendingImport(null),
+        onSuccess: (result) =>
+          toast.showSuccess(formatImportResultMessage(result)),
+      },
+    )
   }
 
   function handleLogoutDialogOpenChange(open: boolean) {

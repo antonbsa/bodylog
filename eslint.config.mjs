@@ -71,6 +71,18 @@ const NO_DRIZZLE_OUTSIDE_DB = {
   group: ["drizzle-orm", "drizzle-orm/**"],
   message: "Queries go in src/db/ (repositories), never in a route or service.",
 }
+const ROUTES_USE_HOOKS_MESSAGE =
+  "Routes read and write server data through the per-resource hooks in @/hooks (ADR 0059)."
+const NO_QUERY_CLIENT_IN_ROUTES = {
+  name: "@tanstack/react-query",
+  importNames: ["useQueryClient"],
+  message: ROUTES_USE_HOOKS_MESSAGE,
+}
+const NO_API_VALUE_IMPORT_IN_ROUTES = {
+  group: ["@/api/*"],
+  message: ROUTES_USE_HOOKS_MESSAGE,
+  allowTypeImports: true,
+}
 
 export default [
   {
@@ -125,6 +137,24 @@ export default [
           name: "fetch",
           message:
             "HTTP calls live in src/api/<resource>.ts on top of api() from api/client.ts.",
+        },
+      ],
+    },
+  },
+  {
+    // Flat config replaces rule options, so the apps/web/src entries are repeated.
+    files: ["apps/web/src/routes/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_ROUTES],
+          patterns: [
+            NO_API_SRC_IMPORT,
+            WEB_CONTRACTS_TYPE_ONLY,
+            NO_RELATIVE_WEB_IMPORT,
+            NO_API_VALUE_IMPORT_IN_ROUTES,
+          ],
         },
       ],
     },

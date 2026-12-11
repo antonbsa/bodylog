@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { useQueryClient } from "@tanstack/react-query"
 
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { Label } from "@/components/ui/label"
@@ -8,8 +7,7 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "@errors"
-import { updateProfile } from "@/api/auth"
-import { queryKeys } from "@/api/query-keys"
+import { useUpdateProfile } from "@/hooks/use-session-user"
 import { usePushReminder } from "@/routes/settings/use-push-reminder"
 import { useToast } from "@/hooks/use-toast"
 import { ReminderTimeDialog } from "@/routes/settings/reminder-time-dialog"
@@ -21,27 +19,27 @@ import {
 
 /** Ajustes group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {
-  const queryClient = useQueryClient()
   const toast = useToast()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
     usePushReminder()
   const [isTimeDialogOpen, setIsTimeDialogOpen] = useState(false)
-  const [isSavingTime, setIsSavingTime] = useState(false)
+  const saveTime = useUpdateProfile()
+  const isSavingTime = saveTime.isPending
   const time = user?.reminderTime ?? ""
   const timeZone =
     user?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
   function handleSaveTime(reminderTime: string) {
-    setIsSavingTime(true)
-
-    updateProfile({ reminderTime })
-      .then((updated) => {
-        queryClient.setQueryData(queryKeys.sessionUser, updated)
-        setIsTimeDialogOpen(false)
-        toast.showSuccess("Horário salvo")
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => setIsSavingTime(false))
+    saveTime.mutate(
+      { reminderTime },
+      {
+        onError: (error) => toast.showError(formatApiErrorMessage(error)),
+        onSuccess: () => {
+          setIsTimeDialogOpen(false)
+          toast.showSuccess("Horário salvo")
+        },
+      },
+    )
   }
 
   function handleTimeDialogOpenChange(open: boolean) {
