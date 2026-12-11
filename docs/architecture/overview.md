@@ -121,7 +121,7 @@ A `* * * * *` Cron Trigger in `[env.production]` only (preview sends nothing) ca
 
 ## Database
 
-Cloudflare D1 today, with a planned later migration to serverless Postgres. The app avoids spreading database-specific logic across handlers. SQL and persistence details should be isolated behind repositories.
+Cloudflare D1 today, with a planned later migration to serverless Postgres. The app avoids spreading database-specific logic across handlers. SQL and persistence details should be isolated behind repositories, which query D1 through Drizzle ORM from the schema in `apps/api/src/db/schema.ts` ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
 
 ## Suggested Layers
 

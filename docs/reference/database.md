@@ -1,6 +1,6 @@
 # Database
 
-The D1 (SQLite) schema: what each table holds, how the tables relate, which unique keys the write rules depend on, and the lifecycle of each status column. What a measurement means (fields, limits, derived values, weekly rules, CSV) is in [Measurements](measurements.md); why SQL stays behind repositories is in the [architecture overview](../architecture/overview.md#database). The [diagram](#diagram) lists every column with its type, checked against the migrations by `tests/api/database-doc.test.ts`; defaults and indexes live only in the migrations (`infra/migrations/`), the schema's source of truth.
+The D1 (SQLite) schema: what each table holds, how the tables relate, which unique keys the write rules depend on, and the lifecycle of each status column. What a measurement means (fields, limits, derived values, weekly rules, CSV) is in [Measurements](measurements.md); why SQL stays behind repositories is in the [architecture overview](../architecture/overview.md#database). The [diagram](#diagram) lists every column with its type, checked against the migrations by `tests/api/database-doc.test.ts`; the source of truth is `apps/api/src/db/schema.ts`, from which the migrations in `infra/migrations/` are generated ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)), and defaults live only there and in the migrations.
 
 ## Conventions
 
@@ -152,4 +152,4 @@ The write rules lean on these keys: a write that would duplicate one updates the
 
 ## Changing the Schema
 
-Add a new migration file in `infra/migrations/` (never edit an applied one) and update the repository in `apps/api/src/db/repositories/`. Update this page in the same change when a table, a relation, a unique key or an enumeration value changes, and [Measurements](measurements.md) when a measurement field or rule changes.
+Edit `apps/api/src/db/schema.ts` (the only hand-written definition of the database), run `npm run db:generate -- --name <snake_case_name>` to write the migration into `infra/migrations/`, and read the generated SQL before committing it (drizzle-kit may recreate a table for some SQLite changes). Never edit an applied migration. Update the repository in `apps/api/src/db/repositories/` when it needs the change, and this page in the same change when a table, a relation, a unique key or an enumeration value changes, and [Measurements](measurements.md) when a measurement field or rule changes. `npm run db:check` validates the generated files, and `tests/api/schema.test.ts` fails when `schema.ts` and the migrations disagree.

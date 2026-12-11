@@ -1,6 +1,7 @@
 ---
 status: Accepted
 area: platform
+amended-by: ["0060"]
 ---
 
 # 0045 — Timestamp-Prefixed D1 Migrations
@@ -11,7 +12,7 @@ Accepted
 
 ## Context
 
-Migrations are hand-written SQL in `infra/migrations/`, named `<NNNN>_<name>.sql` with the next four-digit number. Parallel worktrees branch from the same `main`, so two branches pick the same number. With no journal file, git merges both files without a conflict, and each PR passes CI on its own: the private repo can't require an up-to-date branch, and a merged PR's push to `main` doesn't rerun the checks. Once a duplicate lands on `main` it can't be renumbered, because wrangler tracks applied migrations by filename in `d1_migrations` and a renamed file re-runs and fails.
+Migrations were hand-written SQL in `infra/migrations/`, named `<NNNN>_<name>.sql` with the next four-digit number. Parallel worktrees branch from the same `main`, so two branches pick the same number. With no journal file, git merges both files without a conflict, and each PR passes CI on its own: the private repo can't require an up-to-date branch, and a merged PR's push to `main` doesn't rerun the checks. Once a duplicate lands on `main` it can't be renumbered, because wrangler tracks applied migrations by filename in `d1_migrations` and a renamed file re-runs and fails.
 
 ## Decision
 
@@ -25,4 +26,4 @@ Migrations are hand-written SQL in `infra/migrations/`, named `<NNNN>_<name>.sql
 - Parallel branches can't produce the same filename.
 - Migrations written in parallel are assumed independent, so a merge order that differs from timestamp order is accepted.
 - Filenames lose the ordinal, and the re-stamp step after merging `main` is manual.
-- Alternatives not taken: a `db:migration:new` scaffolding script and a journal file, since the SQL stays hand-written.
+- Alternatives not taken: a `db:migration:new` scaffolding script and a journal file, since the SQL stays hand-written. [ADR 0060](0060-drizzle-for-d1-queries-and-generated-migrations.md) now generates the SQL with drizzle-kit, which keeps a journal in `infra/migrations/meta/`; the naming above still holds.

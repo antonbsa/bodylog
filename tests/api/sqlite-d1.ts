@@ -9,7 +9,9 @@ type SqlValue = string | number | null
 export function createSqliteD1(): { d1: D1Database; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(":memory:")
 
-  for (const name of readdirSync(migrationsDir).sort()) {
+  for (const name of readdirSync(migrationsDir)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()) {
     sqlite.exec(readFileSync(new URL(name, migrationsDir), "utf8"))
   }
 
@@ -27,21 +29,58 @@ export function createSqliteD1(): { d1: D1Database; sqlite: DatabaseSync } {
       return this
     }
 
-    async run() {
-      const result = sqlite.prepare(this.sql).run(...this.bindings)
+    /** D1 returns `results` from `run()` too, so every statement runs through one path. */
+    private execute(returnArrays: boolean) {
+      const statement = sqlite.prepare(this.sql)
 
-      return { meta: { changes: Number(result.changes) }, success: true }
+      statement.setReturnArrays(returnArrays)
+
+      const columns = statement.columns().map((column) => column.name)
+
+      if (columns.length === 0) {
+        const result = statement.run(...this.bindings)
+
+        return { columns, meta: { changes: Number(result.changes) }, rows: [] }
+      }
+
+      const rows = statement.all(...this.bindings)
+      const changes = /^\s*(select|with|pragma)\b/i.test(this.sql)
+        ? 0
+        : Number(
+            (
+              sqlite.prepare("SELECT changes() AS changes").get() as {
+                changes: number
+              }
+            ).changes,
+          )
+
+      return { columns, meta: { changes }, rows }
+    }
+
+    private result(rows: unknown[], meta: { changes: number }) {
+      return { results: rows, success: true, meta }
+    }
+
+    async run() {
+      const { meta, rows } = this.execute(false)
+
+      return this.result(rows, meta)
+    }
+
+    async all() {
+      const { meta, rows } = this.execute(false)
+
+      return this.result(rows, meta)
+    }
+
+    async raw(options?: { columnNames?: boolean }) {
+      const { columns, rows } = this.execute(true)
+
+      return options?.columnNames ? [columns, ...rows] : rows
     }
 
     async first() {
       return sqlite.prepare(this.sql).get(...this.bindings) ?? null
-    }
-
-    async all() {
-      return {
-        results: sqlite.prepare(this.sql).all(...this.bindings),
-        success: true,
-      }
     }
   }
 

@@ -1,9 +1,13 @@
+import { and, eq, notInArray, sql } from "drizzle-orm"
+
 import {
   DEFAULT_MEASUREMENT_FIELDS,
   isOptionalMeasurementField,
   normalizeMeasurementFields,
 } from "../../../../../domain/measurement-fields"
 import type { OptionalMeasurementField } from "../../../../../contracts/auth"
+import { columnsWithout, createDb, type Db } from "../client"
+import { userIdentities, users } from "../schema"
 
 export type User = {
   id: string
@@ -31,18 +35,10 @@ export type ProviderProfile = {
   email: string | null
 }
 
-export type UserRow = {
-  id: string
-  display_name: string
-  email: string | null
-  height_cm: number | null
-  time_zone: string | null
-  reminder_time: string | null
-  measurement_fields: string | null
-}
+/** The user columns every read returns, shared with the session join. */
+export const userColumns = columnsWithout(users, "createdAt", "updatedAt")
 
-export const USER_COLUMNS =
-  "id, display_name, email, height_cm, time_zone, reminder_time, measurement_fields"
+export type UserRow = Omit<typeof users.$inferSelect, "createdAt" | "updatedAt">
 
 type UserRepositoryOptions = {
   createId?: () => string
@@ -51,57 +47,39 @@ type UserRepositoryOptions = {
 
 export class UserRepository {
   private readonly createId: () => string
+  private readonly db: Db
   private readonly now: () => Date
 
-  constructor(
-    private readonly db: D1Database,
-    options: UserRepositoryOptions = {},
-  ) {
+  constructor(d1: D1Database, options: UserRepositoryOptions = {}) {
+    this.db = createDb(d1)
     this.createId = options.createId ?? (() => crypto.randomUUID())
     this.now = options.now ?? (() => new Date())
   }
 
   async getById(id: string): Promise<User | null> {
-    const row = await this.db
-      .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`)
-      .bind(id)
-      .first<UserRow>()
+    const [row] = await this.db
+      .select(userColumns)
+      .from(users)
+      .where(eq(users.id, id))
 
     return row ? mapUserRow(row) : null
   }
 
   async updateProfile(id: string, update: ProfileUpdate): Promise<User | null> {
-    const assignments = ["updated_at = ?"]
-    const values: Array<number | string | null> = [this.now().toISOString()]
-
-    if (update.heightCm !== undefined) {
-      assignments.push("height_cm = ?")
-      values.push(update.heightCm)
-    }
-
-    if (update.timeZone !== undefined) {
-      assignments.push("time_zone = ?")
-      values.push(update.timeZone)
-    }
-
-    if (update.reminderTime !== undefined) {
-      assignments.push("reminder_time = ?")
-      values.push(update.reminderTime)
-    }
-
-    if (update.measurementFields !== undefined) {
-      assignments.push("measurement_fields = ?")
-      values.push(
-        JSON.stringify(normalizeMeasurementFields(update.measurementFields)),
-      )
-    }
-
-    const row = await this.db
-      .prepare(
-        `UPDATE users SET ${assignments.join(", ")} WHERE id = ? RETURNING ${USER_COLUMNS}`,
-      )
-      .bind(...values, id)
-      .first<UserRow>()
+    // Drizzle skips undefined values, so an absent key keeps the stored value.
+    const [row] = await this.db
+      .update(users)
+      .set({
+        updatedAt: this.now().toISOString(),
+        heightCm: update.heightCm,
+        timeZone: update.timeZone,
+        reminderTime: update.reminderTime,
+        measurementFields:
+          update.measurementFields &&
+          JSON.stringify(normalizeMeasurementFields(update.measurementFields)),
+      })
+      .where(eq(users.id, id))
+      .returning(userColumns)
 
     return row ? mapUserRow(row) : null
   }
@@ -109,78 +87,87 @@ export class UserRepository {
   /** Returns the identity's user with its display name and email refreshed; a new identity joins the user owning its verified email, or creates one. */
   async upsertFromProfile(profile: ProviderProfile): Promise<User> {
     const timestamp = this.now().toISOString()
-    const existing = await this.db
-      .prepare(
-        "SELECT user_id FROM user_identities WHERE provider = ? AND provider_user_id = ?",
-      )
-      .bind(profile.provider, profile.providerUserId)
-      .first<{ user_id: string }>()
+    const identity = and(
+      eq(userIdentities.provider, profile.provider),
+      eq(userIdentities.providerUserId, profile.providerUserId),
+    )
+    const [existing] = await this.db
+      .select({ userId: userIdentities.userId })
+      .from(userIdentities)
+      .where(identity)
 
     if (existing) {
       // A linked user keeps its email when this identity has no verified one; another identity may still verify it.
       await this.db.batch([
         this.db
-          .prepare(
-            "UPDATE users SET display_name = ?, email = COALESCE(?, email), updated_at = ? WHERE id = ?",
-          )
-          .bind(
-            profile.displayName,
-            profile.email,
-            timestamp,
-            existing.user_id,
-          ),
+          .update(users)
+          .set({
+            displayName: profile.displayName,
+            email: sql`COALESCE(${profile.email}, ${users.email})`,
+            updatedAt: timestamp,
+          })
+          .where(eq(users.id, existing.userId)),
         this.db
-          .prepare(
-            "UPDATE user_identities SET email = ? WHERE provider = ? AND provider_user_id = ?",
-          )
-          .bind(profile.email, profile.provider, profile.providerUserId),
+          .update(userIdentities)
+          .set({ email: profile.email })
+          .where(identity),
       ])
 
-      const user = await this.getById(existing.user_id)
+      const user = await this.getById(existing.userId)
 
       if (!user) {
-        throw new Error(`User ${existing.user_id} vanished during sign-in`)
+        throw new Error(`User ${existing.userId} vanished during sign-in`)
       }
 
       return user
     }
 
     const insertIdentity = (userId: string) =>
-      this.db
-        .prepare(
-          "INSERT INTO user_identities (provider, provider_user_id, user_id, email, created_at) VALUES (?, ?, ?, ?, ?)",
-        )
-        .bind(
-          profile.provider,
-          profile.providerUserId,
-          userId,
-          profile.email,
-          timestamp,
-        )
+      this.db.insert(userIdentities).values({
+        provider: profile.provider,
+        providerUserId: profile.providerUserId,
+        userId,
+        email: profile.email,
+        createdAt: timestamp,
+      })
     // Identity emails are stored only when verified, so a match here is always verified on both sides (ADR 0044).
-    const linked = profile.email
+    const [linked] = profile.email
       ? await this.db
-          .prepare(
-            "SELECT user_id FROM user_identities WHERE email = ? COLLATE NOCASE AND user_id NOT IN (SELECT user_id FROM user_identities WHERE provider = ?) ORDER BY created_at LIMIT 1",
+          .select({ userId: userIdentities.userId })
+          .from(userIdentities)
+          .where(
+            and(
+              sql`${userIdentities.email} = ${profile.email} COLLATE NOCASE`,
+              notInArray(
+                userIdentities.userId,
+                this.db
+                  .select({ userId: userIdentities.userId })
+                  .from(userIdentities)
+                  .where(eq(userIdentities.provider, profile.provider)),
+              ),
+            ),
           )
-          .bind(profile.email, profile.provider)
-          .first<{ user_id: string }>()
-      : null
+          .orderBy(userIdentities.createdAt)
+          .limit(1)
+      : []
 
     if (linked) {
       await this.db.batch([
         this.db
-          .prepare(
-            "UPDATE users SET display_name = ?, email = ?, updated_at = ? WHERE id = ?",
-          )
-          .bind(profile.displayName, profile.email, timestamp, linked.user_id),
-        insertIdentity(linked.user_id),
+          .update(users)
+          .set({
+            displayName: profile.displayName,
+            email: profile.email,
+            updatedAt: timestamp,
+          })
+          .where(eq(users.id, linked.userId)),
+        insertIdentity(linked.userId),
       ])
 
-      const user = await this.getById(linked.user_id)
+      const user = await this.getById(linked.userId)
 
       if (!user) {
-        throw new Error(`User ${linked.user_id} vanished during sign-in`)
+        throw new Error(`User ${linked.userId} vanished during sign-in`)
       }
 
       return user
@@ -189,11 +176,13 @@ export class UserRepository {
     const id = this.createId()
 
     await this.db.batch([
-      this.db
-        .prepare(
-          "INSERT INTO users (id, display_name, email, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-        )
-        .bind(id, profile.displayName, profile.email, timestamp, timestamp),
+      this.db.insert(users).values({
+        id,
+        displayName: profile.displayName,
+        email: profile.email,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      }),
       insertIdentity(id),
     ])
 
@@ -211,13 +200,8 @@ export class UserRepository {
 
 export function mapUserRow(row: UserRow): User {
   return {
-    id: row.id,
-    displayName: row.display_name,
-    email: row.email,
-    heightCm: row.height_cm,
-    timeZone: row.time_zone,
-    reminderTime: row.reminder_time,
-    measurementFields: parseMeasurementFields(row.measurement_fields),
+    ...row,
+    measurementFields: parseMeasurementFields(row.measurementFields),
   }
 }
 

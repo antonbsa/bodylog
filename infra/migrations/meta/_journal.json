@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796692190000,
+      "tag": "20261208010950_create_measurement_joint_pain",
+      "breakpoints": true
+    }
+  ]
+}

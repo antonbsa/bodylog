@@ -42,7 +42,7 @@ const WEB_BARREL_IMPORTS = [
     message: 'Import the locale from "react-day-picker/locale/pt-BR".',
   },
 ]
-// Selectors every api file gets, repositories included.
+// Selectors every api file gets.
 const API_SYNTAX = [...ASCII_ELLIPSIS]
 const SHARED_CODE_MESSAGE =
   "Each app imports only its own src/ plus root domain/ and contracts/."
@@ -62,10 +62,14 @@ const NO_RELATIVE_WEB_IMPORT = {
   message:
     "Import web source through @/, @domain/*, @contracts/* or @errors, not relative paths.",
 }
-const NO_SQL_OUTSIDE_REPOSITORIES = {
-  // SQL stays behind repositories so the planned move to Postgres touches only them.
-  selector: "CallExpression[callee.property.name='prepare']",
-  message: "SQL goes in src/db/repositories/, never in a route or service.",
+const NO_WEB_IMPORT = {
+  group: ["**/web/src/**"],
+  message: SHARED_CODE_MESSAGE,
+}
+const NO_DRIZZLE_OUTSIDE_DB = {
+  // Queries stay behind repositories so the planned move to Postgres touches only them.
+  group: ["drizzle-orm", "drizzle-orm/**"],
+  message: "Queries go in src/db/ (repositories), never in a route or service.",
 }
 
 export default [
@@ -135,21 +139,17 @@ export default [
       "no-restricted-imports": [
         "error",
         {
-          patterns: [
-            { group: ["**/web/src/**"], message: SHARED_CODE_MESSAGE },
-          ],
+          patterns: [NO_WEB_IMPORT, NO_DRIZZLE_OUTSIDE_DB],
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        NO_SQL_OUTSIDE_REPOSITORIES,
-        ...API_SYNTAX,
-      ],
+      "no-restricted-syntax": ["error", ...API_SYNTAX],
     },
   },
   {
-    files: ["apps/api/src/db/repositories/**"],
-    rules: { "no-restricted-syntax": ["error", ...API_SYNTAX] },
+    files: ["apps/api/src/db/**"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [NO_WEB_IMPORT] }],
+    },
   },
   {
     files: ["tests/e2e/**/*.spec.ts"],

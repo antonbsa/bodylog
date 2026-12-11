@@ -357,6 +357,21 @@ describe("MeasurementRepository", () => {
     ])
   })
 
+  it("skips rows with an offset and no limit", async () => {
+    const repository = createRepository(createDb())
+
+    for (const date of ["2026-06-08", "2026-06-09", "2026-06-10"]) {
+      await repository.create({ date, weightKg: 72 })
+    }
+
+    const measurements = await repository.list({ offset: 1, order: "asc" })
+
+    expect(measurements.map((measurement) => measurement.date)).toEqual([
+      "2026-06-09",
+      "2026-06-10",
+    ])
+  })
+
   it("returns the latest measurement before a date with to and limit 1", async () => {
     const repository = createRepository(createDb())
 

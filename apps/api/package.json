@@ -7,10 +7,13 @@
     "dev": "wrangler dev --envFile ../../.env.development --envFile ../../.env.local --port ${BODYLOG_API_PORT:-8787} --local-upstream localhost:${BODYLOG_WEB_PORT:-5173} --show-interactive-dev-session false",
     "deploy": "wrangler deploy --env production",
     "deploy:preview": "wrangler deploy --env preview",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts --prefix timestamp",
+    "db:check": "drizzle-kit check --config drizzle.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.7.0",
     "oauth4webapi": "^3.8.9",
     "zod": "^4.6.7"

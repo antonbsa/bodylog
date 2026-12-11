@@ -23,6 +23,8 @@ This applies local D1 migrations and seeds the default mock measurements only wh
 
 `npm run dev` does not run migrations or seed data, so starting the servers never changes development data unexpectedly.
 
+To change the schema, edit `apps/api/src/db/schema.ts`, run `npm run db:generate -- --name <snake_case_name>` to generate the migration into `infra/migrations/`, and `npm run db:setup` to apply it locally. `npm run db:check` validates the generated migration files ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
+
 Seed or update the default mocked measurements, or clear local measurements and seed them again:
 
 ```sh
