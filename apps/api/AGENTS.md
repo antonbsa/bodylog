@@ -1,36 +1,3 @@
 # API Guidance
 
-The Hono Worker in `apps/api/src`, backed by D1. Shared code lives at the repo root: request and response schemas in `contracts/`, pure rules and limits in `domain/`, error classes in `infra/errors.ts`, generated SQL in `infra/migrations/`. The API shares only those root folders with the web app.
-
-## Request validation
-
-- A request schema lives in `contracts/` next to its response. The handler calls `parseBody`, `parseQuery` or `parseInput` from `apps/api/src/http/request-validation.ts` with an error code.
-- A failed parse throws `createValidationError(code)`; the zod issues are never returned. A new rule adds a code to `ValidationErrorCode` and a row to its pt-BR message table.
-- Limits (lengths, ranges) come from `domain/`, not literals in a route.
-- Not zod today: path dates (`isDateOnly`), the goal PUT body (`validateGoalInput`), CSV multipart, and the collector and goal query strings. Follow the surrounding route when touching them.
-
-## Response contracts
-
-- Every JSON body is a schema in `contracts/`, exported with its inferred type under the same name. Handlers build the body with `satisfies <Contract>` and import it as a type only; production code never parses responses.
-- Symptom: a route works but is missing from the contract registry, so `tests/api/response-contracts.test.ts` fails. Every mounted route needs a `"METHOD /path"` entry in `RESPONSE_CONTRACTS` in `tests/api/contracts.ts`: `{ status: schema }`, or `{}` for redirects, HTML, CSV, Markdown and MCP. Error statuses need no entry.
-- API tests read bodies through `readBody(response, route, status)`, which checks status, content type and the whole body against the contract. A bare `response.json()` skips the shape check.
-
-## Per-request user and repositories
-
-- `requireSession` and `requireApiToken` set `user`, `userId` and `repositories` on the context. Handlers read `c.get("repositories")` and `c.get("user")`.
-- Repositories for user data (measurements, goals, API tokens) take the `userId` in the constructor and filter every statement by it. A new query on user data needs a case in `tests/api/user-isolation.test.ts`; a green feature test does not prove another user's rows stay out.
-- Session and user load in one statement (`tests/api/request-statements.test.ts` counts them); keep extra reads out of the middleware.
-- Lint restricts constructing repositories to code with no request user; the MCP tools receive the request's repositories.
-- The user's "today" and week come from `userTimeZone`, never the server clock.
-
-## Errors and logging
-
-- Throw an `AppError` subclass from `infra/errors.ts`; lint rejects `c.json` with a 4xx/5xx status. Messages and actions are pt-BR user text, codes are English constants.
-- `handleAppError` returns `AppError`s as is and logs nothing. Anything else logs one structured `console.error` entry and answers a generic 500 that never carries the cause (`tests/api/error-handling.test.ts`).
-- Logs never hold OAuth codes or tokens, session ids, CSV contents or measurement values. Symptom: a library error logged whole leaks a token response through `cause`; log `name: message` as `oauth-flow.ts` does.
-
-## Database
-
-- Queries go through Drizzle inside `apps/api/src/db/`. Use `sql` templates only for what Drizzle cannot express, and read rows with `columnsWithout` so internal columns stay out.
-- Change the schema, then run `npm run db:generate -- --name <snake_case_name>` and read the generated SQL (it can recreate a table). `npm run db:check` and `tests/api/schema.test.ts` catch schema and migration drift. After a rebase conflict in the migrations, follow ADR 0060.
-- D1 limits that bite here ([Cloudflare limits](https://developers.cloudflare.com/d1/platform/limits/)): 100 bound parameters per query, so filter by range or join instead of `IN (...)` over user rows (`readJointPain` does); a `db.batch()` counts as one query and is the transaction for multi-statement writes, and it needs at least one statement.
+The Hono Worker in `apps/api/src`, backed by D1.

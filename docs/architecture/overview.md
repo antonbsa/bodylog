@@ -245,7 +245,7 @@ Guidelines:
 - Treat CSV import/export as sensitive data movement.
 - Do not commit real personal data, exported CSV backups, secrets, or production database files.
 - Avoid health interpretation, diagnosis, recommendations, or motivational value judgments.
-- Scope every new query on user data to the session's user, and cover it in the user-isolation tests ([API conventions](../../apps/api/AGENTS.md#per-request-user-and-repositories)).
+- Scope every new query on user data to the session's user, and cover it in the user-isolation tests ([API conventions](../../apps/api/AGENTS.md)).
 
 ### Data Correctness
 
