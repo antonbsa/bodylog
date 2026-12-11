@@ -12,7 +12,7 @@ import {
   detailedGridColumns,
   simpleGridColumns,
   type HistoryView,
-} from "@/utils/history-view"
+} from "@/routes/history/history-view"
 import { filterShownMetrics, isMetricShown } from "@/lib/measurement-fields"
 import { formatFixed, formatOneDecimal } from "@/lib/number-format"
 import type { OptionalMeasurementField } from "@contracts/auth"

@@ -25,18 +25,18 @@ import {
   previewMeasurementsCsv,
 } from "@/api/measurements"
 import type { CsvImportPreview } from "@contracts/measurements"
-import { AiAgentsSection } from "@/screens/components/AiAgentsSection"
+import { AiAgentsSection } from "@/routes/settings/ai-agents-section"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
-import { CsvFormatDialog } from "@/screens/components/CsvFormatDialog"
-import { GoalSection } from "@/screens/components/GoalSection"
-import { HeightDialog } from "@/screens/components/HeightDialog"
-import { ImportPreviewDialog } from "@/screens/components/ImportPreviewDialog"
-import { ReminderSection } from "@/screens/components/ReminderSection"
+import { CsvFormatDialog } from "@/routes/settings/csv-format-dialog"
+import { GoalSection } from "@/routes/settings/goal-section"
+import { HeightDialog } from "@/routes/settings/height-dialog"
+import { ImportPreviewDialog } from "@/routes/settings/import-preview-dialog"
+import { ReminderSection } from "@/routes/settings/reminder-section"
 import {
   SettingsRowText,
   SettingsSection,
   settingsRowClass,
-} from "@/screens/components/SettingsRow"
+} from "@/routes/settings/settings-row"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 import {
@@ -49,8 +49,8 @@ import {
   getCalendarWeekStart,
   saveCalendarWeekStart,
 } from "@/lib/calendar-week-start"
-import { formatImportResultMessage } from "@/utils/csv-import-summary"
-import { formatHeight } from "@/utils/height"
+import { formatImportResultMessage } from "@/routes/settings/csv-import-summary"
+import { formatHeight } from "@/routes/settings/height"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 
 const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [

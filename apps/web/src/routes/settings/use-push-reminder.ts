@@ -8,7 +8,10 @@ import { updateProfile } from "@/api/auth"
 import { getVapidPublicKey, savePushSubscription } from "@/api/push"
 import { queryKeys } from "@/api/query-keys"
 import { getDeviceSubscription, unsubscribeDevice } from "@/lib/push-device"
-import { isPushSupported, urlBase64ToUint8Array } from "@/utils/push-support"
+import {
+  isPushSupported,
+  urlBase64ToUint8Array,
+} from "@/routes/settings/push-support"
 import { getCachedReminderOn, saveCachedReminderOn } from "@/lib/reminder-cache"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"

@@ -15,7 +15,7 @@ import { devLogin } from "@/api/auth"
 import {
   getSignInErrorMessage,
   withoutSignInError,
-} from "@/utils/sign-in-error"
+} from "@/routes/login/sign-in-error"
 
 type LoginScreenProps = {
   onLoginSuccess: () => void

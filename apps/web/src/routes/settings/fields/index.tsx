@@ -23,7 +23,7 @@ import { PageTitle } from "@/components/page-title"
 import {
   SettingsRowText,
   settingsRowClass,
-} from "@/screens/components/SettingsRow"
+} from "@/routes/settings/settings-row"
 
 const GROUPS: Array<{
   fields: Array<{ key: OptionalMeasurementField; label: string }>

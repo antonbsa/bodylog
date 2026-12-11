@@ -15,6 +15,15 @@
     "infra/**/*.ts",
     "../apps/api/src/**/*.ts",
     "../apps/web/src/lib/**/*.ts",
-    "../apps/web/src/utils/**/*.ts"
+    "../apps/web/src/routes/home/overview.ts",
+    "../apps/web/src/routes/home/daily-reminder.ts",
+    "../apps/web/src/routes/history/history-view.ts",
+    "../apps/web/src/routes/trends/trends.ts",
+    "../apps/web/src/routes/trends/goal-line.ts",
+    "../apps/web/src/routes/settings/api-tokens.ts",
+    "../apps/web/src/routes/settings/csv-import-summary.ts",
+    "../apps/web/src/routes/settings/height.ts",
+    "../apps/web/src/routes/settings/push-support.ts",
+    "../apps/web/src/routes/login/sign-in-error.ts"
   ]
 }

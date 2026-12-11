@@ -10,10 +10,10 @@ import { listApiTokens, revokeApiToken } from "@/api/api-tokens"
 import { queryKeys } from "@/api/query-keys"
 import { LoadingText } from "@/components/loading-text"
 import { useToast } from "@/hooks/use-toast"
-import { formatApiTokenDetails } from "@/utils/api-tokens"
+import { formatApiTokenDetails } from "@/routes/settings/api-tokens"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
-import { CreateApiTokenDialog } from "@/screens/components/CreateApiTokenDialog"
-import { settingsRowClass } from "@/screens/components/SettingsRow"
+import { CreateApiTokenDialog } from "@/routes/settings/create-api-token-dialog"
+import { settingsRowClass } from "@/routes/settings/settings-row"
 
 /** Rows of the Agentes de IA card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {

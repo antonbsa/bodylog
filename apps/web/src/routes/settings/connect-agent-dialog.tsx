@@ -16,10 +16,10 @@ import {
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
 import { Button } from "@/components/busy-button"
-import { useCopyFeedback } from "@/hooks/useCopyFeedback"
-import { CopyButton } from "@/screens/components/CopyButton"
-import { CopyStatus } from "@/screens/components/CopyStatus"
-import { settingsRowClass } from "@/screens/components/SettingsRow"
+import { useCopyFeedback } from "@/routes/settings/use-copy-feedback"
+import { CopyButton } from "@/routes/settings/copy-button"
+import { CopyStatus } from "@/routes/settings/copy-status"
+import { settingsRowClass } from "@/routes/settings/settings-row"
 
 const CLIENTS = [
   { label: "Claude.ai", value: "claude-ai" },

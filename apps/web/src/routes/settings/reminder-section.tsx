@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@errors"
 import { updateProfile } from "@/api/auth"
 import { queryKeys } from "@/api/query-keys"
-import { usePushReminder } from "@/hooks/usePushReminder"
+import { usePushReminder } from "@/routes/settings/use-push-reminder"
 import { useToast } from "@/hooks/use-toast"
-import { ReminderTimeDialog } from "@/screens/components/ReminderTimeDialog"
+import { ReminderTimeDialog } from "@/routes/settings/reminder-time-dialog"
 import {
   SettingsRowText,
   SettingsSection,
   settingsRowClass,
-} from "@/screens/components/SettingsRow"
+} from "@/routes/settings/settings-row"
 
 /** Ajustes group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {

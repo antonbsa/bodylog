@@ -5,7 +5,7 @@ import {
   getImportAction,
   describeImportErrorGroup,
   groupImportErrors,
-} from "../../apps/web/src/utils/csv-import-summary"
+} from "../../apps/web/src/routes/settings/csv-import-summary"
 import type { CsvImportPreview } from "../../contracts/measurements"
 
 const preview: CsvImportPreview = {

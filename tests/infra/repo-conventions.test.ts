@@ -156,10 +156,7 @@ describe("eslint", () => {
       ).toContain("@typescript-eslint/no-restricted-imports")
     }
     expect(
-      lintedRules(
-        "apps/web/src/screens/components/sample.tsx",
-        'import "../x"\n',
-      ),
+      lintedRules("apps/web/src/routes/home/sample.tsx", 'import "../x"\n'),
     ).toContain("@typescript-eslint/no-restricted-imports")
     expect(
       lintedRules(

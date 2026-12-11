@@ -1,9 +1,9 @@
 import { PageTitle } from "@/components/page-title"
-import { OverviewCard } from "@/screens/components/OverviewCard"
-import { WeekCard } from "@/screens/components/WeekCard"
-import { useClearDailyReminder } from "@/hooks/useClearDailyReminder"
+import { OverviewCard } from "@/routes/home/overview-card"
+import { WeekCard } from "@/routes/home/week-card"
+import { useClearDailyReminder } from "@/routes/home/use-clear-daily-reminder"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
-import { useWeeklyDashboard } from "@/hooks/useWeeklyDashboard"
+import { useWeeklyDashboard } from "@/routes/home/use-weekly-dashboard"
 import { getTodayIsoDate } from "@/lib/date-format"
 
 export function HomeScreen() {

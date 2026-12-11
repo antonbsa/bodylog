@@ -5,7 +5,7 @@ import {
   getHistoryView,
   saveHistoryView,
   simpleGridColumns,
-} from "../../apps/web/src/utils/history-view"
+} from "../../apps/web/src/routes/history/history-view"
 
 const KEY = "bodylog-history-view"
 

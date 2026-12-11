@@ -8,14 +8,14 @@ import {
   WeekTitle,
   getHistoryColumns,
   rowClass,
-} from "@/screens/components/HistoryWeekCard"
+} from "@/routes/history/history-week-card"
 import { Button } from "@/components/busy-button"
 import { Skeleton } from "@/components/skeleton"
 import { PageTitle } from "@/components/page-title"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import type { OptionalMeasurementField } from "@contracts/auth"
-import { useHistoryWeeks } from "@/hooks/useHistoryWeeks"
+import { useHistoryWeeks } from "@/routes/history/use-history-weeks"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { getTodayIsoDate } from "@/lib/date-format"
@@ -23,7 +23,7 @@ import {
   getHistoryView,
   saveHistoryView,
   type HistoryView,
-} from "@/utils/history-view"
+} from "@/routes/history/history-view"
 
 const switchOptionClass = "grid h-full place-items-center rounded-md px-2"
 const switchOnClass = "bg-segment-on text-foreground shadow-xs dark:shadow-none"

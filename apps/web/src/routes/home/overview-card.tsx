@@ -13,7 +13,7 @@ import { Button } from "@/components/busy-button"
 import { Skeleton } from "@/components/skeleton"
 import { useGoal } from "@/hooks/use-goal"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
-import { useSevenDayRecords } from "@/hooks/useSevenDayRecords"
+import { useSevenDayRecords } from "@/routes/home/use-seven-day-records"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import type { GoalStatusKind } from "@contracts/goals"
 import type { GoalTone } from "@/lib/goal-tone"
@@ -22,7 +22,7 @@ import {
   OVERVIEW_MISSING,
   type OverviewRow,
   type OverviewTrack,
-} from "@/utils/overview"
+} from "@/routes/home/overview"
 import {
   toneBadgeClass,
   toneFillClass,
