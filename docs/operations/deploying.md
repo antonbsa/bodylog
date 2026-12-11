@@ -55,7 +55,7 @@ The dry run lists the static assets and the `DB` binding.
 
 ## Applying a Migration
 
-Migrations are versioned under `infra/migrations/` (named `<YYYYMMDDHHMMSS>_<snake_case_name>.sql`, ADR 0045), and the deploy workflows apply pending ones: preview on merge, production on release. To apply them to production by hand:
+Migrations are generated from `apps/api/src/db/schema.ts` with `npm run db:generate` ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)), versioned under `infra/migrations/` (named `<YYYYMMDDHHMMSS>_<snake_case_name>.sql`, ADR 0045), and the deploy workflows apply pending ones: preview on merge, production on release. To apply them to production by hand:
 
 ```sh
 npx wrangler d1 migrations apply DB --config apps/api/wrangler.toml --env production --remote

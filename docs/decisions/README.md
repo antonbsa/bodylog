@@ -58,10 +58,11 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0025 — Use User Height Environment Variable](0025-use-user-height-environment-variable.md) · Superseded · supersedes 0024 · superseded by 0046
 - [0027 — Use User Time Zone Environment Variable](0027-use-user-time-zone-environment-variable.md) · Superseded · superseded by 0046
 - [0044 — Multi-user Accounts with OAuth Sign-in](0044-multi-user-accounts-with-oauth-sign-in.md) · Accepted · amends 0007, 0041
-- [0045 — Timestamp-Prefixed D1 Migrations](0045-timestamp-prefixed-d1-migrations.md) · Accepted
+- [0045 — Timestamp-Prefixed D1 Migrations](0045-timestamp-prefixed-d1-migrations.md) · Accepted · amended by 0060
 - [0046 — Per-user Height and Device Time Zone](0046-per-user-height-and-device-time-zone.md) · Accepted · supersedes 0025, 0027 · amended by 0050
 - [0047 — Read-only Collector Endpoint Authorized by Personal Tokens](0047-read-only-collector-endpoint-authorized-by-personal-tokens.md) · Accepted · amended by 0048
 - [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047
+- [0060 — Drizzle for D1 Queries and Generated Migrations](0060-drizzle-for-d1-queries-and-generated-migrations.md) · Accepted · amends 0045
 
 ### Web
 
