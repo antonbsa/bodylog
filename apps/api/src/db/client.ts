@@ -9,7 +9,12 @@ export function createDb(d1: D1Database) {
 
 export type Db = ReturnType<typeof createDb>
 
-/** The value an INSERT proposed for `column`, for `ON CONFLICT DO UPDATE`; Drizzle renders `excluded.<column>` with the camelCase key otherwise. */
+/** The column's name in the database, unqualified; Drizzle renders `table.column` or the camelCase key where SQL needs the bare snake_case name. */
+export function columnName(column: SQLiteColumn) {
+  return sql.identifier(toSnakeCase(column.name))
+}
+
+/** The value an INSERT proposed for `column`, for `ON CONFLICT DO UPDATE`. */
 export function excluded(column: SQLiteColumn) {
-  return sql`excluded.${sql.identifier(toSnakeCase(column.name))}`
+  return sql`excluded.${columnName(column)}`
 }
