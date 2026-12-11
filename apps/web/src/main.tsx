@@ -19,6 +19,8 @@ for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
 // Errors show at once (no retries), and resume refreshes go through useRefreshOnResume.
 const queryClient = new QueryClient({
   defaultOptions: {
+    // Writes fail at once offline and show their error, instead of pausing silently.
+    mutations: { networkMode: "always" },
     queries: { refetchOnWindowFocus: false, retry: false },
   },
 })
