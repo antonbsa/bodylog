@@ -1,17 +1,11 @@
 import {
   effectiveDeadline,
-  goalMetricStatus,
   maintainRange,
-  sevenDayAverage,
   startOf,
   type GoalRecord,
 } from "@domain/goal"
-import type {
-  Goal,
-  GoalMetric,
-  GoalMetricValues,
-  GoalStatusKind,
-} from "@contracts/goals"
+import { goalProgress, type GoalMetricProgress } from "@domain/goal-progress"
+import type { Goal, GoalMetric, GoalStatusKind } from "@contracts/goals"
 import { formatDayMonth } from "@/lib/date-format"
 import { getStatusTone, type GoalTone } from "@/lib/goal-tone"
 import { formatOneDecimal } from "@/lib/number-format"
@@ -63,50 +57,19 @@ export type Overview = {
   weight: OverviewRow
 }
 
-/** How one goal metric reads its average, target and units on the card. */
+/** How one goal metric reads its units on the card. */
 type MetricConfig = {
-  average: keyof GoalMetricValues
   distanceUnit: string
   label: string
-  metric: GoalMetric
-  target: (goal: Goal) => number | null
   unit: string
 }
 
-const METRICS: MetricConfig[] = [
-  {
-    average: "weightKg",
-    distanceUnit: "kg",
-    label: "Peso",
-    metric: "weight",
-    target: (goal) => goal.targetWeightKg,
-    unit: "kg",
-  },
-  {
-    average: "bodyFatPercentage",
-    distanceUnit: "p.p.",
-    label: "Gordura",
-    metric: "bodyFat",
-    target: (goal) => goal.targetBodyFatPercentage,
-    unit: "%",
-  },
-  {
-    average: "musclePercentage",
-    distanceUnit: "p.p.",
-    label: "Músculo",
-    metric: "muscle",
-    target: (goal) => goal.targetMusclePercentage,
-    unit: "%",
-  },
-  {
-    average: "waistCm",
-    distanceUnit: "cm",
-    label: "Cintura",
-    metric: "waist",
-    target: (goal) => goal.targetWaistCm,
-    unit: "cm",
-  },
-]
+const METRICS: Record<GoalMetric, MetricConfig> = {
+  weight: { distanceUnit: "kg", label: "Peso", unit: "kg" },
+  bodyFat: { distanceUnit: "p.p.", label: "Gordura", unit: "%" },
+  muscle: { distanceUnit: "p.p.", label: "Músculo", unit: "%" },
+  waist: { distanceUnit: "cm", label: "Cintura", unit: "cm" },
+}
 
 const STATUS_LABEL: Partial<Record<GoalStatusKind, string>> = {
   ahead: "Adiantado",
@@ -124,6 +87,7 @@ function clampFraction(value: number): number {
 
 function buildTrack(
   config: MetricConfig,
+  metric: GoalMetric,
   goal: Goal,
   target: number,
   current: number,
@@ -132,7 +96,7 @@ function buildTrack(
   const format = (value: number) => `${formatOneDecimal(value)} ${config.unit}`
 
   if (goal.type === "maintain") {
-    const range = maintainRange(goal, config.metric)
+    const range = maintainRange(goal, metric)
 
     if (!range) {
       return null
@@ -156,7 +120,7 @@ function buildTrack(
     }
   }
 
-  const start = startOf(goal, config.metric)
+  const start = startOf(goal, metric)
 
   if (start === null || start === target) {
     return null
@@ -179,12 +143,12 @@ function buildTrack(
 
 function buildTargetLabel(
   config: MetricConfig,
+  metric: GoalMetric,
   goal: Goal,
   target: number,
 ): string {
   const value = `${formatOneDecimal(target)} ${config.unit}`
-  const range =
-    goal.type === "maintain" ? maintainRange(goal, config.metric) : null
+  const range = goal.type === "maintain" ? maintainRange(goal, metric) : null
 
   if (range?.min === null) {
     return `máx. ${value}`
@@ -198,50 +162,36 @@ function buildTargetLabel(
 }
 
 function buildRow(
-  config: MetricConfig,
-  averages: GoalMetricValues,
+  progress: GoalMetricProgress,
   goal: Goal | null,
-  today: string,
 ): OverviewRow {
-  const current = averages[config.average]
-  const target = goal ? config.target(goal) : null
-  const row: OverviewRow = {
+  const { current, expected, metric, remaining, status, target } = progress
+  const config = METRICS[metric]
+  const label = status ? STATUS_LABEL[status] : undefined
+
+  return {
     average: current === null ? OVERVIEW_MISSING : formatOneDecimal(current),
     label: config.label,
-    metric: config.metric,
-    remaining: null,
-    status: null,
+    metric,
+    remaining:
+      remaining === null
+        ? null
+        : `Faltam ${formatOneDecimal(remaining)} ${config.distanceUnit}`,
+    status:
+      status && label
+        ? { kind: status, label, tone: getStatusTone(status) }
+        : null,
     target:
       target === null ? null : `${formatOneDecimal(target)} ${config.unit}`,
     targetLabel:
-      goal && target !== null ? buildTargetLabel(config, goal, target) : null,
-    track: null,
+      goal && target !== null
+        ? buildTargetLabel(config, metric, goal, target)
+        : null,
+    track:
+      goal && status && target !== null && current !== null
+        ? buildTrack(config, metric, goal, target, current, expected)
+        : null,
     unit: config.unit,
-  }
-
-  if (!goal || target === null || current === null) {
-    return row
-  }
-
-  const result = goalMetricStatus(goal, config.metric, current, today)
-
-  if (!result) {
-    return row
-  }
-
-  const label = STATUS_LABEL[result.status]
-  const isBand = result.status === "in_band" || result.status === "out_of_band"
-
-  return {
-    ...row,
-    remaining:
-      result.status === "reached" || isBand
-        ? null
-        : `Faltam ${formatOneDecimal(result.remaining)} ${config.distanceUnit}`,
-    status: label
-      ? { kind: result.status, label, tone: getStatusTone(result.status) }
-      : null,
-    track: buildTrack(config, goal, target, current, result.expected),
   }
 }
 
@@ -251,14 +201,11 @@ export function buildOverview(
   goal: Goal | null,
   today: string,
 ): Overview {
-  const averages = sevenDayAverage(records, today)
-  const [weight, ...secondary] = METRICS.map((config) =>
-    buildRow(config, averages, goal, today),
-  )
+  const progress = goalProgress(records, goal, today)
 
   return {
     emptyAccount: records.length === 0,
-    secondary: secondary.filter((row) => row.target !== null),
-    weight,
+    secondary: progress.secondary.map((row) => buildRow(row, goal)),
+    weight: buildRow(progress.weight, goal),
   }
 }
