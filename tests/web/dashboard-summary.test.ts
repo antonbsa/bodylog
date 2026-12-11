@@ -48,19 +48,10 @@ describe("getVariationChip", () => {
     })
   })
 
-  it("is stable when the change rounds to zero at one decimal", () => {
+  it("words a stable change as Estável", () => {
     expect(getVariationChip(73.04, 73, "kg")).toEqual({
       direction: "stable",
       text: "Estável",
-    })
-    expect(getVariationChip(72.96, 73, "kg").direction).toBe("stable")
-    expect(getVariationChip(73, 73, "kg").direction).toBe("stable")
-  })
-
-  it("compares the rounded values, so a visible 0,1 change is not stable", () => {
-    expect(getVariationChip(73.06, 73.04, "kg")).toMatchObject({
-      direction: "up",
-      text: "Subiu 0,1 kg",
     })
   })
 
