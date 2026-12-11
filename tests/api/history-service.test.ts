@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { Measurement } from "../../apps/api/src/domain/measurement"
+import type { Measurement } from "../../contracts/measurements"
 import {
   HISTORY_PAGE_WEEKS,
   getHistoryWeeks,
@@ -164,7 +164,7 @@ function measurement(input: {
   date: string
   weightKg: number
 }): Measurement {
-  return new Measurement({
+  return {
     id: `measurement-${input.date}`,
     date: input.date,
     weightKg: input.weightKg,
@@ -182,5 +182,5 @@ function measurement(input: {
     notes: null,
     createdAt: "2026-06-10T12:00:00.000Z",
     updatedAt: "2026-06-10T12:00:00.000Z",
-  })
+  }
 }

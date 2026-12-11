@@ -1,6 +1,8 @@
 import { isJointKey, recordedJointPain } from "../../../../../domain/joints"
-import type { JointPain } from "../../../../../contracts/measurements"
-import { Measurement } from "../../domain/measurement"
+import type {
+  JointPain,
+  Measurement,
+} from "../../../../../contracts/measurements"
 import type {
   CreateMeasurementInput,
   ImportedMeasurementRow,
@@ -96,7 +98,7 @@ export class MeasurementRepository {
 
   async create(input: CreateMeasurementInput): Promise<Measurement> {
     const timestamp = this.currentTimestamp()
-    const measurement = new Measurement({
+    const measurement: Measurement = {
       id: this.createId(),
       date: input.date,
       weightKg: input.weightKg,
@@ -114,7 +116,7 @@ export class MeasurementRepository {
       notes: input.notes ?? null,
       createdAt: timestamp,
       updatedAt: timestamp,
-    })
+    }
 
     await this.db.batch([
       this.db
@@ -485,7 +487,7 @@ function mapMeasurementRow(
   row: MeasurementRow,
   jointPain: JointPain = {},
 ): Measurement {
-  return new Measurement({
+  return {
     id: row.id,
     date: row.date,
     weightKg: row.weight_kg,
@@ -503,5 +505,5 @@ function mapMeasurementRow(
     notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-  })
+  }
 }

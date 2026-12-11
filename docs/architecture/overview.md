@@ -34,7 +34,7 @@ infra/
   scripts/    local infrastructure and docs tooling
   errors.ts   shared structured error definitions
 contracts/  zod schemas and inferred types of the API wire shapes (web imports types only)
-domain/     shared pure measurement rules (limits, notes, derived values)
+domain/     shared pure measurement rules (limits, notes, derived values, week range and summary)
 ```
 
 The root package owns shared scripts for installation, typechecking, tests, D1 commands, and deployment entry points.
@@ -111,7 +111,6 @@ apps/api/src/
   features/<name>/      routes.ts plus that feature's services (auth, me, measurements, dashboard, history, trends, goals, csv, api-tokens, collector, import-format, mcp, push, reminders)
   db/repositories/      D1 access, one file per table
   http/                 cross-feature HTTP helpers (request validation, session and API token guards, the user's height and zone, secret generation and hashing)
-  domain/               API domain objects (Measurement, week range, week summary)
 ```
 
 `app.ts` mounts `/api/auth/*`, `/api/health` and `/import-format.md` as public routes, and `/api/collector/measurements` behind `requireApiToken`, which accepts only a personal API token in `Authorization: Bearer` and sets `c.var.userId` to its owner (ADR 0047). `/mcp` is mounted the same way, behind `requireApiToken` for every method, and builds one MCP server per request for that user (ADR 0048). Every other feature router is mounted under its own `/api/<prefix>` on a protected router whose `requireSession` guard covers that prefix and sets `c.var.userId`, so a new data router gets the guard by being added to that mount list, and unknown `/api/*` paths still answer 404 rather than 401.

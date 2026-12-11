@@ -1,8 +1,9 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
-import type { Measurement } from "../../domain/measurement"
+import { calculateDerivedValues } from "../../../../../domain/measurement"
+import type { Measurement } from "../../../../../contracts/measurements"
 import type { HistoryWeeksPage } from "../../../../../contracts/history"
-import { getWeekRange } from "../../domain/week-range"
-import { WeekSummary } from "../../domain/week-summary"
+import { getWeekRange } from "../../../../../domain/week-range"
+import { WeekSummary } from "../../../../../domain/week-summary"
 
 export const HISTORY_PAGE_WEEKS = 8
 
@@ -42,8 +43,8 @@ export async function getHistoryWeeks(
 
     return {
       measurements: weekMeasurements.map((measurement) => ({
-        ...measurement.toJSON(),
-        derived: measurement.getDerivedValues(config.heightCm),
+        ...measurement,
+        derived: calculateDerivedValues(measurement, config.heightCm),
       })),
       summary: WeekSummary.forRange(
         weekMeasurements,

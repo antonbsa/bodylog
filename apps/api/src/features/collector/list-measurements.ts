@@ -1,4 +1,5 @@
 import { isDateOnly } from "../../../../../domain/date"
+import { calculateDerivedValues } from "../../../../../domain/measurement"
 import { UnauthorizedError } from "../../../../../infra/errors"
 import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
 import { MeasurementRepository } from "../../db/repositories/measurements"
@@ -56,7 +57,7 @@ export async function listCollectorMeasurements(
       sick: measurement.sick,
       jointPain: measurement.jointPain,
       notes: measurement.notes,
-      derived: measurement.getDerivedValues(heightCm),
+      derived: calculateDerivedValues(measurement, heightCm),
       createdAt: measurement.createdAt,
       updatedAt: measurement.updatedAt,
     })),

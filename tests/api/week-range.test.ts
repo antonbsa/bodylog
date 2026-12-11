@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getWeekRange } from "../../apps/api/src/domain/week-range"
+import { getWeekRange } from "../../domain/week-range"
 
 describe("getWeekRange", () => {
   it("uses Monday-to-Sunday week boundaries", () => {
