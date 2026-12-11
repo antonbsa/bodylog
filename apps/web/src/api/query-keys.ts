@@ -30,3 +30,13 @@ export function invalidateMeasurementData(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
   ])
 }
+
+/** Signs the cache out: the session query goes to null and everything else is dropped. */
+export function resetSessionCache(queryClient: QueryClient) {
+  // Null goes into the observed query so the gate re-renders; clear() would destroy it and leave the gate stale.
+  queryClient.setQueryData(queryKeys.sessionUser, null)
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== queryKeys.sessionUser[0],
+  })
+  queryClient.getMutationCache().clear()
+}
