@@ -37,6 +37,7 @@ import {
   SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/settings-row"
+import { useSession } from "@/hooks/use-session"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 import {
@@ -59,12 +60,9 @@ const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
   { label: "Escuro", value: "dark" },
 ]
 
-type SettingsScreenProps = {
-  onLogout: () => Promise<void> | void
-}
-
-export function SettingsScreen({ onLogout }: SettingsScreenProps) {
+export function SettingsScreen() {
   const queryClient = useQueryClient()
+  const { logout } = useSession()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
@@ -185,14 +183,7 @@ export function SettingsScreen({ onLogout }: SettingsScreenProps) {
 
   function handleConfirmLogout() {
     setIsLoggingOut(true)
-
-    try {
-      const logoutResult = onLogout()
-
-      Promise.resolve(logoutResult).catch(() => setIsLoggingOut(false))
-    } catch {
-      setIsLoggingOut(false)
-    }
+    logout().catch(() => setIsLoggingOut(false))
   }
 
   return (

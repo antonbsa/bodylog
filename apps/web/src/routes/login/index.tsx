@@ -12,16 +12,14 @@ import {
   linkClass,
 } from "@/components/shell/auth-shell"
 import { devLogin } from "@/api/auth"
+import { useSession } from "@/hooks/use-session"
 import {
   getSignInErrorMessage,
   withoutSignInError,
 } from "@/routes/login/sign-in-error"
 
-type LoginScreenProps = {
-  onLoginSuccess: () => void
-}
-
-export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
+export function LoginScreen() {
+  const { completeLogin } = useSession()
   const [errorMessage, setErrorMessage] = useState(
     () => getSignInErrorMessage(window.location.search) ?? "",
   )
@@ -46,7 +44,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
     setIsSubmitting(false)
 
     if (result.ok) {
-      onLoginSuccess()
+      await completeLogin()
       return
     }
 
