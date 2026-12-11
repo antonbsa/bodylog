@@ -4,6 +4,7 @@ import { UnauthorizedError } from "../../../../infra/errors"
 import { recordApiTokenUse } from "../db/repositories/api-tokens"
 import type { AppEnv } from "../types"
 import { hashSecret } from "./credentials"
+import { createRequestRepositories } from "./request-repositories"
 
 const BEARER_PATTERN = /^bearer +(.+)$/i
 
@@ -13,14 +14,21 @@ export const requireApiToken = createMiddleware<AppEnv>(async (c, next) => {
   const userId = token
     ? await recordApiTokenUse(c.env.DB, await hashSecret(token), new Date())
     : null
+  const repositories = userId
+    ? createRequestRepositories(c.env.DB, userId)
+    : null
+  const user =
+    userId && repositories ? await repositories.users.getById(userId) : null
 
-  if (!userId) {
+  if (!repositories || !user) {
     throw new UnauthorizedError({
       action: "Envie o cabeçalho Authorization: Bearer <token>.",
       message: "Token de API inválido ou ausente.",
     })
   }
 
-  c.set("userId", userId)
+  c.set("user", user)
+  c.set("userId", user.id)
+  c.set("repositories", repositories)
   await next()
 })

@@ -30,3 +30,35 @@ describe("statements per session request", () => {
     },
   )
 })
+
+describe("statements per token request", () => {
+  it("reads the user once on the collector route", async () => {
+    const testEnv = createTestEnv()
+
+    testEnv.createUser("ana", "Ana", { heightCm: 180 })
+
+    const created = await app.request(
+      "/api/tokens",
+      {
+        body: JSON.stringify({ name: "Agente" }),
+        headers: {
+          cookie: testEnv.createSession("ana"),
+          "content-type": "application/json",
+        },
+        method: "POST",
+      },
+      testEnv.env,
+    )
+    const { token } = (await created.json()) as { token: string }
+    const prepare = vi.spyOn(testEnv.env.DB, "prepare")
+    const response = await app.request(
+      "/api/collector/measurements",
+      { headers: { authorization: `Bearer ${token}` } },
+      testEnv.env,
+    )
+    const statements = prepare.mock.calls.map(([sql]) => sql)
+
+    expect(response.status).toBe(200)
+    expect(statements.filter((sql) => /\busers\b/.test(sql))).toHaveLength(1)
+  })
+})

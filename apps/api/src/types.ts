@@ -37,9 +37,9 @@ export type CreateMeasurementInput = UpdateMeasurementByDateInput &
 export type AppEnv = {
   Bindings: AppBindings
   Variables: {
-    /** Set by `requireSession`, or by `requireApiToken` on the collector. */
+    /** Set by `requireSession` or `requireApiToken`, together with `user` and `repositories`. */
     userId: string
-    /** The signed-in user; set by `requireSession` only. */
+    /** The authenticated user, loaded once per request. */
     user: User
     /** Set with `userId`, so a handler never builds a repository. */
     repositories: RequestRepositories

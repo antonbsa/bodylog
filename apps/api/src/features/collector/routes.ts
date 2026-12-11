@@ -9,10 +9,14 @@ export const collectorRoutes = new Hono<AppEnv>()
 
 // Guarding the route, not the prefix, keeps unknown /api/collector paths a 404.
 collectorRoutes.get("/measurements", requireApiToken, async (c) => {
-  const body = await listCollectorMeasurements(c.env.DB, c.get("userId"), {
-    from: c.req.query("from") ?? null,
-    to: c.req.query("to") ?? null,
-  })
+  const body = await listCollectorMeasurements(
+    c.get("repositories").measurements,
+    c.get("user").heightCm,
+    {
+      from: c.req.query("from") ?? null,
+      to: c.req.query("to") ?? null,
+    },
+  )
 
   return c.json(body satisfies CollectorMeasurementsResponse)
 })
