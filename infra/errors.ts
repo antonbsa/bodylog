@@ -137,6 +137,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isUnauthorizedError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.statusCode === 401
+}
+
 export function isSerializedAppError(
   value: unknown,
 ): value is SerializedAppError {
