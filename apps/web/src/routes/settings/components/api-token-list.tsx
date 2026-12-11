@@ -8,10 +8,10 @@ import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"
 import { LoadingText } from "@/components/loading-text"
 import { useToast } from "@/hooks/use-toast"
-import { formatApiTokenDetails } from "@/routes/settings/api-tokens"
+import { formatApiTokenDetails } from "@/routes/settings/lib/api-token-details"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
-import { CreateApiTokenDialog } from "@/routes/settings/create-api-token-dialog"
-import { settingsRowClass } from "@/routes/settings/settings-row"
+import { CreateApiTokenDialog } from "@/routes/settings/components/create-api-token-dialog"
+import { settingsRowClass } from "@/routes/settings/components/settings-row"
 
 /** Rows of the Agentes de IA card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {

@@ -21,7 +21,7 @@ import {
   getWindowChip,
   getYAxis,
   type MetricPoint,
-} from "../../apps/web/src/routes/trends/trends"
+} from "../../apps/web/src/routes/trends/lib/trend-metrics"
 import type { TrendPoint } from "../../contracts/trends"
 
 const TODAY = "2026-11-13"

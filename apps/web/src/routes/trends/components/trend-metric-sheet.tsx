@@ -22,7 +22,7 @@ import {
   getTrendMetric,
   type TrendSelection,
   type TrendUnit,
-} from "@/routes/trends/trends"
+} from "@/routes/trends/lib/trend-metrics"
 
 type TrendMetricSheetProps = {
   enabledFields: readonly OptionalMeasurementField[]

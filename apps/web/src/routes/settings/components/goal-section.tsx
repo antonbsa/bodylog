@@ -12,7 +12,7 @@ import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   SettingsSection,
   settingsRowClass,
-} from "@/routes/settings/settings-row"
+} from "@/routes/settings/components/settings-row"
 
 /** Ajustes group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
 export function GoalSection() {

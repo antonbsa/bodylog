@@ -18,9 +18,9 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/busy-button"
 import { useCreateApiToken } from "@/hooks/use-api-tokens"
-import { useCopyFeedback } from "@/routes/settings/use-copy-feedback"
-import { CopyButton } from "@/routes/settings/copy-button"
-import { CopyStatus } from "@/routes/settings/copy-status"
+import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
+import { CopyButton } from "@/routes/settings/components/copy-button"
+import { CopyStatus } from "@/routes/settings/components/copy-status"
 
 type CreateApiTokenDialogProps = {
   existingNames: string[]

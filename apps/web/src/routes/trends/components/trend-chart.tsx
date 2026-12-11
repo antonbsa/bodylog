@@ -11,7 +11,7 @@ import {
   parseIsoDate,
   shiftIsoDate,
 } from "@/lib/date-format"
-import type { GoalLineSegment } from "@/routes/trends/goal-line"
+import type { GoalLineSegment } from "@/routes/trends/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
 import {
   diffDays,
@@ -20,7 +20,7 @@ import {
   type MetricPoint,
   type TrendMetric,
   type WeeklyAverage,
-} from "@/routes/trends/trends"
+} from "@/routes/trends/lib/trend-metrics"
 
 const HEIGHT = 240
 const MARGIN = { bottom: 26, left: 40, right: 8, top: 10 }

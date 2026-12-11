@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getGoalLine } from "../../apps/web/src/routes/trends/goal-line"
+import { getGoalLine } from "../../apps/web/src/routes/trends/lib/goal-line"
 import type { Goal } from "../../contracts/goals"
 
 function goal(overrides: Partial<Goal> = {}): Goal {

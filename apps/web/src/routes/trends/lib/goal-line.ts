@@ -10,7 +10,7 @@ import {
   type MetricPoint,
   type TrendMetricKey,
   type TrendUnit,
-} from "@/routes/trends/trends"
+} from "@/routes/trends/lib/trend-metrics"
 
 /** One goal version's line over the part of the window it was in force; always at least two days. */
 export type GoalLineSegment = { goalId: string; points: MetricPoint[] }

@@ -25,7 +25,7 @@ import {
   getImportAction,
   groupImportErrors,
   plural,
-} from "@/routes/settings/csv-import-summary"
+} from "@/routes/settings/lib/csv-import-summary"
 
 type ImportPreviewDialogProps = {
   isImporting: boolean

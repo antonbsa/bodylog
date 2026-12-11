@@ -6,7 +6,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 import { tmpdir } from "node:os"
 import { describe, expect, it } from "vitest"
 import { parse } from "yaml"
@@ -53,6 +53,86 @@ describe("api dev script", () => {
   })
 })
 
+describe("web route layout", () => {
+  const RESERVED = ["components", "hooks", "lib"]
+  const webSrc = "apps/web/src"
+
+  /** Every route folder under apps/web/src/routes, nested routes included, as repo-relative paths. */
+  function routeFolders(dir = `${webSrc}/routes`): string[] {
+    return readdirSync(new URL(dir, root), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !RESERVED.includes(entry.name))
+      .flatMap((entry) => {
+        const path = `${dir}/${entry.name}`
+        return [path, ...routeFolders(path)]
+      })
+  }
+
+  const routes = routeFolders()
+
+  /** Files directly inside `dir`, as repo-relative paths. */
+  const filesIn = (dir: string) =>
+    existsSync(new URL(dir, root))
+      ? readdirSync(new URL(dir, root), { withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => `${dir}/${entry.name}`)
+      : []
+
+  /** Files under `dir` at any depth, as repo-relative paths. */
+  const filesUnder = (dir: string) =>
+    existsSync(new URL(dir, root))
+      ? readdirSync(new URL(dir, root), {
+          recursive: true,
+          withFileTypes: true,
+        })
+          .filter((entry) => entry.isFile())
+          .map((entry) => `${entry.parentPath}/${entry.name}`)
+      : []
+
+  it("keeps only index.tsx in a route root", () => {
+    const offenders = routes
+      .flatMap(filesIn)
+      .filter((file) => basename(file) !== "index.tsx")
+
+    expect(offenders).toEqual([])
+  })
+
+  it("gives every non-reserved subfolder its own index.tsx", () => {
+    const offenders = routes.filter(
+      (route) => !existsSync(new URL(`${route}/index.tsx`, root)),
+    )
+
+    expect(offenders).toEqual([])
+  })
+
+  it("names every hook in a route hooks/ folder use-*", () => {
+    const offenders = routes
+      .flatMap((route) => filesUnder(`${route}/hooks`))
+      .filter((file) => !basename(file).startsWith("use-"))
+
+    expect(offenders).toEqual([])
+  })
+
+  it("keeps .tsx files out of a route lib/ folder", () => {
+    const offenders = routes
+      .flatMap((route) => filesUnder(`${route}/lib`))
+      .filter((file) => file.endsWith(".tsx"))
+
+    expect(offenders).toEqual([])
+  })
+
+  it("keeps file names unique across the web source, except index.tsx", () => {
+    const byName = new Map<string, string[]>()
+    for (const file of filesUnder(webSrc)) {
+      byName.set(basename(file), [...(byName.get(basename(file)) ?? []), file])
+    }
+    const offenders = [...byName]
+      .filter(([name, files]) => name !== "index.tsx" && files.length > 1)
+      .flatMap(([, files]) => files)
+
+    expect(offenders).toEqual([])
+  })
+})
+
 describe("test files", () => {
   it("live under tests/, where vitest and playwright look for them", () => {
     const inSrc = ["apps/api/src", "apps/web/src"].flatMap((dir) =>
@@ -76,6 +156,49 @@ describe("eslint", () => {
     )
 
     expect(result.stdout.trim()).toBe("undefined")
+  }, 30_000)
+
+  // Flat config replaces rule options, so each lib/ entry must still carry the restrictions its path already had.
+  it.each([
+    ["apps/web/src/routes/home/lib/x.ts", true],
+    ["apps/web/src/lib/x.ts", false],
+  ])(
+    "bans React in %s and keeps the restrictions it had",
+    (filename, isRoute) => {
+      const result = spawnSync("npx", ["eslint", "--print-config", filename], {
+        cwd: new URL(".", root).pathname,
+        encoding: "utf8",
+      })
+      const [, options] = JSON.parse(result.stdout).rules[
+        "@typescript-eslint/no-restricted-imports"
+      ]
+      const groups = options.patterns.flatMap(
+        (pattern: { group: string[] }) => pattern.group,
+      )
+
+      expect(groups).toContain("react")
+      expect(groups).toContain("@tanstack/react-query")
+      expect(groups.includes("@/api/*")).toBe(isRoute)
+      expect(
+        options.paths.some(
+          (path: { importNames?: string[] }) =>
+            path.importNames?.includes("useQueryClient") ?? false,
+        ),
+      ).toBe(isRoute)
+    },
+    30_000,
+  )
+
+  it("rejects React imports in a route lib/ and allows them in components/", () => {
+    const code =
+      'import { useState } from "react"\n\nexport const x = useState\n'
+
+    expect(lintedRules("apps/web/src/routes/home/lib/x.ts", code)).toContain(
+      "@typescript-eslint/no-restricted-imports",
+    )
+    expect(
+      lintedRules("apps/web/src/routes/home/components/x.tsx", code),
+    ).not.toContain("@typescript-eslint/no-restricted-imports")
   }, 30_000)
 
   /** Lints `code` as if it lived at `filename` and returns the ids of the rules it breaks. */
