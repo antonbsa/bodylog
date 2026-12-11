@@ -1,13 +1,11 @@
 import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "@errors"
 import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import type { ApiTokenSummary } from "@contracts/api-tokens"
-import { listApiTokens, revokeApiToken } from "@/api/api-tokens"
-import { queryKeys } from "@/api/query-keys"
+import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"
 import { LoadingText } from "@/components/loading-text"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiTokenDetails } from "@/routes/settings/api-tokens"
@@ -17,17 +15,14 @@ import { settingsRowClass } from "@/routes/settings/settings-row"
 
 /** Rows of the Agentes de IA card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {
-  const queryClient = useQueryClient()
   const toast = useToast()
-  const tokensQuery = useQuery({
-    queryFn: listApiTokens,
-    queryKey: queryKeys.apiTokens,
-  })
+  const tokensQuery = useApiTokens()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [pendingRevoke, setPendingRevoke] = useState<ApiTokenSummary | null>(
     null,
   )
-  const [isRevoking, setIsRevoking] = useState(false)
+  const revokeMutation = useRevokeApiToken()
+  const isRevoking = revokeMutation.isPending
   const tokens = tokensQuery.data ?? []
   const isAtLimit = tokens.length >= MAX_API_TOKENS_PER_USER
 
@@ -36,18 +31,11 @@ export function ApiTokenList() {
       return
     }
 
-    setIsRevoking(true)
-
-    revokeApiToken(pendingRevoke.id)
-      .then(async () => {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens })
-        toast.showSuccess("Token revogado")
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => {
-        setIsRevoking(false)
-        setPendingRevoke(null)
-      })
+    revokeMutation.mutate(pendingRevoke.id, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSettled: () => setPendingRevoke(null),
+      onSuccess: () => toast.showSuccess("Token revogado"),
+    })
   }
 
   return (
