@@ -10,9 +10,9 @@ import {
   formatRowDate,
   parseIsoDate,
   shiftIsoDate,
-} from "../../utils/date-format"
-import type { GoalLineSegment } from "../../utils/goal-line"
-import { formatFixed } from "../../utils/number-format"
+} from "@/utils/date-format"
+import type { GoalLineSegment } from "@/utils/goal-line"
+import { formatFixed } from "@/utils/number-format"
 import {
   diffDays,
   getWeekStart,
@@ -20,7 +20,7 @@ import {
   type MetricPoint,
   type TrendMetric,
   type WeeklyAverage,
-} from "../../utils/trends"
+} from "@/utils/trends"
 
 const HEIGHT = 240
 const MARGIN = { bottom: 26, left: 40, right: 8, top: 10 }

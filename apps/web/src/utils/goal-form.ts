@@ -4,21 +4,24 @@ import {
   validateGoalInput,
   type GoalField,
   type GoalValidation,
-} from "../../../../domain/goal"
+} from "@domain/goal"
 import type {
   Goal,
   GoalMetricValues,
   GoalStartBound,
   GoalType,
-} from "../../../../contracts/goals"
-import { formatDayMonth, formatDisplayDateFromIso } from "./date-format"
-import { NUMERIC_FIELDS, type NumericFieldConfig } from "./measurement-form"
-import { formatFixed, formatPreciseDisplayNumber } from "./number-format"
+} from "@contracts/goals"
+import { formatDayMonth, formatDisplayDateFromIso } from "@/utils/date-format"
+import {
+  NUMERIC_FIELDS,
+  type NumericFieldConfig,
+} from "@/utils/measurement-form"
+import { formatFixed, formatPreciseDisplayNumber } from "@/utils/number-format"
 import {
   formatMaskedDigits,
   maskedDigitsToNumber,
   numberToMaskedDigits,
-} from "./numeric-mask"
+} from "@/utils/numeric-mask"
 
 export type GoalPaceChoice = "none" | "deadline" | "rate"
 

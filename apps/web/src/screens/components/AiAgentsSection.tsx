@@ -1,10 +1,10 @@
 import { Input } from "@/components/ui/input"
-import { useCopyFeedback } from "../../hooks/useCopyFeedback"
-import { useToast } from "../../hooks/useToast"
-import { ApiTokenList } from "./ApiTokenList"
-import { ConnectAgentDialog } from "./ConnectAgentDialog"
-import { CopyButton } from "./CopyButton"
-import { SettingsSection } from "./SettingsRow"
+import { useCopyFeedback } from "@/hooks/useCopyFeedback"
+import { useToast } from "@/hooks/useToast"
+import { ApiTokenList } from "@/screens/components/ApiTokenList"
+import { ConnectAgentDialog } from "@/screens/components/ConnectAgentDialog"
+import { CopyButton } from "@/screens/components/CopyButton"
+import { SettingsSection } from "@/screens/components/SettingsRow"
 
 /** Ajustes group with everything an AI agent needs to read the user's measurements: the MCP URL, the API tokens and the setup guide. */
 export function AiAgentsSection() {

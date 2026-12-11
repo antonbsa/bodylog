@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react"
 
-import { isKeyboardOpen } from "../utils/keyboard-offset"
+import { isKeyboardOpen } from "@/utils/keyboard-offset"
 
 /**
  * Flags a fixed-bottom footer with `data-keyboard-open` while the iOS keyboard is open

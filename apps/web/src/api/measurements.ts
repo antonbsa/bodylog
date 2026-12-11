@@ -1,5 +1,5 @@
-import { createFallbackApiError, throwApiError } from "../../../../infra/errors"
-import { api, request } from "./client"
+import { createFallbackApiError, throwApiError } from "@errors"
+import { api, request } from "@/api/client"
 import type {
   CsvImportPreview,
   CsvImportResult,
@@ -7,7 +7,7 @@ import type {
   ListedMeasurement,
   MeasurementInput,
   MeasurementLookup,
-} from "../../../../contracts/measurements"
+} from "@contracts/measurements"
 
 export async function listMeasurements(options: {
   from?: string

@@ -1,5 +1,5 @@
-import { request } from "./client"
-import type { WeeklyDashboard } from "../../../../contracts/dashboard"
+import { request } from "@/api/client"
+import type { WeeklyDashboard } from "@contracts/dashboard"
 
 export function getWeeklyDashboard(): Promise<WeeklyDashboard> {
   return request<WeeklyDashboard>(

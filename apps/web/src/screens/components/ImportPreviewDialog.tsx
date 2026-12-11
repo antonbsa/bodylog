@@ -17,15 +17,15 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 
-import { Button } from "../../components/Button"
-import type { CsvImportPreview } from "../../../../../contracts/measurements"
-import { formatDisplayDateFromIso } from "../../utils/date-format"
+import { Button } from "@/components/Button"
+import type { CsvImportPreview } from "@contracts/measurements"
+import { formatDisplayDateFromIso } from "@/utils/date-format"
 import {
   describeImportErrorGroup,
   getImportAction,
   groupImportErrors,
   plural,
-} from "../../utils/csv-import-summary"
+} from "@/utils/csv-import-summary"
 
 type ImportPreviewDialogProps = {
   isImporting: boolean

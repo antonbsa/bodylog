@@ -1,20 +1,17 @@
 import { useEffect, useMemo } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import { queryKeys } from "../api/queryKeys"
-import { getMeasurementByDate, listMeasurements } from "../api/measurements"
+import { formatApiErrorMessage } from "@errors"
+import { queryKeys } from "@/api/queryKeys"
+import { getMeasurementByDate, listMeasurements } from "@/api/measurements"
 import {
   getMonthRange,
   isPastOrTodayIsoDate,
   parseIsoDate,
   shiftIsoDate,
-} from "../utils/date-format"
-import { recordedDaysQuery } from "./useRecordedDays"
-import type {
-  ListedMeasurement,
-  Measurement,
-} from "../../../../contracts/measurements"
+} from "@/utils/date-format"
+import { recordedDaysQuery } from "@/hooks/useRecordedDays"
+import type { ListedMeasurement, Measurement } from "@contracts/measurements"
 
 export type RegistrationData = {
   date: string

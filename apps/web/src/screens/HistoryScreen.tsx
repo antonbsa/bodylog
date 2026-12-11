@@ -8,22 +8,22 @@ import {
   WeekTitle,
   getHistoryColumns,
   rowClass,
-} from "./components/HistoryWeekCard"
-import { Button } from "../components/Button"
-import { Skeleton } from "../components/Skeleton"
-import { PageTitle } from "./components/PageTitle"
-import { useSessionUser } from "../hooks/useSessionUser"
-import { enabledMeasurementFields } from "../utils/measurement-fields"
-import type { OptionalMeasurementField } from "../../../../contracts/auth"
-import { useHistoryWeeks } from "../hooks/useHistoryWeeks"
-import { useRefreshOnResume } from "../hooks/useRefreshOnResume"
-import { useTabNavigate } from "../hooks/useTabNavigate"
-import { getTodayIsoDate } from "../utils/date-format"
+} from "@/screens/components/HistoryWeekCard"
+import { Button } from "@/components/Button"
+import { Skeleton } from "@/components/Skeleton"
+import { PageTitle } from "@/screens/components/PageTitle"
+import { useSessionUser } from "@/hooks/useSessionUser"
+import { enabledMeasurementFields } from "@/utils/measurement-fields"
+import type { OptionalMeasurementField } from "@contracts/auth"
+import { useHistoryWeeks } from "@/hooks/useHistoryWeeks"
+import { useRefreshOnResume } from "@/hooks/useRefreshOnResume"
+import { useTabNavigate } from "@/hooks/useTabNavigate"
+import { getTodayIsoDate } from "@/utils/date-format"
 import {
   getHistoryView,
   saveHistoryView,
   type HistoryView,
-} from "../utils/history-view"
+} from "@/utils/history-view"
 
 const switchOptionClass = "grid h-full place-items-center rounded-md px-2"
 const switchOnClass = "bg-segment-on text-foreground shadow-xs dark:shadow-none"

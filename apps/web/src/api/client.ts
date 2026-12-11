@@ -1,4 +1,4 @@
-import { throwApiError, type ErrorFallback } from "../../../../infra/errors"
+import { throwApiError, type ErrorFallback } from "@errors"
 
 export function api(url: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers)

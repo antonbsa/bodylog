@@ -1,5 +1,5 @@
-import { request } from "./client"
-import type { HistoryWeeksPage } from "../../../../contracts/history"
+import { request } from "@/api/client"
+import type { HistoryWeeksPage } from "@contracts/history"
 
 export function getHistoryWeeks(before?: string): Promise<HistoryWeeksPage> {
   const query = before ? `?${new URLSearchParams({ before })}` : ""

@@ -1,6 +1,6 @@
-import type { Goal, GoalStatusKind } from "../../../../contracts/goals"
-import { goalDirection, goalMetricOf } from "../../../../domain/goal"
-import type { VariationChip, WeeklyMetric } from "./dashboard-summary"
+import type { Goal, GoalStatusKind } from "@contracts/goals"
+import { goalDirection, goalMetricOf } from "@domain/goal"
+import type { VariationChip, WeeklyMetric } from "@/utils/dashboard-summary"
 
 export type GoalTone = "neutral" | "toward" | "away"
 

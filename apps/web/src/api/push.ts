@@ -2,8 +2,8 @@ import type {
   DeletePushSubscriptionRequest,
   PushSubscriptionRequest,
   VapidPublicKeyResponse,
-} from "../../../../contracts/push"
-import { request } from "./client"
+} from "@contracts/push"
+import { request } from "@/api/client"
 
 export async function getVapidPublicKey(): Promise<string> {
   const payload = await request<VapidPublicKeyResponse>(

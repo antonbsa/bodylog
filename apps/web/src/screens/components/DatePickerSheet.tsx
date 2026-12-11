@@ -16,15 +16,15 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
-import { useRecordedDays } from "../../hooks/useRecordedDays"
-import { getCalendarWeekStart } from "../../utils/calendar-week-start"
+import { useRecordedDays } from "@/hooks/useRecordedDays"
+import { getCalendarWeekStart } from "@/utils/calendar-week-start"
 import {
   formatDayLabel,
   getMonthRange,
   parseIsoDate,
   shiftIsoDate,
   toIsoDate,
-} from "../../utils/date-format"
+} from "@/utils/date-format"
 
 /** "past" picks a measurement or start date (up to today, marking days with a record); "future" picks a deadline (after today). */
 export type CalendarRange = "past" | "future"

@@ -9,11 +9,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import type { OptionalMeasurementField } from "../../../../../contracts/auth"
-import type { TrendPoint } from "../../../../../contracts/trends"
-import { filterShownMetrics } from "../../utils/measurement-fields"
-import { JOINT_KEYS, JOINT_PAIN_LABEL } from "../../../../../domain/joints"
-import { formatFixed } from "../../utils/number-format"
+import type { OptionalMeasurementField } from "@contracts/auth"
+import type { TrendPoint } from "@contracts/trends"
+import { filterShownMetrics } from "@/utils/measurement-fields"
+import { JOINT_KEYS, JOINT_PAIN_LABEL } from "@domain/joints"
+import { formatFixed } from "@/utils/number-format"
 import {
   JOINT_PAIN_SELECTION,
   TREND_METRICS,
@@ -22,7 +22,7 @@ import {
   getTrendMetric,
   type TrendSelection,
   type TrendUnit,
-} from "../../utils/trends"
+} from "@/utils/trends"
 
 type TrendMetricSheetProps = {
   enabledFields: readonly OptionalMeasurementField[]

@@ -3,19 +3,19 @@ import { GithubLogo } from "@phosphor-icons/react/dist/csr/GithubLogo"
 import { GoogleLogo } from "@phosphor-icons/react/dist/csr/GoogleLogo"
 import { Link } from "react-router"
 
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import { Button } from "../components/Button"
+import { formatApiErrorMessage } from "@errors"
+import { Button } from "@/components/Button"
 import {
   AuthShell,
   Eyebrow,
   authTitleClass,
   linkClass,
-} from "./components/AuthShell"
-import { devLogin } from "../api/auth"
+} from "@/screens/components/AuthShell"
+import { devLogin } from "@/api/auth"
 import {
   getSignInErrorMessage,
   withoutSignInError,
-} from "../utils/sign-in-error"
+} from "@/utils/sign-in-error"
 
 type LoginScreenProps = {
   onLoginSuccess: () => void

@@ -31,7 +31,16 @@ export default defineConfig(({ mode }) => {
       ...(throttleMs > 0 ? [apiThrottle(throttleMs)] : []),
     ],
     resolve: {
-      alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+      alias: {
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
+        "@domain": fileURLToPath(new URL("../../domain", import.meta.url)),
+        "@contracts": fileURLToPath(
+          new URL("../../contracts", import.meta.url),
+        ),
+        "@errors": fileURLToPath(
+          new URL("../../infra/errors.ts", import.meta.url),
+        ),
+      },
     },
     server: {
       // The API's --local-upstream must match this port, and the local OAuth callback assumes 5173
