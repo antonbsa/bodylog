@@ -1,12 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { getSessionUser } from "@/api/auth"
-import { queryKeys } from "@/api/query-keys"
+import { sessionQueryOptions } from "@/hooks/use-session"
 
 export function useSessionUser() {
-  return useQuery({
-    queryFn: getSessionUser,
-    queryKey: queryKeys.sessionUser,
-    staleTime: Infinity,
-  })
+  return useQuery(sessionQueryOptions)
 }

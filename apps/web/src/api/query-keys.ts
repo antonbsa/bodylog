@@ -19,7 +19,7 @@ export const queryKeys = {
   trends: ["measurements", "trends"] as const,
   previousMeasurement: (date: string) =>
     ["measurements", "previous", date] as const,
-  // Seeded at app start and replaced by each profile update, never refetched on its own.
+  // Loaded once by the session query with the time-zone sync; profile updates replace it and logout sets it to null.
   sessionUser: ["session-user"] as const,
 }
 
