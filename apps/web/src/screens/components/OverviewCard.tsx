@@ -8,22 +8,26 @@ import { useLocation } from "react-router"
 
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { formatApiErrorMessage } from "../../../../../infra/errors"
-import { Button } from "../../components/Button"
-import { Skeleton } from "../../components/Skeleton"
-import { useGoal } from "../../hooks/useGoal"
-import { useRefreshOnResume } from "../../hooks/useRefreshOnResume"
-import { useSevenDayRecords } from "../../hooks/useSevenDayRecords"
-import { useTabNavigate } from "../../hooks/useTabNavigate"
-import type { GoalStatusKind } from "../../../../../contracts/goals"
-import type { GoalTone } from "../../utils/goal-tone"
+import { formatApiErrorMessage } from "@errors"
+import { Button } from "@/components/Button"
+import { Skeleton } from "@/components/Skeleton"
+import { useGoal } from "@/hooks/useGoal"
+import { useRefreshOnResume } from "@/hooks/useRefreshOnResume"
+import { useSevenDayRecords } from "@/hooks/useSevenDayRecords"
+import { useTabNavigate } from "@/hooks/useTabNavigate"
+import type { GoalStatusKind } from "@contracts/goals"
+import type { GoalTone } from "@/utils/goal-tone"
 import {
   buildOverview,
   OVERVIEW_MISSING,
   type OverviewRow,
   type OverviewTrack,
-} from "../../utils/overview"
-import { toneBadgeClass, toneFillClass, toneTextClass } from "./tone-class"
+} from "@/utils/overview"
+import {
+  toneBadgeClass,
+  toneFillClass,
+  toneTextClass,
+} from "@/screens/components/tone-class"
 
 const STATUS_ICON_SIZE = 14
 

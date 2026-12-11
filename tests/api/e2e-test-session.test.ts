@@ -113,6 +113,41 @@ describe("POST /api/test/session", () => {
     expect(counts).toEqual({ measurements: 0, users: 0 })
   })
 
+  it.each([
+    ["measurements that isn't an array", { measurements: {} }],
+    ["measurements that is null", { measurements: null }],
+  ])("rejects a body with %s", async (_, body) => {
+    const { env, sqlite } = createTestEnv()
+    const response = await postTestSession(e2eApp, env, body)
+    const { users } = sqlite
+      .prepare("SELECT COUNT(*) AS users FROM users")
+      .get() as { users: number }
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      message: "Dados da medida inválidos.",
+    })
+    expect(users).toBe(0)
+  })
+
+  it("ignores unknown keys in the body and in each measurement", async () => {
+    const { env } = createTestEnv()
+    const response = await postTestSession(e2eApp, env, {
+      foo: 1,
+      measurements: [{ bar: 2, date: "2026-06-10", weightKg: 72 }],
+    })
+    const list = await e2eApp.request(
+      "/api/measurements",
+      { headers: { cookie: sessionCookie(response) } },
+      env,
+    )
+    const { items } = await readBody(list, "GET /api/measurements", 200)
+
+    expect(response.status).toBe(200)
+    expect(items).toHaveLength(1)
+    expect(items[0]).not.toHaveProperty("bar")
+  })
+
   it("rejects a JSON array body", async () => {
     const { env, sqlite } = createTestEnv()
     const response = await postTestSession(e2eApp, env, [])

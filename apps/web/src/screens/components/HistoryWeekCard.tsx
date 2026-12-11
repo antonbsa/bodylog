@@ -5,21 +5,18 @@ import { Thermometer } from "@phosphor-icons/react/dist/csr/Thermometer"
 
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { Skeleton } from "../../components/Skeleton"
-import { WEEKLY_TARGET_DAYS } from "../../utils/dashboard-summary"
-import { formatRowDate, formatWeekRange } from "../../utils/date-format"
+import { Skeleton } from "@/components/Skeleton"
+import { WEEKLY_TARGET_DAYS } from "@/utils/dashboard-summary"
+import { formatRowDate, formatWeekRange } from "@/utils/date-format"
 import {
   detailedGridColumns,
   simpleGridColumns,
   type HistoryView,
-} from "../../utils/history-view"
-import {
-  filterShownMetrics,
-  isMetricShown,
-} from "../../utils/measurement-fields"
-import { formatFixed, formatOneDecimal } from "../../utils/number-format"
-import type { OptionalMeasurementField } from "../../../../../contracts/auth"
-import type { HistoryWeek } from "../../../../../contracts/history"
+} from "@/utils/history-view"
+import { filterShownMetrics, isMetricShown } from "@/utils/measurement-fields"
+import { formatFixed, formatOneDecimal } from "@/utils/number-format"
+import type { OptionalMeasurementField } from "@contracts/auth"
+import type { HistoryWeek } from "@contracts/history"
 
 const MISSING = "—"
 const MARKER_ICON_SIZE = 16

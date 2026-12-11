@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog"
 import { Info } from "@phosphor-icons/react/dist/csr/Info"
 
-import { Button } from "../../components/Button"
+import { Button } from "@/components/Button"
 
 /** Info button beside "Importar CSV" that explains the accepted file format. */
 export function CsvFormatDialog() {

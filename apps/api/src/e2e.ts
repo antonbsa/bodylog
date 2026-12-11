@@ -1,15 +1,14 @@
 import { Hono } from "hono"
 
-import { isDateOnly } from "../../../domain/date"
+import * as z from "zod"
+
 import type { SessionResponse } from "../../../contracts/auth"
 import { app, handleAppError, handleNotFound } from "./app"
 import { MeasurementRepository } from "./db/repositories/measurements"
 import { UserRepository } from "./db/repositories/users"
 import { startSession } from "./features/auth/session"
-import {
-  createValidationError,
-  parseMeasurementInput,
-} from "./http/request-validation"
+import { DateOnly, MeasurementInput } from "../../../contracts/measurements"
+import { createValidationError, parseInput } from "./http/request-validation"
 import type { AppEnv, CreateMeasurementInput } from "./types"
 
 /** Worker entry for `wrangler dev --env e2e` only: the app plus a route that seeds a fresh user, so preview and production bundles never contain it. */
@@ -42,32 +41,24 @@ e2eApp.post("/api/test/session", async (c) => {
 
 e2eApp.route("/", app)
 
+const SeedBody = z.object({ measurements: z.array(z.unknown()).default([]) })
+const SeedDate = z.object({ date: DateOnly })
+
 /** The optional `measurements` of the body, each a date plus a `PUT /api/measurements/by-date/:date` body, on distinct dates. */
 function parseSeedMeasurements(body: unknown): CreateMeasurementInput[] {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw createValidationError("INVALID_MEASUREMENT_INPUT")
-  }
-
-  const raw = "measurements" in body ? body.measurements : []
-
-  if (!Array.isArray(raw)) {
-    throw createValidationError("INVALID_MEASUREMENT_INPUT")
-  }
-
+  const { measurements: raw } = parseInput(
+    SeedBody,
+    body,
+    "INVALID_MEASUREMENT_INPUT",
+  )
+  // The date is checked before the rest of its item, so a bad date reports INVALID_DATE.
   const measurements = raw.map((item): CreateMeasurementInput => {
-    const date: unknown = item?.date
+    const { date } = parseInput(SeedDate, item, "INVALID_DATE")
 
-    if (typeof date !== "string" || !isDateOnly(date)) {
-      throw createValidationError("INVALID_DATE")
+    return {
+      date,
+      ...parseInput(MeasurementInput, item, "INVALID_MEASUREMENT_INPUT"),
     }
-
-    const input = parseMeasurementInput(item)
-
-    if (!input.valid) {
-      throw createValidationError(input.code)
-    }
-
-    return { date, ...input.measurement }
   })
 
   if (

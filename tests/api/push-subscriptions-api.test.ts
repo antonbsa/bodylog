@@ -123,6 +123,11 @@ describe("POST /api/push-subscriptions", () => {
       "a p256dh key that isn't a string",
       { ...subscription, keys: { auth: "a", p256dh: 1 } },
     ],
+    ["null keys", { ...subscription, keys: null }],
+    ["array keys", { ...subscription, keys: [] }],
+    ["an endpoint that isn't a string", { ...subscription, endpoint: 1 }],
+    ["an ftp endpoint", { ...subscription, endpoint: "ftp://a/b" }],
+    ["a null body", null],
   ])("rejects %s with 400 and stores nothing", async (_, body) => {
     const { ana, rows, send } = setup()
     const response = await send(ana, "POST", body)
@@ -136,6 +141,24 @@ describe("POST /api/push-subscriptions", () => {
       statusCode: 400,
     })
     expect(rows()).toEqual([])
+  })
+
+  it("accepts the expirationTime a browser sends and stores only the known fields", async () => {
+    const { ana, rows, send } = setup()
+    const response = await send(ana, "POST", {
+      ...subscription,
+      expirationTime: null,
+    })
+
+    expect(response.status).toBe(200)
+    expect(rows()).toEqual([
+      {
+        auth: "auth-secret",
+        endpoint: subscription.endpoint,
+        p256dh: "p256dh-key",
+        user_id: "ana",
+      },
+    ])
   })
 
   it("requires a session", async () => {
@@ -188,10 +211,24 @@ describe("DELETE /api/push-subscriptions", () => {
     expect(response.status).toBe(200)
   })
 
-  it("rejects a body without an endpoint with 400", async () => {
+  it.each([
+    ["no endpoint", {}],
+    ["an endpoint that isn't https", { endpoint: "http://a" }],
+    ["an endpoint that isn't a URL", { endpoint: "nope" }],
+    ["an endpoint that isn't a string", { endpoint: 1 }],
+    ["a null body", null],
+  ])("rejects %s with 400", async (_, body) => {
     const { ana, send } = setup()
+    const response = await send(ana, "DELETE", body)
 
-    expect((await send(ana, "DELETE", {})).status).toBe(400)
+    expect(
+      await readBody(response, "DELETE /api/push-subscriptions", 400),
+    ).toEqual({
+      action: "Ative o lembrete de novo e tente outra vez.",
+      message: "Inscrição de notificações inválida.",
+      name: "ValidationError",
+      statusCode: 400,
+    })
   })
 
   it("requires a session", async () => {

@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
-import { formatApiErrorMessage } from "../../../../../infra/errors"
+import { formatApiErrorMessage } from "@errors"
 import {
   API_TOKEN_NAME_MAX_LENGTH,
   normalizeApiTokenName,
-} from "../../../../../domain/api-token"
+} from "@domain/api-token"
 import {
   Dialog,
   DialogClose,
@@ -17,12 +17,12 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Button } from "../../components/Button"
-import { createApiToken } from "../../api/api-tokens"
-import { queryKeys } from "../../api/queryKeys"
-import { useCopyFeedback } from "../../hooks/useCopyFeedback"
-import { CopyButton } from "./CopyButton"
-import { CopyStatus } from "./CopyStatus"
+import { Button } from "@/components/Button"
+import { createApiToken } from "@/api/api-tokens"
+import { queryKeys } from "@/api/queryKeys"
+import { useCopyFeedback } from "@/hooks/useCopyFeedback"
+import { CopyButton } from "@/screens/components/CopyButton"
+import { CopyStatus } from "@/screens/components/CopyStatus"
 
 type CreateApiTokenDialogProps = {
   existingNames: string[]

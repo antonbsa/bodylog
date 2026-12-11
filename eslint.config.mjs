@@ -52,10 +52,15 @@ const NO_API_SRC_IMPORT = {
 }
 // zod stays out of the web bundle: web erases its contracts imports, so only type imports pass.
 const WEB_CONTRACTS_TYPE_ONLY = {
-  group: ["**/contracts/**"],
+  group: ["**/contracts/**", "@contracts/*"],
   message:
     "apps/web imports contracts type-only, so zod stays out of the bundle.",
   allowTypeImports: true,
+}
+const NO_RELATIVE_WEB_IMPORT = {
+  group: [".", "..", "./*", "../*"],
+  message:
+    "Import web source through @/, @domain/*, @contracts/* or @errors, not relative paths.",
 }
 const NO_SQL_OUTSIDE_REPOSITORIES = {
   // SQL stays behind repositories so the planned move to Postgres touches only them.
@@ -91,7 +96,11 @@ export default [
         "error",
         {
           paths: WEB_BARREL_IMPORTS,
-          patterns: [NO_API_SRC_IMPORT, WEB_CONTRACTS_TYPE_ONLY],
+          patterns: [
+            NO_API_SRC_IMPORT,
+            WEB_CONTRACTS_TYPE_ONLY,
+            NO_RELATIVE_WEB_IMPORT,
+          ],
         },
       ],
       "no-restricted-syntax": [
@@ -119,27 +128,6 @@ export default [
   {
     files: ["apps/web/src/api/**"],
     rules: { "no-restricted-globals": "off" },
-  },
-  {
-    // tests/tsconfig.json compiles src/utils for the web unit tests without the `@/` alias.
-    files: ["apps/web/src/utils/**"],
-    rules: {
-      "no-restricted-imports": "off",
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: WEB_BARREL_IMPORTS,
-          patterns: [
-            NO_API_SRC_IMPORT,
-            WEB_CONTRACTS_TYPE_ONLY,
-            {
-              group: ["@/*"],
-              message: "src/utils imports stay relative.",
-            },
-          ],
-        },
-      ],
-    },
   },
   {
     files: ["apps/api/src/**"],

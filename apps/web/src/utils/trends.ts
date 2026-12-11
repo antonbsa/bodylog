@@ -1,5 +1,5 @@
-import { getVariationChip, type VariationChip } from "./dashboard-summary"
-import { shiftIsoDate } from "./date-format"
+import { getVariationChip, type VariationChip } from "@/utils/dashboard-summary"
+import { shiftIsoDate } from "@/utils/date-format"
 import {
   JOINT_KEYS,
   jointMetricLabel,
@@ -7,10 +7,10 @@ import {
   jointMetricKey,
   jointOfMetricKey,
   type JointMetricKey,
-} from "../../../../domain/joints"
-import { calculateDerivedValues } from "../../../../domain/measurement"
-import type { JointKey } from "../../../../contracts/measurements"
-import type { TrendPoint } from "../../../../contracts/trends"
+} from "@domain/joints"
+import { calculateDerivedValues } from "@domain/measurement"
+import type { JointKey } from "@contracts/measurements"
+import type { TrendPoint } from "@contracts/trends"
 
 export type TrendMetricKey =
   | Exclude<

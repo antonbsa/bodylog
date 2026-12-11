@@ -15,10 +15,10 @@ import {
 } from "@/components/ui/field"
 import { inputClass } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { Button } from "../../components/Button"
-import { MaskedNumberInput } from "../../components/MaskedNumberInput"
-import { HEIGHT_FIELD, validateHeightDigits } from "../../utils/height"
-import { numberToMaskedDigits } from "../../utils/numeric-mask"
+import { Button } from "@/components/Button"
+import { MaskedNumberInput } from "@/components/MaskedNumberInput"
+import { HEIGHT_FIELD, validateHeightDigits } from "@/utils/height"
+import { numberToMaskedDigits } from "@/utils/numeric-mask"
 
 type HeightDialogProps = {
   heightCm: number | null

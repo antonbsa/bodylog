@@ -6,10 +6,14 @@ import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   createNotFoundError,
   createValidationError,
-  parseMeasurementInput,
-  parseMeasurementListQuery,
+  parseBody,
+  parseQuery,
 } from "../../http/request-validation"
 import { getUserSettings } from "../../http/user-settings"
+import {
+  MeasurementInput,
+  MeasurementListQuery,
+} from "../../../../../contracts/measurements"
 import type { OkResponse } from "../../../../../contracts/http"
 import type {
   MeasurementListResponse,
@@ -21,15 +25,14 @@ import type { AppEnv } from "../../types"
 export const measurementRoutes = new Hono<AppEnv>()
 
 measurementRoutes.get("/", async (c) => {
-  const query = c.req.query()
-  const listQuery = parseMeasurementListQuery(query)
-
-  if (!listQuery.valid) {
-    throw createValidationError(listQuery.code)
-  }
+  const listQuery = parseQuery(
+    c,
+    MeasurementListQuery,
+    "INVALID_MEASUREMENTS_QUERY",
+  )
 
   const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
-  const measurements = await repository.list(listQuery.query)
+  const measurements = await repository.list(listQuery)
   const { heightCm } = await getUserSettings(c)
 
   return c.json({
@@ -67,20 +70,19 @@ measurementRoutes.put("/by-date/:date", async (c) => {
     throw createValidationError("INVALID_DATE")
   }
 
-  const body = await c.req.json().catch(() => null)
-  const input = parseMeasurementInput(body)
-
-  if (!input.valid) {
-    throw createValidationError(input.code)
-  }
+  const input = await parseBody(
+    c,
+    MeasurementInput,
+    "INVALID_MEASUREMENT_INPUT",
+  )
 
   const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
   const existingMeasurement = await repository.getByDate(date)
   const saved = existingMeasurement
-    ? await repository.updateByDate(date, input.measurement)
+    ? await repository.updateByDate(date, input)
     : await repository.create({
         date,
-        ...input.measurement,
+        ...input,
       })
 
   // Null only when the row vanishes between the lookup and the update.

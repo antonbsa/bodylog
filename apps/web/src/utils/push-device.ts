@@ -1,5 +1,5 @@
-import { deletePushSubscription } from "../api/push"
-import { saveCachedReminderOn } from "./reminder-cache"
+import { deletePushSubscription } from "@/api/push"
+import { saveCachedReminderOn } from "@/utils/reminder-cache"
 
 /** This browser's push subscription, or null when it has none or push isn't available. */
 export async function getDeviceSubscription(): Promise<PushSubscription | null> {

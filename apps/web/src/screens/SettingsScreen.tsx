@@ -12,46 +12,46 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
-import { OPTIONAL_MEASUREMENT_FIELDS } from "../../../../domain/measurement-fields"
-import { buildImportAgentPrompt } from "../../../../domain/import-agent-prompt"
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import { BusyLabel } from "../components/Button"
-import { PageTitle } from "./components/PageTitle"
-import { updateProfile } from "../api/auth"
-import { invalidateMeasurementData, queryKeys } from "../api/queryKeys"
+import { OPTIONAL_MEASUREMENT_FIELDS } from "@domain/measurement-fields"
+import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
+import { formatApiErrorMessage } from "@errors"
+import { BusyLabel } from "@/components/Button"
+import { PageTitle } from "@/screens/components/PageTitle"
+import { updateProfile } from "@/api/auth"
+import { invalidateMeasurementData, queryKeys } from "@/api/queryKeys"
 import {
   exportMeasurementsCsv,
   importMeasurementsCsv,
   previewMeasurementsCsv,
-} from "../api/measurements"
-import type { CsvImportPreview } from "../../../../contracts/measurements"
-import { AiAgentsSection } from "./components/AiAgentsSection"
-import { ConfirmationDialog } from "./components/ConfirmationDialog"
-import { CsvFormatDialog } from "./components/CsvFormatDialog"
-import { GoalSection } from "./components/GoalSection"
-import { HeightDialog } from "./components/HeightDialog"
-import { ImportPreviewDialog } from "./components/ImportPreviewDialog"
-import { ReminderSection } from "./components/ReminderSection"
+} from "@/api/measurements"
+import type { CsvImportPreview } from "@contracts/measurements"
+import { AiAgentsSection } from "@/screens/components/AiAgentsSection"
+import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+import { CsvFormatDialog } from "@/screens/components/CsvFormatDialog"
+import { GoalSection } from "@/screens/components/GoalSection"
+import { HeightDialog } from "@/screens/components/HeightDialog"
+import { ImportPreviewDialog } from "@/screens/components/ImportPreviewDialog"
+import { ReminderSection } from "@/screens/components/ReminderSection"
 import {
   SettingsRowText,
   SettingsSection,
   settingsRowClass,
-} from "./components/SettingsRow"
-import { useSessionUser } from "../hooks/useSessionUser"
-import { useToast } from "../hooks/useToast"
+} from "@/screens/components/SettingsRow"
+import { useSessionUser } from "@/hooks/useSessionUser"
+import { useToast } from "@/hooks/useToast"
 import {
   getThemePreference,
   setThemePreference,
   subscribeToTheme,
   type ThemePreference,
-} from "../theme"
+} from "@/theme"
 import {
   getCalendarWeekStart,
   saveCalendarWeekStart,
-} from "../utils/calendar-week-start"
-import { formatImportResultMessage } from "../utils/csv-import-summary"
-import { formatHeight } from "../utils/height"
-import { enabledMeasurementFields } from "../utils/measurement-fields"
+} from "@/utils/calendar-week-start"
+import { formatImportResultMessage } from "@/utils/csv-import-summary"
+import { formatHeight } from "@/utils/height"
+import { enabledMeasurementFields } from "@/utils/measurement-fields"
 
 const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
   { label: "Sistema", value: "system" },

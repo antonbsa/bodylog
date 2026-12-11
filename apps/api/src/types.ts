@@ -1,4 +1,5 @@
 import type {
+  JointPainInput,
   Measurement,
   MeasurementInput,
 } from "../../../contracts/measurements"
@@ -17,9 +18,15 @@ export type AppBindings = {
   VAPID_PRIVATE_KEY: string
 }
 
-/** A measurement write: only the weight is required, since the repository defaults the other fields to null. */
-export type UpdateMeasurementByDateInput = Partial<MeasurementInput> &
-  Pick<MeasurementInput, "weightKg">
+/**
+ * A measurement write: only the weight is required, since the repository defaults the other fields to null.
+ * The joint map is the parsed one, where a null map has already become `{}`, so it is typed without null.
+ */
+export type UpdateMeasurementByDateInput = Partial<
+  Omit<MeasurementInput, "jointPain">
+> & {
+  jointPain?: JointPainInput
+} & Pick<MeasurementInput, "weightKg">
 
 export type CreateMeasurementInput = UpdateMeasurementByDateInput &
   Pick<Measurement, "date">

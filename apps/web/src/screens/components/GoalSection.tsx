@@ -3,15 +3,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "../../../../../infra/errors"
-import { endGoal, getGoal } from "../../api/goal"
-import { queryKeys } from "../../api/queryKeys"
-import { LoadingText } from "../../components/LoadingText"
-import { useTabNavigate } from "../../hooks/useTabNavigate"
-import { useToast } from "../../hooks/useToast"
-import { goalSummaryRows } from "../../utils/goal-form"
-import { ConfirmationDialog } from "./ConfirmationDialog"
-import { SettingsSection, settingsRowClass } from "./SettingsRow"
+import { formatApiErrorMessage } from "@errors"
+import { endGoal, getGoal } from "@/api/goal"
+import { queryKeys } from "@/api/queryKeys"
+import { LoadingText } from "@/components/LoadingText"
+import { useTabNavigate } from "@/hooks/useTabNavigate"
+import { useToast } from "@/hooks/useToast"
+import { goalSummaryRows } from "@/utils/goal-form"
+import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+import {
+  SettingsSection,
+  settingsRowClass,
+} from "@/screens/components/SettingsRow"
 
 /** Ajustes group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
 export function GoalSection() {

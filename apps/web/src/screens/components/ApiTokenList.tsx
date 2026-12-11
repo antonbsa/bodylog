@@ -3,17 +3,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "../../../../../infra/errors"
-import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
-import type { ApiTokenSummary } from "../../../../../contracts/api-tokens"
-import { listApiTokens, revokeApiToken } from "../../api/api-tokens"
-import { queryKeys } from "../../api/queryKeys"
-import { LoadingText } from "../../components/LoadingText"
-import { useToast } from "../../hooks/useToast"
-import { formatApiTokenDetails } from "../../utils/api-tokens"
-import { ConfirmationDialog } from "./ConfirmationDialog"
-import { CreateApiTokenDialog } from "./CreateApiTokenDialog"
-import { settingsRowClass } from "./SettingsRow"
+import { formatApiErrorMessage } from "@errors"
+import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
+import type { ApiTokenSummary } from "@contracts/api-tokens"
+import { listApiTokens, revokeApiToken } from "@/api/api-tokens"
+import { queryKeys } from "@/api/queryKeys"
+import { LoadingText } from "@/components/LoadingText"
+import { useToast } from "@/hooks/useToast"
+import { formatApiTokenDetails } from "@/utils/api-tokens"
+import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+import { CreateApiTokenDialog } from "@/screens/components/CreateApiTokenDialog"
+import { settingsRowClass } from "@/screens/components/SettingsRow"
 
 /** Rows of the Agentes de IA card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {

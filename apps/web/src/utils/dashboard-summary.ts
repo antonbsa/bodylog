@@ -5,14 +5,14 @@ import {
   jointOfMetricKey,
   isJointMetricKey,
   type JointMetricKey,
-} from "../../../../domain/joints"
+} from "@domain/joints"
 import type {
   WeeklyAverages,
   WeeklyDashboard,
   WeekSummary,
-} from "../../../../contracts/dashboard"
-import { shiftIsoDate } from "./date-format"
-import { formatFixed } from "./number-format"
+} from "@contracts/dashboard"
+import { shiftIsoDate } from "@/utils/date-format"
+import { formatFixed } from "@/utils/number-format"
 
 export const WEEKLY_TARGET_DAYS = 7
 

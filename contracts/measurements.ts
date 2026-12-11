@@ -1,5 +1,13 @@
 import * as z from "zod"
 
+import { isDateOnly } from "../domain/date"
+import { isJointPainLevel, recordedJointPain } from "../domain/joints"
+import {
+  MEASUREMENT_LIMITS,
+  isWithinMeasurementLimit,
+  normalizeNotes,
+} from "../domain/measurement"
+
 /** A joint that can carry a pain level (ADR 0058); the catalog order lives in `domain/joints.ts`. */
 export const JointKey = z.enum([
   "neck",
@@ -23,8 +31,17 @@ export type JointKey = z.infer<typeof JointKey>
 export const JointPain = z.partialRecord(JointKey, z.number())
 export type JointPain = z.infer<typeof JointPain>
 
-/** The `jointPain` a request sends: a joint that is null or omitted is not recorded. */
-export const JointPainInput = z.partialRecord(JointKey, z.number().nullable())
+const jointLevel = z.number().refine(isJointPainLevel).nullish()
+
+/**
+ * The `jointPain` a request sends: a joint that is null or omitted is not recorded.
+ * A strict object, not a record, which would drop an own `__proto__` key instead of rejecting it.
+ */
+export const JointPainInput = z.strictObject(
+  Object.fromEntries(JointKey.options.map((joint) => [joint, jointLevel])) as {
+    [joint in JointKey]: typeof jointLevel
+  },
+)
 export type JointPainInput = z.infer<typeof JointPainInput>
 
 export const Measurement = z.strictObject({
@@ -81,24 +98,59 @@ export const MeasurementLookup = z.strictObject({
 })
 export type MeasurementLookup = z.infer<typeof MeasurementLookup>
 
-export const MeasurementInput = z.strictObject({
-  bodyFatPercentage: z.number().nullable(),
-  musclePercentage: z.number().nullable(),
-  restingMetabolismKcal: z.number().nullable(),
-  waistCm: z.number().nullable(),
-  sleepHours: z.number().nullable(),
-  disposition: z.number().nullable(),
-  energy: z.number().nullable(),
-  alcohol: z.number().nullable(),
-  /** The API also accepts false and stores it as null. */
-  offProtocol: z.boolean().nullable(),
-  sick: z.boolean().nullable(),
+/** A real calendar date, `YYYY-MM-DD`. */
+export const DateOnly = z.string().refine(isDateOnly)
+
+const limited = (field: keyof typeof MEASUREMENT_LIMITS) =>
+  z.number().refine((value) => isWithinMeasurementLimit(field, value))
+const optionalLimited = (field: keyof typeof MEASUREMENT_LIMITS) =>
+  limited(field)
+    .nullish()
+    .transform((value) => value ?? null)
+/** A flag is true or unset: false and null both mean unset. */
+const flag = z
+  .boolean()
+  .nullish()
+  .transform((value) => (value === true ? true : null))
+
+/**
+ * Body of `PUT /api/measurements/by-date/:date`. The type is the wire input; parsing fills the omitted fields with null,
+ * turns false flags into null, trims the notes and keeps only the recorded joints.
+ */
+export const MeasurementInput = z.object({
+  weightKg: limited("weightKg"),
+  bodyFatPercentage: optionalLimited("bodyFatPercentage"),
+  musclePercentage: optionalLimited("musclePercentage"),
+  restingMetabolismKcal: optionalLimited("restingMetabolismKcal"),
+  waistCm: optionalLimited("waistCm"),
+  sleepHours: optionalLimited("sleepHours"),
+  disposition: optionalLimited("disposition"),
+  energy: optionalLimited("energy"),
+  alcohol: optionalLimited("alcohol"),
+  offProtocol: flag,
+  sick: flag,
   /** A joint that is null or omitted is not recorded; omitting the map is the same as `{}`. */
-  jointPain: JointPainInput.optional(),
-  notes: z.string().nullable(),
-  weightKg: z.number(),
+  jointPain: JointPainInput.nullish().transform((value) =>
+    recordedJointPain(value ?? undefined),
+  ),
+  notes: z
+    .string()
+    .nullish()
+    .transform((value) => (value == null ? null : normalizeNotes(value))),
 })
-export type MeasurementInput = z.infer<typeof MeasurementInput>
+export type MeasurementInput = z.input<typeof MeasurementInput>
+
+const queryInteger = (min: number, max: number) =>
+  z.string().regex(/^\d+$/).transform(Number).pipe(z.number().min(min).max(max))
+
+/** Query of `GET /api/measurements`; a param left out stays out of the parsed query. */
+export const MeasurementListQuery = z.object({
+  from: DateOnly.optional(),
+  limit: queryInteger(1, 100).optional(),
+  offset: queryInteger(0, 10000).optional(),
+  to: DateOnly.optional(),
+})
+export type MeasurementListQuery = z.input<typeof MeasurementListQuery>
 
 /** One invalid cell of an import file; `row` counts records with the header as row 1 and `column` is the header as written in the file. */
 export const CsvImportRowError = z.strictObject({

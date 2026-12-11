@@ -7,9 +7,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { isReminderTime } from "../../../../../domain/reminder"
-import { Button } from "../../components/Button"
-import { TimePicker } from "../../components/TimePicker"
+import { isReminderTime } from "@domain/reminder"
+import { Button } from "@/components/Button"
+import { TimePicker } from "@/components/TimePicker"
 
 type ReminderTimeDialogProps = {
   isSaving: boolean

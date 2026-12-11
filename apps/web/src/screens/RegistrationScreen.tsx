@@ -5,33 +5,33 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 
-import { formatApiErrorMessage } from "../../../../infra/errors"
-import { deleteMeasurement, saveMeasurementByDate } from "../api/measurements"
-import { invalidateMeasurementData, queryKeys } from "../api/queryKeys"
+import { formatApiErrorMessage } from "@errors"
+import { deleteMeasurement, saveMeasurementByDate } from "@/api/measurements"
+import { invalidateMeasurementData, queryKeys } from "@/api/queryKeys"
 import {
   useRegistrationData,
   type RegistrationData,
-} from "../hooks/useRegistrationData"
-import { useSessionUser } from "../hooks/useSessionUser"
-import { useKeyboardOpenFlag } from "../hooks/useKeyboardOpenFlag"
-import { useToast } from "../hooks/useToast"
-import { readOrigin, useTabNavigate } from "../hooks/useTabNavigate"
+} from "@/hooks/useRegistrationData"
+import { useSessionUser } from "@/hooks/useSessionUser"
+import { useKeyboardOpenFlag } from "@/hooks/useKeyboardOpenFlag"
+import { useToast } from "@/hooks/useToast"
+import { readOrigin, useTabNavigate } from "@/hooks/useTabNavigate"
 import { Card } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import { Button } from "../components/Button"
-import { LoadingText } from "../components/LoadingText"
-import { ConfirmationDialog } from "./components/ConfirmationDialog"
-import { FlagField } from "./components/FlagField"
-import { JointPainField } from "./components/JointPainField"
-import { ScaleField, type ScaleOption } from "./components/ScaleField"
-import { NumberField } from "./components/NumberField"
-import { RegistrationDateBar } from "./components/RegistrationDateBar"
+import { Button } from "@/components/Button"
+import { LoadingText } from "@/components/LoadingText"
+import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+import { FlagField } from "@/screens/components/FlagField"
+import { JointPainField } from "@/screens/components/JointPainField"
+import { ScaleField, type ScaleOption } from "@/screens/components/ScaleField"
+import { NumberField } from "@/screens/components/NumberField"
+import { RegistrationDateBar } from "@/screens/components/RegistrationDateBar"
 import {
   formatDayMonth,
   getTodayIsoDate,
   isPastOrTodayIsoDate,
-} from "../utils/date-format"
+} from "@/utils/date-format"
 import {
   EMPTY_FORM,
   NUMERIC_FIELDS,
@@ -45,15 +45,15 @@ import {
   validateForm,
   type FormValues,
   type NumericFieldKey,
-} from "../utils/measurement-form"
+} from "@/utils/measurement-form"
 import {
   enabledMeasurementFields,
   isFieldVisible,
-} from "../utils/measurement-fields"
-import { formatOneDecimal } from "../utils/number-format"
-import { formatMaskedDigits, numberToMaskedDigits } from "../utils/numeric-mask"
-import type { OptionalMeasurementField } from "../../../../contracts/auth"
-import type { ListedMeasurement } from "../../../../contracts/measurements"
+} from "@/utils/measurement-fields"
+import { formatOneDecimal } from "@/utils/number-format"
+import { formatMaskedDigits, numberToMaskedDigits } from "@/utils/numeric-mask"
+import type { OptionalMeasurementField } from "@contracts/auth"
+import type { ListedMeasurement } from "@contracts/measurements"
 
 /** Awaits fresh data for what Início reads, so it never mounts on pre-write cache; failed refetches don't throw. */
 async function refreshHomeData(queryClient: QueryClient) {

@@ -7,17 +7,17 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "../../../../../infra/errors"
-import { updateProfile } from "../../api/auth"
-import { queryKeys } from "../../api/queryKeys"
-import { usePushReminder } from "../../hooks/usePushReminder"
-import { useToast } from "../../hooks/useToast"
-import { ReminderTimeDialog } from "./ReminderTimeDialog"
+import { formatApiErrorMessage } from "@errors"
+import { updateProfile } from "@/api/auth"
+import { queryKeys } from "@/api/queryKeys"
+import { usePushReminder } from "@/hooks/usePushReminder"
+import { useToast } from "@/hooks/useToast"
+import { ReminderTimeDialog } from "@/screens/components/ReminderTimeDialog"
 import {
   SettingsRowText,
   SettingsSection,
   settingsRowClass,
-} from "./SettingsRow"
+} from "@/screens/components/SettingsRow"
 
 /** Ajustes group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {

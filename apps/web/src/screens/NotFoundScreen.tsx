@@ -1,6 +1,10 @@
-import { Button } from "../components/Button"
-import { useTabNavigate } from "../hooks/useTabNavigate"
-import { AuthShell, Eyebrow, authTitleClass } from "./components/AuthShell"
+import { Button } from "@/components/Button"
+import { useTabNavigate } from "@/hooks/useTabNavigate"
+import {
+  AuthShell,
+  Eyebrow,
+  authTitleClass,
+} from "@/screens/components/AuthShell"
 
 export function NotFoundScreen() {
   const { navigate } = useTabNavigate()
