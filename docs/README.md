@@ -21,7 +21,7 @@ Pick the page that matches what you're doing.
 
 ## Look Up
 
-- **[API contract](reference/api-contract.md)**: the HTTP surface: routes, shapes and errors.
+- **[API contract](reference/api-contract.md)**: the HTTP surface: auth rules, error shape and an endpoint table pointing to each route's contracts.
 - **[Database](reference/database.md)**: the D1 tables, how they relate, their unique keys and the session lifecycle.
 - **[Measurements](reference/measurements.md)**: the measurement fields and limits, the derived values, the weekly average and comparison rules, and the CSV format.
 - **[Glossary](../GLOSSARY.md)**: the domain terms: Measurement, Derived values, Week, Current week, Comparison week, Variation, Percentage points.
@@ -32,4 +32,4 @@ Pick the page that matches what you're doing.
 - **[Architecture decisions](decisions/README.md)**: the reasoning behind each decision, one ADR per decision; some are superseded by later ones.
 - **[Future ideas](product/future-ideas.md)**: ideas outside the current scope, kept as context, not as planned work.
 
-Executable work is tracked as GitHub issues. Agent and contributor conventions live in [`AGENTS.md`](../AGENTS.md) and, wherever a check can hold them, in lint rules, tests and hooks.
+Executable work is tracked as GitHub issues. Agent and contributor conventions live in [`AGENTS.md`](../AGENTS.md), the API's in [`apps/api/AGENTS.md`](../apps/api/AGENTS.md) and, wherever a check can hold them, in lint rules, tests and hooks.

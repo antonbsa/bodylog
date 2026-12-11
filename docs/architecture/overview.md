@@ -102,26 +102,17 @@ Colors are CSS custom properties in the tokens stylesheet, which is also the Tai
 
 ### Source Layout
 
-```txt
-apps/api/src/
-  index.ts              wrangler main; exports the app's fetch handler and the scheduled handler
-  app.ts                builds the Hono app: error and 404 handlers, health route, router mounts
-  config.ts             env-derived settings (GitHub and Google OAuth clients, VAPID keys, dev login flag)
-  types.ts              API-only bindings and input types
-  features/<name>/      routes.ts plus that feature's services (auth, me, measurements, dashboard, history, trends, goals, csv, api-tokens, collector, import-format, mcp, push, reminders)
-  db/repositories/      D1 access, one file per table
-  http/                 cross-feature HTTP helpers (request validation, session and API token guards, the user's height and zone, secret generation and hashing)
-```
+The API is organized by feature: each feature owns its routes and services, repositories hold all D1 access, and a small set of HTTP helpers covers request validation, the session and API-token guards, the user's height and time zone, and secret hashing. Request and response schemas, pure domain rules and the error classes are shared with the web app from the repo root. The conventions lint and tests do not enforce are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md).
 
-`app.ts` mounts `/api/auth/*`, `/api/health` and `/import-format.md` as public routes, and `/api/collector/measurements` behind `requireApiToken`, which accepts only a personal API token in `Authorization: Bearer` and sets `c.var.userId` to its owner (ADR 0047). `/mcp` is mounted the same way, behind `requireApiToken` for every method, and builds one MCP server per request for that user (ADR 0048). Every other feature router is mounted under its own `/api/<prefix>` on a protected router whose `requireSession` guard covers that prefix and sets `c.var.userId`, so a new data router gets the guard by being added to that mount list, and unknown `/api/*` paths still answer 404 rather than 401.
+Public routes are the auth flow, the health check and the import-format page. The collector route sits behind the personal-API-token guard, which accepts only a token in `Authorization: Bearer` and resolves it to its owner (ADR 0047); `/mcp` is guarded the same way for every method and builds one MCP server per request for that user (ADR 0048). Every other feature router is mounted under its own `/api/<prefix>` behind the session guard, which resolves the request's user and gives handlers that user's repositories. A new data router gets the guard by being added to the mount list, and unknown `/api/*` paths still answer 404 rather than 401.
 
 ### Daily Reminder
 
-A `* * * * *` Cron Trigger in `[env.production]` only (preview sends nothing) calls the Worker's `scheduled` handler every minute, which runs `features/reminders/daily-reminder.ts` ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). One query reads every user with a `reminder_time` and at least one `push_subscriptions` row. A user is due when `now` falls in their `reminder_time` minute on their local clock (`users.time_zone`, else `America/Sao_Paulo`), and is skipped when a measurement already exists for their local date. Each device then gets one Web Push from the WebCrypto sender in `features/push/web-push.ts` (RFC 8291 encryption, RFC 8292 VAPID). A 404 or 410 from the push service deletes that subscription; any other failure is logged with `job: "daily-reminder"` and not retried, and never stops the other users. A local time the zone skips on its spring-forward day has no reminder that day, and one it repeats on the fall-back day sends twice, which the notification's fixed `tag` collapses on the device.
+A `* * * * *` Cron Trigger in `[env.production]` only (preview sends nothing) calls the Worker's `scheduled` handler every minute, which runs the daily reminder job ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). One query reads every user with a reminder time and at least one push subscription. A user is due when `now` falls in their reminder-time minute on their local clock (the user's stored time zone, else `America/Sao_Paulo`), and is skipped when a measurement already exists for their local date. Each device then gets one Web Push from the WebCrypto sender (RFC 8291 encryption, RFC 8292 VAPID). A 404 or 410 from the push service deletes that subscription; any other failure is logged with a `daily-reminder` job tag and not retried, and never stops the other users. A local time the zone skips on its spring-forward day has no reminder that day, and one it repeats on the fall-back day sends twice, which the notification's fixed `tag` collapses on the device.
 
 ## Database
 
-Cloudflare D1 today, with a planned later migration to serverless Postgres. The app avoids spreading database-specific logic across handlers. SQL and persistence details should be isolated behind repositories, which query D1 through Drizzle ORM from the schema in `apps/api/src/db/schema.ts` ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
+Cloudflare D1 today, with a planned later migration to serverless Postgres. The app avoids spreading database-specific logic across handlers. SQL and persistence details should be isolated behind repositories, which query D1 through Drizzle ORM from one schema, with migrations generated from it, and the conventions are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md#database) ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
 
 ## Suggested Layers
 
@@ -165,13 +156,13 @@ Handle persistence:
 
 Accounts sign in with GitHub or Google OAuth; the full decision is `0044-multi-user-accounts-with-oauth-sign-in.md`.
 
-- `features/auth/oauth-flow.ts` runs the authorization code flow with PKCE through `oauth4webapi` for each provider. `GET /api/auth/<provider>` keeps `state` and `code_verifier` in a short-lived cookie scoped to that path and redirects to the provider; the callback validates them, exchanges the code, reads the profile, and creates or refreshes the user and its identity in `users` and `user_identities`. `github.ts` reads the profile from `/user` and `/user/emails`, `google.ts` from the ID token.
-- `UserRepository.upsertFromProfile` links a new identity to the user that already has an identity with the same verified email, and otherwise creates a user.
+- The sign-in flow runs the authorization code flow with PKCE through `oauth4webapi` for each provider. `GET /api/auth/<provider>` keeps `state` and `code_verifier` in a short-lived cookie scoped to that path and redirects to the provider; the callback validates them, exchanges the code, reads the profile, and creates or refreshes the user and its identity in `users` and `user_identities`. GitHub's profile comes from `/user` and `/user/emails`, Google's from the ID token.
+- A new identity is linked to the user that already has an identity with the same verified email; otherwise a user is created.
 - The callback sets the session cookie on a 200 page that redirects to `/` client-side, because WebKit drops a `Set-Cookie` on a redirect that ends a cross-site chain. Failures redirect to `/?error=<code>` without a session.
-- `features/auth/session.ts` keeps sessions in D1: the `bodylog_session` cookie holds a random id, `sessions` stores its SHA-256, and `requireSession` resolves it to the user id, renewing it in its last week and deleting it once expired. Each new sign-in sweeps expired rows.
-- Every measurement query goes through `MeasurementRepository`, which is built for one user id and filters each statement by it.
+- Sessions live in D1: the `bodylog_session` cookie holds a random id, the `sessions` table stores its SHA-256, and the session guard resolves it to the user, renewing it in its last week and deleting it once expired. Each new sign-in sweeps expired rows.
+- Every query on user data goes through a repository built for one user id, which filters each statement by it.
 - `POST /api/auth/dev-login` signs in as a local seed user only when `DEV_LOGIN_ENABLED="true"` (set only in `.env.development`).
-- `POST /api/test/session` exists only in `src/e2e.ts`, the Worker entry of the local-only `[env.e2e]`; preview and production bundle `src/index.ts`, which never imports it.
+- `POST /api/test/session` exists only in the e2e Worker entry of the local-only `[env.e2e]`; preview and production bundle the main entry, which never imports it.
 
 ## Deployment
 
@@ -179,7 +170,7 @@ The whole app deploys to Cloudflare.
 
 - One Worker serves the API under `/api/*`, the public `/import-format.md` page and `/mcp` (all in `run_worker_first`) and the built web app through Workers Static Assets, on one origin (`0040-serve-the-web-app-from-the-api-worker.md`).
 - Production also has the minutely Cron Trigger above.
-- `apps/api/wrangler.toml` is the only Wrangler config; the deployed environments are `[env.preview]` (every merge to `main`) and `[env.production]` (each published release, `0041-release-gated-production-deploys-with-a-preview-environment.md`). The runbook is [Deploying](../operations/deploying.md).
+- One Wrangler config covers every environment; the deployed environments are `[env.preview]` (every merge to `main`) and `[env.production]` (each published release, `0041-release-gated-production-deploys-with-a-preview-environment.md`). The runbook is [Deploying](../operations/deploying.md).
 
 ## Non-Goals
 
@@ -254,7 +245,7 @@ Guidelines:
 - Treat CSV import/export as sensitive data movement.
 - Do not commit real personal data, exported CSV backups, secrets, or production database files.
 - Avoid health interpretation, diagnosis, recommendations, or motivational value judgments.
-- Scope every new query on user data to the session's user, and cover it in `tests/api/user-isolation.test.ts`.
+- Scope every new query on user data to the session's user, and cover it in the user-isolation tests ([API conventions](../../apps/api/AGENTS.md#rules-no-check-enforces)).
 
 ### Data Correctness
 
