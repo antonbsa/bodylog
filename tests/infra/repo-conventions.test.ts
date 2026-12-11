@@ -213,7 +213,7 @@ describe("commit-msg hook", () => {
 })
 
 describe("agent instructions", () => {
-  const files = ["AGENTS.md"]
+  const files = ["AGENTS.md", "apps/api/AGENTS.md"]
   const scripts = (path: string) =>
     Object.keys(JSON.parse(read(path)).scripts ?? {})
   const manifests = [
