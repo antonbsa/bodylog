@@ -31,34 +31,75 @@ describe("statements per session request", () => {
   )
 })
 
+/** The SQL texts prepared by `request` once a token for Ana exists; `request` gets the Bearer header. */
+async function tokenStatementsFor(
+  request: (
+    headers: Record<string, string>,
+    env: ReturnType<typeof createTestEnv>["env"],
+  ) => Response | Promise<Response>,
+) {
+  const testEnv = createTestEnv()
+
+  testEnv.createUser("ana", "Ana", { heightCm: 180 })
+
+  const created = await app.request(
+    "/api/tokens",
+    {
+      body: JSON.stringify({ name: "Agente" }),
+      headers: {
+        cookie: testEnv.createSession("ana"),
+        "content-type": "application/json",
+      },
+      method: "POST",
+    },
+    testEnv.env,
+  )
+  const { token } = (await created.json()) as { token: string }
+  const prepare = vi.spyOn(testEnv.env.DB, "prepare")
+  const response = await request(
+    { authorization: `Bearer ${token}` },
+    testEnv.env,
+  )
+
+  expect(response.status).toBe(200)
+  // A streamed body (MCP) runs its tool while it is read, so statements are collected after it ends
+  await response.text()
+
+  return prepare.mock.calls.map(([sql]) => sql)
+}
+
 describe("statements per token request", () => {
   it("reads the user once on the collector route", async () => {
-    const testEnv = createTestEnv()
+    const statements = await tokenStatementsFor((headers, env) =>
+      app.request("/api/collector/measurements", { headers }, env),
+    )
 
-    testEnv.createUser("ana", "Ana", { heightCm: 180 })
+    expect(statements.filter((sql) => /\busers\b/.test(sql))).toHaveLength(1)
+  })
 
-    const created = await app.request(
-      "/api/tokens",
-      {
-        body: JSON.stringify({ name: "Agente" }),
-        headers: {
-          cookie: testEnv.createSession("ana"),
-          "content-type": "application/json",
+  it("reads the user once for an MCP measurements tool call", async () => {
+    const statements = await tokenStatementsFor((headers, env) =>
+      app.request(
+        "/mcp",
+        {
+          body: JSON.stringify({
+            id: 1,
+            jsonrpc: "2.0",
+            method: "tools/call",
+            params: { name: "list_measurements", arguments: {} },
+          }),
+          headers: {
+            ...headers,
+            accept: "application/json, text/event-stream",
+            "content-type": "application/json",
+          },
+          method: "POST",
         },
-        method: "POST",
-      },
-      testEnv.env,
+        env,
+      ),
     )
-    const { token } = (await created.json()) as { token: string }
-    const prepare = vi.spyOn(testEnv.env.DB, "prepare")
-    const response = await app.request(
-      "/api/collector/measurements",
-      { headers: { authorization: `Bearer ${token}` } },
-      testEnv.env,
-    )
-    const statements = prepare.mock.calls.map(([sql]) => sql)
 
-    expect(response.status).toBe(200)
+    expect(statements.some((sql) => /\bmeasurements\b/.test(sql))).toBe(true)
     expect(statements.filter((sql) => /\busers\b/.test(sql))).toHaveLength(1)
   })
 })
