@@ -5,12 +5,13 @@ import { resolveSession } from "../features/auth/session"
 import type { AppEnv } from "../types"
 
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
-  const userId = await resolveSession(c)
+  const user = await resolveSession(c)
 
-  if (!userId) {
+  if (!user) {
     throw new UnauthorizedError()
   }
 
-  c.set("userId", userId)
+  c.set("user", user)
+  c.set("userId", user.id)
   await next()
 })

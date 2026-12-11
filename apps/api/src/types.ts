@@ -4,6 +4,8 @@ import type {
   MeasurementInput,
 } from "../../../contracts/measurements"
 
+import type { User } from "./db/repositories/users"
+
 export type AppBindings = {
   DB: D1Database
   /** Enables `POST /api/auth/dev-login`; set to "true" only in `.env.development`. */
@@ -36,6 +38,8 @@ export type AppEnv = {
   Variables: {
     /** Set by `requireSession`, or by `requireApiToken` on the collector. */
     userId: string
+    /** The signed-in user; set by `requireSession` only. */
+    user: User
   }
 }
 

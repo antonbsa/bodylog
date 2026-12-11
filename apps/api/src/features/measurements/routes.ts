@@ -9,7 +9,6 @@ import {
   parseBody,
   parseQuery,
 } from "../../http/request-validation"
-import { getUserSettings } from "../../http/user-settings"
 import {
   MeasurementInput,
   MeasurementListQuery,
@@ -33,7 +32,7 @@ measurementRoutes.get("/", async (c) => {
 
   const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
   const measurements = await repository.list(listQuery)
-  const { heightCm } = await getUserSettings(c)
+  const { heightCm } = c.get("user")
 
   return c.json({
     items: measurements.map((measurement) => ({
@@ -59,7 +58,7 @@ measurementRoutes.get("/by-date/:date", async (c) => {
 
   return c.json({
     item: measurement,
-    heightCm: (await getUserSettings(c)).heightCm,
+    heightCm: c.get("user").heightCm,
   } satisfies MeasurementLookup)
 })
 

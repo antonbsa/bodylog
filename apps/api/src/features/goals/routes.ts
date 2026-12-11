@@ -11,7 +11,7 @@ import {
   createGoalValidationError,
   createNotFoundError,
 } from "../../http/request-validation"
-import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
+import { getCurrentDateOnly, userTimeZone } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
 import { addDays, isDateOnly } from "../../../../../domain/date"
 import { keptStartReference } from "../../../../../domain/goal"
@@ -26,7 +26,7 @@ export const goalHistoryRoutes = new Hono<AppEnv>()
 
 goalRoutes.get("/", async (c) => {
   const userId = c.get("userId")
-  const { timeZone } = await getUserSettings(c)
+  const timeZone = userTimeZone(c.get("user"))
   const today = getCurrentDateOnly(timeZone)
   const startDate = c.req.query("startDate") ?? today
 
@@ -52,7 +52,7 @@ goalRoutes.get("/", async (c) => {
 
 goalRoutes.put("/", async (c) => {
   const body: unknown = await c.req.json().catch(() => null)
-  const { timeZone } = await getUserSettings(c)
+  const timeZone = userTimeZone(c.get("user"))
   const goal = await saveGoal(
     c.env.DB,
     c.get("userId"),
@@ -71,7 +71,7 @@ goalRoutes.delete("/", async (c) => {
     throw createNotFoundError("GOAL_NOT_FOUND")
   }
 
-  const { timeZone } = await getUserSettings(c)
+  const timeZone = userTimeZone(c.get("user"))
   const today = getCurrentDateOnly(timeZone)
 
   // A goal that started today would end before it started, so it is removed instead

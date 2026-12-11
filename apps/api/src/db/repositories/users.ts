@@ -31,7 +31,7 @@ export type ProviderProfile = {
   email: string | null
 }
 
-type UserRow = {
+export type UserRow = {
   id: string
   display_name: string
   email: string | null
@@ -41,7 +41,7 @@ type UserRow = {
   measurement_fields: string | null
 }
 
-const USER_COLUMNS =
+export const USER_COLUMNS =
   "id, display_name, email, height_cm, time_zone, reminder_time, measurement_fields"
 
 type UserRepositoryOptions = {
@@ -209,7 +209,7 @@ export class UserRepository {
   }
 }
 
-function mapUserRow(row: UserRow): User {
+export function mapUserRow(row: UserRow): User {
   return {
     id: row.id,
     displayName: row.display_name,

@@ -1,3 +1,5 @@
+import { mapUserRow, USER_COLUMNS, type User, type UserRow } from "./users"
+
 export type SessionRecord = {
   idHash: string
   userId: string
@@ -44,15 +46,24 @@ export class SessionRepository {
       .bind(idHash)
       .first<SessionRow>()
 
-    return row
-      ? {
-          idHash: row.id_hash,
-          userId: row.user_id,
-          expiresAt: row.expires_at,
-          maxExpiresAt: row.max_expires_at,
-          createdAt: row.created_at,
-        }
-      : null
+    return row ? mapSessionRow(row) : null
+  }
+
+  /** The session and its owner in one statement; null when the session or its user is missing. */
+  async getWithUserByIdHash(
+    idHash: string,
+  ): Promise<{ session: SessionRecord; user: User } | null> {
+    const userColumns = USER_COLUMNS.split(", ")
+      .map((column) => `u.${column}`)
+      .join(", ")
+    const row = await this.db
+      .prepare(
+        `SELECT s.id_hash, s.user_id, s.expires_at, s.max_expires_at, s.created_at, ${userColumns} FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?`,
+      )
+      .bind(idHash)
+      .first<SessionRow & UserRow>()
+
+    return row ? { session: mapSessionRow(row), user: mapUserRow(row) } : null
   }
 
   async updateExpiresAt(idHash: string, expiresAt: string): Promise<void> {
@@ -75,5 +86,15 @@ export class SessionRepository {
       .prepare("DELETE FROM sessions WHERE expires_at <= ?")
       .bind(now)
       .run()
+  }
+}
+
+function mapSessionRow(row: SessionRow): SessionRecord {
+  return {
+    idHash: row.id_hash,
+    userId: row.user_id,
+    expiresAt: row.expires_at,
+    maxExpiresAt: row.max_expires_at,
+    createdAt: row.created_at,
   }
 }
