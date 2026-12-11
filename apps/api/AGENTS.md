@@ -2,13 +2,6 @@
 
 The Hono Worker in `apps/api/src`, backed by D1. Shared code lives at the repo root: request and response schemas in `contracts/`, pure rules and limits in `domain/`, error classes in `infra/errors.ts`, generated SQL in `infra/migrations/`. The API shares only those root folders with the web app.
 
-## Layout
-
-- `apps/api/src/features/<name>/`: one folder per feature, `routes.ts` plus its services. A service takes repositories as arguments, so HTTP and MCP share it.
-- `apps/api/src/db/`: `schema.ts` is the only hand-written DB definition; `repositories/` has one file per table.
-- A new data route: add its router to the prefix list in `apps/api/src/app.ts`, which guards each prefix with `requireSession` (guarding `/api/*` would turn unknown paths into 401 instead of 404).
-- Token routes (collector, `/mcp`) sit outside that list and add `requireApiToken` per route; the session cookie never authorizes them (ADR 0047).
-
 ## Request validation
 
 - A request schema lives in `contracts/` next to its response. The handler calls `parseBody`, `parseQuery` or `parseInput` from `apps/api/src/http/request-validation.ts` with an error code.
