@@ -16,7 +16,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
-import { useRecordedDays } from "@/hooks/use-recorded-days"
+import { useRecordedDays } from "@/hooks/use-measurements"
 import { getCalendarWeekStart } from "@/lib/calendar-week-start"
 import {
   formatDayLabel,

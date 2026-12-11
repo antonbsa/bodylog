@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { formatApiErrorMessage } from "@errors"
-import { getTrends } from "@/api/trends"
-import { queryKeys } from "@/api/query-keys"
 import { useGoalHistory } from "@/hooks/use-goal"
+import { useTrends } from "@/hooks/use-measurements"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import {
   formatDayMonth,
@@ -67,7 +65,7 @@ export function TrendsScreen() {
   const [selected, setSelection] = useState<TrendSelection>("weightKg")
   const [selectedJoint, setJoint] = useState<JointKey>()
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
-  const query = useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
+  const query = useTrends()
   // The line is secondary to the data: while loading or after a failure the chart shows without it
   const goalQuery = useGoalHistory()
   const points = query.data?.points

@@ -1,17 +1,53 @@
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { formatApiErrorMessage } from "@errors"
-import { queryKeys } from "@/api/query-keys"
+import { getWeeklyDashboard } from "@/api/dashboard"
+import { getHistoryWeeks } from "@/api/history"
 import { getMeasurementByDate, listMeasurements } from "@/api/measurements"
+import { queryKeys } from "@/api/query-keys"
+import { getTrends } from "@/api/trends"
 import {
   getMonthRange,
   isPastOrTodayIsoDate,
   parseIsoDate,
   shiftIsoDate,
 } from "@/lib/date-format"
-import { recordedDaysQuery } from "@/hooks/use-recorded-days"
+import type { HistoryWeeksPage } from "@contracts/history"
 import type { ListedMeasurement, Measurement } from "@contracts/measurements"
+
+// The list endpoint caps `limit` at 100, which covers any month.
+const MONTH_LIMIT = 100
+
+/** Query for the set of ISO dates with a record in the month starting at `monthStart` ("YYYY-MM-01"). */
+export function recordedDaysQuery(monthStart: string) {
+  return {
+    queryFn: async () => {
+      const { from, to } = getMonthRange(parseIsoDate(monthStart))
+      const items = await listMeasurements({ from, limit: MONTH_LIMIT, to })
+
+      return new Set(items.map((item) => item.date))
+    },
+    queryKey: queryKeys.measurementsOfMonth(monthStart),
+  }
+}
+
+/** Days with a record in the given month; empty while loading, when the lookup fails or when disabled. */
+export function useRecordedDays(
+  monthStart: string,
+  enabled = true,
+): ReadonlySet<string> {
+  const { data } = useQuery({ ...recordedDaysQuery(monthStart), enabled })
+
+  return data ?? EMPTY_SET
+}
+
+const EMPTY_SET: ReadonlySet<string> = new Set()
 
 export type RegistrationData = {
   date: string
@@ -114,4 +150,38 @@ export function useRegistrationData(date: string): {
         : null,
     reload,
   }
+}
+
+/** One record per date, so the last 7 records up to `today` hold every record of the 7-day window; an empty list means the account has no record at all. */
+export function useSevenDayRecords(today: string) {
+  return useQuery({
+    queryFn: () => listMeasurements({ limit: 7, to: today }),
+    queryKey: queryKeys.sevenDays(today),
+  })
+}
+
+export function useWeeklyDashboardQuery() {
+  return useQuery({
+    queryFn: getWeeklyDashboard,
+    queryKey: queryKeys.dashboard,
+  })
+}
+
+export function useHistoryWeeksQuery() {
+  return useInfiniteQuery<
+    HistoryWeeksPage,
+    Error,
+    InfiniteData<HistoryWeeksPage, string | undefined>,
+    typeof queryKeys.historyWeeks,
+    string | undefined
+  >({
+    getNextPageParam: (lastPage) => lastPage.nextBefore ?? undefined,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => getHistoryWeeks(pageParam),
+    queryKey: queryKeys.historyWeeks,
+  })
+}
+
+export function useTrends() {
+  return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
 }

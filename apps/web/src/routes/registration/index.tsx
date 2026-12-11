@@ -11,7 +11,7 @@ import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import {
   useRegistrationData,
   type RegistrationData,
-} from "@/hooks/use-registration-data"
+} from "@/hooks/use-measurements"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useToast } from "@/hooks/use-toast"

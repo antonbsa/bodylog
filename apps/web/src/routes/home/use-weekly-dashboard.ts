@@ -1,8 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
-
 import { formatApiErrorMessage } from "@errors"
-import { getWeeklyDashboard } from "@/api/dashboard"
-import { queryKeys } from "@/api/query-keys"
+import { useWeeklyDashboardQuery } from "@/hooks/use-measurements"
 import type { WeeklyDashboard } from "@contracts/dashboard"
 
 export type WeeklyDashboardState = {
@@ -15,10 +12,7 @@ export function useWeeklyDashboard(): {
   reload: () => void
   state: WeeklyDashboardState
 } {
-  const query = useQuery({
-    queryFn: getWeeklyDashboard,
-    queryKey: queryKeys.dashboard,
-  })
+  const query = useWeeklyDashboardQuery()
 
   const status = query.data ? "loaded" : query.isError ? "error" : "loading"
   const state: WeeklyDashboardState = {
