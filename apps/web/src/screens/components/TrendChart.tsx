@@ -10,9 +10,9 @@ import {
   formatRowDate,
   parseIsoDate,
   shiftIsoDate,
-} from "@/utils/date-format"
+} from "@/lib/date-format"
 import type { GoalLineSegment } from "@/utils/goal-line"
-import { formatFixed } from "@/utils/number-format"
+import { formatFixed } from "@/lib/number-format"
 import {
   diffDays,
   getWeekStart,

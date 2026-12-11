@@ -11,17 +11,14 @@ import type {
   GoalStartBound,
   GoalType,
 } from "@contracts/goals"
-import { formatDayMonth, formatDisplayDateFromIso } from "@/utils/date-format"
-import {
-  NUMERIC_FIELDS,
-  type NumericFieldConfig,
-} from "@/utils/measurement-form"
-import { formatFixed, formatPreciseDisplayNumber } from "@/utils/number-format"
+import { formatDayMonth, formatDisplayDateFromIso } from "@/lib/date-format"
+import { NUMERIC_FIELDS, type NumericFieldConfig } from "@/lib/measurement-form"
+import { formatFixed, formatPreciseDisplayNumber } from "@/lib/number-format"
 import {
   formatMaskedDigits,
   maskedDigitsToNumber,
   numberToMaskedDigits,
-} from "@/utils/numeric-mask"
+} from "@/lib/numeric-mask"
 
 export type GoalPaceChoice = "none" | "deadline" | "rate"
 

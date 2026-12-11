@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/sheet"
 import type { OptionalMeasurementField } from "@contracts/auth"
 import type { TrendPoint } from "@contracts/trends"
-import { filterShownMetrics } from "@/utils/measurement-fields"
+import { filterShownMetrics } from "@/lib/measurement-fields"
 import { JOINT_KEYS, JOINT_PAIN_LABEL } from "@domain/joints"
-import { formatFixed } from "@/utils/number-format"
+import { formatFixed } from "@/lib/number-format"
 import {
   JOINT_PAIN_SELECTION,
   TREND_METRICS,

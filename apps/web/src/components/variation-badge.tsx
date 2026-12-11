@@ -3,9 +3,9 @@ import { ArrowUp } from "@phosphor-icons/react/dist/csr/ArrowUp"
 import { Equals } from "@phosphor-icons/react/dist/csr/Equals"
 
 import { cn } from "@/lib/utils"
-import type { VariationChip } from "@/utils/dashboard-summary"
-import type { GoalTone } from "@/utils/goal-tone"
-import { toneBadgeClass } from "@/screens/components/tone-class"
+import type { VariationChip } from "@/lib/dashboard-summary"
+import type { GoalTone } from "@/lib/goal-tone"
+import { toneBadgeClass } from "@/components/tone-class"
 
 const CHIP_ICON_SIZE = 14
 

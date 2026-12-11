@@ -5,7 +5,7 @@ import {
   Eyebrow,
   authTitleClass,
   linkClass,
-} from "@/screens/components/AuthShell"
+} from "@/components/shell/auth-shell"
 
 const headingClass = "mt-3 text-xl font-semibold text-foreground"
 const listClass = "grid list-disc gap-2 pl-6"

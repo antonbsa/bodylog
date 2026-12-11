@@ -5,16 +5,16 @@ import { Thermometer } from "@phosphor-icons/react/dist/csr/Thermometer"
 
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { Skeleton } from "@/components/Skeleton"
-import { WEEKLY_TARGET_DAYS } from "@/utils/dashboard-summary"
-import { formatRowDate, formatWeekRange } from "@/utils/date-format"
+import { Skeleton } from "@/components/skeleton"
+import { WEEKLY_TARGET_DAYS } from "@/lib/dashboard-summary"
+import { formatRowDate, formatWeekRange } from "@/lib/date-format"
 import {
   detailedGridColumns,
   simpleGridColumns,
   type HistoryView,
 } from "@/utils/history-view"
-import { filterShownMetrics, isMetricShown } from "@/utils/measurement-fields"
-import { formatFixed, formatOneDecimal } from "@/utils/number-format"
+import { filterShownMetrics, isMetricShown } from "@/lib/measurement-fields"
+import { formatFixed, formatOneDecimal } from "@/lib/number-format"
 import type { OptionalMeasurementField } from "@contracts/auth"
 import type { HistoryWeek } from "@contracts/history"
 

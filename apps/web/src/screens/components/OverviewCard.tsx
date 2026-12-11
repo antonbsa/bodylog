@@ -9,14 +9,14 @@ import { useLocation } from "react-router"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@errors"
-import { Button } from "@/components/Button"
-import { Skeleton } from "@/components/Skeleton"
-import { useGoal } from "@/hooks/useGoal"
-import { useRefreshOnResume } from "@/hooks/useRefreshOnResume"
+import { Button } from "@/components/busy-button"
+import { Skeleton } from "@/components/skeleton"
+import { useGoal } from "@/hooks/use-goal"
+import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useSevenDayRecords } from "@/hooks/useSevenDayRecords"
-import { useTabNavigate } from "@/hooks/useTabNavigate"
+import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import type { GoalStatusKind } from "@contracts/goals"
-import type { GoalTone } from "@/utils/goal-tone"
+import type { GoalTone } from "@/lib/goal-tone"
 import {
   buildOverview,
   OVERVIEW_MISSING,
@@ -27,7 +27,7 @@ import {
   toneBadgeClass,
   toneFillClass,
   toneTextClass,
-} from "@/screens/components/tone-class"
+} from "@/components/tone-class"
 
 const STATUS_ICON_SIZE = 14
 

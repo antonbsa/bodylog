@@ -8,7 +8,7 @@ import {
 import { X } from "@phosphor-icons/react/dist/csr/X"
 
 import { cn } from "@/lib/utils"
-import { ToastContext, type ToastApi } from "@/hooks/useToast"
+import { ToastContext, type ToastApi } from "@/hooks/use-toast"
 
 const SUCCESS_DURATION_MS = 2600
 

@@ -10,8 +10,8 @@ import {
 } from "@/components/ui/field"
 import { inputClass } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { MaskedNumberInput } from "@/components/MaskedNumberInput"
-import type { NumericFieldConfig } from "@/utils/measurement-form"
+import { MaskedNumberInput } from "@/components/masked-number-input"
+import type { NumericFieldConfig } from "@/lib/measurement-form"
 
 type NumberFieldProps = {
   caption?: string

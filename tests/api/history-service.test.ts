@@ -6,7 +6,7 @@ import {
   getHistoryWeeks,
   type HistoryRepository,
 } from "../../apps/api/src/features/history/history-service"
-import { shiftIsoDate } from "../../apps/web/src/utils/date-format"
+import { shiftIsoDate } from "../../apps/web/src/lib/date-format"
 
 const CONFIG = { currentDate: "2026-06-10", heightCm: 168 }
 

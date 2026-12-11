@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { isReminderTime } from "@domain/reminder"
-import { Button } from "@/components/Button"
+import { Button } from "@/components/busy-button"
 import { TimePicker } from "@/components/TimePicker"
 
 type ReminderTimeDialogProps = {

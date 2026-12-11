@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { getGoal } from "@/api/goal"
-import { queryKeys } from "@/api/queryKeys"
+import { queryKeys } from "@/api/query-keys"
 
 /** The current goal response, shared by every screen that reads it. */
 export function useGoal() {

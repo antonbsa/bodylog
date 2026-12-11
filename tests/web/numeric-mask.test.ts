@@ -8,7 +8,7 @@ import {
   formatMaskedDigits,
   maskedDigitsToNumber,
   numberToMaskedDigits,
-} from "../../apps/web/src/utils/numeric-mask"
+} from "../../apps/web/src/lib/numeric-mask"
 
 function type(text: string, maxDigits = 4, start = ""): string {
   return [...text].reduce(

@@ -2,7 +2,7 @@ import { useInfiniteQuery, type InfiniteData } from "@tanstack/react-query"
 
 import { formatApiErrorMessage } from "@errors"
 import { getHistoryWeeks } from "@/api/history"
-import { queryKeys } from "@/api/queryKeys"
+import { queryKeys } from "@/api/query-keys"
 import type { HistoryWeek, HistoryWeeksPage } from "@contracts/history"
 
 export type HistoryWeeksState = {

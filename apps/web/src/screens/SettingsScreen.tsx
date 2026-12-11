@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils"
 import { OPTIONAL_MEASUREMENT_FIELDS } from "@domain/measurement-fields"
 import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
 import { formatApiErrorMessage } from "@errors"
-import { BusyLabel } from "@/components/Button"
-import { PageTitle } from "@/screens/components/PageTitle"
+import { BusyLabel } from "@/components/busy-button"
+import { PageTitle } from "@/components/page-title"
 import { updateProfile } from "@/api/auth"
-import { invalidateMeasurementData, queryKeys } from "@/api/queryKeys"
+import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import {
   exportMeasurementsCsv,
   importMeasurementsCsv,
@@ -26,7 +26,7 @@ import {
 } from "@/api/measurements"
 import type { CsvImportPreview } from "@contracts/measurements"
 import { AiAgentsSection } from "@/screens/components/AiAgentsSection"
-import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CsvFormatDialog } from "@/screens/components/CsvFormatDialog"
 import { GoalSection } from "@/screens/components/GoalSection"
 import { HeightDialog } from "@/screens/components/HeightDialog"
@@ -37,8 +37,8 @@ import {
   SettingsSection,
   settingsRowClass,
 } from "@/screens/components/SettingsRow"
-import { useSessionUser } from "@/hooks/useSessionUser"
-import { useToast } from "@/hooks/useToast"
+import { useSessionUser } from "@/hooks/use-session-user"
+import { useToast } from "@/hooks/use-toast"
 import {
   getThemePreference,
   setThemePreference,
@@ -48,10 +48,10 @@ import {
 import {
   getCalendarWeekStart,
   saveCalendarWeekStart,
-} from "@/utils/calendar-week-start"
+} from "@/lib/calendar-week-start"
 import { formatImportResultMessage } from "@/utils/csv-import-summary"
 import { formatHeight } from "@/utils/height"
-import { enabledMeasurementFields } from "@/utils/measurement-fields"
+import { enabledMeasurementFields } from "@/lib/measurement-fields"
 
 const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
   { label: "Sistema", value: "system" },

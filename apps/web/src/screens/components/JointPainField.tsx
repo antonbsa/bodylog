@@ -22,7 +22,7 @@ import {
   pickedJoints,
   withJointPain,
   withJointPicked,
-} from "@/utils/measurement-form"
+} from "@/lib/measurement-form"
 import { ScaleField, type ScaleOption } from "@/screens/components/ScaleField"
 
 const SHEET_TITLE = "Articulações com dor"

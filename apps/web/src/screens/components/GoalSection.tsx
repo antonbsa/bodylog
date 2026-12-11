@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "@errors"
 import { endGoal, getGoal } from "@/api/goal"
-import { queryKeys } from "@/api/queryKeys"
-import { LoadingText } from "@/components/LoadingText"
-import { useTabNavigate } from "@/hooks/useTabNavigate"
-import { useToast } from "@/hooks/useToast"
-import { goalSummaryRows } from "@/utils/goal-form"
-import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+import { queryKeys } from "@/api/query-keys"
+import { LoadingText } from "@/components/loading-text"
+import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { useToast } from "@/hooks/use-toast"
+import { goalSummaryRows } from "@/lib/goal-form"
+import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   SettingsSection,
   settingsRowClass,

@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "@errors"
 import { updateProfile } from "@/api/auth"
-import { queryKeys } from "@/api/queryKeys"
+import { queryKeys } from "@/api/query-keys"
 import { usePushReminder } from "@/hooks/usePushReminder"
-import { useToast } from "@/hooks/useToast"
+import { useToast } from "@/hooks/use-toast"
 import { ReminderTimeDialog } from "@/screens/components/ReminderTimeDialog"
 import {
   SettingsRowText,

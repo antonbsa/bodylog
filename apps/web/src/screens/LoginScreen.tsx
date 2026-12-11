@@ -4,13 +4,13 @@ import { GoogleLogo } from "@phosphor-icons/react/dist/csr/GoogleLogo"
 import { Link } from "react-router"
 
 import { formatApiErrorMessage } from "@errors"
-import { Button } from "@/components/Button"
+import { Button } from "@/components/busy-button"
 import {
   AuthShell,
   Eyebrow,
   authTitleClass,
   linkClass,
-} from "@/screens/components/AuthShell"
+} from "@/components/shell/auth-shell"
 import { devLogin } from "@/api/auth"
 import {
   getSignInErrorMessage,

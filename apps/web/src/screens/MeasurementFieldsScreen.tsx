@@ -12,14 +12,14 @@ import { formatApiErrorMessage } from "@errors"
 import { JOINT_PAIN_LABEL } from "@domain/joints"
 import type { OptionalMeasurementField, SessionUser } from "@contracts/auth"
 import { updateProfile } from "@/api/auth"
-import { queryKeys } from "@/api/queryKeys"
-import { useSessionUser } from "@/hooks/useSessionUser"
-import { useToast } from "@/hooks/useToast"
+import { queryKeys } from "@/api/query-keys"
+import { useSessionUser } from "@/hooks/use-session-user"
+import { useToast } from "@/hooks/use-toast"
 import {
   enabledMeasurementFields,
   toggleMeasurementField,
-} from "@/utils/measurement-fields"
-import { PageTitle } from "@/screens/components/PageTitle"
+} from "@/lib/measurement-fields"
+import { PageTitle } from "@/components/page-title"
 import {
   SettingsRowText,
   settingsRowClass,

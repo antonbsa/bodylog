@@ -6,15 +6,12 @@ import { formatApiErrorMessage } from "@errors"
 import type { PushSubscriptionRequest } from "@contracts/push"
 import { updateProfile } from "@/api/auth"
 import { getVapidPublicKey, savePushSubscription } from "@/api/push"
-import { queryKeys } from "@/api/queryKeys"
-import { getDeviceSubscription, unsubscribeDevice } from "@/utils/push-device"
+import { queryKeys } from "@/api/query-keys"
+import { getDeviceSubscription, unsubscribeDevice } from "@/lib/push-device"
 import { isPushSupported, urlBase64ToUint8Array } from "@/utils/push-support"
-import {
-  getCachedReminderOn,
-  saveCachedReminderOn,
-} from "@/utils/reminder-cache"
-import { useSessionUser } from "@/hooks/useSessionUser"
-import { useToast } from "@/hooks/useToast"
+import { getCachedReminderOn, saveCachedReminderOn } from "@/lib/reminder-cache"
+import { useSessionUser } from "@/hooks/use-session-user"
+import { useToast } from "@/hooks/use-toast"
 
 /** Subscription state of this device: cached until the browser answers; `null` while neither is known. */
 export function usePushReminder() {

@@ -9,9 +9,9 @@ import { useQuery } from "@tanstack/react-query"
 import { NavLink, useLocation } from "react-router"
 
 import { cn } from "@/lib/utils"
-import { lookupQuery } from "@/hooks/useRegistrationData"
-import { useTabNavigate } from "@/hooks/useTabNavigate"
-import { getTodayIsoDate } from "@/utils/date-format"
+import { lookupQuery } from "@/hooks/use-registration-data"
+import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { getTodayIsoDate } from "@/lib/date-format"
 
 const TAB_ICON_SIZE = 24
 

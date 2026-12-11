@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { getChipTone, getStatusTone } from "../../apps/web/src/utils/goal-tone"
+import { getChipTone, getStatusTone } from "../../apps/web/src/lib/goal-tone"
 import {
   getVariationChip,
   type WeeklyMetric,
-} from "../../apps/web/src/utils/dashboard-summary"
+} from "../../apps/web/src/lib/dashboard-summary"
 import type { Goal, GoalStatusKind } from "../../contracts/goals"
 
 function goal(overrides: Partial<Goal> = {}): Goal {

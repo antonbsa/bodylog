@@ -1,4 +1,4 @@
-import type { GoalTone } from "@/utils/goal-tone"
+import type { GoalTone } from "@/lib/goal-tone"
 
 /** A tinted pill: the weekly chips and the Início status. */
 export const toneBadgeClass: Record<GoalTone, string> = {

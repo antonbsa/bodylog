@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/input"
 import { useCopyFeedback } from "@/hooks/useCopyFeedback"
-import { useToast } from "@/hooks/useToast"
+import { useToast } from "@/hooks/use-toast"
 import { ApiTokenList } from "@/screens/components/ApiTokenList"
 import { ConnectAgentDialog } from "@/screens/components/ConnectAgentDialog"
 import { CopyButton } from "@/screens/components/CopyButton"

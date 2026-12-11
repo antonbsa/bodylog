@@ -3,9 +3,9 @@ import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 
-import { App } from "@/App"
-import { ToastProvider } from "@/components/ToastProvider"
-import { registerServiceWorker } from "@/utils/register-service-worker"
+import { App } from "@/app"
+import { ToastProvider } from "@/components/toast-provider"
+import { registerServiceWorker } from "@/lib/register-service-worker"
 import "@fontsource-variable/manrope"
 import "@/styles/tokens.css"
 

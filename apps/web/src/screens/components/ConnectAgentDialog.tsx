@@ -15,7 +15,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
-import { Button } from "@/components/Button"
+import { Button } from "@/components/busy-button"
 import { useCopyFeedback } from "@/hooks/useCopyFeedback"
 import { CopyButton } from "@/screens/components/CopyButton"
 import { CopyStatus } from "@/screens/components/CopyStatus"

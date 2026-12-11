@@ -4,10 +4,7 @@ import {
   calculateDerivedValues,
   normalizeNotes,
 } from "@domain/measurement"
-import {
-  maskedDigitsToNumber,
-  numberToMaskedDigits,
-} from "@/utils/numeric-mask"
+import { maskedDigitsToNumber, numberToMaskedDigits } from "@/lib/numeric-mask"
 import type {
   JointKey,
   JointPainInput,

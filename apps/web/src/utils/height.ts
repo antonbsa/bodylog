@@ -1,6 +1,6 @@
 import { HEIGHT_CM_LIMIT, isWithinHeightLimit } from "@domain/measurement"
-import type { NumericFieldConfig } from "@/utils/measurement-form"
-import { formatDisplayNumber } from "@/utils/number-format"
+import type { NumericFieldConfig } from "@/lib/measurement-form"
+import { formatDisplayNumber } from "@/lib/number-format"
 
 export const HEIGHT_FIELD: NumericFieldConfig = {
   decimals: 0,

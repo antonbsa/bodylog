@@ -35,14 +35,14 @@ import type {
   GoalType,
 } from "@contracts/goals"
 import { getGoalAtStart, saveGoal } from "@/api/goal"
-import { queryKeys } from "@/api/queryKeys"
-import { Button } from "@/components/Button"
-import { LoadingText } from "@/components/LoadingText"
-import { useGoal } from "@/hooks/useGoal"
-import { useKeyboardOpenFlag } from "@/hooks/useKeyboardOpenFlag"
-import { useTabNavigate } from "@/hooks/useTabNavigate"
-import { useToast } from "@/hooks/useToast"
-import { formatDisplayDateFromIso, getTodayIsoDate } from "@/utils/date-format"
+import { queryKeys } from "@/api/query-keys"
+import { Button } from "@/components/busy-button"
+import { LoadingText } from "@/components/loading-text"
+import { useGoal } from "@/hooks/use-goal"
+import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
+import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { useToast } from "@/hooks/use-toast"
+import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
 import {
   GOAL_PACE_HINTS,
   GOAL_PACE_OPTIONS,
@@ -65,14 +65,14 @@ import {
   validateGoalForm,
   type GoalFormState,
   type GoalPaceChoice,
-} from "@/utils/goal-form"
-import { ConfirmationDialog } from "@/screens/components/ConfirmationDialog"
+} from "@/lib/goal-form"
+import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   CalendarSheet,
   type CalendarRange,
-} from "@/screens/components/DatePickerSheet"
-import { NumberField } from "@/screens/components/NumberField"
-import { PageTitle } from "@/screens/components/PageTitle"
+} from "@/components/date-picker-sheet"
+import { NumberField } from "@/components/number-field"
+import { PageTitle } from "@/components/page-title"
 
 const SETTINGS_PATH = "/ajustes"
 

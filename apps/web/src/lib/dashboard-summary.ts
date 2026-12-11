@@ -11,8 +11,8 @@ import type {
   WeeklyDashboard,
   WeekSummary,
 } from "@contracts/dashboard"
-import { shiftIsoDate } from "@/utils/date-format"
-import { formatFixed } from "@/utils/number-format"
+import { shiftIsoDate } from "@/lib/date-format"
+import { formatFixed } from "@/lib/number-format"
 
 export const WEEKLY_TARGET_DAYS = 7
 

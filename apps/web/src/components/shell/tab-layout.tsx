@@ -1,6 +1,6 @@
 import { Outlet } from "react-router"
 
-import { TabBar } from "@/screens/components/TabBar"
+import { TabBar } from "@/components/shell/tab-bar"
 
 export function TabLayout() {
   return (

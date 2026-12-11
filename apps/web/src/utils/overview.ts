@@ -12,9 +12,9 @@ import type {
   GoalMetricValues,
   GoalStatusKind,
 } from "@contracts/goals"
-import { formatDayMonth } from "@/utils/date-format"
-import { getStatusTone, type GoalTone } from "@/utils/goal-tone"
-import { formatOneDecimal } from "@/utils/number-format"
+import { formatDayMonth } from "@/lib/date-format"
+import { getStatusTone, type GoalTone } from "@/lib/goal-tone"
+import { formatOneDecimal } from "@/lib/number-format"
 
 export const OVERVIEW_MISSING = "—"
 

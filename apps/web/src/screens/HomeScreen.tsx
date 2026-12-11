@@ -1,10 +1,10 @@
-import { PageTitle } from "@/screens/components/PageTitle"
+import { PageTitle } from "@/components/page-title"
 import { OverviewCard } from "@/screens/components/OverviewCard"
 import { WeekCard } from "@/screens/components/WeekCard"
 import { useClearDailyReminder } from "@/hooks/useClearDailyReminder"
-import { useRefreshOnResume } from "@/hooks/useRefreshOnResume"
+import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useWeeklyDashboard } from "@/hooks/useWeeklyDashboard"
-import { getTodayIsoDate } from "@/utils/date-format"
+import { getTodayIsoDate } from "@/lib/date-format"
 
 export function HomeScreen() {
   const { reload, state } = useWeeklyDashboard()

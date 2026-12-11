@@ -4,17 +4,17 @@ import { useState } from "react"
 import { formatApiErrorMessage } from "@errors"
 import { getGoalHistory } from "@/api/goal"
 import { getTrends } from "@/api/trends"
-import { queryKeys } from "@/api/queryKeys"
-import { useRefreshOnResume } from "@/hooks/useRefreshOnResume"
+import { queryKeys } from "@/api/query-keys"
+import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import {
   formatDayMonth,
   formatWeekRange,
   getTodayIsoDate,
-} from "@/utils/date-format"
+} from "@/lib/date-format"
 import { JOINT_LABELS } from "@domain/joints"
 import type { JointKey } from "@contracts/measurements"
 import { getGoalLine } from "@/utils/goal-line"
-import { formatFixed } from "@/utils/number-format"
+import { formatFixed } from "@/lib/number-format"
 import {
   JOINT_PAIN_SELECTION,
   MIN_TREND_POINTS,
@@ -51,15 +51,15 @@ import {
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/Button"
-import { useSessionUser } from "@/hooks/useSessionUser"
+import { Button } from "@/components/busy-button"
+import { useSessionUser } from "@/hooks/use-session-user"
 import {
   enabledMeasurementFields,
   isMetricShown,
-} from "@/utils/measurement-fields"
-import { Skeleton } from "@/components/Skeleton"
-import { PageTitle } from "@/screens/components/PageTitle"
-import { VariationBadge } from "@/screens/components/VariationBadge"
+} from "@/lib/measurement-fields"
+import { Skeleton } from "@/components/skeleton"
+import { PageTitle } from "@/components/page-title"
+import { VariationBadge } from "@/components/variation-badge"
 import { TrendChart } from "@/screens/components/TrendChart"
 import { TrendMetricSheet } from "@/screens/components/TrendMetricSheet"
 

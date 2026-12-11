@@ -1,8 +1,8 @@
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 
-import { shiftIsoDate } from "@/utils/date-format"
-import { DatePickerSheet } from "@/screens/components/DatePickerSheet"
+import { shiftIsoDate } from "@/lib/date-format"
+import { DatePickerSheet } from "@/components/date-picker-sheet"
 
 type RegistrationDateBarProps = {
   date: string

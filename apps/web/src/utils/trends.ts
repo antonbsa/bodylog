@@ -1,5 +1,5 @@
-import { getVariationChip, type VariationChip } from "@/utils/dashboard-summary"
-import { shiftIsoDate } from "@/utils/date-format"
+import { getVariationChip, type VariationChip } from "@/lib/dashboard-summary"
+import { shiftIsoDate } from "@/lib/date-format"
 import {
   JOINT_KEYS,
   jointMetricLabel,

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest"
 
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
-import { filterShownMetrics } from "../../apps/web/src/utils/measurement-fields"
+import { filterShownMetrics } from "../../apps/web/src/lib/measurement-fields"
 import {
   WEEKLY_METRICS,
   getJointWeeklyMetrics,
   getVariationChip,
   getWeekDays,
-} from "../../apps/web/src/utils/dashboard-summary"
+} from "../../apps/web/src/lib/dashboard-summary"
 import type { WeekSummary, WeeklyAverages } from "../../contracts/dashboard"
 
 describe("getVariationChip", () => {

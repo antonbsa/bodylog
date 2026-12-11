@@ -14,7 +14,7 @@ import {
   startReferenceLabel,
   validateGoalForm,
   type GoalFormState,
-} from "../../apps/web/src/utils/goal-form"
+} from "../../apps/web/src/lib/goal-form"
 import type { Goal } from "../../contracts/goals"
 
 const TODAY = "2026-06-10"

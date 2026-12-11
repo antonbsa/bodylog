@@ -11,7 +11,7 @@ import {
   parseIsoDate,
   shiftIsoDate,
   toIsoDate,
-} from "../../apps/web/src/utils/date-format"
+} from "../../apps/web/src/lib/date-format"
 
 describe("registration date helpers", () => {
   it("shifts a date by whole days across month and year ends", () => {

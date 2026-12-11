@@ -15,7 +15,7 @@ import {
   withJointPain,
   withJointPicked,
   type FormValues,
-} from "../../apps/web/src/utils/measurement-form"
+} from "../../apps/web/src/lib/measurement-form"
 import type { Measurement } from "../../contracts/measurements"
 
 function formWith(digits: Partial<FormValues["digits"]>): FormValues {
