@@ -16,7 +16,7 @@ import { useDevLogin } from "@/hooks/use-session-user"
 import {
   getSignInErrorMessage,
   withoutSignInError,
-} from "@/routes/login/sign-in-error"
+} from "@/routes/login/lib/sign-in-error"
 
 export function LoginScreen() {
   const { completeLogin } = useSession()

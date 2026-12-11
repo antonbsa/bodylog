@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   isPushSupported,
   urlBase64ToUint8Array,
-} from "../../apps/web/src/routes/settings/push-support"
+} from "../../apps/web/src/routes/settings/lib/push-support"
 
 describe("isPushSupported", () => {
   const full = {

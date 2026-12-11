@@ -11,7 +11,7 @@ import {
 } from "@/lib/date-format"
 import { JOINT_LABELS } from "@domain/joints"
 import type { JointKey } from "@contracts/measurements"
-import { getGoalLine } from "@/routes/trends/goal-line"
+import { getGoalLine } from "@/routes/trends/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
 import {
   JOINT_PAIN_SELECTION,
@@ -29,7 +29,7 @@ import {
   type TrendSelection,
   type TrendPeriod,
   type TrendUnit,
-} from "@/routes/trends/trends"
+} from "@/routes/trends/lib/trend-metrics"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Card } from "@/components/ui/card"
 import {
@@ -58,8 +58,8 @@ import {
 import { Skeleton } from "@/components/skeleton"
 import { PageTitle } from "@/components/page-title"
 import { VariationBadge } from "@/components/variation-badge"
-import { TrendChart } from "@/routes/trends/trend-chart"
-import { TrendMetricSheet } from "@/routes/trends/trend-metric-sheet"
+import { TrendChart } from "@/routes/trends/components/trend-chart"
+import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
 
 export function TrendsScreen() {
   const [selected, setSelection] = useState<TrendSelection>("weightKg")

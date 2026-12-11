@@ -7,7 +7,7 @@ import { getDeviceSubscription } from "@/lib/push-device"
 import {
   isPushSupported,
   urlBase64ToUint8Array,
-} from "@/routes/settings/push-support"
+} from "@/routes/settings/lib/push-support"
 import { getCachedReminderOn, saveCachedReminderOn } from "@/lib/reminder-cache"
 import {
   useFetchVapidPublicKey,

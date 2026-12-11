@@ -22,7 +22,7 @@ import {
   OVERVIEW_MISSING,
   type OverviewRow,
   type OverviewTrack,
-} from "@/routes/home/overview"
+} from "@/routes/home/lib/overview"
 import {
   toneBadgeClass,
   toneFillClass,

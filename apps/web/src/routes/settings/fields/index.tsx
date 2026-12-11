@@ -19,7 +19,7 @@ import { PageTitle } from "@/components/page-title"
 import {
   SettingsRowText,
   settingsRowClass,
-} from "@/routes/settings/settings-row"
+} from "@/routes/settings/components/settings-row"
 
 const GROUPS: Array<{
   fields: Array<{ key: OptionalMeasurementField; label: string }>
