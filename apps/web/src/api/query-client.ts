@@ -16,6 +16,8 @@ export function createQueryClient() {
     queryCache: new QueryCache({ onError: handleError }),
     // Errors show at once (no retries), and resume refreshes go through useRefreshOnResume.
     defaultOptions: {
+      // Writes fail at once offline and show their error, instead of pausing silently.
+      mutations: { networkMode: "always" },
       queries: { refetchOnWindowFocus: false, retry: false },
     },
   })

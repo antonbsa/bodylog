@@ -692,6 +692,25 @@ test("a failed save keeps the values and shows a persistent failure toast", asyn
   await expect(toast).toHaveCount(0)
 })
 
+test("saving offline fails at once with the error toast instead of staying busy", async ({
+  context,
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/registro?data=2026-06-10")
+  await field(page, "Peso").pressSequentially("725")
+  await context.setOffline(true)
+  // Mocked routes answer even offline, so the write fails the way a real offline fetch does.
+  await page.route("**/api/measurements/by-date/**", (route) =>
+    route.abort("internetdisconnected"),
+  )
+  await page.getByRole("button", { name: "Salvar" }).click()
+
+  await expect(page.getByRole("alert")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Salvar" })).toBeEnabled()
+  await expect(page).toHaveURL(/\/registro/)
+})
+
 test("cancel without changes leaves immediately", async ({ page }) => {
   await mockApi(page)
   await page.goto("/historico")
