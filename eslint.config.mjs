@@ -43,7 +43,28 @@ const WEB_BARREL_IMPORTS = [
   },
 ]
 // Selectors every api file gets.
-const API_SYNTAX = [...ASCII_ELLIPSIS]
+const API_SYNTAX = [
+  ...ASCII_ELLIPSIS,
+  {
+    selector:
+      "CallExpression[callee.property.name='json'][arguments.1.value>=400]",
+    message:
+      "Throw an AppError subclass from infra/errors.ts; handleAppError builds the failure body.",
+  },
+]
+// Only code with no request user (or no request) builds repositories; the rest reads c.get("repositories").
+const NO_REPOSITORY_CONSTRUCTION = {
+  selector: "NewExpression[callee.name=/Repository$/]",
+  message:
+    'Read repositories from c.get("repositories"); only http/request-repositories.ts and code with no request user construct them.',
+}
+const REPOSITORY_CONSTRUCTION_ALLOWED = [
+  "apps/api/src/db/**",
+  "apps/api/src/e2e.ts",
+  "apps/api/src/http/request-repositories.ts",
+  "apps/api/src/features/auth/{oauth-flow,routes,session}.ts",
+  "apps/api/src/features/reminders/daily-reminder.ts",
+]
 const SHARED_CODE_MESSAGE =
   "Each app imports only its own src/ plus root domain/ and contracts/."
 const NO_API_SRC_IMPORT = {
@@ -172,8 +193,16 @@ export default [
           patterns: [NO_WEB_IMPORT, NO_DRIZZLE_OUTSIDE_DB],
         },
       ],
-      "no-restricted-syntax": ["error", ...API_SYNTAX],
+      "no-restricted-syntax": [
+        "error",
+        ...API_SYNTAX,
+        NO_REPOSITORY_CONSTRUCTION,
+      ],
     },
+  },
+  {
+    files: REPOSITORY_CONSTRUCTION_ALLOWED,
+    rules: { "no-restricted-syntax": ["error", ...API_SYNTAX] },
   },
   {
     files: ["apps/api/src/db/**"],
