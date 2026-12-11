@@ -5,7 +5,7 @@ import {
   logout as logoutRequest,
   updateProfile,
 } from "@/api/auth"
-import { queryKeys } from "@/api/query-keys"
+import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { getTimeZoneToSync } from "@/lib/time-zone-sync"
 import { unsubscribeDevice } from "@/lib/push-device"
 import type { SessionUser } from "@contracts/auth"
@@ -58,12 +58,7 @@ export function useSession() {
     await unsubscribeDevice().catch(() => undefined)
     await logoutRequest()
 
-    // Null goes into the observed query so the gate re-renders; clear() would destroy it and leave the gate stale.
-    queryClient.setQueryData(queryKeys.sessionUser, null)
-    queryClient.removeQueries({
-      predicate: (query) => query.queryKey[0] !== queryKeys.sessionUser[0],
-    })
-    queryClient.getMutationCache().clear()
+    resetSessionCache(queryClient)
   }
 
   return { completeLogin, logout, status }

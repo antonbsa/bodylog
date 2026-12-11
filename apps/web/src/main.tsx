@@ -1,9 +1,10 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { QueryClientProvider } from "@tanstack/react-query"
 
 import { App } from "@/app"
+import { createQueryClient } from "@/api/query-client"
 import { ToastProvider } from "@/components/toast-provider"
 import { registerServiceWorker } from "@/lib/register-service-worker"
 import "@fontsource-variable/manrope"
@@ -16,14 +17,7 @@ for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
   })
 }
 
-// Errors show at once (no retries), and resume refreshes go through useRefreshOnResume.
-const queryClient = new QueryClient({
-  defaultOptions: {
-    // Writes fail at once offline and show their error, instead of pausing silently.
-    mutations: { networkMode: "always" },
-    queries: { refetchOnWindowFocus: false, retry: false },
-  },
-})
+const queryClient = createQueryClient()
 
 const rootElement = document.getElementById("root")
 
