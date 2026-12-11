@@ -1,6 +1,6 @@
 # API Guidance
 
-The Hono Worker in `apps/api/src`, backed by D1. Shared code lives at the repo root: request and response schemas in `contracts/`, pure rules and limits in `domain/`, error classes in `infra/errors.ts`, generated SQL in `infra/migrations/`. The API imports only its own `src`, `domain/` and `contracts/` (lint holds this).
+The Hono Worker in `apps/api/src`, backed by D1. Shared code lives at the repo root: request and response schemas in `contracts/`, pure rules and limits in `domain/`, error classes in `infra/errors.ts`, generated SQL in `infra/migrations/`. The API never imports the web app's source (lint blocks it); it shares only those root folders.
 
 ## Layout
 
