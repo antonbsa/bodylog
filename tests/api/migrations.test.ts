@@ -233,7 +233,9 @@ describe("goals migration", () => {
   function migratedDb() {
     const db = new DatabaseSync(":memory:")
 
-    for (const name of readdirSync(migrationsDir).sort()) {
+    for (const name of readdirSync(migrationsDir)
+      .filter((name) => name.endsWith(".sql"))
+      .sort()) {
       db.exec(readFileSync(new URL(name, migrationsDir), "utf8"))
     }
 
