@@ -44,6 +44,10 @@ _Avoid_: baseline, initial weight
 
 _Avoid_: score, grade, performance
 
+**Goal progress**: Per targeted metric, its current 7-day average, Pace status, remaining distance and expected value on a given date; computed, never stored.
+
+_Avoid_: goal summary, goal state
+
 ## Measurements
 
 **Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes, plus the body-state fields energy (1–5), alcohol (0–3) and the off-protocol and sick flags, which every account starts with hidden, and joint pain (1–5 per joint picked that day), which every account starts with hidden too. Each User has at most one per date; selecting a date with a Measurement edits it.
