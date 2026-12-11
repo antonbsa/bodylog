@@ -17,7 +17,10 @@ import { inputClass } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
 import { MaskedNumberInput } from "@/components/masked-number-input"
-import { HEIGHT_FIELD, validateHeightDigits } from "@/routes/settings/height"
+import {
+  HEIGHT_FIELD,
+  validateHeightDigits,
+} from "@/routes/settings/lib/height"
 import { numberToMaskedDigits } from "@/lib/numeric-mask"
 
 type HeightDialogProps = {

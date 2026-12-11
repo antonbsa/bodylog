@@ -15,15 +15,15 @@
     "infra/**/*.ts",
     "../apps/api/src/**/*.ts",
     "../apps/web/src/lib/**/*.ts",
-    "../apps/web/src/routes/home/overview.ts",
-    "../apps/web/src/routes/home/daily-reminder.ts",
-    "../apps/web/src/routes/history/history-view.ts",
-    "../apps/web/src/routes/trends/trends.ts",
-    "../apps/web/src/routes/trends/goal-line.ts",
-    "../apps/web/src/routes/settings/api-tokens.ts",
-    "../apps/web/src/routes/settings/csv-import-summary.ts",
-    "../apps/web/src/routes/settings/height.ts",
-    "../apps/web/src/routes/settings/push-support.ts",
-    "../apps/web/src/routes/login/sign-in-error.ts"
+    "../apps/web/src/routes/home/lib/overview.ts",
+    "../apps/web/src/routes/home/lib/daily-reminder.ts",
+    "../apps/web/src/routes/history/lib/history-view.ts",
+    "../apps/web/src/routes/trends/lib/trend-metrics.ts",
+    "../apps/web/src/routes/trends/lib/goal-line.ts",
+    "../apps/web/src/routes/settings/lib/api-token-details.ts",
+    "../apps/web/src/routes/settings/lib/csv-import-summary.ts",
+    "../apps/web/src/routes/settings/lib/height.ts",
+    "../apps/web/src/routes/settings/lib/push-support.ts",
+    "../apps/web/src/routes/login/lib/sign-in-error.ts"
   ]
 }

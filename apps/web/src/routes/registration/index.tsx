@@ -21,11 +21,14 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
 import { LoadingText } from "@/components/loading-text"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
-import { FlagField } from "@/routes/registration/flag-field"
-import { JointPainField } from "@/routes/registration/joint-pain-field"
-import { ScaleField, type ScaleOption } from "@/routes/registration/scale-field"
+import { FlagField } from "@/routes/registration/components/flag-field"
+import { JointPainField } from "@/routes/registration/components/joint-pain-field"
+import {
+  ScaleField,
+  type ScaleOption,
+} from "@/routes/registration/components/scale-field"
 import { NumberField } from "@/components/number-field"
-import { RegistrationDateBar } from "@/routes/registration/registration-date-bar"
+import { RegistrationDateBar } from "@/routes/registration/components/registration-date-bar"
 import {
   formatDayMonth,
   getTodayIsoDate,

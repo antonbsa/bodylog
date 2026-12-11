@@ -77,7 +77,8 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0038 — Use react-day-picker for the Registration Calendar](0038-use-react-day-picker-for-registration-calendar.md) · Accepted
 - [0039 — Compute Weekly Variation in the UI](0039-compute-weekly-variation-in-the-ui.md) · Accepted
 - [0051 — Adopt Tailwind and shadcn/ui as the Design System](0051-adopt-tailwind-and-shadcn-ui-design-system.md) · Accepted · supersedes 0026 · amends 0034
-- [0059 — Organize the Web Source by Route with Shared Conventions](0059-web-source-layout-and-conventions.md) · Accepted · amends 0037
+- [0059 — Organize the Web Source by Route with Shared Conventions](0059-web-source-layout-and-conventions.md) · Accepted · amends 0037 · amended by 0061
+- [0061 — Give Every Web Route Folder the Same Layout](0061-web-route-folder-layout.md) · Accepted · amends 0059
 
 ### Delivery
 

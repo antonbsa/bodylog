@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { clearReminderOnceLogged } from "../../apps/web/src/routes/home/daily-reminder"
+import { clearReminderOnceLogged } from "../../apps/web/src/routes/home/lib/daily-reminder"
 
 const TODAY = "2026-12-08"
 
