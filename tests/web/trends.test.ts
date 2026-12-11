@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { getVariationChip } from "../../apps/web/src/utils/dashboard-summary"
+import { getVariationChip } from "../../apps/web/src/lib/dashboard-summary"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import {
   filterShownMetrics,
   isMetricShown,
-} from "../../apps/web/src/utils/measurement-fields"
+} from "../../apps/web/src/lib/measurement-fields"
 import {
   MIN_TREND_POINTS,
   TREND_METRICS,
@@ -21,7 +21,7 @@ import {
   getWindowChip,
   getYAxis,
   type MetricPoint,
-} from "../../apps/web/src/utils/trends"
+} from "../../apps/web/src/routes/trends/trends"
 import type { TrendPoint } from "../../contracts/trends"
 
 const TODAY = "2026-11-13"

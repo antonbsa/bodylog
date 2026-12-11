@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   getCachedReminderOn,
   saveCachedReminderOn,
-} from "../../apps/web/src/utils/reminder-cache"
+} from "../../apps/web/src/lib/reminder-cache"
 
 const KEY = "bodylog-reminder-on"
 

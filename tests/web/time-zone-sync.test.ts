@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getTimeZoneToSync } from "../../apps/web/src/utils/time-zone-sync"
+import { getTimeZoneToSync } from "../../apps/web/src/lib/time-zone-sync"
 
 describe("getTimeZoneToSync", () => {
   it("sends the device zone when none is stored yet", () => {

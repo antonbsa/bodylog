@@ -1,0 +1,226 @@
+import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/busy-button"
+import { Skeleton } from "@/components/skeleton"
+import { useGoal } from "@/hooks/use-goal"
+import { useSessionUser } from "@/hooks/use-session-user"
+import { VariationBadge } from "@/components/variation-badge"
+import {
+  WEEKLY_METRICS,
+  getJointWeeklyMetrics,
+  getWeeklyAverage,
+  WEEKLY_TARGET_DAYS,
+  getVariationChip,
+  getWeekDays,
+} from "@/lib/dashboard-summary"
+import { getChipTone } from "@/lib/goal-tone"
+import { formatWeekRange } from "@/lib/date-format"
+import {
+  enabledMeasurementFields,
+  filterShownMetrics,
+} from "@/lib/measurement-fields"
+import { formatOneDecimal } from "@/lib/number-format"
+import type { WeeklyDashboard } from "@contracts/dashboard"
+
+const MISSING = "—"
+const dayClass =
+  "flex flex-col items-center gap-2 text-xs text-muted-foreground"
+const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
+
+// Letters shown while loading or after a failed load, so the dots row keeps its size.
+const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
+
+function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
+  const metrics = filterShownMetrics(
+    [...WEEKLY_METRICS, ...getJointWeeklyMetrics(dashboard)],
+    enabledMeasurementFields(useSessionUser().data),
+  )
+  // A goal that is loading or failed to load leaves every chip neutral.
+  const goal = useGoal().data?.goal
+
+  return (
+    <>
+      {metrics.map((metric) => {
+        const average = getWeeklyAverage(
+          dashboard?.current.averages,
+          metric.key,
+        )
+        const chip = dashboard
+          ? getVariationChip(
+              average,
+              getWeeklyAverage(dashboard.previous.averages, metric.key),
+              metric.changeUnit,
+            )
+          : null
+
+        return (
+          <div
+            className="flex h-week-row items-center justify-between gap-3 border-t border-border py-3"
+            data-slot="week-row"
+            key={metric.key}
+          >
+            <div>
+              <span className="block text-xs text-muted-foreground">
+                {metric.label}
+              </span>
+              <span className="block text-xl font-semibold">
+                {dashboard === null ? (
+                  // 24px block plus 4px margin: the 28px line of the loaded value.
+                  <Skeleton className="mb-1 h-6 w-3/4" />
+                ) : average === null ? (
+                  <span className="tabular-nums">{MISSING}</span>
+                ) : (
+                  <>
+                    <span className="tabular-nums">
+                      {formatOneDecimal(average)}
+                    </span>
+                    <span className="ml-1 text-xs font-medium text-muted-foreground">
+                      {metric.unit}
+                    </span>
+                  </>
+                )}
+              </span>
+            </div>
+            {chip ? (
+              <VariationBadge
+                chip={chip}
+                tone={getChipTone(
+                  metric.key,
+                  chip,
+                  {
+                    current: average,
+                    previous: getWeeklyAverage(
+                      dashboard?.previous.averages,
+                      metric.key,
+                    ),
+                  },
+                  goal,
+                )}
+              />
+            ) : dashboard === null ? (
+              <Skeleton className="h-6 w-field rounded-full" />
+            ) : null}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+export function WeekCard({
+  dashboard,
+  error,
+  onRetry,
+  today,
+}: {
+  dashboard: WeeklyDashboard | null
+  error: string | null
+  onRetry: () => void
+  today: string
+}) {
+  const days = dashboard ? getWeekDays(dashboard.current, today) : null
+  const count = dashboard?.current.measurementCount
+  const loading = dashboard === null && error === null
+
+  return (
+    <Card
+      aria-busy={loading}
+      aria-labelledby="week-title"
+      asChild
+      className="py-4"
+    >
+      <section>
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold" id="week-title">
+            Esta semana
+          </h2>
+          {loading ? (
+            <Skeleton className="h-6 w-8" />
+          ) : (
+            <span
+              className="text-base font-medium tabular-nums"
+              data-slot="week-count"
+            >
+              {count ?? MISSING}/{WEEKLY_TARGET_DAYS}
+            </span>
+          )}
+        </div>
+
+        <div
+          aria-label={
+            count === undefined
+              ? undefined
+              : `${count} de ${WEEKLY_TARGET_DAYS} dias registrados`
+          }
+          className="mt-4 mb-2 grid grid-cols-7 text-center"
+          role="img"
+        >
+          {days
+            ? days.map((day, index) => (
+                <div
+                  className={dayClass}
+                  data-slot="week-day"
+                  data-status={day.status}
+                  data-today={day.isToday ? "" : undefined}
+                  key={index}
+                >
+                  <span className={cn(day.isToday && "font-bold text-primary")}>
+                    {day.letter}
+                  </span>
+                  <span
+                    className={cn(
+                      dotClass,
+                      day.status === "recorded" &&
+                        "border-foreground bg-foreground",
+                      day.status === "future" && "opacity-30",
+                      day.isToday &&
+                        "ring-2 ring-primary ring-offset-2 ring-offset-card",
+                    )}
+                  />
+                </div>
+              ))
+            : PLACEHOLDER_DAYS.map((letter, index) => (
+                <div className={dayClass} data-slot="week-day" key={index}>
+                  <span>{letter}</span>
+                  {loading ? (
+                    <Skeleton className="size-4 rounded-full" />
+                  ) : (
+                    <span className={dotClass} />
+                  )}
+                </div>
+              ))}
+        </div>
+
+        <p
+          className="mb-1 flex h-6 items-center text-sm text-muted-foreground"
+          data-slot="week-vs"
+        >
+          {loading ? (
+            <Skeleton className="h-4 w-1/2" />
+          ) : dashboard ? (
+            `vs ${formatWeekRange(
+              dashboard.previous.weekStartDate,
+              dashboard.previous.weekEndDate,
+            )} · ${dashboard.previous.measurementCount}/${WEEKLY_TARGET_DAYS}`
+          ) : (
+            "vs —"
+          )}
+        </p>
+
+        {error !== null && dashboard === null ? (
+          <div
+            className="grid min-h-week-rows content-start justify-items-start gap-3 border-t border-border pt-3 text-base"
+            role="alert"
+          >
+            <p>{error}</p>
+            <Button onClick={onRetry} type="button" variant="secondary">
+              Tentar de novo
+            </Button>
+          </div>
+        ) : (
+          <WeekRows dashboard={dashboard} />
+        )}
+      </section>
+    </Card>
+  )
+}

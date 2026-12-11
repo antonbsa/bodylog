@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   getCalendarWeekStart,
   saveCalendarWeekStart,
-} from "../../apps/web/src/utils/calendar-week-start"
+} from "../../apps/web/src/lib/calendar-week-start"
 
 const KEY = "bodylog-calendar-week-start"
 

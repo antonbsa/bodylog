@@ -94,7 +94,7 @@ describe("eslint", () => {
   // zod must stay out of the web bundle, so web may only erase its contracts imports.
   it.each([
     ["apps/web/src/api/x.ts", "@contracts/goals"],
-    ["apps/web/src/utils/x.ts", "@contracts/goals"],
+    ["apps/web/src/lib/x.ts", "@contracts/goals"],
   ])(
     "forbids a value import from contracts in %s",
     (filename, path) => {
@@ -108,7 +108,7 @@ describe("eslint", () => {
     30_000,
   )
 
-  it.each(["apps/web/src/api/x.ts", "apps/web/src/utils/x.ts"])(
+  it.each(["apps/web/src/api/x.ts", "apps/web/src/lib/x.ts"])(
     "allows type imports from contracts in %s",
     (filename) => {
       const rules = lintedRules(
@@ -152,19 +152,16 @@ describe("eslint", () => {
       "../",
     ]) {
       expect(
-        lintedRules("apps/web/src/utils/sample.ts", `import "${specifier}"\n`),
+        lintedRules("apps/web/src/lib/sample.ts", `import "${specifier}"\n`),
       ).toContain("@typescript-eslint/no-restricted-imports")
     }
     expect(
-      lintedRules(
-        "apps/web/src/screens/components/sample.tsx",
-        'import "../x"\n',
-      ),
+      lintedRules("apps/web/src/routes/home/sample.tsx", 'import "../x"\n'),
     ).toContain("@typescript-eslint/no-restricted-imports")
     expect(
       lintedRules(
-        "apps/web/src/utils/sample.ts",
-        'import "@/utils/number-format"\n',
+        "apps/web/src/lib/sample.ts",
+        'import "@/lib/number-format"\n',
       ),
     ).not.toContain("@typescript-eslint/no-restricted-imports")
   }, 60_000)

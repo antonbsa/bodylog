@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { isKeyboardOpen } from "../../apps/web/src/utils/keyboard-offset"
+import { isKeyboardOpen } from "../../apps/web/src/lib/keyboard-offset"
 
 describe("keyboard detection", () => {
   it("is closed when the visual viewport fills the layout viewport", () => {

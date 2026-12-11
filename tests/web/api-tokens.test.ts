@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatApiTokenDetails } from "../../apps/web/src/utils/api-tokens"
+import { formatApiTokenDetails } from "../../apps/web/src/routes/settings/api-tokens"
 
 // Midday UTC keeps the local calendar day the same in any time zone the tests run in.
 const token = {

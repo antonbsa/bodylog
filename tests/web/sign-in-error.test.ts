@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   getSignInErrorMessage,
   withoutSignInError,
-} from "../../apps/web/src/utils/sign-in-error"
+} from "../../apps/web/src/routes/login/sign-in-error"
 
 describe("getSignInErrorMessage", () => {
   it("maps each callback error code to its message", () => {

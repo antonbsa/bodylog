@@ -9,7 +9,7 @@ import {
   isFieldVisible,
   isMetricShown,
   toggleMeasurementField,
-} from "../../apps/web/src/utils/measurement-fields"
+} from "../../apps/web/src/lib/measurement-fields"
 
 const user: SessionUser = {
   displayName: "Ana",
