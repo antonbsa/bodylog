@@ -1,12 +1,10 @@
 import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { cn } from "@/lib/utils"
 
 import { formatApiErrorMessage } from "@errors"
-import { endGoal, getGoal } from "@/api/goal"
-import { queryKeys } from "@/api/query-keys"
 import { LoadingText } from "@/components/loading-text"
+import { useEndGoal, useGoal } from "@/hooks/use-goal"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { goalSummaryRows } from "@/lib/goal-form"
@@ -18,27 +16,20 @@ import {
 
 /** Ajustes group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
 export function GoalSection() {
-  const queryClient = useQueryClient()
   const toast = useToast()
-  const goalQuery = useQuery({ queryFn: getGoal, queryKey: queryKeys.goal })
+  const goalQuery = useGoal()
   const goal = goalQuery.data?.goal ?? null
   const { navigate } = useTabNavigate()
   const [isEndDialogOpen, setIsEndDialogOpen] = useState(false)
-  const [isEnding, setIsEnding] = useState(false)
+  const endMutation = useEndGoal()
+  const isEnding = endMutation.isPending
 
   function handleConfirmEnd() {
-    setIsEnding(true)
-
-    endGoal()
-      .then(async () => {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.goal })
-        toast.showSuccess("Meta encerrada.")
-      })
-      .catch((error: unknown) => toast.showError(formatApiErrorMessage(error)))
-      .finally(() => {
-        setIsEnding(false)
-        setIsEndDialogOpen(false)
-      })
+    endMutation.mutate(undefined, {
+      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onSettled: () => setIsEndDialogOpen(false),
+      onSuccess: () => toast.showSuccess("Meta encerrada."),
+    })
   }
 
   function handleEndDialogOpenChange(open: boolean) {

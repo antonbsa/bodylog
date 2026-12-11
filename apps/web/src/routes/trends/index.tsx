@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { formatApiErrorMessage } from "@errors"
-import { getGoalHistory } from "@/api/goal"
 import { getTrends } from "@/api/trends"
 import { queryKeys } from "@/api/query-keys"
+import { useGoalHistory } from "@/hooks/use-goal"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import {
   formatDayMonth,
@@ -69,10 +69,7 @@ export function TrendsScreen() {
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
   const query = useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
   // The line is secondary to the data: while loading or after a failure the chart shows without it
-  const goalQuery = useQuery({
-    queryFn: getGoalHistory,
-    queryKey: queryKeys.goalHistory,
-  })
+  const goalQuery = useGoalHistory()
   const points = query.data?.points
   const recordedJoints = getRecordedJoints(points)
   // A metric hidden after it was picked, or a joint pain group left without records, falls back to weight.
