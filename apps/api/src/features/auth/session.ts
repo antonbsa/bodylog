@@ -1,6 +1,7 @@
 import type { Context } from "hono"
 import { deleteCookie, getCookie, setCookie } from "hono/cookie"
 
+import type { User } from "../../db/repositories/users"
 import { SessionRepository } from "../../db/repositories/sessions"
 import { createOpaqueSecret, hashSecret } from "../../http/credentials"
 import type { AppEnv } from "../../types"
@@ -62,10 +63,8 @@ export async function startSession(c: Context<AppEnv>, userId: string) {
   setSessionCookie(c, sessionId, expiresAt, now)
 }
 
-/** The signed-in user's id, renewing the session in its last week; null when the cookie has no live session. */
-export async function resolveSession(
-  c: Context<AppEnv>,
-): Promise<string | null> {
+/** The signed-in user, renewing the session in its last week; null when the cookie has no live session. */
+export async function resolveSession(c: Context<AppEnv>): Promise<User | null> {
   const sessionId = getCookie(c, SESSION_COOKIE_NAME)
 
   if (!sessionId) {
@@ -74,11 +73,13 @@ export async function resolveSession(
 
   const now = new Date()
   const sessions = new SessionRepository(c.env.DB)
-  const session = await sessions.getByIdHash(await hashSecret(sessionId))
+  const found = await sessions.getWithUserByIdHash(await hashSecret(sessionId))
 
-  if (!session) {
+  if (!found) {
     return null
   }
+
+  const { session, user } = found
 
   const expiresAt = new Date(session.expiresAt)
 
@@ -104,7 +105,7 @@ export async function resolveSession(
     }
   }
 
-  return session.userId
+  return user
 }
 
 /** Deletes the cookie's session row, so a copied cookie stops working, and clears the cookie. */

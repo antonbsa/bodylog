@@ -4,6 +4,9 @@ import type {
   MeasurementInput,
 } from "../../../contracts/measurements"
 
+import type { RequestRepositories } from "./http/request-repositories"
+import type { User } from "./db/repositories/users"
+
 export type AppBindings = {
   DB: D1Database
   /** Enables `POST /api/auth/dev-login`; set to "true" only in `.env.development`. */
@@ -34,8 +37,12 @@ export type CreateMeasurementInput = UpdateMeasurementByDateInput &
 export type AppEnv = {
   Bindings: AppBindings
   Variables: {
-    /** Set by `requireSession`, or by `requireApiToken` on the collector. */
+    /** Set by `requireSession` or `requireApiToken`, together with `user` and `repositories`. */
     userId: string
+    /** The authenticated user, loaded once per request. */
+    user: User
+    /** Set with `userId`, so a handler never builds a repository. */
+    repositories: RequestRepositories
   }
 }
 

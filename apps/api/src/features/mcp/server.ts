@@ -5,14 +5,19 @@ import { buildImportAgentPrompt } from "../../../../../domain/import-agent-promp
 import { ValidationError } from "../../../../../infra/errors"
 import { GoalListResponse } from "../../../../../contracts/goals"
 import { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
+import type { User } from "../../db/repositories/users"
+import type { RequestRepositories } from "../../http/request-repositories"
 import { listCollectorMeasurements } from "../collector/list-measurements"
 import { listGoals } from "../goals/list-goals"
 import { renderImportFormat } from "../import-format/render-import-format"
 
 const IMPORT_FORMAT_URI = "bodylog://import-format"
 
-/** Builds the read-only server for one request; the tools only ever see the data of `userId`. */
-export function createMcpServer(db: D1Database, userId: string): McpServer {
+/** Builds the read-only server for one request; the tools only ever see what `repositories` (scoped to `user`) return. */
+export function createMcpServer(
+  repositories: RequestRepositories,
+  user: User,
+): McpServer {
   const server = new McpServer({
     name: "bodylog",
     title: "BodyLog",
@@ -42,10 +47,14 @@ export function createMcpServer(db: D1Database, userId: string): McpServer {
     },
     async ({ from, to }) => {
       try {
-        const body = await listCollectorMeasurements(db, userId, {
-          from: from ?? null,
-          to: to ?? null,
-        })
+        const body = await listCollectorMeasurements(
+          repositories.measurements,
+          user.heightCm,
+          {
+            from: from ?? null,
+            to: to ?? null,
+          },
+        )
 
         return {
           content: [{ type: "text", text: JSON.stringify(body) }],
@@ -88,7 +97,7 @@ export function createMcpServer(db: D1Database, userId: string): McpServer {
     },
     async ({ from, to }) => {
       try {
-        const body = await listGoals(db, userId, {
+        const body = await listGoals(repositories.goals, {
           from: from ?? null,
           to: to ?? null,
         })

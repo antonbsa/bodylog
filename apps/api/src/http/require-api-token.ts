@@ -4,8 +4,16 @@ import { UnauthorizedError } from "../../../../infra/errors"
 import { recordApiTokenUse } from "../db/repositories/api-tokens"
 import type { AppEnv } from "../types"
 import { hashSecret } from "./credentials"
+import { createRequestRepositories } from "./request-repositories"
 
 const BEARER_PATTERN = /^bearer +(.+)$/i
+
+function invalidToken() {
+  return new UnauthorizedError({
+    action: "Envie o cabeçalho Authorization: Bearer <token>.",
+    message: "Token de API inválido ou ausente.",
+  })
+}
 
 /** Authorizes a route by a personal API token in `Authorization: Bearer`; the session cookie never does (ADR 0047). */
 export const requireApiToken = createMiddleware<AppEnv>(async (c, next) => {
@@ -15,12 +23,18 @@ export const requireApiToken = createMiddleware<AppEnv>(async (c, next) => {
     : null
 
   if (!userId) {
-    throw new UnauthorizedError({
-      action: "Envie o cabeçalho Authorization: Bearer <token>.",
-      message: "Token de API inválido ou ausente.",
-    })
+    throw invalidToken()
   }
 
-  c.set("userId", userId)
+  const repositories = createRequestRepositories(c.env.DB, userId)
+  const user = await repositories.users.getById(userId)
+
+  if (!user) {
+    throw invalidToken()
+  }
+
+  c.set("user", user)
+  c.set("userId", user.id)
+  c.set("repositories", repositories)
   await next()
 })

@@ -7,7 +7,6 @@ import {
   type VapidPublicKeyResponse,
 } from "../../../../../contracts/push"
 import { getVapidKeys } from "../../config"
-import { PushSubscriptionRepository } from "../../db/repositories/push-subscriptions"
 import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
 
@@ -28,10 +27,9 @@ pushSubscriptionRoutes.post("/", async (c) => {
     "INVALID_PUSH_SUBSCRIPTION",
   )
 
-  await new PushSubscriptionRepository(c.env.DB).upsert(
-    c.get("userId"),
-    subscription,
-  )
+  await c
+    .get("repositories")
+    .pushSubscriptions.upsert(c.get("userId"), subscription)
 
   return c.json({ ok: true } satisfies OkResponse)
 })
@@ -44,10 +42,9 @@ pushSubscriptionRoutes.delete("/", async (c) => {
     "INVALID_PUSH_SUBSCRIPTION",
   )
 
-  await new PushSubscriptionRepository(c.env.DB).deleteForUser(
-    c.get("userId"),
-    endpoint,
-  )
+  await c
+    .get("repositories")
+    .pushSubscriptions.deleteForUser(c.get("userId"), endpoint)
 
   return c.json({ ok: true } satisfies OkResponse)
 })

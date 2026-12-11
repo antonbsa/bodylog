@@ -1,9 +1,8 @@
 import { Hono } from "hono"
 
 import { isDateOnly } from "../../../../../domain/date"
-import { MeasurementRepository } from "../../db/repositories/measurements"
 import { createValidationError } from "../../http/request-validation"
-import { getCurrentDateOnly, getUserSettings } from "../../http/user-settings"
+import { getCurrentDateOnly, userTimeZone } from "../../http/user-settings"
 import type { HistoryWeeksPage } from "../../../../../contracts/history"
 import type { AppEnv } from "../../types"
 import { getHistoryWeeks } from "./history-service"
@@ -17,12 +16,12 @@ historyRoutes.get("/weeks", async (c) => {
     throw createValidationError("INVALID_DATE")
   }
 
-  const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
-  const { heightCm, timeZone } = await getUserSettings(c)
+  const repository = c.get("repositories").measurements
+  const user = c.get("user")
   const page = await getHistoryWeeks(repository, {
     before,
-    currentDate: getCurrentDateOnly(timeZone),
-    heightCm,
+    currentDate: getCurrentDateOnly(userTimeZone(user)),
+    heightCm: user.heightCm,
   })
 
   return c.json(page satisfies HistoryWeeksPage)

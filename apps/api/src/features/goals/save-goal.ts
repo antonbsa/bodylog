@@ -12,21 +12,22 @@ import type {
   GoalInput,
   GoalStartBound,
 } from "../../../../../contracts/goals"
-import { GoalRepository, type NewGoal } from "../../db/repositories/goals"
-import { MeasurementRepository } from "../../db/repositories/measurements"
+import type { NewGoal } from "../../db/repositories/goals"
+import type { RequestRepositories } from "../../http/request-repositories"
 import { createGoalValidationError } from "../../http/request-validation"
+
+type GoalRepositories = Pick<RequestRepositories, "goals" | "measurements">
 
 /** Creates or changes the active goal, versioned by validity period (ADR 0054). `body` is the raw request body; its `startDate` defaults to `today`. */
 export async function saveGoal(
-  db: D1Database,
-  userId: string,
+  repositories: GoalRepositories,
   body: unknown,
   today: string,
 ): Promise<Goal> {
-  const repository = new GoalRepository(db, userId)
+  const repository = repositories.goals
   const [active, minStart] = await Promise.all([
     repository.getActive(),
-    loadMinStart(db, userId),
+    loadMinStart(repositories),
   ])
   const parsed = validateGoalInput(body, today, minStart, active)
 
@@ -48,7 +49,7 @@ export async function saveGoal(
     return active
   }
 
-  const reference = await loadStartReference(db, userId, startDate)
+  const reference = await loadStartReference(repositories, startDate)
   const start =
     active && startDate === active.startDate
       ? keptStartReference(reference, active)
@@ -83,12 +84,11 @@ export async function saveGoal(
 
 /** The first day a new goal may start: the later of the first weight record (weight is required, so the first record) and the day after the latest closed goal ended; null when neither exists. */
 export async function loadMinStart(
-  db: D1Database,
-  userId: string,
+  repositories: GoalRepositories,
 ): Promise<GoalStartBound | null> {
   const [firstWeightDate, endDate] = await Promise.all([
-    new MeasurementRepository(db, userId).firstDate(),
-    new GoalRepository(db, userId).latestEndDate(),
+    repositories.measurements.firstDate(),
+    repositories.goals.latestEndDate(),
   ])
   const afterPreviousGoal = endDate === null ? null : addDays(endDate, 1)
 
@@ -106,12 +106,11 @@ export async function loadMinStart(
 
 /** The start reference a goal starting on `date` gets. */
 export async function loadStartReference(
-  db: D1Database,
-  userId: string,
+  repositories: GoalRepositories,
   date: string,
 ): Promise<GoalMetricValues> {
   // Every record, because the per-metric fallbacks reach back before the date and, for secondary metrics, past it
-  const records = await new MeasurementRepository(db, userId).list()
+  const records = await repositories.measurements.list()
 
   return startReference(records, date)
 }

@@ -1,7 +1,6 @@
 import { Hono, type Context } from "hono"
 
 import { ValidationError } from "../../../../../infra/errors"
-import { MeasurementRepository } from "../../db/repositories/measurements"
 import type {
   CsvImportPreview,
   CsvImportResult,
@@ -13,7 +12,7 @@ import { importMeasurementsCsv, previewMeasurementsCsv } from "./csv-import"
 export const csvExportRoutes = new Hono<AppEnv>()
 
 csvExportRoutes.get("/csv", async (c) => {
-  const repository = new MeasurementRepository(c.env.DB, c.get("userId"))
+  const repository = c.get("repositories").measurements
   const csv = serializeMeasurementsCsv(await repository.list())
 
   c.header(
@@ -49,7 +48,7 @@ csvImportRoutes.post("/csv/preview", async (c) => {
 
   const preview = await previewMeasurementsCsv(
     bytes,
-    new MeasurementRepository(c.env.DB, c.get("userId")),
+    c.get("repositories").measurements,
   )
 
   return c.json(preview satisfies CsvImportPreview)
@@ -60,7 +59,7 @@ csvImportRoutes.post("/csv", async (c) => {
 
   const result = await importMeasurementsCsv(
     bytes,
-    new MeasurementRepository(c.env.DB, c.get("userId")),
+    c.get("repositories").measurements,
     { skipInvalid },
   )
 

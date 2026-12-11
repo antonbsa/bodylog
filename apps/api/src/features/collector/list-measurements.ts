@@ -1,9 +1,7 @@
 import { isDateOnly } from "../../../../../domain/date"
 import { calculateDerivedValues } from "../../../../../domain/measurement"
-import { UnauthorizedError } from "../../../../../infra/errors"
 import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
-import { MeasurementRepository } from "../../db/repositories/measurements"
-import { UserRepository } from "../../db/repositories/users"
+import type { MeasurementRepository } from "../../db/repositories/measurements"
 import { createValidationError } from "../../http/request-validation"
 
 type CollectorMeasurementsFilters = {
@@ -13,8 +11,8 @@ type CollectorMeasurementsFilters = {
 
 /** Lists the user's measurements oldest first for the collector HTTP route and the MCP tool; throws the `INVALID_DATE` validation error for a malformed bound. */
 export async function listCollectorMeasurements(
-  db: D1Database,
-  userId: string,
+  measurements: MeasurementRepository,
+  heightCm: number | null,
   { from, to }: CollectorMeasurementsFilters,
 ): Promise<CollectorMeasurementsResponse> {
   if (
@@ -24,25 +22,17 @@ export async function listCollectorMeasurements(
     throw createValidationError("INVALID_DATE")
   }
 
-  const measurements = await new MeasurementRepository(db, userId).list({
+  const records = await measurements.list({
     ...(from === null ? {} : { from }),
     ...(to === null ? {} : { to }),
     order: "asc",
   })
-  const user = await new UserRepository(db).getById(userId)
-
-  if (!user) {
-    throw new UnauthorizedError()
-  }
-
-  const { heightCm } = user
-
   return {
-    count: measurements.length,
+    count: records.length,
     filters: { from, to },
     heightCm,
     // Fields are listed one by one so the contract clients rely on changes only on purpose.
-    items: measurements.map((measurement) => ({
+    items: records.map((measurement) => ({
       date: measurement.date,
       weightKg: measurement.weightKg,
       bodyFatPercentage: measurement.bodyFatPercentage,

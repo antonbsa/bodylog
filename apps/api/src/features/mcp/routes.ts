@@ -10,7 +10,7 @@ export const mcpRoutes = new Hono<AppEnv>()
 // Every method goes through the token check first; the SDK then answers non-POST requests itself.
 mcpRoutes.all("/mcp", requireApiToken, (c) => {
   const handler = createMcpHandler(() =>
-    createMcpServer(c.env.DB, c.get("userId")),
+    createMcpServer(c.get("repositories"), c.get("user")),
   )
 
   return handler.fetch(c.req.raw)

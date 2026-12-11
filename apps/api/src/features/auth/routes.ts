@@ -2,7 +2,7 @@ import { Hono } from "hono"
 
 import type { OkResponse } from "../../../../../contracts/http"
 import type { SessionResponse } from "../../../../../contracts/auth"
-import { NotFoundError, UnauthorizedError } from "../../../../../infra/errors"
+import { NotFoundError } from "../../../../../infra/errors"
 import { isDevLoginEnabled } from "../../config"
 import { UserRepository } from "../../db/repositories/users"
 import { requireSession } from "../../http/require-session"
@@ -17,13 +17,7 @@ authRoutes.route("/github", githubAuthRoutes)
 authRoutes.route("/google", googleAuthRoutes)
 
 authRoutes.get("/session", requireSession, async (c) => {
-  const user = await new UserRepository(c.env.DB).getById(c.get("userId"))
-
-  if (!user) {
-    throw new UnauthorizedError()
-  }
-
-  return c.json({ user } satisfies SessionResponse)
+  return c.json({ user: c.get("user") } satisfies SessionResponse)
 })
 
 authRoutes.post("/logout", async (c) => {
