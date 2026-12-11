@@ -1,3 +1,18 @@
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  lt,
+  lte,
+  min,
+  sql,
+} from "drizzle-orm"
+import type { BatchItem } from "drizzle-orm/batch"
+
 import { isJointKey, recordedJointPain } from "../../../../../domain/joints"
 import type {
   JointPain,
@@ -8,31 +23,8 @@ import type {
   ImportedMeasurementRow,
   UpdateMeasurementByDateInput,
 } from "../../types"
-
-type MeasurementRow = {
-  id: string
-  date: string
-  weight_kg: number
-  body_fat_percentage: number | null
-  muscle_percentage: number | null
-  resting_metabolism_kcal: number | null
-  waist_cm: number | null
-  sleep_hours: number | null
-  disposition: number | null
-  energy: number | null
-  alcohol: number | null
-  off_protocol: number | null
-  sick: number | null
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
-
-type JointPainRow = {
-  joint: string
-  level: number
-  measurement_id: string
-}
+import { createDb, type Db, excluded } from "../client"
+import { measurementJointPain, measurements } from "../schema"
 
 type MeasurementRepositoryOptions = {
   createId?: () => string
@@ -49,49 +41,40 @@ type ListMeasurementsOptions = {
   to?: string
 }
 
-const measurementColumns = `
-  id,
-  date,
-  weight_kg,
-  body_fat_percentage,
-  muscle_percentage,
-  resting_metabolism_kcal,
-  waist_cm,
-  sleep_hours,
-  disposition,
-  energy,
-  alcohol,
-  off_protocol,
-  sick,
-  notes,
-  created_at,
-  updated_at
-`
+// The owner stays out of the response.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { userId: _owner, ...selectedColumns } = getTableColumns(measurements)
 
-const importableFieldColumns = [
-  ["bodyFatPercentage", "body_fat_percentage"],
-  ["musclePercentage", "muscle_percentage"],
-  ["restingMetabolismKcal", "resting_metabolism_kcal"],
-  ["waistCm", "waist_cm"],
-  ["sleepHours", "sleep_hours"],
-  ["disposition", "disposition"],
-  ["energy", "energy"],
-  ["alcohol", "alcohol"],
-  ["offProtocol", "off_protocol"],
-  ["sick", "sick"],
-  ["notes", "notes"],
+type MeasurementRow = Omit<typeof measurements.$inferSelect, "userId">
+type MeasurementInsert = typeof measurements.$inferInsert
+type Statement = BatchItem<"sqlite">
+
+const importableFields = [
+  "bodyFatPercentage",
+  "musclePercentage",
+  "restingMetabolismKcal",
+  "waistCm",
+  "sleepHours",
+  "disposition",
+  "energy",
+  "alcohol",
+  "offProtocol",
+  "sick",
+  "notes",
 ] as const
 
 /** Every query is scoped to the one user the repository is built for. */
 export class MeasurementRepository {
   private readonly createId: () => string
+  private readonly db: Db
   private readonly now: () => Date
 
   constructor(
-    private readonly db: D1Database,
+    d1: D1Database,
     private readonly userId: string,
     options: MeasurementRepositoryOptions = {},
   ) {
+    this.db = createDb(d1)
     this.createId = options.createId ?? (() => crypto.randomUUID())
     this.now = options.now ?? (() => new Date())
   }
@@ -117,53 +100,16 @@ export class MeasurementRepository {
       createdAt: timestamp,
       updatedAt: timestamp,
     }
+    const { jointPain, ...columns } = measurement
 
     await this.db.batch([
-      this.db
-        .prepare(
-          `
-          INSERT INTO measurements (
-            id,
-            user_id,
-            date,
-            weight_kg,
-            body_fat_percentage,
-            muscle_percentage,
-            resting_metabolism_kcal,
-            waist_cm,
-            sleep_hours,
-            disposition,
-            energy,
-            alcohol,
-            off_protocol,
-            sick,
-            notes,
-            created_at,
-            updated_at
-          )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `,
-        )
-        .bind(
-          measurement.id,
-          this.userId,
-          measurement.date,
-          measurement.weightKg,
-          measurement.bodyFatPercentage,
-          measurement.musclePercentage,
-          measurement.restingMetabolismKcal,
-          measurement.waistCm,
-          measurement.sleepHours,
-          measurement.disposition,
-          measurement.energy,
-          measurement.alcohol,
-          measurement.offProtocol ? 1 : null,
-          measurement.sick ? 1 : null,
-          measurement.notes,
-          measurement.createdAt,
-          measurement.updatedAt,
-        ),
-      ...this.prepareJointPainInserts(measurement.date, measurement.jointPain),
+      this.db.insert(measurements).values({
+        ...columns,
+        userId: this.userId,
+        offProtocol: toFlag(measurement.offProtocol),
+        sick: toFlag(measurement.sick),
+      }),
+      ...this.jointPainInserts(measurement.date, jointPain),
     ])
 
     return measurement
@@ -175,68 +121,45 @@ export class MeasurementRepository {
   ): Promise<Measurement | null> {
     await this.db.batch([
       this.db
-        .prepare(
-          `
-          UPDATE measurements
-          SET
-            weight_kg = ?,
-            body_fat_percentage = ?,
-            muscle_percentage = ?,
-            resting_metabolism_kcal = ?,
-            waist_cm = ?,
-            sleep_hours = ?,
-            disposition = ?,
-            energy = ?,
-            alcohol = ?,
-            off_protocol = ?,
-            sick = ?,
-            notes = ?,
-            updated_at = ?
-          WHERE user_id = ? AND date = ?
-        `,
-        )
-        .bind(
-          input.weightKg,
-          input.bodyFatPercentage ?? null,
-          input.musclePercentage ?? null,
-          input.restingMetabolismKcal ?? null,
-          input.waistCm ?? null,
-          input.sleepHours ?? null,
-          input.disposition ?? null,
-          input.energy ?? null,
-          input.alcohol ?? null,
-          input.offProtocol ? 1 : null,
-          input.sick ? 1 : null,
-          input.notes ?? null,
-          this.currentTimestamp(),
-          this.userId,
-          date,
-        ),
+        .update(measurements)
+        .set({
+          weightKg: input.weightKg,
+          bodyFatPercentage: input.bodyFatPercentage ?? null,
+          musclePercentage: input.musclePercentage ?? null,
+          restingMetabolismKcal: input.restingMetabolismKcal ?? null,
+          waistCm: input.waistCm ?? null,
+          sleepHours: input.sleepHours ?? null,
+          disposition: input.disposition ?? null,
+          energy: input.energy ?? null,
+          alcohol: input.alcohol ?? null,
+          offProtocol: toFlag(input.offProtocol),
+          sick: toFlag(input.sick),
+          notes: input.notes ?? null,
+          updatedAt: this.currentTimestamp(),
+        })
+        .where(this.ownedOn(date)),
       this.db
-        .prepare(
-          `
-          DELETE FROM measurement_joint_pain
-          WHERE measurement_id IN (SELECT id FROM measurements WHERE user_id = ? AND date = ?)
-        `,
-        )
-        .bind(this.userId, date),
-      ...this.prepareJointPainInserts(date, recordedJointPain(input.jointPain)),
+        .delete(measurementJointPain)
+        .where(
+          inArray(
+            measurementJointPain.measurementId,
+            this.db
+              .select({ id: measurements.id })
+              .from(measurements)
+              .where(this.ownedOn(date)),
+          ),
+        ),
+      ...this.jointPainInserts(date, recordedJointPain(input.jointPain)),
     ])
 
     return this.getByDate(date)
   }
 
   async getByDate(date: string): Promise<Measurement | null> {
-    const row = await this.db
-      .prepare(
-        `
-          SELECT ${measurementColumns}
-          FROM measurements
-          WHERE user_id = ? AND date = ?
-        `,
-      )
-      .bind(this.userId, date)
-      .first<MeasurementRow>()
+    const [row] = await this.db
+      .select(selectedColumns)
+      .from(measurements)
+      .where(this.ownedOn(date))
 
     if (!row) {
       return null
@@ -249,21 +172,21 @@ export class MeasurementRepository {
 
   /** The date of the user's oldest record, null when there is none. */
   async firstDate(): Promise<string | null> {
-    const row = await this.db
-      .prepare("SELECT MIN(date) AS date FROM measurements WHERE user_id = ?")
-      .bind(this.userId)
-      .first<{ date: string | null }>()
+    const [row] = await this.db
+      .select({ date: min(measurements.date) })
+      .from(measurements)
+      .where(eq(measurements.userId, this.userId))
 
     return row?.date ?? null
   }
 
   async listDates(): Promise<string[]> {
-    const result = await this.db
-      .prepare("SELECT date FROM measurements WHERE user_id = ?")
-      .bind(this.userId)
-      .all<{ date: string }>()
+    const rows = await this.db
+      .select({ date: measurements.date })
+      .from(measurements)
+      .where(eq(measurements.userId, this.userId))
 
-    return result.results.map((row) => row.date)
+    return rows.map((row) => row.date)
   }
 
   /** Writes every row in one D1 batch (a transaction), so a failure leaves the table untouched. */
@@ -272,167 +195,147 @@ export class MeasurementRepository {
       return
     }
 
-    await this.db.batch(
-      rows.flatMap((row) => [
-        this.prepareImportedUpsert(row),
-        ...this.prepareImportedJointPain(row),
-      ]),
-    )
+    const [first, ...rest] = rows.flatMap((row) => [
+      this.importedUpsert(row),
+      ...this.importedJointPain(row),
+    ])
+
+    await this.db.batch([first, ...rest])
   }
 
   /** Upserts only the joints the file carries, so an empty cell keeps the stored level (ADR 0049, ADR 0058). */
-  private prepareImportedJointPain(row: ImportedMeasurementRow) {
+  private importedJointPain(row: ImportedMeasurementRow) {
     return Object.entries(recordedJointPain(row.fields.jointPain)).map(
       ([joint, level]) =>
-        // `AND true` keeps SQLite from reading ON CONFLICT as part of the SELECT's join.
-        this.db
-          .prepare(
-            `
-            INSERT INTO measurement_joint_pain (measurement_id, joint, level)
-            SELECT id, ?, ? FROM measurements WHERE user_id = ? AND date = ? AND true
-            ON CONFLICT(measurement_id, joint) DO UPDATE SET level = excluded.level
-          `,
-          )
-          .bind(joint, level, this.userId, row.date),
+        this.jointPainInsert(row.date, joint, level, true).onConflictDoUpdate({
+          target: [
+            measurementJointPain.measurementId,
+            measurementJointPain.joint,
+          ],
+          set: { level: excluded(measurementJointPain.level) },
+        }),
     )
   }
 
-  private prepareImportedUpsert(row: ImportedMeasurementRow) {
-    const fieldEntries = importableFieldColumns.flatMap(([field, column]) =>
-      field in row.fields
-        ? [{ column, value: toColumnValue(row.fields[field]) }]
-        : [],
-    )
+  private importedUpsert(row: ImportedMeasurementRow): Statement {
+    const fields = Object.fromEntries(
+      importableFields.flatMap((field) =>
+        field in row.fields ? [[field, toColumnValue(row.fields[field])]] : [],
+      ),
+    ) as Partial<MeasurementInsert>
 
     // Without a weight the date already has a record (the importer checks), and the INSERT would violate NOT NULL.
     if (row.weightKg === undefined) {
-      const updated = [
-        ...fieldEntries.map((entry) => entry.column),
-        ...(row.createdAt ? ["created_at"] : []),
-        "updated_at",
-      ]
-
       return this.db
-        .prepare(
-          `UPDATE measurements SET ${updated.map((column) => `${column} = ?`).join(", ")} WHERE user_id = ? AND date = ?`,
-        )
-        .bind(
-          ...fieldEntries.map((entry) => entry.value),
-          ...(row.createdAt ? [row.createdAt] : []),
-          row.updatedAt,
-          this.userId,
-          row.date,
-        )
+        .update(measurements)
+        .set({
+          ...fields,
+          ...(row.createdAt ? { createdAt: row.createdAt } : {}),
+          updatedAt: row.updatedAt,
+        })
+        .where(this.ownedOn(row.date))
     }
 
-    const columns = ["weight_kg", ...fieldEntries.map((entry) => entry.column)]
-    const values = [row.weightKg, ...fieldEntries.map((entry) => entry.value)]
     // Overwrite only what the file carries: absent columns and, without a created_at column, the stored creation time stay.
-    const updatedColumns = row.createdAt
-      ? [...columns, "created_at", "updated_at"]
-      : [...columns, "updated_at"]
+    const carried = {
+      weightKg: row.weightKg,
+      ...fields,
+      ...(row.createdAt ? { createdAt: row.createdAt } : {}),
+      updatedAt: row.updatedAt,
+    }
 
     return this.db
-      .prepare(
-        `
-          INSERT INTO measurements (id, user_id, date, ${columns.join(", ")}, created_at, updated_at)
-          VALUES (${new Array(columns.length + 5).fill("?").join(", ")})
-          ON CONFLICT(user_id, date) DO UPDATE SET
-            ${updatedColumns.map((column) => `${column} = excluded.${column}`).join(",\n            ")}
-        `,
-      )
-      .bind(
-        this.createId(),
-        this.userId,
-        row.date,
-        ...values,
-        row.createdAt ?? row.updatedAt,
-        row.updatedAt,
-      )
+      .insert(measurements)
+      .values({
+        id: this.createId(),
+        userId: this.userId,
+        date: row.date,
+        createdAt: row.updatedAt,
+        ...carried,
+      })
+      .onConflictDoUpdate({
+        target: [measurements.userId, measurements.date],
+        set: Object.fromEntries(
+          Object.keys(carried).map((field) => [
+            field,
+            excluded(measurements[field as keyof typeof carried]),
+          ]),
+        ),
+      })
   }
 
   async list(options: ListMeasurementsOptions = {}): Promise<Measurement[]> {
-    const whereClauses = ["user_id = ?"]
-    const bindings: Array<number | string> = [this.userId]
+    let query = this.db
+      .select(selectedColumns)
+      .from(measurements)
+      .where(
+        and(
+          eq(measurements.userId, this.userId),
+          options.from ? gte(measurements.date, options.from) : undefined,
+          options.to ? lte(measurements.date, options.to) : undefined,
+          options.before ? lt(measurements.date, options.before) : undefined,
+        ),
+      )
+      .orderBy(
+        options.order === "asc"
+          ? asc(measurements.date)
+          : desc(measurements.date),
+      )
+      .$dynamic()
 
-    if (options.from) {
-      whereClauses.push("date >= ?")
-      bindings.push(options.from)
-    }
-
-    if (options.to) {
-      whereClauses.push("date <= ?")
-      bindings.push(options.to)
-    }
-
-    if (options.before) {
-      whereClauses.push("date < ?")
-      bindings.push(options.before)
-    }
-
-    const whereSql = `WHERE ${whereClauses.join(" AND ")}`
-    const limitSql =
-      options.limit === undefined
-        ? options.offset === undefined
-          ? ""
-          : "LIMIT -1 OFFSET ?"
-        : options.offset === undefined
-          ? "LIMIT ?"
-          : "LIMIT ? OFFSET ?"
-
-    if (options.limit !== undefined) {
-      bindings.push(options.limit)
+    // SQLite takes OFFSET only after a LIMIT, and Drizzle drops a negative one, so "no limit" is the largest safe integer.
+    if (options.limit !== undefined || options.offset !== undefined) {
+      query = query.limit(options.limit ?? Number.MAX_SAFE_INTEGER)
     }
 
     if (options.offset !== undefined) {
-      bindings.push(options.offset)
+      query = query.offset(options.offset)
     }
 
-    const result = await this.db
-      .prepare(
-        `
-          SELECT ${measurementColumns}
-          FROM measurements
-          ${whereSql}
-          ORDER BY date ${options.order === "asc" ? "ASC" : "DESC"}
-          ${limitSql}
-        `,
-      )
-      .bind(...bindings)
-      .all<MeasurementRow>()
+    const result = await query
+    const jointPain = await this.readJointPain(result)
 
-    const jointPain = await this.readJointPain(result.results)
-
-    return result.results.map((row, index) =>
-      mapMeasurementRow(row, jointPain[index]),
-    )
+    return result.map((row, index) => mapMeasurementRow(row, jointPain[index]))
   }
 
   async delete(id: string): Promise<boolean> {
     const result = await this.db
-      .prepare(
-        `
-          DELETE FROM measurements
-          WHERE id = ? AND user_id = ?
-        `,
-      )
-      .bind(id, this.userId)
-      .run()
+      .delete(measurements)
+      .where(and(eq(measurements.id, id), eq(measurements.userId, this.userId)))
 
     return (result.meta.changes ?? 0) > 0
   }
 
+  private ownedOn(date: string) {
+    return and(
+      eq(measurements.userId, this.userId),
+      eq(measurements.date, date),
+    )
+  }
+
   /** One insert per recorded joint, owned by the measurement of this user and date (user scope goes through the measurement, ADR 0058). */
-  private prepareJointPainInserts(date: string, jointPain: JointPain) {
+  private jointPainInserts(date: string, jointPain: JointPain) {
     return Object.entries(jointPain).map(([joint, level]) =>
+      this.jointPainInsert(date, joint, level),
+    )
+  }
+
+  /** `AND true` keeps SQLite from reading a following ON CONFLICT as part of the SELECT's join. */
+  private jointPainInsert(
+    date: string,
+    joint: string,
+    level: number,
+    forUpsert = false,
+  ) {
+    return this.db.insert(measurementJointPain).select(
       this.db
-        .prepare(
-          `
-          INSERT INTO measurement_joint_pain (measurement_id, joint, level)
-          SELECT id, ?, ? FROM measurements WHERE user_id = ? AND date = ?
-        `,
-        )
-        .bind(joint, level, this.userId, date),
+        .select({
+          measurementId: measurements.id,
+          joint: sql<string>`${joint}`.as("joint"),
+          level: sql<number>`${level}`.as("level"),
+        })
+        .from(measurements)
+        .where(and(this.ownedOn(date), forUpsert ? sql`true` : undefined)),
     )
   }
 
@@ -444,27 +347,35 @@ export class MeasurementRepository {
 
     const dates = rows.map((row) => row.date)
     const result = await this.db
-      .prepare(
-        `
-          SELECT jp.measurement_id, jp.joint, jp.level
-          FROM measurement_joint_pain jp
-          JOIN measurements m ON m.id = jp.measurement_id
-          WHERE m.user_id = ? AND m.date BETWEEN ? AND ?
-        `,
+      .select({
+        measurementId: measurementJointPain.measurementId,
+        joint: measurementJointPain.joint,
+        level: measurementJointPain.level,
+      })
+      .from(measurementJointPain)
+      .innerJoin(
+        measurements,
+        eq(measurements.id, measurementJointPain.measurementId),
       )
-      .bind(
-        this.userId,
-        dates.reduce((a, b) => (a < b ? a : b)),
-        dates.reduce((a, b) => (a > b ? a : b)),
+      .where(
+        and(
+          eq(measurements.userId, this.userId),
+          gte(
+            measurements.date,
+            dates.reduce((a, b) => (a < b ? a : b)),
+          ),
+          lte(
+            measurements.date,
+            dates.reduce((a, b) => (a > b ? a : b)),
+          ),
+        ),
       )
-      .all<JointPainRow>()
     const byMeasurement = new Map<string, JointPain>()
 
-    for (const row of result.results) {
-      const { joint, level } = row
+    for (const { joint, level, measurementId } of result) {
       if (isJointKey(joint)) {
-        byMeasurement.set(row.measurement_id, {
-          ...byMeasurement.get(row.measurement_id),
+        byMeasurement.set(measurementId, {
+          ...byMeasurement.get(measurementId),
           [joint]: level,
         })
       }
@@ -479,8 +390,12 @@ export class MeasurementRepository {
 }
 
 /** Flags are stored as 1 or NULL. */
+function toFlag(value: boolean | null | undefined) {
+  return value ? 1 : null
+}
+
 function toColumnValue(value: boolean | number | string | null | undefined) {
-  return typeof value === "boolean" ? (value ? 1 : null) : (value ?? null)
+  return typeof value === "boolean" ? toFlag(value) : (value ?? null)
 }
 
 function mapMeasurementRow(
@@ -488,22 +403,9 @@ function mapMeasurementRow(
   jointPain: JointPain = {},
 ): Measurement {
   return {
-    id: row.id,
-    date: row.date,
-    weightKg: row.weight_kg,
-    bodyFatPercentage: row.body_fat_percentage,
-    musclePercentage: row.muscle_percentage,
-    restingMetabolismKcal: row.resting_metabolism_kcal,
-    waistCm: row.waist_cm,
-    sleepHours: row.sleep_hours,
-    disposition: row.disposition,
-    energy: row.energy,
-    alcohol: row.alcohol,
-    offProtocol: row.off_protocol === 1 ? true : null,
+    ...row,
+    offProtocol: row.offProtocol === 1 ? true : null,
     sick: row.sick === 1 ? true : null,
     jointPain,
-    notes: row.notes,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
   }
 }
