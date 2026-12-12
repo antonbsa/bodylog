@@ -5,17 +5,12 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
-import {
-  MONTHS,
-  formatRowDate,
-  parseIsoDate,
-  shiftIsoDate,
-} from "@/lib/date-format"
+import { MONTHS, formatRowDate, parseIsoDate } from "@/lib/date-format"
+import { addDays, daysBetween } from "@domain/date"
+import { getWeekRange } from "@domain/week-range"
 import type { GoalLineSegment } from "@/routes/trends/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
 import {
-  diffDays,
-  getWeekStart,
   getYAxis,
   type MetricPoint,
   type TrendMetric,
@@ -88,7 +83,7 @@ export function TrendChart({
       segment.points.map((point) => point.value),
     ),
   ])
-  const span = Math.max(1, diffDays(end, start))
+  const span = Math.max(1, daysBetween(start, end))
   const plotLeft = MARGIN.left + PLOT_PAD
   const plotRight = width - MARGIN.right - PLOT_PAD
   const x = (offset: number) =>
@@ -99,7 +94,7 @@ export function TrendChart({
     PLOT_PAD -
     ((value - axis.min) / (axis.max - axis.min)) *
       (HEIGHT - MARGIN.bottom - MARGIN.top - 2 * PLOT_PAD)
-  const pointX = (point: MetricPoint) => x(diffDays(point.date, start))
+  const pointX = (point: MetricPoint) => x(daysBetween(start, point.date))
   const tickDecimals = axis.step < 1 ? 1 : 0
   const long = span > LONG_RANGE_DAYS
   const average =
@@ -107,7 +102,10 @@ export function TrendChart({
   // Resolved by date so a refetch never leaves a stale point selected.
   const selected = points.find((point) => point.date === selectedDate) ?? null
   const selectedWeek = selected
-    ? weeks.find((week) => week.weekStartDate === getWeekStart(selected.date))
+    ? weeks.find(
+        (week) =>
+          week.weekStartDate === getWeekRange(selected.date).weekStartDate,
+      )
     : undefined
 
   function select(event: ReactPointerEvent<SVGSVGElement>) {
@@ -198,7 +196,7 @@ export function TrendChart({
                 x={x(offset)}
                 y={HEIGHT - 6}
               >
-                {formatAxisDate(shiftIsoDate(start, offset), long)}
+                {formatAxisDate(addDays(start, offset), long)}
               </text>
             )
           })}

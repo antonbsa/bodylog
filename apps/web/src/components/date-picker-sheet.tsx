@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { addDays } from "@domain/date"
 import { cn } from "@/lib/utils"
 import { useRecordedDays } from "@/hooks/use-measurements"
 import { getCalendarWeekStart } from "@/lib/calendar-week-start"
@@ -22,7 +23,6 @@ import {
   formatDayLabel,
   getMonthRange,
   parseIsoDate,
-  shiftIsoDate,
   toIsoDate,
 } from "@/lib/date-format"
 
@@ -160,7 +160,7 @@ function Calendar({
 }) {
   const isPast = range === "past"
   const [month, setMonth] = useState(() =>
-    parseIsoDate(date ?? (isPast ? today : shiftIsoDate(today, 1))),
+    parseIsoDate(date ?? (isPast ? today : addDays(today, 1))),
   )
   const recorded = useRecordedDays(getMonthRange(month).from, isPast)
   const todayDate = parseIsoDate(today)
@@ -194,7 +194,7 @@ function Calendar({
       disabled={
         isPast
           ? { after: todayDate, before: minDay ?? undefined }
-          : { before: parseIsoDate(shiftIsoDate(today, 1)) }
+          : { before: parseIsoDate(addDays(today, 1)) }
       }
       endMonth={isPast ? todayDate : undefined}
       startMonth={isPast ? (minDay ?? undefined) : todayDate}

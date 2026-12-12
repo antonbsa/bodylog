@@ -6,7 +6,7 @@ import type {
   WeeklyAverages,
 } from "../contracts/dashboard"
 import type { JointKey, Measurement } from "../contracts/measurements"
-import { roundToTwoDecimals } from "./numeric"
+import { average } from "./numeric"
 import type { WeekRange } from "./week-range"
 
 export type { WeeklyAverages }
@@ -200,14 +200,4 @@ function addOptionalValue(
   if (value !== null) {
     accumulator.values.push(value)
   }
-}
-
-function average(values: number[]): number | null {
-  if (values.length === 0) {
-    return null
-  }
-
-  return roundToTwoDecimals(
-    values.reduce((total, value) => total + value, 0) / values.length,
-  )
 }

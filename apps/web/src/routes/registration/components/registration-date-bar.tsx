@@ -1,7 +1,7 @@
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 
-import { shiftIsoDate } from "@/lib/date-format"
+import { addDays } from "@domain/date"
 import { DatePickerSheet } from "@/components/date-picker-sheet"
 
 type RegistrationDateBarProps = {
@@ -23,7 +23,7 @@ export function RegistrationDateBar({
       <button
         aria-label="Dia anterior"
         className={arrowClass}
-        onClick={() => onDateChange(shiftIsoDate(date, -1))}
+        onClick={() => onDateChange(addDays(date, -1))}
         type="button"
       >
         <CaretLeft aria-hidden="true" size={22} weight="bold" />
@@ -33,7 +33,7 @@ export function RegistrationDateBar({
         aria-label="Próximo dia"
         className={arrowClass}
         disabled={date >= today}
-        onClick={() => onDateChange(shiftIsoDate(date, 1))}
+        onClick={() => onDateChange(addDays(date, 1))}
         type="button"
       >
         <CaretRight aria-hidden="true" size={22} weight="bold" />

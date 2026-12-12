@@ -1,5 +1,4 @@
 import { getVariationChip, type VariationChip } from "@/lib/dashboard-summary"
-import { shiftIsoDate } from "@/lib/date-format"
 import {
   JOINT_KEYS,
   jointMetricLabel,
@@ -8,7 +7,10 @@ import {
   jointOfMetricKey,
   type JointMetricKey,
 } from "@domain/joints"
+import { addDays, daysBetween } from "@domain/date"
 import { calculateDerivedValues } from "@domain/measurement"
+import { average } from "@domain/numeric"
+import { getWeekRange } from "@domain/week-range"
 import type { JointKey } from "@contracts/measurements"
 import type { TrendPoint } from "@contracts/trends"
 
@@ -173,21 +175,7 @@ export type WeeklyAverage = {
   weekStartDate: string
 }
 
-/** Days from `from` to `to` (both ISO dates); timezone and DST free. */
-export function diffDays(to: string, from: string): number {
-  return Math.round(
-    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) /
-      86_400_000,
-  )
-}
-
-/** Monday of the week containing the ISO date. */
-export function getWeekStart(date: string): string {
-  const weekday = new Date(`${date}T00:00:00.000Z`).getUTCDay()
-
-  return shiftIsoDate(date, -((weekday + 6) % 7))
-}
-
+/** Unrounded mean: `offset` is a plot coordinate, not a displayed average. */
 function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length
 }
@@ -248,9 +236,9 @@ export function getTrendWindow(
   let clipped = false
 
   if (period === "all") {
-    start = firstDate ?? shiftIsoDate(today, -13)
+    start = firstDate ?? addDays(today, -13)
   } else {
-    start = shiftIsoDate(today, -(Number(period) - 1))
+    start = addDays(today, -(Number(period) - 1))
 
     if (firstDate !== null && firstDate > start) {
       start = firstDate
@@ -277,7 +265,7 @@ export function getWeeklyAverages(
   const byWeek = new Map<string, MetricPoint[]>()
 
   for (const point of points) {
-    const weekStart = getWeekStart(point.date)
+    const { weekStartDate: weekStart } = getWeekRange(point.date)
 
     byWeek.set(weekStart, [...(byWeek.get(weekStart) ?? []), point])
   }
@@ -286,17 +274,17 @@ export function getWeeklyAverages(
     const weekPoints = byWeek.get(weekStartDate) ?? []
 
     return {
-      average: mean(weekPoints.map((point) => point.value)),
+      average: average(weekPoints.map((point) => point.value)) as number,
       count: weekPoints.length,
-      offset: mean(weekPoints.map((point) => diffDays(point.date, start))),
-      weekEndDate: shiftIsoDate(weekStartDate, 6),
+      offset: mean(weekPoints.map((point) => daysBetween(start, point.date))),
+      weekEndDate: getWeekRange(weekStartDate).weekEndDate,
       weekStartDate,
     }
   })
 }
 
 export function getPeriodAverage(points: MetricPoint[]): number {
-  return mean(points.map((point) => point.value))
+  return average(points.map((point) => point.value)) as number
 }
 
 /** Last week's average against the first; "Sem comparação" with fewer than two weeks. */

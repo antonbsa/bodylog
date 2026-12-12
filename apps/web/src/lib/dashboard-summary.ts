@@ -6,13 +6,13 @@ import {
   isJointMetricKey,
   type JointMetricKey,
 } from "@domain/joints"
+import { addDays } from "@domain/date"
 import { variationOf } from "@domain/week-comparison"
 import type {
   WeeklyAverages,
   WeeklyDashboard,
   WeekSummary,
 } from "@contracts/dashboard"
-import { shiftIsoDate } from "@/lib/date-format"
 import { formatFixed } from "@/lib/number-format"
 
 export const WEEKLY_TARGET_DAYS = 7
@@ -114,7 +114,7 @@ export function getWeekDays(week: WeekSummary, today: string): WeekDay[] {
   const recorded = new Set(week.recordedDates)
 
   return DAY_LETTERS.map((letter, index) => {
-    const date = shiftIsoDate(week.weekStartDate, index)
+    const date = addDays(week.weekStartDate, index)
 
     return {
       date,

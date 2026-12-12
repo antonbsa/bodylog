@@ -9,7 +9,7 @@ import type {
 } from "../contracts/goals"
 import { MEASUREMENT_LIMITS, isWithinMeasurementLimit } from "./measurement"
 import { addDays, daysBetween, isDateOnly } from "./date"
-import { roundToTwoDecimals } from "./numeric"
+import { average, roundToTwoDecimals } from "./numeric"
 
 /** Margins that absorb daily noise around the expected value on a pace and around a Manter secondary target (ADR 0054). */
 export const GOAL_MARGIN = {
@@ -75,15 +75,11 @@ export function sevenDayAverage(
   }
 
   for (const key of METRIC_KEYS) {
-    const values = inWindow
-      .map((record) => record[key])
-      .filter((value): value is number => value != null)
-
-    if (values.length > 0) {
-      result[key] = roundToTwoDecimals(
-        values.reduce((sum, value) => sum + value, 0) / values.length,
-      )
-    }
+    result[key] = average(
+      inWindow
+        .map((record) => record[key])
+        .filter((value): value is number => value != null),
+    )
   }
 
   return result
@@ -94,13 +90,13 @@ export function startReference(
   records: readonly GoalRecord[],
   date: string,
 ): GoalMetricValues {
-  const average = sevenDayAverage(records, date)
+  const windowAverage = sevenDayAverage(records, date)
   const byDate = [...records].sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
   )
   const latestFirst = byDate.filter((record) => record.date <= date).reverse()
   const after = byDate.filter((record) => record.date > date)
-  const result = { ...average }
+  const result = { ...windowAverage }
 
   for (const key of METRIC_KEYS) {
     if (result[key] === null) {

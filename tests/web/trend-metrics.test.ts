@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { formatFixed } from "../../apps/web/src/lib/number-format"
 import { getVariationChip } from "../../apps/web/src/lib/dashboard-summary"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import {
@@ -14,7 +15,6 @@ import {
   getPeriodAverage,
   getTrendMetric,
   getTrendWindow,
-  getWeekStart,
   getRecordedJoints,
   getSelectionMetricKey,
   getWeeklyAverages,
@@ -22,10 +22,33 @@ import {
   getYAxis,
   type MetricPoint,
 } from "../../apps/web/src/routes/trends/lib/trend-metrics"
+import type { Measurement } from "../../contracts/measurements"
 import type { TrendPoint } from "../../contracts/trends"
+import { getWeekRange } from "../../domain/week-range"
+import { WeekSummary } from "../../domain/week-summary"
 
 const TODAY = "2026-11-13"
 const weight = getTrendMetric("weightKg", "%")
+
+const MEASUREMENT: Measurement = {
+  alcohol: null,
+  bodyFatPercentage: null,
+  createdAt: "2026-06-10T12:00:00.000Z",
+  date: "2026-06-10",
+  disposition: null,
+  energy: null,
+  id: "measurement",
+  jointPain: {},
+  musclePercentage: null,
+  notes: null,
+  offProtocol: null,
+  restingMetabolismKcal: null,
+  sick: null,
+  sleepHours: null,
+  updatedAt: "2026-06-10T12:00:00.000Z",
+  waistCm: null,
+  weightKg: 70,
+}
 
 function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
   return {
@@ -280,12 +303,6 @@ describe("weekly averages", () => {
     ["2026-11-13", 70],
   )
 
-  it("finds the Monday of a week", () => {
-    expect(getWeekStart("2026-11-08")).toBe("2026-11-02")
-    expect(getWeekStart("2026-11-09")).toBe("2026-11-09")
-    expect(getWeekStart("2026-11-15")).toBe("2026-11-09")
-  })
-
   it("averages each Monday-start week and positions it at the mean day", () => {
     const weeks = getWeeklyAverages(points, "2026-11-02")
 
@@ -305,6 +322,46 @@ describe("weekly averages", () => {
 
   it("averages the whole period over the in-window points", () => {
     expect(getPeriodAverage(points)).toBeCloseTo(72, 5)
+  })
+
+  it("rounds weekly and period averages to 2 decimals like Histórico", () => {
+    // The unrounded mean 70.2466.. shows 70,2 at 1 decimal; the rounded 70.25 shows 70,3
+    const rounding = values(
+      ["2026-11-02", 70.24],
+      ["2026-11-03", 70.25],
+      ["2026-11-04", 70.25],
+    )
+    const weekAverage = getWeeklyAverages(rounding, "2026-11-02")[0]?.average
+
+    expect(weekAverage).toBe(70.25)
+    expect(getPeriodAverage(rounding)).toBe(70.25)
+    expect(formatFixed(weekAverage ?? 0, 1)).toBe("70,3")
+  })
+
+  it("buckets weeks like WeekSummary, across a year boundary", () => {
+    const dates = ["2026-12-28", "2026-12-31", "2027-01-01", "2027-01-03"]
+    const weeks = getWeeklyAverages(
+      dates.map((date, index) => ({ date, value: 70 + index })),
+      "2026-12-28",
+    )
+    const summary = WeekSummary.forRange(
+      dates.map((date, index) => ({
+        ...MEASUREMENT,
+        date,
+        weightKg: 70 + index,
+      })),
+      getWeekRange("2026-12-30"),
+      { currentDate: "2027-01-10", heightCm: null, isCurrentWeek: false },
+    )
+
+    expect(weeks).toHaveLength(1)
+    expect(weeks[0]).toMatchObject({
+      average: summary.averages.weightKg,
+      count: summary.measurementCount,
+      weekEndDate: summary.weekEndDate,
+      weekStartDate: summary.weekStartDate,
+    })
+    expect(weeks[0]?.weekEndDate).toBe("2027-01-03")
   })
 })
 
