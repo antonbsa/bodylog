@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 
-import { getCurrentDateOnly, userTimeZone } from "../../http/user-settings"
+import { userToday } from "../../http/user-settings"
 import type { WeeklyDashboard } from "../../../../../contracts/dashboard"
 import { compareWeeks } from "../../../../../domain/week-comparison"
 import type { AppEnv } from "../../types"
@@ -11,7 +11,7 @@ dashboardRoutes.get("/weekly", async (c) => {
   const measurements = await c.get("repositories").measurements.list()
   const user = c.get("user")
   const { current, previous } = compareWeeks(measurements, {
-    currentDate: getCurrentDateOnly(userTimeZone(user)),
+    currentDate: userToday(user.timeZone),
     heightCm: user.heightCm,
   })
 

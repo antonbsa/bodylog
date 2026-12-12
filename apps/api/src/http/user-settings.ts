@@ -1,11 +1,14 @@
-import type { User } from "../db/repositories/users"
-
 /** Sets "today" for a user whose device hasn't reported a zone yet (ADR 0046). */
-export const DEFAULT_TIME_ZONE = "America/Sao_Paulo"
+const DEFAULT_TIME_ZONE = "America/Sao_Paulo"
 
-/** The zone that sets the user's "today" and current week. */
-export function userTimeZone(user: User): string {
-  return user.timeZone ?? DEFAULT_TIME_ZONE
+/** The zone that sets the user's "today" and current week: the stored one, else the fallback. */
+export function resolveTimeZone(timeZone: string | null): string {
+  return timeZone ?? DEFAULT_TIME_ZONE
+}
+
+/** The user's `YYYY-MM-DD` today, in their stored zone or the fallback. */
+export function userToday(timeZone: string | null, now = new Date()): string {
+  return getCurrentDateOnly(resolveTimeZone(timeZone), now)
 }
 
 /** The `YYYY-MM-DD` date it is in `timeZone` at `now`. */

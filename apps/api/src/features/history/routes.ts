@@ -2,7 +2,7 @@ import { Hono } from "hono"
 
 import { isDateOnly } from "../../../../../domain/date"
 import { createValidationError } from "../../http/request-validation"
-import { getCurrentDateOnly, userTimeZone } from "../../http/user-settings"
+import { userToday } from "../../http/user-settings"
 import type { HistoryWeeksPage } from "../../../../../contracts/history"
 import type { AppEnv } from "../../types"
 import { getHistoryWeeks } from "./history-service"
@@ -20,7 +20,7 @@ historyRoutes.get("/weeks", async (c) => {
   const user = c.get("user")
   const page = await getHistoryWeeks(repository, {
     before,
-    currentDate: getCurrentDateOnly(userTimeZone(user)),
+    currentDate: userToday(user.timeZone),
     heightCm: user.heightCm,
   })
 

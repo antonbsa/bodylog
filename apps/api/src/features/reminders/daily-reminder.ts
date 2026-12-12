@@ -4,7 +4,7 @@ import {
   type ReminderCandidate,
   PushSubscriptionRepository,
 } from "../../db/repositories/push-subscriptions"
-import { DEFAULT_TIME_ZONE, getCurrentDateOnly } from "../../http/user-settings"
+import { userToday } from "../../http/user-settings"
 import type { AppBindings } from "../../types"
 import type { PushDevice } from "../../../../../contracts/push"
 import { sendWebPush, type WebPushResult } from "../push/web-push"
@@ -50,10 +50,7 @@ export async function runDailyReminder(
       return
     }
 
-    const localDate = getCurrentDateOnly(
-      candidate.timeZone ?? DEFAULT_TIME_ZONE,
-      now,
-    )
+    const localDate = userToday(candidate.timeZone, now)
 
     if (
       await new MeasurementRepository(env.DB, candidate.userId).getByDate(
