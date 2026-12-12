@@ -1,42 +1,22 @@
+import { addDays } from "./date"
+
 export type WeekRange = {
   weekStartDate: string
   weekEndDate: string
 }
 
 export function getWeekRange(date: string): WeekRange {
-  const parsedDate = parseDateOnly(date)
-  const dayOfWeek = parsedDate.getUTCDay()
-  const daysSinceMonday = (dayOfWeek + 6) % 7
-  const weekStart = addDays(parsedDate, -daysSinceMonday)
-  const weekEnd = addDays(weekStart, 6)
+  const dayOfWeek = new Date(`${date}T00:00:00.000Z`).getUTCDay()
+  const weekStartDate = addDays(date, -((dayOfWeek + 6) % 7))
 
-  return {
-    weekStartDate: formatDateOnly(weekStart),
-    weekEndDate: formatDateOnly(weekEnd),
-  }
+  return { weekStartDate, weekEndDate: addDays(weekStartDate, 6) }
 }
 
 export function getPreviousWeekRange(weekStartDate: string): WeekRange {
-  const previousWeekStart = addDays(parseDateOnly(weekStartDate), -7)
-  const previousWeekEnd = addDays(previousWeekStart, 6)
+  const previousWeekStart = addDays(weekStartDate, -7)
 
   return {
-    weekStartDate: formatDateOnly(previousWeekStart),
-    weekEndDate: formatDateOnly(previousWeekEnd),
+    weekStartDate: previousWeekStart,
+    weekEndDate: addDays(previousWeekStart, 6),
   }
-}
-
-function parseDateOnly(date: string): Date {
-  return new Date(`${date}T00:00:00.000Z`)
-}
-
-function addDays(date: Date, days: number): Date {
-  const nextDate = new Date(date)
-  nextDate.setUTCDate(nextDate.getUTCDate() + days)
-
-  return nextDate
-}
-
-function formatDateOnly(date: Date): string {
-  return date.toISOString().slice(0, 10)
 }

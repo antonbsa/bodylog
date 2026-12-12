@@ -27,8 +27,8 @@ import {
   getTodayIsoDate,
   isPastOrTodayIsoDate,
   parseIsoDate,
-  shiftIsoDate,
 } from "@/lib/date-format"
+import { addDays } from "@domain/date"
 import type { HistoryWeeksPage } from "@contracts/history"
 import type {
   ListedMeasurement,
@@ -87,9 +87,7 @@ export function previousQuery(date: string) {
   return {
     // The hint is optional, so a failed lookup must not block the form.
     queryFn: () =>
-      listMeasurements({ limit: 1, to: shiftIsoDate(date, -1) }).catch(
-        () => [],
-      ),
+      listMeasurements({ limit: 1, to: addDays(date, -1) }).catch(() => []),
     queryKey: queryKeys.previousMeasurement(date),
   }
 }
@@ -130,7 +128,7 @@ export function useRegistrationData(date: string): {
       return
     }
 
-    const neighbours = [shiftIsoDate(date, -1), shiftIsoDate(date, 1)].filter(
+    const neighbours = [addDays(date, -1), addDays(date, 1)].filter(
       (neighbour) => isPastOrTodayIsoDate(neighbour),
     )
 

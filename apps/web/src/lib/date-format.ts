@@ -58,15 +58,6 @@ export function parseDisplayDate(value: string): string | null {
   return isoDate
 }
 
-/** Moves an ISO date by whole days, ignoring time zones and DST. */
-export function shiftIsoDate(value: string, days: number): string {
-  const date = new Date(`${value}T00:00:00.000Z`)
-
-  date.setUTCDate(date.getUTCDate() + days)
-
-  return date.toISOString().slice(0, 10)
-}
-
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
 export const MONTHS = [
   "jan",

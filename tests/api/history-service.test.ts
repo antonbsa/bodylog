@@ -6,7 +6,7 @@ import {
   getHistoryWeeks,
   type HistoryRepository,
 } from "../../apps/api/src/features/history/history-service"
-import { shiftIsoDate } from "../../apps/web/src/lib/date-format"
+import { addDays } from "../../domain/date"
 
 const CONFIG = { currentDate: "2026-06-10", heightCm: 168 }
 
@@ -82,11 +82,11 @@ describe("getHistoryWeeks", () => {
   it("pages by week and continues from nextBefore without splitting a week", async () => {
     const measurements = Array.from({ length: 10 }, (_, index) => [
       measurement({
-        date: shiftIsoDate("2026-06-08", -7 * index),
+        date: addDays("2026-06-08", -7 * index),
         weightKg: 70,
       }),
       measurement({
-        date: shiftIsoDate("2026-06-10", -7 * index),
+        date: addDays("2026-06-10", -7 * index),
         weightKg: 72,
       }),
     ]).flat()
