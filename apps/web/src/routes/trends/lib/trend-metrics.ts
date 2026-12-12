@@ -1,7 +1,7 @@
+import { jointCatalogEntry, METRIC_CATALOG } from "@/lib/metric-catalog"
 import { getVariationChip, type VariationChip } from "@/lib/dashboard-summary"
 import {
   JOINT_KEYS,
-  jointMetricLabel,
   isJointMetricKey,
   jointMetricKey,
   jointOfMetricKey,
@@ -39,52 +39,18 @@ export type TrendMetric = {
   unit: string
 }
 
-export const TREND_METRICS: TrendMetric[] = [
-  { changeUnit: "kg", decimals: 1, key: "weightKg", label: "Peso", unit: "kg" },
-  {
-    changeUnit: "p.p.",
-    decimals: 1,
-    key: "bodyFatPercentage",
-    label: "Gordura",
-    unit: "%",
-  },
-  {
-    changeUnit: "p.p.",
-    decimals: 1,
-    key: "musclePercentage",
-    label: "Músculo",
-    unit: "%",
-  },
-  {
-    changeUnit: "cm",
-    decimals: 1,
-    key: "waistCm",
-    label: "Cintura",
-    unit: "cm",
-  },
-  { changeUnit: "h", decimals: 1, key: "sleepHours", label: "Sono", unit: "h" },
-  {
-    changeUnit: "pts",
-    decimals: 1,
-    key: "disposition",
-    label: "Disposição",
-    unit: "/5",
-  },
-  {
-    changeUnit: "pts",
-    decimals: 1,
-    key: "energy",
-    label: "Energia",
-    unit: "/5",
-  },
-  {
-    changeUnit: "pts",
-    decimals: 1,
-    key: "alcohol",
-    label: "Álcool",
-    unit: "/3",
-  },
-]
+export const TREND_METRICS: TrendMetric[] = (
+  [
+    "weightKg",
+    "bodyFatPercentage",
+    "musclePercentage",
+    "waistCm",
+    "sleepHours",
+    "disposition",
+    "energy",
+    "alcohol",
+  ] as const
+).map((key) => ({ ...METRIC_CATALOG[key], key }))
 
 export const JOINT_PAIN_SELECTION = "jointPain"
 
@@ -113,13 +79,7 @@ export function getSelectionMetricKey(
 }
 
 function jointTrendMetric(joint: JointKey): TrendMetric {
-  return {
-    changeUnit: "pts",
-    decimals: 1,
-    key: jointMetricKey(joint),
-    label: jointMetricLabel(joint),
-    unit: "/5",
-  }
+  return { ...jointCatalogEntry(joint), key: jointMetricKey(joint) }
 }
 
 /** The metric as shown for the unit; kg only applies to body fat and muscle. */

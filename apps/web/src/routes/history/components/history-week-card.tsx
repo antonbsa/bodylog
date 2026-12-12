@@ -9,7 +9,9 @@ import { Skeleton } from "@/components/skeleton"
 import { WEEKLY_TARGET_DAYS } from "@/lib/dashboard-summary"
 import { formatRowDate, formatWeekRange } from "@/lib/date-format"
 import {
+  DETAILED_COLUMNS,
   detailedGridColumns,
+  type DetailedValues,
   simpleGridColumns,
   type HistoryView,
 } from "@/routes/history/lib/history-view"
@@ -47,86 +49,6 @@ function Cell({ unit, value }: { unit: string; value: number | null }) {
     </span>
   )
 }
-
-type Averages = HistoryWeek["summary"]["averages"]
-type DetailedValues = Pick<
-  Averages,
-  | "bodyFatPercentage"
-  | "disposition"
-  | "musclePercentage"
-  | "restingMetabolismKcal"
-  | "sleepHours"
-  | "waistCm"
-  | "weightKg"
->
-
-/** Detailed view columns: heading, unit shown under it, and decimals for a day and for a week average. */
-export const DETAILED_COLUMNS: Array<{
-  averageDecimals: number
-  dayDecimals: number
-  /** Relative width (fr) of the column in the detailed grid. */
-  gridWeight: number
-  key: keyof DetailedValues
-  label: string
-  unit: string
-}> = [
-  {
-    averageDecimals: 1,
-    dayDecimals: 1,
-    gridWeight: 1,
-    key: "weightKg",
-    label: "Peso",
-    unit: "kg",
-  },
-  {
-    averageDecimals: 1,
-    dayDecimals: 1,
-    gridWeight: 1,
-    key: "bodyFatPercentage",
-    label: "Gord.",
-    unit: "%",
-  },
-  {
-    averageDecimals: 1,
-    dayDecimals: 1,
-    gridWeight: 1.05,
-    key: "musclePercentage",
-    label: "Músc.",
-    unit: "%",
-  },
-  {
-    averageDecimals: 1,
-    dayDecimals: 1,
-    gridWeight: 1.1,
-    key: "waistCm",
-    label: "Cint.",
-    unit: "cm",
-  },
-  {
-    averageDecimals: 0,
-    dayDecimals: 0,
-    gridWeight: 1.3,
-    key: "restingMetabolismKcal",
-    label: "Metab.",
-    unit: "kcal",
-  },
-  {
-    averageDecimals: 1,
-    dayDecimals: 1,
-    gridWeight: 0.9,
-    key: "sleepHours",
-    label: "Sono",
-    unit: "h",
-  },
-  {
-    averageDecimals: 1,
-    dayDecimals: 0,
-    gridWeight: 1,
-    key: "disposition",
-    label: "Disp.",
-    unit: "1–5",
-  },
-]
 
 const SIMPLE_OPTIONAL_COLUMNS = [
   { key: "bodyFatPercentage", label: "Gordura" },

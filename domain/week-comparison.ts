@@ -10,7 +10,7 @@ export type Variation = {
 type WeeklyMetricKey = (typeof weeklyAverageMetricKeys)[number]
 
 /** Decimals the UI displays per metric; a change that rounds to zero there is stable. */
-const DISPLAYED_DECIMALS: Record<WeeklyMetricKey, number> = {
+export const DISPLAYED_DECIMALS: Record<WeeklyMetricKey, number> = {
   weightKg: 1,
   bmi: 1,
   bodyFatPercentage: 1,
