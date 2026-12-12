@@ -10,7 +10,7 @@ import {
   createGoalValidationError,
   createNotFoundError,
 } from "../../http/request-validation"
-import { getCurrentDateOnly, userTimeZone } from "../../http/user-settings"
+import { userToday } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
 import { addDays, isDateOnly } from "../../../../../domain/date"
 import { keptStartReference } from "../../../../../domain/goal"
@@ -25,8 +25,7 @@ export const goalHistoryRoutes = new Hono<AppEnv>()
 
 goalRoutes.get("/", async (c) => {
   const repositories = c.get("repositories")
-  const timeZone = userTimeZone(c.get("user"))
-  const today = getCurrentDateOnly(timeZone)
+  const today = userToday(c.get("user").timeZone)
   const startDate = c.req.query("startDate") ?? today
 
   if (!isDateOnly(startDate) || startDate > today) {
@@ -51,11 +50,10 @@ goalRoutes.get("/", async (c) => {
 
 goalRoutes.put("/", async (c) => {
   const body: unknown = await c.req.json().catch(() => null)
-  const timeZone = userTimeZone(c.get("user"))
   const goal = await saveGoal(
     c.get("repositories"),
     body,
-    getCurrentDateOnly(timeZone),
+    userToday(c.get("user").timeZone),
   )
 
   return c.json({ goal } satisfies GoalSaveResponse)
@@ -69,8 +67,7 @@ goalRoutes.delete("/", async (c) => {
     throw createNotFoundError("GOAL_NOT_FOUND")
   }
 
-  const timeZone = userTimeZone(c.get("user"))
-  const today = getCurrentDateOnly(timeZone)
+  const today = userToday(c.get("user").timeZone)
 
   // A goal that started today would end before it started, so it is removed instead
   if (active.startDate >= today) {

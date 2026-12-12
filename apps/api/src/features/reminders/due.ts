@@ -1,4 +1,4 @@
-import { DEFAULT_TIME_ZONE } from "../../http/user-settings"
+import { resolveTimeZone } from "../../http/user-settings"
 
 /**
  * Whether `now` falls in the minute of `reminderTime` (`HH:MM`) on the user's local clock.
@@ -13,7 +13,7 @@ export function isReminderDue(
     hour: "2-digit",
     hourCycle: "h23",
     minute: "2-digit",
-    timeZone: timeZone ?? DEFAULT_TIME_ZONE,
+    timeZone: resolveTimeZone(timeZone),
   }).formatToParts(now)
   const hour = parts.find((part) => part.type === "hour")?.value
   const minute = parts.find((part) => part.type === "minute")?.value
