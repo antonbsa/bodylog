@@ -8,6 +8,11 @@ import { goalProgress, type GoalMetricProgress } from "@domain/goal-progress"
 import type { Goal, GoalMetric, GoalStatusKind } from "@contracts/goals"
 import { formatDayMonth } from "@/lib/date-format"
 import { getStatusTone, type GoalTone } from "@/lib/goal-tone"
+import {
+  METRIC_CATALOG,
+  type CatalogEntry,
+  type CatalogMetricKey,
+} from "@/lib/metric-catalog"
 import { formatOneDecimal } from "@/lib/number-format"
 
 export const OVERVIEW_MISSING = "—"
@@ -57,18 +62,11 @@ export type Overview = {
   weight: OverviewRow
 }
 
-/** How one goal metric reads its units on the card. */
-type MetricConfig = {
-  distanceUnit: string
-  label: string
-  unit: string
-}
-
-const METRICS: Record<GoalMetric, MetricConfig> = {
-  weight: { distanceUnit: "kg", label: "Peso", unit: "kg" },
-  bodyFat: { distanceUnit: "p.p.", label: "Gordura", unit: "%" },
-  muscle: { distanceUnit: "p.p.", label: "Músculo", unit: "%" },
-  waist: { distanceUnit: "cm", label: "Cintura", unit: "cm" },
+export const OVERVIEW_CATALOG_KEYS: Record<GoalMetric, CatalogMetricKey> = {
+  weight: "weightKg",
+  bodyFat: "bodyFatPercentage",
+  muscle: "musclePercentage",
+  waist: "waistCm",
 }
 
 const STATUS_LABEL: Partial<Record<GoalStatusKind, string>> = {
@@ -86,7 +84,7 @@ function clampFraction(value: number): number {
 }
 
 function buildTrack(
-  config: MetricConfig,
+  config: CatalogEntry,
   metric: GoalMetric,
   goal: Goal,
   target: number,
@@ -142,7 +140,7 @@ function buildTrack(
 }
 
 function buildTargetLabel(
-  config: MetricConfig,
+  config: CatalogEntry,
   metric: GoalMetric,
   goal: Goal,
   target: number,
@@ -166,7 +164,7 @@ function buildRow(
   goal: Goal | null,
 ): OverviewRow {
   const { current, expected, metric, remaining, status, target } = progress
-  const config = METRICS[metric]
+  const config = METRIC_CATALOG[OVERVIEW_CATALOG_KEYS[metric]]
   const label = status ? STATUS_LABEL[status] : undefined
 
   return {
@@ -176,7 +174,7 @@ function buildRow(
     remaining:
       remaining === null
         ? null
-        : `Faltam ${formatOneDecimal(remaining)} ${config.distanceUnit}`,
+        : `Faltam ${formatOneDecimal(remaining)} ${config.changeUnit}`,
     status:
       status && label
         ? { kind: status, label, tone: getStatusTone(status) }

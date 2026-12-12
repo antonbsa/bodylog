@@ -1,7 +1,6 @@
 import {
   JOINT_KEYS,
   jointMetricKey,
-  jointMetricLabel,
   jointOfMetricKey,
   isJointMetricKey,
   type JointMetricKey,
@@ -13,6 +12,7 @@ import type {
   WeeklyDashboard,
   WeekSummary,
 } from "@contracts/dashboard"
+import { jointCatalogEntry, METRIC_CATALOG } from "@/lib/metric-catalog"
 import { formatFixed } from "@/lib/number-format"
 
 export const WEEKLY_TARGET_DAYS = 7
@@ -29,16 +29,22 @@ export type WeeklyMetric = {
 }
 
 /** Rows of the weekly card, in display order. */
-export const WEEKLY_METRICS: WeeklyMetric[] = [
-  { changeUnit: "kg", key: "weightKg", label: "Peso", unit: "kg" },
-  { changeUnit: "p.p.", key: "bodyFatPercentage", label: "Gordura", unit: "%" },
-  { changeUnit: "p.p.", key: "musclePercentage", label: "Músculo", unit: "%" },
-  { changeUnit: "cm", key: "waistCm", label: "Cintura", unit: "cm" },
-  { changeUnit: "h", key: "sleepHours", label: "Sono", unit: "h" },
-  { changeUnit: "pts", key: "disposition", label: "Disposição", unit: "/5" },
-  { changeUnit: "pts", key: "energy", label: "Energia", unit: "/5" },
-  { changeUnit: "pts", key: "alcohol", label: "Álcool", unit: "/3" },
-]
+export const WEEKLY_METRICS: WeeklyMetric[] = (
+  [
+    "weightKg",
+    "bodyFatPercentage",
+    "musclePercentage",
+    "waistCm",
+    "sleepHours",
+    "disposition",
+    "energy",
+    "alcohol",
+  ] as const
+).map((key) => {
+  const { changeUnit, label, unit } = METRIC_CATALOG[key]
+
+  return { changeUnit, key, label, unit }
+})
 
 /** A week's average for a scalar metric or a joint's row; null when the week has none. */
 export function getWeeklyAverage(
@@ -64,12 +70,11 @@ export function getJointWeeklyMetrics(
     (joint) =>
       dashboard.current.averages.jointPain[joint] !== undefined ||
       dashboard.previous.averages.jointPain[joint] !== undefined,
-  ).map((joint) => ({
-    changeUnit: "pts",
-    key: jointMetricKey(joint),
-    label: jointMetricLabel(joint),
-    unit: "/5",
-  }))
+  ).map((joint) => {
+    const { changeUnit, label, unit } = jointCatalogEntry(joint)
+
+    return { changeUnit, key: jointMetricKey(joint), label, unit }
+  })
 }
 
 export type VariationChip = {
