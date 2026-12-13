@@ -315,7 +315,7 @@ details.tbl th, details.tbl td { text-align: right; padding: var(--space-2) var(
 details.tbl th:first-child, details.tbl td:first-child { text-align: left; }
 details.tbl th { font-weight: 500; color: var(--muted-foreground); }
 
-/* ---------- Ajustes: cards with horizontal padding only, rows own the vertical rhythm ---------- */
+/* ---------- Settings: cards with horizontal padding only, rows own the vertical rhythm ---------- */
 .card.flush { padding: 0 var(--space-4); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 48px; border: 0; background: transparent; padding: var(--space-2) 0; text-align: left; font-size: var(--text-base); }
 .set-row + .set-row, .set-block + .set-row { border-top: 1px solid var(--border); }
@@ -325,7 +325,7 @@ details.tbl th { font-weight: 500; color: var(--muted-foreground); }
 .set-block { padding: var(--space-3) 0; }
 .set-block .k { display: block; font-size: var(--text-base); margin-bottom: var(--space-2); }
 
-/* ---------- Registro ---------- */
+/* ---------- Entry ---------- */
 .reg-head { flex: none; padding-top: var(--space-1); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); background: var(--background); }
 .reg-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .datebar { display: flex; align-items: center; justify-content: space-between; }
@@ -578,7 +578,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   }
 
   /* ---------- App state ---------- */
-  var state = { theme: "system", histView: "simple", route: "", pendingDate: null, lastMain: "#inicio", loginErrShown: false };
+  var state = { theme: "system", histView: "simple", route: "", pendingDate: null, lastMain: "#home", loginErrShown: false };
   var root = document.documentElement;
   try {
     var saved = JSON.parse(localStorage.getItem("bodylog-proto") || "{}");
@@ -592,7 +592,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   }
 
   var screen = $("#screen"), tabbar = $("#tabbar"), appEl = $("#app");
-  function homeHash() { return "#inicio"; }
+  function homeHash() { return "#home"; }
   function go(hash) {
     if (location.hash === hash) route(); else location.hash = hash;
   }
@@ -659,11 +659,11 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   var currentReg = null;
   function setTab(active) {
     var tabs = [
-      ["inicio", "Início", "house", homeHash()],
-      ["historico", "Histórico", "list", "#historico"],
+      ["home", "Início", "house", homeHash()],
+      ["history", "Histórico", "list", "#history"],
       null,
-      ["tendencias", "Tendências", "chart", "#tendencias"],
-      ["ajustes", "Ajustes", "gear", "#ajustes"]
+      ["trends", "Tendências", "chart", "#trends"],
+      ["settings", "Ajustes", "gear", "#settings"]
     ];
     tabbar.innerHTML = tabs.map(function (t) {
       if (!t) {
@@ -681,27 +681,27 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     state.route = name;
     resetKeyboardLayout();
     currentReg = null;
-    var known = ["login", "login-erro", "inicio", "inicio-sem-meta", "inicio-vazio", "registro", "registro-editar", "registro-erro", "registro-descartar", "registro-excluir", "historico", "tendencias", "ajustes", "ajustes-altura"];
+    var known = ["login", "login-erro", "home", "home-sem-meta", "home-vazio", "entry", "entry-editar", "entry-erro", "entry-descartar", "entry-excluir", "history", "trends", "settings", "settings-altura"];
     if (known.indexOf(name) < 0) { name = "login"; }
-    if (name.indexOf("registro") === 0) {
+    if (name.indexOf("entry") === 0) {
       tabbar.hidden = true;
-      renderRegistro(name);
+      renderEntry(name);
       return;
     }
-    state.lastMain = name === "ajustes-altura" ? "#ajustes" : "#" + name;
+    state.lastMain = name === "settings-altura" ? "#settings" : "#" + name;
     if (name.indexOf("login") === 0) { tabbar.hidden = true; renderLogin(name === "login-erro"); return; }
-    if (name === "inicio-vazio") setTodayState(false);
-    else if (name.indexOf("inicio") === 0) setTodayState(true);
+    if (name === "home-vazio") setTodayState(false);
+    else if (name.indexOf("home") === 0) setTodayState(true);
     tabbar.hidden = false;
-    var tab = name.indexOf("inicio") === 0 ? "inicio" : name === "ajustes-altura" ? "ajustes" : name;
+    var tab = name.indexOf("home") === 0 ? "home" : name === "settings-altura" ? "settings" : name;
     setTab(tab);
-    if (tab === "inicio") renderHome();
-    else if (tab === "historico") renderHistory();
-    else if (tab === "tendencias") renderTrends();
+    if (tab === "home") renderHome();
+    else if (tab === "history") renderHistory();
+    else if (tab === "trends") renderTrends();
     else renderSettings();
     var h = $(".title", screen); if (h) h.focus({ preventScroll: true });
     applyLook();
-    if (name === "ajustes-altura") setTimeout(openHeightDialog, 0);
+    if (name === "settings-altura") setTimeout(openHeightDialog, 0);
   }
   window.addEventListener("hashchange", route);
 
@@ -727,7 +727,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
 
   /* ---------- Início ---------- */
   function renderHome() {
-    var empty = state.route === "inicio-vazio", withGoal = state.route === "inicio";
+    var empty = state.route === "home-vazio", withGoal = state.route === "home";
     var cur = weekStart(TODAY), prev = addDays(cur, -7);
     var curRecs = empty ? [] : weekRecs(cur).filter(function (r) { return r.date <= TODAY; }), prevRecs = empty ? [] : weekRecs(prev);
     var win = [];
@@ -935,10 +935,10 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { if (state.route === "tendencias") drawTrend(); }, 150);
+    resizeTimer = setTimeout(function () { if (state.route === "trends") drawTrend(); }, 150);
   });
 
-  /* ---------- Ajustes ---------- */
+  /* ---------- Settings ---------- */
   function themeSeg() {
     return [["system", "Sistema"], ["light", "Claro"], ["dark", "Escuro"]].map(function (t) {
       return '<button type="button" role="radio" data-theme-value="' + t[0] + '" id="' + this + "-theme-" + t[0] + '" aria-checked="' + (state.theme === t[0]) + '">' + t[1] + "</button>";
@@ -984,7 +984,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     });
   }
 
-  /* ---------- Registro ---------- */
+  /* ---------- Entry ---------- */
   var FIELDS = {
     weight: { label: "Peso", unit: "kg", dec: 1, min: 20, max: 300, digits: 4, required: true },
     fat: { label: "Gordura", unit: "%", dec: 1, min: 1, max: 80, digits: 3 },
@@ -1031,10 +1031,10 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
       '<div class="ctl"><input id="f-' + k + '" class="num" data-field="' + k + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="' + ph + '" aria-describedby="h-' + k + ' e-' + k + '"><span class="u">' + f.unit + "</span></div></div></div>";
   }
 
-  function renderRegistro(name) {
+  function renderEntry(name) {
     var date = TODAY;
-    if (name === "registro-editar" || name === "registro-excluir") date = state.pendingDate || DEFAULT_EDIT_DATE;
-    else if (name === "registro") date = state.pendingDate || TODAY;
+    if (name === "entry-editar" || name === "entry-excluir") date = state.pendingDate || DEFAULT_EDIT_DATE;
+    else if (name === "entry") date = state.pendingDate || TODAY;
     else setTodayState(false);
     state.pendingDate = null;
     var dseg = [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" role="radio" id="disp-' + n + '" data-disp="' + n + '" aria-checked="false">' + n + "</button>"; }).join("");
@@ -1056,16 +1056,16 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     reg = { date: date, digits: {}, disp: null, notes: "", touched: {}, initial: "", returnHash: state.lastMain };
     loadDate(date);
     var focusFirst = null;
-    if (name === "registro-erro") {
+    if (name === "entry-erro") {
       reg.digits.weight = "3500"; reg.digits.fat = "900"; reg.digits.waist = "200";
       ORDER.forEach(function (k) { reg.touched[k] = true; });
       focusFirst = true;
     }
-    if (name === "registro-descartar") { reg.digits.weight = "725"; reg.digits.fat = "186"; }
+    if (name === "entry-descartar") { reg.digits.weight = "725"; reg.digits.fat = "186"; }
     refreshForm();
-    if (name === "registro-erro") focusFirstInvalid();
-    if (name === "registro-descartar") setTimeout(askDiscard, 0);
-    if (name === "registro-excluir") setTimeout(askDelete, 0);
+    if (name === "entry-erro") focusFirstInvalid();
+    if (name === "entry-descartar") setTimeout(askDiscard, 0);
+    if (name === "entry-excluir") setTimeout(askDelete, 0);
     applyLook();
   }
 
@@ -1148,7 +1148,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   function askDiscard() {
     openDialog("Descartar alterações?", "Os valores digitados nesta medida serão perdidos.", [
       { id: "keep", label: "Continuar editando", kind: "secondary", focus: true },
-      { id: "discard", label: "Descartar", kind: "danger", run: function () { go(reg.returnHash || "#inicio"); } }
+      { id: "discard", label: "Descartar", kind: "danger", run: function () { go(reg.returnHash || "#home"); } }
     ], 0);
   }
   function askDelete() {
@@ -1235,7 +1235,7 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   function resetKeyboardLayout() { appEl.style.height = ""; root.style.paddingBottom = ""; }
   if (window.visualViewport) {
     var onVV = function () {
-      if (!reg || state.route.indexOf("registro") !== 0) return;
+      if (!reg || state.route.indexOf("entry") !== 0) return;
       var vv = window.visualViewport;
       if (window.innerHeight - vv.height > 120) {
         var padTop = parseFloat(getComputedStyle(root).paddingTop) || 0;
@@ -1253,11 +1253,11 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
   /* ---------- Prototype panel ---------- */
   var JUMPS = [
     ["login", "Login"], ["login-erro", "Login com erro"],
-    ["inicio", "Início com meta"], ["inicio-sem-meta", "Início sem meta"], ["inicio-vazio", "Início conta vazia"],
-    ["registro", "Registro nova"], ["registro-editar", "Registro editando"],
-    ["registro-erro", "Registro com erro"], ["registro-descartar", "Registro descartar?"],
-    ["registro-excluir", "Registro excluir?"], ["historico", "Histórico"],
-    ["tendencias", "Tendências"], ["ajustes", "Ajustes"], ["ajustes-altura", "Ajustes altura"]
+    ["home", "Início com meta"], ["home-sem-meta", "Início sem meta"], ["home-vazio", "Início conta vazia"],
+    ["entry", "Registro nova"], ["entry-editar", "Registro editando"],
+    ["entry-erro", "Registro com erro"], ["entry-descartar", "Registro descartar?"],
+    ["entry-excluir", "Registro excluir?"], ["history", "Histórico"],
+    ["trends", "Tendências"], ["settings", "Ajustes"], ["settings-altura", "Ajustes altura"]
   ];
   $("#proto-fab").addEventListener("click", function () {
     var jumps = JUMPS.map(function (j) { return '<button type="button" id="jump-' + j[0] + '" data-go="' + j[0] + '">' + j[1] + "</button>"; }).join("");
@@ -1293,18 +1293,18 @@ textarea#f-notes { display: block; width: 100%; min-height: 96px; margin: var(--
     if ((el = t.closest("[data-tunit]"))) { trend.unit = el.dataset.tunit; renderTrends(); return; }
     if ((el = t.closest("[data-hist-toggle]"))) { state.histView = state.histView === "detailed" ? "simple" : "detailed"; applyLook(); renderHistory(); $("[data-hist-toggle]", screen).focus(); return; }
     if ((el = t.closest("[data-period]"))) { trend.period = el.dataset.period; drawTrend(); return; }
-    if ((el = t.closest("[data-row-date]"))) { state.pendingDate = el.dataset.rowDate; go("#registro-editar"); return; }
+    if ((el = t.closest("[data-row-date]"))) { state.pendingDate = el.dataset.rowDate; go("#entry-editar"); return; }
     if ((el = t.closest("[data-act]"))) {
       var a = el.dataset.act;
       if (a === "pick-metric") openMetricSheet();
-      else if (a === "today-register") { state.pendingDate = TODAY; go("#registro"); }
+      else if (a === "today-register") { state.pendingDate = TODAY; go("#entry"); }
       else if (a === "set-goal") toast("Definir meta: tela de meta, fora deste protótipo");
       else if (a === "height") openHeightDialog();
       else if (a === "export") toast("CSV exportado");
       else if (a === "copy-agent") toast("Instruções copiadas");
       else if (a === "import") $("#import-file").click();
       else if (a === "logout") go("#login");
-      else if (a === "cancel") { if (reg && isDirty()) askDiscard(); else go(reg ? reg.returnHash || "#inicio" : "#inicio"); }
+      else if (a === "cancel") { if (reg && isDirty()) askDiscard(); else go(reg ? reg.returnHash || "#home" : "#home"); }
       else if (a === "save") save();
       else if (a === "delete") askDelete();
       else if (a === "prev-day") changeDate(addDays(reg.date, -1));
