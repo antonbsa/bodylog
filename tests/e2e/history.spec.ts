@@ -8,7 +8,7 @@ import {
   type Page,
   type Route,
   showMeasurementFields,
-  signedInSession,
+  signedInEnglishSession,
   test,
 } from "./fixtures"
 
@@ -90,7 +90,7 @@ const newestWeek = createWeek(
     createMeasurement("2026-11-11", {
       bodyFatPercentage: 18.6,
       musclePercentage: 41.4,
-      notes: "Dormi mal",
+      notes: "Painmi mal",
       weightKg: 72.4,
     }),
     createMeasurement("2026-11-09", { weightKg: 73 }),
@@ -131,7 +131,7 @@ async function mockHistory(
 
   await page.clock.setFixedTime(new Date(2026, 10, 13, 12))
   await page.route("**/api/auth/session", (route) =>
-    json(route, signedInSession),
+    json(route, signedInEnglishSession),
   )
   await page.route("**/api/history/weeks*", (route) => {
     const before = new URL(route.request().url()).searchParams.get("before")
@@ -173,14 +173,14 @@ test("lists weeks newest first with averages, counts and rows", async ({
 
   await page.goto("/history")
 
-  await expect(page.getByRole("heading", { name: "Histórico" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "History" })).toBeVisible()
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText([
-    "PesoGorduraMúsculo",
-    "PesoGorduraMúsculo",
+    "WeightBody fatMuscle",
+    "WeightBody fatMuscle",
   ])
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "9–15 nov",
-    "2–8 nov",
+    "Nov 9–15",
+    "Nov 2–8",
   ])
   await expect(page.locator('[data-slot="history-week-count"]')).toHaveText([
     "2/7",
@@ -191,14 +191,14 @@ test("lists weeks newest first with averages, counts and rows", async ({
 
   await expect(
     first.locator('[data-slot="history-average-values"]'),
-  ).toHaveText("Média72,7kg18,6%41,4%")
+  ).toHaveText("Avg.72.7kg18.6%41.4%")
   await expect(first.locator('[data-slot="history-row"]')).toHaveText([
-    "qua 11/1172,4kg18,6%41,4%Com anotação",
-    "seg 09/1173,0kg——",
+    "Wed 11/1172.4kg18.6%41.4%Has a note",
+    "Mon 11/0973.0kg——",
   ])
   await expect(
     weekCards(page).nth(1).locator('[data-slot="history-average-values"]'),
-  ).toHaveText("Média74,2kg——")
+  ).toHaveText("Avg.74.2kg——")
 })
 
 test("only rows with notes carry the note label", async ({ page }) => {
@@ -208,11 +208,11 @@ test("only rows with notes carry the note label", async ({ page }) => {
 
   await page.goto("/history")
 
-  await expect(page.getByText("Com anotação")).toHaveCount(1)
+  await expect(page.getByText("Has a note")).toHaveCount(1)
   await expect(
     page
-      .locator('[data-slot="history-row"]', { hasText: "qua 11/11" })
-      .getByText("Com anotação"),
+      .locator('[data-slot="history-row"]', { hasText: "Wed 11/11" })
+      .getByText("Has a note"),
   ).toHaveCount(1)
 })
 
@@ -223,7 +223,7 @@ test("rows are at least 44px tall buttons that open edit mode", async ({
 
   await page.goto("/history")
 
-  const row = page.getByRole("button", { name: /qua 11\/11/ })
+  const row = page.getByRole("button", { name: /Wed 11\/11/ })
   const box = await row.boundingBox()
 
   expect(box?.height).toBeGreaterThanOrEqual(44)
@@ -237,7 +237,7 @@ test("rows are at least 44px tall buttons that open edit mode", async ({
   await expect(page).toHaveURL("/history")
 })
 
-test("Carregar mais appends older weeks and disappears on the last page", async ({
+test("Load more appends older weeks and disappears on the last page", async ({
   page,
 }) => {
   const requested = await mockHistory(page, [
@@ -248,35 +248,33 @@ test("Carregar mais appends older weeks and disappears on the last page", async 
 
   await page.goto("/history")
 
-  const loadMore = page.getByRole("button", { name: "Carregar mais" })
+  const loadMore = page.getByRole("button", { name: "Load more" })
 
   await expect(weekCards(page)).toHaveCount(1)
   await loadMore.click()
   await expect(weekCards(page)).toHaveCount(2)
-  await expect(weekCards(page).nth(1).locator("h2")).toHaveText("2–8 nov")
+  await expect(weekCards(page).nth(1).locator("h2")).toHaveText("Nov 2–8")
 
   await loadMore.click()
   await expect(weekCards(page)).toHaveCount(3)
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "9–15 nov",
-    "2–8 nov",
-    "26 out – 1 nov",
+    "Nov 9–15",
+    "Nov 2–8",
+    "Oct 26 – Nov 1",
   ])
   await expect(loadMore).toHaveCount(0)
   expect(requested).toEqual([null, "2026-11-02", "2026-10-26"])
 })
 
-test("empty history offers Registrar hoje", async ({ page }) => {
+test("empty history offers Log today", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [] }])
 
   await page.goto("/history")
 
-  await expect(page.getByText("Nenhuma medida ainda.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Carregar mais" })).toHaveCount(
-    0,
-  )
+  await expect(page.getByText("No measurements yet.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Registrar hoje" }).click()
+  await page.getByRole("button", { name: "Log today" }).click()
 
   await expect(page).toHaveURL("/entry?date=2026-11-13")
   await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
@@ -291,18 +289,18 @@ test("a failed load shows the error with retry and keeps the height", async ({
 
   const alert = page.getByRole("alert")
 
-  await expect(alert).toContainText("Não foi possível carregar o histórico.")
+  await expect(alert).toContainText("Could not load the history.")
 
   const reserved = await page
-    .getByRole("region", { name: "Semana" })
+    .getByRole("region", { name: "Week" })
     .locator('[data-slot="history-list"]')
     .boundingBox()
 
   expect(reserved?.height).toBeGreaterThanOrEqual(320)
 
-  await alert.getByRole("button", { name: "Tentar de novo" }).click()
+  await alert.getByRole("button", { name: "Try again" }).click()
 
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("9–15 nov")
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("Nov 9–15")
   await expect(page.getByRole("alert")).toHaveCount(0)
 })
 
@@ -315,7 +313,7 @@ const fullWeek = createWeek(
       bodyFatPercentage: 18.6,
       disposition: 4,
       musclePercentage: 41.4,
-      notes: "Dormi mal",
+      notes: "Painmi mal",
       restingMetabolismKcal: 1850,
       sleepHours: 7.5,
       waistCm: 82.4,
@@ -335,7 +333,7 @@ const fullWeek = createWeek(
 )
 
 const viewSwitch = (page: Page) =>
-  page.getByRole("switch", { name: "Visualização detalhada" })
+  page.getByRole("switch", { name: "Detailed view" })
 
 test("one tap anywhere on the switch toggles the view", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
@@ -347,20 +345,20 @@ test("one tap anywhere on the switch toggles the view", async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-checked", "false")
   await expect(page.locator('[data-view="detailed"]')).toHaveCount(0)
 
-  await toggle.getByText("Simples").click()
+  await toggle.getByText("Simple").click()
   await expect(toggle).toHaveAttribute("aria-checked", "true")
   await expect(page.locator('[data-view="detailed"]')).toHaveCount(4)
 
-  await toggle.getByText("Simples").click()
+  await toggle.getByText("Simple").click()
   await expect(toggle).toHaveAttribute("aria-checked", "false")
 
-  await toggle.getByText("Detalhado").click()
+  await toggle.getByText("Detailed").click()
   await expect(toggle).toHaveAttribute("aria-checked", "true")
 
-  await toggle.getByText("Detalhado").click()
+  await toggle.getByText("Detailed").click()
   await expect(toggle).toHaveAttribute("aria-checked", "false")
   await expect(page.locator('[data-slot="history-row"]').first()).toHaveText(
-    "qua 11/1172,4kg18,6%41,4%Com anotação",
+    "Wed 11/1172.4kg18.6%41.4%Has a note",
   )
 })
 
@@ -373,14 +371,14 @@ test("the detailed view is one table line per day with the seven fields", async 
   await viewSwitch(page).click()
 
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
-    "PesokgGord.%Músc.%Cint.cmMetab.kcalSonohDisp.1–5",
+    "Wt.kgFat%Musc.%WaistcmMetab.kcalSlp.hMood1–5",
   )
   await expect(page.locator('[data-slot="history-average-values"]')).toHaveText(
-    "Média72,718,641,482,41.8507,54,0",
+    "Avg.72.718.641.482.41,8507.54.0",
   )
   await expect(page.locator('[data-slot="history-row"]')).toHaveText([
-    "11/11quaCom anotação72,418,641,482,41.8507,54",
-    "09/11seg73,0——————",
+    "11/11WedHas a note72.418.641.482.41,8507.54",
+    "11/09Mon73.0——————",
   ])
   await expect(
     page
@@ -440,7 +438,7 @@ test("the view switch works when storage is blocked", async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test("Carregar mais works in the detailed view", async ({ page }) => {
+test("Load more works in the detailed view", async ({ page }) => {
   await mockHistory(page, [
     { nextBefore: "2026-11-02", weeks: [fullWeek] },
     { nextBefore: null, weeks: [olderWeek] },
@@ -448,15 +446,13 @@ test("Carregar mais works in the detailed view", async ({ page }) => {
 
   await page.goto("/history")
   await viewSwitch(page).click()
-  await page.getByRole("button", { name: "Carregar mais" }).click()
+  await page.getByRole("button", { name: "Load more" }).click()
 
   await expect(weekCards(page)).toHaveCount(2)
   await expect(
     weekCards(page).nth(1).locator('[data-slot="history-row"]'),
-  ).toHaveText("04/11qua74,2——————")
-  await expect(page.getByRole("button", { name: "Carregar mais" })).toHaveCount(
-    0,
-  )
+  ).toHaveText("11/04Wed74.2——————")
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0)
 })
 
 test("the view switch shares the title row and fits at 320px", async ({
@@ -468,7 +464,7 @@ test("the view switch shares the title row and fits at 320px", async ({
   await page.goto("/history")
 
   const title = await page
-    .getByRole("heading", { name: "Histórico" })
+    .getByRole("heading", { name: "History" })
     .boundingBox()
   const control = await viewSwitch(page).boundingBox()
 
@@ -521,7 +517,7 @@ async function openWideDetailedWeek(page: Page, width: number) {
   await page.goto("/history")
   await expect(
     page.locator('[data-slot="history-average-values"]'),
-  ).toContainText("4,5")
+  ).toContainText("4.5")
 }
 
 test("the detailed table fits at 320px with the widest realistic values", async ({
@@ -565,7 +561,7 @@ test("the detailed table fits at 320px with the widest realistic values", async 
   }
 })
 
-test("the Média columns line up with the day columns", async ({ page }) => {
+test("the average columns line up with the day columns", async ({ page }) => {
   await openWideDetailedWeek(page, 320)
 
   const offsets = await page.evaluate(() => {
@@ -595,7 +591,7 @@ test("the loading placeholder follows the detailed table", async ({ page }) => {
   await page.goto("/history")
 
   await expect(page.getByRole("alert")).toBeVisible()
-  await page.getByRole("button", { name: "Tentar de novo" }).click()
+  await page.getByRole("button", { name: "Try again" }).click()
   await expect(
     page.locator('[data-slot="history-row"][data-view="detailed"]'),
   ).toHaveCount(2)
@@ -625,7 +621,7 @@ test("the simple loading placeholder uses skeletons instead of dashes", async ({
 
   await page.goto("/history")
 
-  const region = page.getByRole("region", { name: "Semana" })
+  const region = page.getByRole("region", { name: "Week" })
   const skeletons = region.locator('[data-slot="skeleton"]')
 
   await expect(region).toHaveAttribute("aria-busy", "true")
@@ -634,17 +630,17 @@ test("the simple loading placeholder uses skeletons instead of dashes", async ({
   ).toHaveCount(5)
   await expect(region).not.toContainText("—")
   await expect(region.locator('[data-slot="history-columns"]')).toHaveText(
-    "PesoGorduraMúsculo",
+    "WeightBody fatMuscle",
   )
   await expect(
     region.locator('[data-slot="history-average-values"]'),
-  ).toContainText("Média")
+  ).toContainText("Avg.")
   expect(await skeletons.count()).toBeGreaterThan(10)
   for (const skeleton of await skeletons.all()) {
     await expect(skeleton).toHaveAttribute("aria-hidden", "true")
   }
 
-  // The week has fewer rows than the placeholder, so only the "Média" block and a row keep their size.
+  // The week has fewer rows than the placeholder, so only the average block and a row keep their size.
   const titleHeight = (
     await region.locator('[data-slot="history-week-title"]').boundingBox()
   )?.height
@@ -656,13 +652,13 @@ test("the simple loading placeholder uses skeletons instead of dashes", async ({
   )?.height
 
   release()
-  await expect(page.getByRole("heading", { name: "9–15 nov" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Nov 9–15" })).toBeVisible()
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
   // A loaded null field still shows the dash.
   await expect(
-    page.locator('[data-slot="history-row"]', { hasText: "seg 09/11" }),
-  ).toHaveText("seg 09/1173,0kg——")
+    page.locator('[data-slot="history-row"]', { hasText: "Mon 11/09" }),
+  ).toHaveText("Mon 11/0973.0kg——")
 
   const loaded = weekCards(page).first()
 
@@ -704,7 +700,7 @@ test("the detailed loading placeholder uses table-shaped skeleton rows", async (
 
   await page.goto("/history")
 
-  const region = page.getByRole("region", { name: "Semana" })
+  const region = page.getByRole("region", { name: "Week" })
 
   await expect(region).toHaveAttribute("aria-busy", "true")
   await expect(
@@ -735,7 +731,7 @@ test("the history skeleton is static with reduced motion", async ({ page }) => {
   await page.goto("/history")
 
   const block = page
-    .getByRole("region", { name: "Semana" })
+    .getByRole("region", { name: "Week" })
     .locator('[data-slot="skeleton"]')
     .first()
 
@@ -746,14 +742,14 @@ test("the history skeleton is static with reduced motion", async ({ page }) => {
 
 test("the simple view leaves out the hidden fat column", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
-  await hideMeasurementFields(page, ["bodyFatPercentage"])
+  await hideMeasurementFields(page, ["bodyFatPercentage"], "en")
   await page.goto("/history")
 
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
-    "PesoMúsculo",
+    "WeightMuscle",
   )
   await expect(page.locator('[data-slot="history-row"]').first()).toHaveText(
-    "qua 11/1172,4kg41,4%Com anotação",
+    "Wed 11/1172.4kg41.4%Has a note",
   )
 })
 
@@ -761,19 +757,19 @@ test("the detailed view leaves out hidden columns and refits the grid", async ({
   page,
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
-  await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"])
+  await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"], "en")
   await page.goto("/history")
   await viewSwitch(page).click()
 
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
-    "PesokgMúsc.%Metab.kcalSonohDisp.1–5",
+    "Wt.kgMusc.%Metab.kcalSlp.hMood1–5",
   )
   await expect(page.locator('[data-slot="history-average-values"]')).toHaveText(
-    "Média72,741,41.8507,54,0",
+    "Avg.72.741.41,8507.54.0",
   )
   await expect(page.locator('[data-slot="history-row"]')).toHaveText([
-    "11/11quaCom anotação72,441,41.8507,54",
-    "09/11seg73,0————",
+    "11/11WedHas a note72.441.41,8507.54",
+    "11/09Mon73.0————",
   ])
 })
 
@@ -784,7 +780,7 @@ const flaggedWeek = createWeek(
     createMeasurement("2026-11-11", {
       bodyFatPercentage: 18.6,
       musclePercentage: 41.4,
-      notes: "Dormi mal",
+      notes: "Painmi mal",
       offProtocol: true,
       sick: true,
       weightKg: 72.4,
@@ -798,16 +794,16 @@ test("a flagged day shows the flag icons next to the note in both views", async 
   page,
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
-  await showMeasurementFields(page, ["offProtocol", "sick"])
+  await showMeasurementFields(page, ["offProtocol", "sick"], "en")
   await page.goto("/history")
 
   const rows = page.locator('[data-slot="history-row"]')
 
-  await expect(rows.first()).toContainText("Com anotação")
-  await expect(rows.first()).toContainText("Pesagem fora do padrão")
-  await expect(rows.first()).toContainText("Doente")
-  await expect(rows.nth(1)).not.toContainText("Pesagem fora do padrão")
-  await expect(rows.nth(1)).not.toContainText("Doente")
+  await expect(rows.first()).toContainText("Has a note")
+  await expect(rows.first()).toContainText("Off-protocol weigh-in")
+  await expect(rows.first()).toContainText("Sick")
+  await expect(rows.nth(1)).not.toContainText("Off-protocol weigh-in")
+  await expect(rows.nth(1)).not.toContainText("Sick")
 
   // The slots keep their place, so a day with all three markers fits the row.
   const row = await rows
@@ -817,11 +813,11 @@ test("a flagged day shows the flag icons next to the note in both views", async 
   expect(row).toBe(true)
 
   await viewSwitch(page).click()
-  await expect(rows.first()).toContainText("Com anotação")
-  await expect(rows.first()).toContainText("Pesagem fora do padrão")
-  await expect(rows.first()).toContainText("Doente")
-  await expect(rows.nth(1)).not.toContainText("Doente")
-  await expect(rows.nth(1)).not.toContainText("Pesagem fora do padrão")
+  await expect(rows.first()).toContainText("Has a note")
+  await expect(rows.first()).toContainText("Off-protocol weigh-in")
+  await expect(rows.first()).toContainText("Sick")
+  await expect(rows.nth(1)).not.toContainText("Sick")
+  await expect(rows.nth(1)).not.toContainText("Off-protocol weigh-in")
 })
 
 test("a flagged day shows no flag icon while the flags are hidden", async ({
@@ -830,39 +826,39 @@ test("a flagged day shows no flag icon while the flags are hidden", async ({
   await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
   await page.goto("/history")
 
-  await expect(page.getByText("Com anotação")).toHaveCount(1)
-  await expect(page.getByText("Pesagem fora do padrão")).toHaveCount(0)
-  await expect(page.getByText("Doente")).toHaveCount(0)
+  await expect(page.getByText("Has a note")).toHaveCount(1)
+  await expect(page.getByText("Off-protocol weigh-in")).toHaveCount(0)
+  await expect(page.getByText("Sick")).toHaveCount(0)
 
   await viewSwitch(page).click()
   await expect(page.locator('[data-slot="history-row"]').first()).toBeVisible()
-  await expect(page.getByText("Pesagem fora do padrão")).toHaveCount(0)
-  await expect(page.getByText("Doente")).toHaveCount(0)
+  await expect(page.getByText("Off-protocol weigh-in")).toHaveCount(0)
+  await expect(page.getByText("Sick")).toHaveCount(0)
 })
 
 test("only the enabled flag shows its icon", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
-  await showMeasurementFields(page, ["sick"])
+  await showMeasurementFields(page, ["sick"], "en")
   await page.goto("/history")
 
-  await expect(page.getByText("Doente")).toHaveCount(1)
-  await expect(page.getByText("Pesagem fora do padrão")).toHaveCount(0)
+  await expect(page.getByText("Sick")).toHaveCount(1)
+  await expect(page.getByText("Off-protocol weigh-in")).toHaveCount(0)
 })
 
 test("hiding Notas removes the note indicator in both views", async ({
   page,
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
-  await hideMeasurementFields(page, ["notes"])
+  await hideMeasurementFields(page, ["notes"], "en")
   await page.goto("/history")
 
   const firstRow = page.locator('[data-slot="history-row"]').first()
 
-  await expect(firstRow).toHaveText("qua 11/1172,4kg18,6%41,4%")
-  await expect(page.getByText("Com anotação")).toHaveCount(0)
+  await expect(firstRow).toHaveText("Wed 11/1172.4kg18.6%41.4%")
+  await expect(page.getByText("Has a note")).toHaveCount(0)
 
   await viewSwitch(page).click()
   await expect(page.locator('[data-slot="history-row"]').first()).toBeVisible()
   await expect(page.locator('[data-slot="note-dot"]')).toHaveCount(0)
-  await expect(page.getByText("Com anotação")).toHaveCount(0)
+  await expect(page.getByText("Has a note")).toHaveCount(0)
 })

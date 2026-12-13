@@ -190,6 +190,22 @@ describe("buildOverview", () => {
     })
   })
 
+  it("words status, remaining distance and target in English", () => {
+    const maintain = goal({
+      deadline: null,
+      targetWeightKg: 75,
+      toleranceKg: 1,
+      type: "maintain",
+    })
+    const lose = buildOverview("en", [record(75)], goal(), TODAY).weight
+
+    expect(
+      buildOverview("en", [record(75.5)], maintain, TODAY).weight.status,
+    ).toMatchObject({ label: "In range" })
+    expect(lose.remaining).toBe("3.0 kg to go")
+    expect(lose.status?.label).toMatch(/^(Ahead|Behind|On pace)$/)
+  })
+
   it("draws Manter's band in the middle third of the track", () => {
     const maintain = goal({
       deadline: null,

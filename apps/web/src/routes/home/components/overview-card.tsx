@@ -165,11 +165,12 @@ function Track({ row }: { row: OverviewRow }) {
 }
 
 function WeightGoal({ row }: { row: OverviewRow }) {
+  const { t } = useLanguage()
   // With a track, its end label carries the target, so the line states what's left
   const heading =
     row.track?.kind === "path" && row.remaining
       ? row.remaining
-      : `Meta ${row.target}`
+      : t("overview.goalTarget", { target: row.target ?? "" })
 
   return (
     <div className="grid gap-3">
@@ -275,7 +276,7 @@ function WeightHero({ average }: { average: string | null }) {
 }
 
 export function OverviewCard({ today }: { today: string }) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const records = useSevenDayRecords(today)
   const goal = useGoal()
   const { navigate } = useTabNavigate()
@@ -302,12 +303,14 @@ export function OverviewCard({ today }: { today: string }) {
   return (
     <Card
       aria-busy={loading}
-      aria-label="Últimos 7 dias"
+      aria-label={t("overview.title")}
       asChild
       className="py-4"
     >
       <section>
-        <span className="text-sm text-muted-foreground">Últimos 7 dias</span>
+        <span className="text-sm text-muted-foreground">
+          {t("overview.title")}
+        </span>
         <WeightHero
           average={
             overview
@@ -324,7 +327,7 @@ export function OverviewCard({ today }: { today: string }) {
           >
             <p>{formatApiErrorMessage(language, failure)}</p>
             <Button onClick={reload} type="button" variant="secondary">
-              Tentar de novo
+              {t("common.retry")}
             </Button>
           </div>
         ) : overview === null ? (
@@ -334,8 +337,7 @@ export function OverviewCard({ today }: { today: string }) {
         ) : overview.emptyAccount ? (
           <div className="grid gap-4 border-t border-border pt-3">
             <p className="text-base text-muted-foreground">
-              Sem medidas ainda. Registre o primeiro peso para ver a média dos
-              últimos 7 dias.
+              {t("overview.empty")}
             </p>
             <Button
               className="w-full"
@@ -344,7 +346,7 @@ export function OverviewCard({ today }: { today: string }) {
               }
               type="button"
             >
-              Registrar hoje
+              {t("common.logToday")}
             </Button>
           </div>
         ) : overview.weight.target === null ? (
@@ -354,7 +356,7 @@ export function OverviewCard({ today }: { today: string }) {
               onClick={() => navigate("/meta")}
               type="button"
             >
-              Definir meta
+              {t("overview.setGoal")}
             </button>
           </div>
         ) : (

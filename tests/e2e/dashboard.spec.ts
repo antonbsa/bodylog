@@ -8,7 +8,7 @@ import {
   type Page,
   showMeasurementFields,
   type Route,
-  signedInSession,
+  signedInEnglishSession,
   test,
 } from "./fixtures"
 import type { Goal } from "../../contracts/goals"
@@ -138,7 +138,7 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
 
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await page.route("**/api/auth/session", (route) =>
-    json(route, signedInSession),
+    json(route, signedInEnglishSession),
   )
   await page.route("**/api/dashboard/weekly", (route) => {
     counters.dashboard += 1
@@ -190,9 +190,8 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
 }
 
 const overviewCard = (page: Page) =>
-  page.getByRole("region", { name: "Últimos 7 dias" })
-const weekCard = (page: Page) =>
-  page.getByRole("region", { name: "Esta semana" })
+  page.getByRole("region", { name: "Last 7 days" })
+const weekCard = (page: Page) => page.getByRole("region", { name: "This week" })
 
 const overviewGoal: Goal = {
   deadline: "2026-07-01",
@@ -212,31 +211,29 @@ const overviewGoal: Goal = {
   weeklyRateKg: null,
 }
 
-test("an account without records shows Registrar hoje and opens today's registration", async ({
+test("an account without records shows Log today and opens today's registration", async ({
   page,
 }) => {
   await mockHome(page)
 
   await page.goto("/")
 
-  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
   await expect(
     overviewCard(page).locator('[data-slot="overview-weight"]'),
   ).toHaveText("—")
-  await expect(overviewCard(page)).toContainText("Sem medidas ainda.")
+  await expect(overviewCard(page)).toContainText("No measurements yet.")
   await expect(
-    overviewCard(page).getByRole("button", { name: "Definir meta" }),
+    overviewCard(page).getByRole("button", { name: "Set a goal" }),
   ).toHaveCount(0)
 
-  await overviewCard(page)
-    .getByRole("button", { name: "Registrar hoje" })
-    .click()
+  await overviewCard(page).getByRole("button", { name: "Log today" }).click()
 
   await expect(page).toHaveURL(`/entry?date=${TODAY}`)
   await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 })
 
-test("with records and no goal the card shows the 7-day average and Definir meta opens the goal page", async ({
+test("with records and no goal the card shows the 7-day average and Set a goal opens the goal page", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -252,20 +249,18 @@ test("with records and no goal the card shows the 7-day average and Definir meta
 
   const card = overviewCard(page)
 
-  await expect(card).toContainText("Últimos 7 dias")
-  await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("72,7")
-  await expect(
-    card.getByRole("button", { name: "Registrar hoje" }),
-  ).toHaveCount(0)
+  await expect(card).toContainText("Last 7 days")
+  await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("72.7")
+  await expect(card.getByRole("button", { name: "Log today" })).toHaveCount(0)
   await expect(card.getByRole("button", { name: "Editar" })).toHaveCount(0)
-  await expect(card).not.toContainText("Meta")
+  await expect(card).not.toContainText("Goal")
 
-  await card.getByRole("button", { name: "Definir meta" }).click()
+  await card.getByRole("button", { name: "Set a goal" }).click()
 
   await expect(page).toHaveURL("/meta")
 })
 
-test("a window without records shows a dash but no Registrar hoje", async ({
+test("a window without records shows a dash but no Log today", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -277,10 +272,8 @@ test("a window without records shows a dash but no Registrar hoje", async ({
   const card = overviewCard(page)
 
   await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("—")
-  await expect(
-    card.getByRole("button", { name: "Registrar hoje" }),
-  ).toHaveCount(0)
-  await expect(card).not.toContainText("Sem medidas ainda.")
+  await expect(card.getByRole("button", { name: "Log today" })).toHaveCount(0)
+  await expect(card).not.toContainText("No measurements yet.")
 })
 
 test("with a goal the card shows remaining, status, the track and secondary rows", async ({
@@ -298,18 +291,18 @@ test("with a goal the card shows remaining, status, the track and secondary rows
 
   const card = overviewCard(page)
 
-  await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("76,0")
-  await expect(card).toContainText("Faltam 4,0 kg")
-  await expect(card).toContainText("80,0 kg · 01/06")
-  await expect(card).toContainText("72,0 kg · 01/07")
-  // The weight track comes first; Gordura's small track carries the same marks
+  await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("76.0")
+  await expect(card).toContainText("4.0 kg to go")
+  await expect(card).toContainText("80.0 kg · 06/01")
+  await expect(card).toContainText("72.0 kg · 07/01")
+  // The weight track comes first; Body fat's small track carries the same marks
   await expect(
     card.locator('[data-slot="overview-position"]').first(),
   ).toHaveCSS("left", /px$/)
   await expect(card.locator('[data-slot="overview-expected"]')).toHaveCount(2)
   await expect(
     card.locator('[data-slot="overview-status"]').first(),
-  ).toHaveText("Adiantado")
+  ).toHaveText("Ahead")
   await expect(
     card.locator('[data-slot="overview-status"]').first(),
   ).toHaveAttribute("data-tone", "toward")
@@ -317,19 +310,17 @@ test("with a goal the card shows remaining, status, the track and secondary rows
   const secondary = card.locator('[data-slot="overview-secondary"]')
 
   await expect(secondary).toHaveCount(1)
-  await expect(secondary).toContainText("Gordura")
-  await expect(secondary).toContainText("→ 12,0 %")
-  await expect(secondary).toContainText("14,5")
-  await expect(secondary).toContainText("Faltam 2,5 p.p.")
+  await expect(secondary).toContainText("Body fat")
+  await expect(secondary).toContainText("→ 12.0 %")
+  await expect(secondary).toContainText("14.5")
+  await expect(secondary).toContainText("2.5 p.p. to go")
   await expect(secondary.locator('[data-slot="overview-status"]')).toHaveText(
-    "Atrasado",
+    "Behind",
   )
   await expect(
     secondary.locator('[data-slot="overview-status"]'),
   ).toHaveAttribute("data-tone", "away")
-  await expect(card.getByRole("button", { name: "Definir meta" })).toHaveCount(
-    0,
-  )
+  await expect(card.getByRole("button", { name: "Set a goal" })).toHaveCount(0)
 })
 
 test("a Manter goal reads muscle as a floor and body fat and waist as ceilings", async ({
@@ -364,25 +355,25 @@ test("a Manter goal reads muscle as a floor and body fat and waist as ceilings",
   const rows = overviewCard(page).locator('[data-slot="overview-secondary"]')
 
   await expect(rows).toHaveCount(3)
-  await expect(rows.nth(0)).toContainText("máx. 16,5 %")
+  await expect(rows.nth(0)).toContainText("max. 16.5 %")
   await expect(rows.nth(0).locator('[data-slot="overview-status"]')).toHaveText(
-    "Na faixa",
+    "In range",
   )
-  await expect(rows.nth(1)).toContainText("mín. 42,0 %")
+  await expect(rows.nth(1)).toContainText("min. 42.0 %")
   await expect(rows.nth(1).locator('[data-slot="overview-status"]')).toHaveText(
-    "Na faixa",
+    "In range",
   )
-  await expect(rows.nth(2)).toContainText("máx. 78,0 cm")
-  await expect(rows.nth(2)).toContainText("Faltam 5,5 cm")
+  await expect(rows.nth(2)).toContainText("max. 78.0 cm")
+  await expect(rows.nth(2)).toContainText("5.5 cm to go")
   await expect(
     rows.nth(2).locator('[data-slot="overview-status"]'),
   ).toHaveCount(0)
   await expect(
     rows.nth(2).locator('[data-slot="overview-distance"]'),
-  ).toHaveAttribute("title", "Faltam 5,5 cm")
+  ).toHaveAttribute("title", "5.5 cm to go")
 })
 
-test("a failed request shows the error in the card and Tentar de novo reloads it", async ({
+test("a failed request shows the error in the card and Try again reloads it", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -402,13 +393,11 @@ test("a failed request shows the error in the card and Tentar de novo reloads it
   await expect(overviewCard(page).getByRole("alert")).toBeVisible()
 
   failGoal = false
-  await overviewCard(page)
-    .getByRole("button", { name: "Tentar de novo" })
-    .click()
+  await overviewCard(page).getByRole("button", { name: "Try again" }).click()
 
   await expect(
     overviewCard(page).locator('[data-slot="overview-weight"]'),
-  ).toHaveText("72,4")
+  ).toHaveText("72.4")
   await expect(overviewCard(page).getByRole("alert")).toHaveCount(0)
 })
 
@@ -423,7 +412,7 @@ test("week dots show recorded, missing and future days and mark today", async ({
 
   const days = weekCard(page).locator('[data-slot="week-day"]')
 
-  await expect(days).toHaveText(["S", "T", "Q", "Q", "S", "S", "D"])
+  await expect(days).toHaveText(["M", "T", "W", "T", "F", "S", "S"])
   expect(
     await days.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("data-status")),
@@ -442,7 +431,7 @@ test("week dots show recorded, missing and future days and mark today", async ({
   ).toHaveCount(1)
   await expect(
     weekCard(page).locator('[data-slot="week-day"][data-today]'),
-  ).toHaveText("S")
+  ).toHaveText("F")
   await expect(
     weekCard(page).locator('[data-slot="week-day"][data-today]'),
   ).toHaveAttribute("data-status", "recorded")
@@ -461,11 +450,11 @@ test("the week card shows the count and the previous week comparison line", asyn
     "3/7",
   )
   await expect(weekCard(page).locator('[data-slot="week-vs"]')).toHaveText(
-    "vs 1–7 jun · 6/7",
+    "vs Jun 1–7 · 6/7",
   )
 })
 
-test("rows show weekly averages with neutral chips and Sem comparação", async ({
+test("rows show weekly averages with neutral chips and No comparison", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -492,12 +481,12 @@ test("rows show weekly averages with neutral chips and Sem comparação", async 
   const rows = weekCard(page).locator('[data-slot="week-row"]')
 
   await expect(rows).toHaveText([
-    "Peso73,4kgSubiu 0,4 kg",
-    "Gordura14,2%Caiu 0,3 p.p.",
-    "Músculo44,0%Estável",
-    "Cintura81,0cmSem comparação",
-    "Sono—Sem comparação",
-    "Disposição4,0/5Subiu 1,0 pts",
+    "Weight73.4kgUp 0.4 kg",
+    "Body fat14.2%Down 0.3 p.p.",
+    "Muscle44.0%Stable",
+    "Waist81.0cmNo comparison",
+    "Sleep—No comparison",
+    "Mood4.0/5Up 1.0 pts",
   ])
 })
 
@@ -541,18 +530,18 @@ test("with a goal the chips of targeted metrics are toward or away and the rest 
 
   await page.goto("/")
 
-  // Peso rises on Perder, Gordura falls toward its target, Músculo is Estável, Disposição has no target.
+  // Weight rises on Perder, Body fat falls toward its target, Muscle is Stable, Mood has no target.
   await expect(
-    weekCard(page).getByText("Subiu 0,4 kg", { exact: true }),
+    weekCard(page).getByText("Up 0.4 kg", { exact: true }),
   ).toHaveAttribute("data-tone", "away")
   await expect(
-    weekCard(page).getByText("Caiu 0,3 p.p.", { exact: true }),
+    weekCard(page).getByText("Down 0.3 p.p.", { exact: true }),
   ).toHaveAttribute("data-tone", "toward")
   await expect(
-    weekCard(page).getByText("Estável", { exact: true }),
+    weekCard(page).getByText("Stable", { exact: true }),
   ).toHaveAttribute("data-tone", "neutral")
   await expect(
-    weekCard(page).getByText("Subiu 1,0 pts", { exact: true }),
+    weekCard(page).getByText("Up 1.0 pts", { exact: true }),
   ).toHaveAttribute("data-tone", "neutral")
 })
 
@@ -580,7 +569,7 @@ test("a failed goal request leaves the weekly chips neutral", async ({
   await page.goto("/")
 
   await expect(
-    weekCard(page).getByText("Subiu 0,4 kg", { exact: true }),
+    weekCard(page).getByText("Up 0.4 kg", { exact: true }),
   ).toHaveAttribute("data-tone", "neutral")
   await expect(
     weekCard(page).locator('[data-tone]:not([data-tone="neutral"])'),
@@ -599,17 +588,15 @@ test("a failed weekly request shows a text error with retry inside the card", as
 
   const error = weekCard(page).getByRole("alert")
 
-  await expect(error).toContainText(
-    "Não foi possível carregar o resumo semanal.",
-  )
+  await expect(error).toContainText("Could not load the weekly summary.")
 
   const before = await weekCard(page).boundingBox()
 
-  await error.getByRole("button", { name: "Tentar de novo" }).click()
+  await error.getByRole("button", { name: "Try again" }).click()
 
   await expect(
     weekCard(page).locator('[data-slot="week-row"]').first(),
-  ).toContainText("73,4")
+  ).toContainText("73.4")
   const after = await weekCard(page).boundingBox()
 
   expect(Math.abs((after?.height ?? 0) - (before?.height ?? 0))).toBeLessThan(2)
@@ -627,7 +614,7 @@ test("a failed refresh on resume keeps the loaded week card", async ({
 
   await expect(
     weekCard(page).locator('[data-slot="week-row"]').first(),
-  ).toContainText("73,4")
+  ).toContainText("73.4")
 
   await page.waitForTimeout(600)
   await page.evaluate(() => {
@@ -640,7 +627,7 @@ test("a failed refresh on resume keeps the loaded week card", async ({
   await expect(weekCard(page).getByRole("alert")).toHaveCount(0)
   await expect(
     weekCard(page).locator('[data-slot="week-row"]').first(),
-  ).toContainText("73,4")
+  ).toContainText("73.4")
 })
 
 test("returning to the foreground refreshes Home and the history", async ({
@@ -653,7 +640,7 @@ test("returning to the foreground refreshes Home and the history", async ({
 
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await page.route("**/api/auth/session", (route) =>
-    json(route, signedInSession),
+    json(route, signedInEnglishSession),
   )
   await page.route("**/api/dashboard/weekly", (route) => {
     dashboardRequests += 1
@@ -691,7 +678,7 @@ test("returning to the foreground refreshes Home and the history", async ({
 
   await expect(
     weekCard(page).locator('[data-slot="week-row"]').first(),
-  ).toContainText("73,0")
+  ).toContainText("73.0")
 
   weightKg = 74
 
@@ -702,14 +689,14 @@ test("returning to the foreground refreshes Home and the history", async ({
 
   await expect(
     weekCard(page).locator('[data-slot="week-row"]').first(),
-  ).toContainText("74,0")
+  ).toContainText("74.0")
   expect(dashboardRequests).toBeGreaterThanOrEqual(2)
 
   historyDate = "2026-06-11"
 
-  await page.getByRole("link", { name: "Histórico" }).click()
+  await page.getByRole("link", { name: "History" }).click()
 
-  await expect(page.getByRole("button", { name: /qui 11\/06/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Thu 06\/11/ })).toBeVisible()
   expect(historyRequests).toBeGreaterThanOrEqual(1)
 
   const requestsBeforeResume = historyRequests
@@ -720,7 +707,7 @@ test("returning to the foreground refreshes Home and the history", async ({
     window.dispatchEvent(new Event("focus"))
   })
 
-  await expect(page.getByRole("button", { name: /sex 12\/06/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Fri 06\/12/ })).toBeVisible()
   expect(historyRequests).toBeGreaterThan(requestsBeforeResume)
 })
 
@@ -773,7 +760,7 @@ test("the cards show skeletons instead of dashes while loading, without shifting
   release()
   await expect(
     overviewCard(page).locator('[data-slot="overview-weight"]'),
-  ).toHaveText("72,6")
+  ).toHaveText("72.6")
   await expect(
     weekCard(page).locator('[data-slot="week-row"]').first(),
   ).toBeVisible()
@@ -821,15 +808,15 @@ test("Home leaves out the metrics the account hid", async ({ page }) => {
       }),
     ],
   })
-  await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"])
+  await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"], "en")
 
   await page.goto("/")
 
   await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveText([
-    /^Peso/,
-    /^Músculo/,
-    /^Sono/,
-    /^Disposição/,
+    /^Weight/,
+    /^Muscle/,
+    /^Sleep/,
+    /^Mood/,
   ])
 })
 
@@ -840,19 +827,19 @@ test("Home lists the body-state scales once the account enabled them", async ({
     current: currentWeek([TODAY], { alcohol: 1, energy: 3.5 }),
     previous: previousWeek({ alcohol: 2, energy: 3 }),
   })
-  await showMeasurementFields(page, ["energy", "alcohol"])
+  await showMeasurementFields(page, ["energy", "alcohol"], "en")
 
   await page.goto("/")
 
   const rows = weekCard(page).locator('[data-slot="week-row"]')
 
-  await expect(rows.filter({ hasText: /^Energia/ })).toHaveText(
-    "Energia3,5/5Subiu 0,5 pts",
+  await expect(rows.filter({ hasText: /^Energy/ })).toHaveText(
+    "Energy3.5/5Up 0.5 pts",
   )
-  await expect(rows.filter({ hasText: /^Álcool/ })).toHaveText(
-    "Álcool1,0/3Caiu 1,0 pts",
+  await expect(rows.filter({ hasText: /^Alcohol/ })).toHaveText(
+    "Alcohol1.0/3Down 1.0 pts",
   )
-  await expect(rows.filter({ hasText: /Doente|fora do padrão/ })).toHaveCount(0)
+  await expect(rows.filter({ hasText: /Sick|fora do padrão/ })).toHaveCount(0)
 })
 
 test("Home lists a row per joint with a level in either week once joint pain is enabled", async ({
@@ -862,15 +849,15 @@ test("Home lists a row per joint with a level in either week once joint pain is 
     current: currentWeek([TODAY], { jointPain: { kneeRight: 3, neck: 2 } }),
     previous: previousWeek({ jointPain: { kneeRight: 2 } }),
   })
-  await showMeasurementFields(page, ["jointPain"])
+  await showMeasurementFields(page, ["jointPain"], "en")
 
   await page.goto("/")
 
   const rows = weekCard(page).locator('[data-slot="week-row"]')
 
-  await expect(rows.filter({ hasText: /^Dor/ })).toHaveText([
-    "Dor · Pescoço2,0/5Sem comparação",
-    "Dor · Joelho direito3,0/5Subiu 1,0 pts",
+  await expect(rows.filter({ hasText: /^Pain/ })).toHaveText([
+    "Pain · Neck2.0/5No comparison",
+    "Pain · Right knee3.0/5Up 1.0 pts",
   ])
 })
 
@@ -887,7 +874,7 @@ test("Home shows no joint rows while joint pain is hidden", async ({
   await expect(
     weekCard(page)
       .locator('[data-slot="week-row"]')
-      .filter({ hasText: /^Dor/ }),
+      .filter({ hasText: /^Pain/ }),
   ).toHaveCount(0)
 })
 
@@ -898,20 +885,24 @@ test("Home with every optional metric hidden shows only the weight", async ({
     current: currentWeek([TODAY]),
     measurements: [createMeasurement(TODAY, { weightKg: 72.4 })],
   })
-  await hideMeasurementFields(page, [
-    "bodyFatPercentage",
-    "musclePercentage",
-    "restingMetabolismKcal",
-    "waistCm",
-    "sleepHours",
-    "disposition",
-    "notes",
-  ])
+  await hideMeasurementFields(
+    page,
+    [
+      "bodyFatPercentage",
+      "musclePercentage",
+      "restingMetabolismKcal",
+      "waistCm",
+      "sleepHours",
+      "disposition",
+      "notes",
+    ],
+    "en",
+  )
 
   await page.goto("/")
 
   await expect(
     overviewCard(page).locator('[data-slot="overview-weight"]'),
-  ).toHaveText("72,4")
+  ).toHaveText("72.4")
   await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveCount(1)
 })

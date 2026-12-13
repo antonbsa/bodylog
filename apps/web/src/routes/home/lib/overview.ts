@@ -14,6 +14,7 @@ import {
   type CatalogEntry,
   type CatalogMetricKey,
 } from "@/lib/metric-catalog"
+import { translatorFor, type MessageKey } from "@/lib/language"
 import { formatOneDecimal } from "@/lib/number-format"
 
 export const OVERVIEW_MISSING = "—"
@@ -45,12 +46,12 @@ export type OverviewRow = {
   average: string
   label: string
   metric: GoalMetric
-  /** "Faltam X unit"; null once reached and for Manter bands. */
+  /** "X unit to go"; null once reached and for maintain bands. */
   remaining: string | null
   status: { kind: GoalStatusKind; label: string; tone: GoalTone } | null
   /** Formatted target with its unit, null without a goal target. */
   target: string | null
-  /** How a secondary row states its target: "→ 12,0 %", or for Manter "mín. 43,0 %" or "máx. 18,0 %"; null without a goal target. */
+  /** How a secondary row states its target: "→ 12.0 %", or for a maintain goal "min. 43.0 %" or "max. 18.0 %"; null without a goal target. */
   targetLabel: string | null
   /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
   track: OverviewTrack | null
@@ -70,14 +71,14 @@ export const OVERVIEW_CATALOG_KEYS: Record<GoalMetric, CatalogMetricKey> = {
   waist: "waistCm",
 }
 
-const STATUS_LABEL: Partial<Record<GoalStatusKind, string>> = {
-  ahead: "Adiantado",
-  behind: "Atrasado",
-  deadline_passed: "Prazo encerrado",
-  in_band: "Na faixa",
-  on_pace: "No ritmo",
-  out_of_band: "Fora da faixa",
-  reached: "Meta atingida",
+const STATUS_LABEL_KEY: Partial<Record<GoalStatusKind, MessageKey>> = {
+  ahead: "overview.status.ahead",
+  behind: "overview.status.behind",
+  deadline_passed: "overview.status.deadline_passed",
+  in_band: "overview.status.in_band",
+  on_pace: "overview.status.on_pace",
+  out_of_band: "overview.status.out_of_band",
+  reached: "overview.status.reached",
 }
 
 function clampFraction(value: number): number {
@@ -107,13 +108,18 @@ function buildTrack(
     const fraction = (value: number) =>
       clampFraction(0.5 + (value - target) / (2 * BAND_SPAN * margin))
 
+    const t = translatorFor(language)
+
     return {
       caption:
         min === null
-          ? `Máximo ${format(max ?? target)}`
+          ? t("overview.caption.max", { value: format(max ?? target) })
           : max === null
-            ? `Mínimo ${format(min)}`
-            : `Faixa de ${formatOneDecimal(language, min)} a ${format(max)}`,
+            ? t("overview.caption.min", { value: format(min) })
+            : t("overview.caption.range", {
+                max: format(max),
+                min: formatOneDecimal(language, min),
+              }),
       end: max === null ? 1 : fraction(max),
       kind: "band",
       position: fraction(current),
@@ -151,16 +157,17 @@ function buildTargetLabel(
 ): string {
   const value = `${formatOneDecimal(language, target)} ${config.unit}`
   const range = goal.type === "maintain" ? maintainRange(goal, metric) : null
+  const t = translatorFor(language)
 
   if (range?.min === null) {
-    return `máx. ${value}`
+    return t("overview.target.max", { value })
   }
 
   if (range?.max === null) {
-    return `mín. ${value}`
+    return t("overview.target.min", { value })
   }
 
-  return `→ ${value}`
+  return t("overview.target.reach", { value })
 }
 
 function buildRow(
@@ -170,20 +177,24 @@ function buildRow(
 ): OverviewRow {
   const { current, expected, metric, remaining, status, target } = progress
   const config = METRIC_CATALOG[OVERVIEW_CATALOG_KEYS[metric]]
-  const label = status ? STATUS_LABEL[status] : undefined
+  const t = translatorFor(language)
+  const labelKey = status ? STATUS_LABEL_KEY[status] : undefined
 
   return {
     average:
       current === null ? OVERVIEW_MISSING : formatOneDecimal(language, current),
-    label: config.label,
+    label: config.label(t),
     metric,
     remaining:
       remaining === null
         ? null
-        : `Faltam ${formatOneDecimal(language, remaining)} ${config.changeUnit}`,
+        : t("overview.remaining", {
+            unit: config.changeUnit,
+            value: formatOneDecimal(language, remaining),
+          }),
     status:
-      status && label
-        ? { kind: status, label, tone: getStatusTone(status) }
+      status && labelKey
+        ? { kind: status, label: t(labelKey), tone: getStatusTone(status) }
         : null,
     target:
       target === null

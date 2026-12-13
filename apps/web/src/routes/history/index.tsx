@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { useLanguage } from "@/hooks/use-language"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import {
@@ -28,7 +29,7 @@ import {
 const switchOptionClass = "grid h-full place-items-center rounded-md px-2"
 const switchOnClass = "bg-segment-on text-foreground shadow-xs dark:shadow-none"
 
-// Placeholder rows besides "Média"; a typical week card has about this many records.
+// Placeholder rows besides the average; a typical week card has about this many records.
 const PLACEHOLDER_ROWS = 5
 
 /** Stands in for a week card while loading or after a failed load, so the screen keeps its height. */
@@ -43,11 +44,12 @@ function PlaceholderWeek({
   onRetry: () => void
   view: HistoryView
 }) {
+  const { t } = useLanguage()
   const detailed = view === "detailed"
   const columns = getHistoryColumns(enabled)
 
   return (
-    <section aria-busy={error === null} aria-label="Semana">
+    <section aria-busy={error === null} aria-label={t("history.week")}>
       <WeekTitle>
         {error === null ? (
           <>
@@ -75,7 +77,7 @@ function PlaceholderWeek({
           >
             <p>{error}</p>
             <Button onClick={onRetry} type="button" variant="secondary">
-              Tentar de novo
+              {t("common.retry")}
             </Button>
           </div>
         ) : (
@@ -124,6 +126,7 @@ function PlaceholderWeek({
 }
 
 export function HistoryScreen() {
+  const { t } = useLanguage()
   const { loadMore, reload, state } = useHistoryWeeks()
   const { navigate } = useTabNavigate()
   const [view, setView] = useState(getHistoryView)
@@ -145,10 +148,10 @@ export function HistoryScreen() {
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <PageTitle>Histórico</PageTitle>
+        <PageTitle>{t("history.title")}</PageTitle>
         <button
           aria-checked={view === "detailed"}
-          aria-label="Visualização detalhada"
+          aria-label={t("history.view.label")}
           className="flex h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() =>
             chooseView(view === "detailed" ? "simple" : "detailed")
@@ -162,7 +165,7 @@ export function HistoryScreen() {
               view === "simple" && switchOnClass,
             )}
           >
-            Simples
+            {t("history.view.simple")}
           </span>
           <span
             className={cn(
@@ -170,23 +173,23 @@ export function HistoryScreen() {
               view === "detailed" && switchOnClass,
             )}
           >
-            Detalhado
+            {t("history.view.detailed")}
           </span>
         </button>
       </div>
 
       {isEmpty ? (
-        <Card aria-label="Histórico vazio" asChild className="py-4">
+        <Card aria-label={t("history.empty.label")} asChild className="py-4">
           <section>
             <p className="mt-2 mb-4 text-base text-muted-foreground">
-              Nenhuma medida ainda.
+              {t("history.empty.text")}
             </p>
             <Button
               className="w-full"
               onClick={() => openDate(getTodayIsoDate())}
               type="button"
             >
-              Registrar hoje
+              {t("common.logToday")}
             </Button>
           </section>
         </Card>
@@ -219,14 +222,14 @@ export function HistoryScreen() {
               ) : null}
               <Button
                 busy={state.isLoadingMore}
-                busyLabel="Carregando"
+                busyLabel={t("common.loading")}
                 disabled={state.isLoadingMore}
                 className="w-full"
                 onClick={loadMore}
                 type="button"
                 variant="secondary"
               >
-                Carregar mais
+                {t("history.loadMore")}
               </Button>
             </div>
           ) : null}

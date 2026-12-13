@@ -133,3 +133,8 @@ export function createTranslator<K extends string>(catalogs: Catalogs<K>) {
 }
 
 export const translate = createTranslator<RawKey>(CATALOGS)
+
+/** `translate` bound to `language`, for code that receives the language rather than the `t` of `useLanguage()`. */
+export function translatorFor(language: Language): Translate {
+  return (key, params) => translate(language, key, params)
+}
