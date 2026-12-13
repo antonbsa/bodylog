@@ -5,6 +5,7 @@ import { Link } from "react-router"
 
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 import {
   AuthShell,
   Eyebrow,
@@ -14,15 +15,18 @@ import {
 import { useSession } from "@/hooks/use-session"
 import { useDevLogin } from "@/hooks/use-session-user"
 import {
-  getSignInErrorMessage,
+  getSignInErrorKey,
   withoutSignInError,
 } from "@/routes/login/lib/sign-in-error"
 
 export function LoginScreen() {
   const { completeLogin } = useSession()
-  const [errorMessage, setErrorMessage] = useState(
-    () => getSignInErrorMessage(window.location.search) ?? "",
-  )
+  const { t } = useLanguage()
+  const [errorMessage, setErrorMessage] = useState(() => {
+    const key = getSignInErrorKey(window.location.search)
+
+    return key ? t(key) : ""
+  })
   const devLoginMutation = useDevLogin()
   const isSubmitting = devLoginMutation.isPending
 
@@ -55,11 +59,9 @@ export function LoginScreen() {
       <section className="grid gap-4" aria-labelledby="login-title">
         <Eyebrow />
         <h1 className={authTitleClass} id="login-title">
-          Entrar
+          {t("login.title")}
         </h1>
-        <p className="text-base text-muted-foreground">
-          Entre com sua conta para acessar suas medidas.
-        </p>
+        <p className="text-base text-muted-foreground">{t("login.intro")}</p>
 
         <div className="mt-2 grid gap-3">
           {errorMessage ? (
@@ -71,27 +73,27 @@ export function LoginScreen() {
           <Button asChild>
             <a href="/api/auth/github">
               <GithubLogo aria-hidden size={18} weight="fill" />
-              Entrar com GitHub
+              {t("login.github")}
             </a>
           </Button>
 
           <Button asChild>
             <a href="/api/auth/google">
               <GoogleLogo aria-hidden size={18} weight="bold" />
-              Entrar com Google
+              {t("login.google")}
             </a>
           </Button>
 
           {import.meta.env.DEV ? (
             <Button
               busy={isSubmitting}
-              busyLabel="Entrando"
+              busyLabel={t("login.signingIn")}
               disabled={isSubmitting}
               onClick={handleDevLogin}
               type="button"
               variant="secondary"
             >
-              Entrar como dev
+              {t("login.dev")}
             </Button>
           ) : null}
         </div>

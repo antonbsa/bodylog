@@ -154,5 +154,14 @@
   "settings.language.section": "Language & units",
   "settings.language.label": "Language",
   "notFound.title": "Page not found",
-  "notFound.back": "Back to home"
+  "notFound.back": "Back to home",
+  "login.title": "Sign in",
+  "login.intro": "Sign in with your account to access your measurements.",
+  "login.github": "Sign in with GitHub",
+  "login.google": "Sign in with Google",
+  "login.dev": "Sign in as dev",
+  "login.signingIn": "Signing in",
+  "login.error.declined": "You cancelled the sign-in. Try again whenever you like.",
+  "login.error.failed": "Couldn't sign in. Try again in a moment.",
+  "login.error.state": "The sign-in expired or was opened in another window. Try signing in again."
 }

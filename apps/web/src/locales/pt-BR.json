@@ -154,5 +154,14 @@
   "settings.language.section": "Idioma e unidades",
   "settings.language.label": "Idioma",
   "notFound.title": "Página não encontrada",
-  "notFound.back": "Voltar ao início"
+  "notFound.back": "Voltar ao início",
+  "login.title": "Entrar",
+  "login.intro": "Entre com sua conta para acessar suas medidas.",
+  "login.github": "Entrar com GitHub",
+  "login.google": "Entrar com Google",
+  "login.dev": "Entrar como dev",
+  "login.signingIn": "Entrando",
+  "login.error.declined": "Você cancelou o login. Tente de novo quando quiser.",
+  "login.error.failed": "Não foi possível entrar. Tente novamente em instantes.",
+  "login.error.state": "O login expirou ou foi aberto em outra janela. Tente entrar de novo."
 }

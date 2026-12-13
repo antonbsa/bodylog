@@ -154,5 +154,14 @@
   "settings.language.section": "Idioma y unidades",
   "settings.language.label": "Idioma",
   "notFound.title": "Página no encontrada",
-  "notFound.back": "Volver al inicio"
+  "notFound.back": "Volver al inicio",
+  "login.title": "Iniciar sesión",
+  "login.intro": "Inicia sesión con tu cuenta para acceder a tus medidas.",
+  "login.github": "Iniciar sesión con GitHub",
+  "login.google": "Iniciar sesión con Google",
+  "login.dev": "Iniciar sesión como dev",
+  "login.signingIn": "Iniciando sesión",
+  "login.error.declined": "Cancelaste el inicio de sesión. Inténtalo de nuevo cuando quieras.",
+  "login.error.failed": "No se pudo iniciar sesión. Inténtalo de nuevo en unos instantes.",
+  "login.error.state": "El inicio de sesión expiró o se abrió en otra ventana. Inténtalo de nuevo."
 }

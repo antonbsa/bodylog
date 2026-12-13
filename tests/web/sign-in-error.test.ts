@@ -1,27 +1,21 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  getSignInErrorMessage,
+  getSignInErrorKey,
   withoutSignInError,
 } from "../../apps/web/src/routes/login/lib/sign-in-error"
 
-describe("getSignInErrorMessage", () => {
-  it("maps each callback error code to its message", () => {
-    expect(getSignInErrorMessage("?error=declined")).toBe(
-      "Você cancelou o login. Tente de novo quando quiser.",
-    )
-    expect(getSignInErrorMessage("?error=state")).toBe(
-      "O login expirou ou foi aberto em outra janela. Tente entrar de novo.",
-    )
-    expect(getSignInErrorMessage("?error=failed")).toBe(
-      "Não foi possível entrar. Tente novamente em instantes.",
-    )
+describe("getSignInErrorKey", () => {
+  it("maps each callback error code to its catalog key", () => {
+    expect(getSignInErrorKey("?error=declined")).toBe("login.error.declined")
+    expect(getSignInErrorKey("?error=state")).toBe("login.error.state")
+    expect(getSignInErrorKey("?error=failed")).toBe("login.error.failed")
   })
 
   it("shows nothing without a code or for an unknown one", () => {
-    expect(getSignInErrorMessage("")).toBeNull()
-    expect(getSignInErrorMessage("?error=toString")).toBeNull()
-    expect(getSignInErrorMessage("?other=1")).toBeNull()
+    expect(getSignInErrorKey("")).toBeNull()
+    expect(getSignInErrorKey("?error=toString")).toBeNull()
+    expect(getSignInErrorKey("?other=1")).toBeNull()
   })
 })
 

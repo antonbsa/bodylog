@@ -34,7 +34,7 @@ Bottom tab bar: Home, History, a central add button, Trends, Settings (`0033-use
 
 ### Login
 
-The "BodyLog" eyebrow, the "Entrar" title, one line of intro and an "Entrar com GitHub" button with the GitHub mark. A sign-in that comes back with an error shows its message above the button ("Você cancelou o login no GitHub…", "O login expirou…", "Não foi possível entrar com o GitHub…"). Successful sign-in goes to Home. Under `npm run dev` a secondary "Entrar como dev" button follows.
+The "BodyLog" eyebrow, the "Sign in" title, one line of intro and a "Sign in with GitHub" button with the GitHub mark. A sign-in that comes back with an error shows its message above the button ("You cancelled the sign-in…", "The sign-in expired…", "Couldn't sign in…"). Successful sign-in goes to Home. Under `npm run dev` a secondary "Sign in as dev" button follows.
 
 ### Home
 
