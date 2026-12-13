@@ -23,7 +23,8 @@ Build a personal, mobile-first interface for daily body metrics logging and week
 - compare the current partial week against the previous full week;
 - import existing historical data from CSV;
 - export records to CSV for backup;
-- sign in with a GitHub or Google account and keep a private history of their own.
+- sign in with a GitHub or Google account and keep a private history of their own;
+- optionally log the water they drink through the day against a daily target, with a reminder when they fall behind.
 
 ### Constraints
 
@@ -141,6 +142,13 @@ The authenticated app has four screens behind a bottom tab bar (Home, History, T
 3. At that time on the device's clock, a device whose account has no measurement for that day gets a notification and a badge on the app icon; tapping it opens Entry on today.
 4. Once Home shows that day's measurement, from this or another device, the badge and any reminder still in the notification list clear.
 5. Turning the switch off, or signing out, stops the reminder on that device only and keeps the chosen time.
+
+### Track Water Today
+
+1. The user turns on "Water" in Settings; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
+2. Home shows a water card with today's total, the target and whether the user is on pace or behind, and by how much in ml and in default containers.
+3. Each time the user drinks, they tap the container they used, or "Other amount" for any ml; "Undo" removes today's latest log.
+4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home (`0062-water-intake-with-pace-reminders.md`).
 
 ## Functional Requirements
 
@@ -374,6 +382,7 @@ The system must let external clients and agents read a user's measurements as JS
 - `GET /api/collector/measurements` returns the token owner's measurements with derived values, ordered by date ascending, optionally limited by an inclusive `from`/`to` date range.
 - Only a personal API token in `Authorization: Bearer` authorizes it; the session cookie does not, a revoked token stops working, and a token authorizes no route besides the collector and `/mcp` (FR-015).
 - Each authorized call updates the token's last use shown in Settings.
+- `GET /api/collector/water` returns the token owner's daily water totals with the same range and token rules (FR-018).
 
 ### FR-015 — Read-only MCP Server
 
@@ -381,7 +390,7 @@ The system must let AI chat clients read a user's measurements and convert a spr
 
 #### Acceptance Criteria
 
-- `/mcp` answers MCP requests with the tool `list_measurements`, which returns the same data as the collector endpoint (optional inclusive `from`/`to`), and the tool `list_goals`, which returns the weight goals in force over an optional date range (FR-017); an invalid date is a tool error with an English message.
+- `/mcp` answers MCP requests with the tool `list_measurements`, which returns the same data as the collector endpoint (optional inclusive `from`/`to`), the tool `list_goals`, which returns the weight goals in force over an optional date range (FR-017), and the tool `list_water_totals`, which returns the same data as `GET /api/collector/water` (FR-018); an invalid date is a tool error with an English message.
 - The resource `bodylog://import-format` serves the import format Markdown, and the prompt `convert_spreadsheet` gives the agent the conversion instructions with that format embedded.
 - Only a personal API token in `Authorization: Bearer` authorizes it, with the same 401 as the collector; nothing it offers writes data.
 - The "Agentes de IA" group in Settings shows the `/mcp` URL of the current origin with a copy button above the API tokens, and a "Como conectar" row opens the steps for a Claude.ai custom connector and the Claude Code command with its own copy button.
@@ -393,13 +402,13 @@ The system must remind the user to log the day's measurement with a Web Push not
 #### Acceptance Criteria
 
 - Settings has a switch that turns the reminder on for the current device only; another device of the same account shows it off until it is turned on there.
-- Turning it on asks for notification permission, subscribes the device and, the first time, saves 07:00 as the account's reminder time. Turning it off removes the device's subscription and keeps the time; turning it on again doesn't ask for permission again while it is granted.
+- Turning it on asks for notification permission, subscribes the device and, the first time, saves 07:00 as the account's reminder time. Turning it off stops the daily reminder on that device and keeps the time, and the device's subscription is removed once no reminder is on there (FR-019); turning it on again doesn't ask for permission again while it is granted.
 - While the switch is on, Settings shows the time, which opens a dialog to change it, and the device's time zone, read-only.
 - The notification is sent at the reminder time in the user's time zone (`America/Sao_Paulo` until the device reports one), and only when that local date has no measurement. Tapping it opens Entry.
 - Where the platform supports app badges, the notification also badges the app icon, and Home clears the badge and closes the reminder still in the notification list once it loads that day's measurement.
 - A subscription the push service reports as gone is deleted, signing out removes the current device's subscription, and a failed send is logged without a retry.
 - With permission denied the switch stays off with a line about allowing notifications; where push is unavailable (for example iOS outside an installed app) the switch is disabled with "Instale o app na tela de início para receber lembretes".
-- Only the daily logging reminder exists: there is no weekly summary, no weekday choice, no snooze and no notification actions, and preview sends nothing.
+- Besides it, only the water reminder exists (FR-019): there is no weekly summary, no weekday choice, no snooze and no notification actions, and preview sends nothing.
 
 ### FR-017 — Weight Goal
 
@@ -417,6 +426,36 @@ The system must let the user define one weight goal with optional secondary targ
 - A user has at most one active goal and never reads or changes another user's goals.
 - `GET /api/goals?from&to` and the MCP tool `list_goals` return the goals in force over the range. The collector endpoint and CSV carry no goals.
 - The Home goal overview and goal-relative colors are in place (ADR 0054, FR-008); the Trends target line arrives with the follow-up work, so Trends is unchanged until then.
+
+### FR-018 — Water Intake
+
+The system must let the user log the water they drink through the day against a daily target, on accounts that turn Water on (`0062-water-intake-with-pace-reminders.md`).
+
+#### Acceptance Criteria
+
+- Settings has a "Water" section with a switch, off for every account. Turning it on the first time sets the water target to the suggestion below (2,500 ml with no weight recorded), the stop-drinking time to 21:00 and one default container, "Bottle", of 500 ml. Turning it off hides water everywhere but Settings and keeps every value and log; turning it on again restores them.
+- While Water is on, the section edits the water target, with a "Suggest" action that fills 35 ml/kg × the latest weight rounded to 100 ml, captioned as a common rule of thumb and disabled with no weight recorded; the stop-drinking time, with the hint "1–2 h before bed" and the window start shown read-only as the reminder time (07:00 while unset); and the containers: add, rename, change capacity, make default and delete.
+- The water target is 500–10,000 ml; a capacity and an "Other amount" are whole ml from 10 to 3,000; a container name is 1–30 characters and unique among the user's containers; a user has 1 to 6 containers, exactly one default, and the default can't be deleted; the stop-drinking time is after the window start. The same validation runs in the form and in the API, with stable error codes.
+- While Water is on, Home shows a water card with today's total and target, the water pace and one button per container with its name and capacity, plus "Other amount" and "Undo". Water is always in ml, whatever the account's units.
+- The water pace is "Target reached" once the total reaches the target, "On pace" while the total reaches expected water, and otherwise "Behind" by the missing ml and the same amount in default containers to one decimal (for example "Behind 400 ml · ≈ 0.4 Bottle"). Expected water is 0 until the window start, rises linearly to the target at the stop-drinking time and stays there afterwards, computed from the current settings.
+- A tap logs its amount at once and updates the card before the API answers; a failed save reverts the card and shows an error toast, and retrying the same log never counts it twice. "Undo" deletes today's latest log and shows a toast saying what it removed; it is disabled with no log today.
+- A log belongs to the local date at the moment it is made, in the user's time zone. There is no way to log for another time or date, or to edit a log; editing or deleting a container leaves past logs unchanged.
+- Entry, the weekly averages and comparison, History, Trends and CSV carry no water.
+- `GET /api/collector/water` and the MCP tool `list_water_totals` return `{ date, totalMl }` for each date with at least one log, oldest first, over an optional inclusive `from`/`to` range, whether Water is on or off.
+- A user never reads or changes another user's water logs, containers or water settings.
+
+### FR-019 — Water Reminder
+
+The system must notify the user at each water check when they are behind their water pace, on the devices that turn the water reminder on (`0062-water-intake-with-pace-reminders.md`).
+
+#### Acceptance Criteria
+
+- While Water is on, the "Water" section in Settings has a "Water reminder" switch for the current device only, independent of the daily logging reminder; permission, denied and unavailable states behave as in FR-016.
+- The water checks of a day fall each time expected water reaches another multiple of the default container's capacity before the stop-drinking time, plus the stop-drinking time itself, at minute precision in the user's time zone and from that day's settings; for example 07:00–21:00, 3,000 ml and a 1,100 ml default give 12:08, 17:16 and 21:00.
+- At a check, a device with the water reminder on gets a notification only when today's total is below expected water. Its text, in the account's language, states the shortfall in ml and in default containers, and tapping it opens Home.
+- A water reminder replaces the previous water reminder in the notification list and never the daily logging reminder, and it sets no app badge.
+- Nothing is sent with Water off, once the target is reached, or in preview; a failed send is logged without a retry, and a subscription the push service reports as gone is deleted.
+- Turning the switch off stops water reminders on that device only; the notification has no action buttons and no snooze.
 
 ## Non-Functional Requirements
 
@@ -480,6 +519,11 @@ The data access layer should be isolated enough to support a future migration fr
 ### Reminders
 
 - A daily Web Push reminder at a time the user picks, sent only when the day has no measurement, on the devices that turned it on (`0050-daily-logging-reminder-via-web-push.md`).
+- A water reminder at each water check when the user is behind their water pace, on the devices that turned it on (`0062-water-intake-with-pace-reminders.md`).
+
+### Water
+
+- Off by default per account: water logs from containers or any amount, today only, against a daily target spread over a drinking window, with only daily totals leaving the app through the collector and MCP (`0062-water-intake-with-pace-reminders.md`).
 
 ### Authentication
 
@@ -499,14 +543,14 @@ The app does not provide:
 - offline-first behavior;
 - charts outside the Trends screen and advanced chart features (`0030-allow-charts-in-trends.md`);
 - automatic recommendations, health diagnosis or body composition interpretation, including suggesting a target, deadline or weekly rate for a goal (`0054-weight-goal-with-optional-secondary-targets.md`);
-- training or diet tracking (except alcohol intake as a measurement-noise explainer, `0053-body-state-measurement-fields.md`);
+- training or diet tracking (except alcohol intake as a measurement-noise explainer, `0053-body-state-measurement-fields.md`, and water intake, `0062-water-intake-with-pace-reminders.md`), or any other intake or habit such as coffee, steps or protein;
 - desktop-optimized dashboards;
 - a native mobile app;
-- notifications other than the daily logging reminder, such as a weekly progress summary (`0050-daily-logging-reminder-via-web-push.md`);
+- notifications other than the daily logging reminder and the water reminder, such as a weekly progress summary (`0050-daily-logging-reminder-via-web-push.md`, `0062-water-intake-with-pace-reminders.md`);
 - serverless Postgres, a planned later migration.
 
 Ideas outside this scope, such as optional measurement time, offline-first logging, Google Sheets backup, moving averages or goal phases (goals themselves are in scope, FR-017), are in [future ideas](product/future-ideas.md).
 
 ## Scope Rule
 
-If a feature does not help the user log measurements, view weekly progress, import history, export backup, or protect personal data, it is not implemented.
+If a feature does not help the user log measurements, log water, view weekly progress, import history, export backup, or protect personal data, it is not implemented.
