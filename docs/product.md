@@ -354,10 +354,10 @@ The system must present the interface using the documented UI direction.
 
 #### Acceptance Criteria
 
-- All visible labels and interface copy are in `pt-BR`.
+- Visible labels and interface copy are English with `pt-BR` and `es` translations, in the language chosen per account (ADR 0056).
 - The UI supports light and dark themes, following the system with a manual override (ADR 0034).
 - Ajustes lets the user start the date picker calendar on Monday (default) or Sunday; the choice is kept on the device and does not change how weeks are calculated.
-- Values use `pt-BR` display formatting.
+- Numbers and dates use `Intl` formatting for the UI language (`72.4` and `MM/DD/YYYY` in English, `72,4` and `DD/MM/YYYY` in pt-BR and es), and weight and lengths display in the account's units, kg or lb and cm or in (ADR 0056, ADR 0057).
 - Empty summary values display `-`.
 - The history screen displays a "Nenhuma medida ainda." message with a "Registrar hoje" action when no records exist.
 - The UI includes loading, empty, error, disabled, and submitting states where applicable.
@@ -381,7 +381,7 @@ The system must let AI chat clients read a user's measurements and convert a spr
 
 #### Acceptance Criteria
 
-- `/mcp` answers MCP requests with the tool `list_measurements`, which returns the same data as the collector endpoint (optional inclusive `from`/`to`), and the tool `list_goals`, which returns the weight goals in force over an optional date range (FR-017); an invalid date is a tool error with a pt-BR message.
+- `/mcp` answers MCP requests with the tool `list_measurements`, which returns the same data as the collector endpoint (optional inclusive `from`/`to`), and the tool `list_goals`, which returns the weight goals in force over an optional date range (FR-017); an invalid date is a tool error with an English message.
 - The resource `bodylog://import-format` serves the import format Markdown, and the prompt `convert_spreadsheet` gives the agent the conversion instructions with that format embedded.
 - Only a personal API token in `Authorization: Bearer` authorizes it, with the same 401 as the collector; nothing it offers writes data.
 - The "Agentes de IA" group in Ajustes shows the `/mcp` URL of the current origin with a copy button above the API tokens, and a "Como conectar" row opens the steps for a Claude.ai custom connector and the Claude Code command with its own copy button.
@@ -411,7 +411,7 @@ The system must let the user define one weight goal with optional secondary targ
 - The goal type is Perder, Ganhar or Manter, with a required target weight. Manter takes a tolerance greater than zero and has no deadline or rate; Perder and Ganhar take no pace, a deadline or a weekly rate, never both.
 - Secondary targets for body fat, muscle and waist are optional fields, each showing the current value; each inherits the deadline and takes its direction from the start reference vs the target.
 - The goal has an "Início da meta" date, today by default, never in the future, never before the first weight record and never before the previous goal ended; the start reference is the 7-day calendar average ending on it, falling back to the latest record; with no measurement a goal can't be created, and the message says so; a secondary metric with no record up to the start takes its first record after it, and a secondary target never recorded is accepted and shows only the remaining distance.
-- Invalid goals are rejected with pt-BR messages by the same validation in the form and in the API; the form also checks the target's side against the start reference, and shows each error under its field in place of the hint; an API error shows as a toast and keeps the page open.
+- Invalid goals are rejected with stable error codes, which the web translates, by the same validation in the form and in the API; the form also checks the target's side against the start reference, and shows each error under its field in place of the hint; an API error shows as a toast and keeps the page open.
 - Choosing Manter fills the target weight with the current weight (the start reference), and a Manter band that leaves out the current weight shows a hint suggesting Perder or Ganhar.
 - Saving a change with a later start closes the active goal the day before it and opens a new one from there; a start that is not after the active goal's, or a change of the start alone, overwrites it. Editing keeps the active goal's start by default. "Encerrar meta" ends the goal and keeps its history.
 - A user has at most one active goal and never reads or changes another user's goals.

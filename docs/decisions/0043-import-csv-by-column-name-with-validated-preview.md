@@ -2,14 +2,16 @@
 status: Accepted
 area: product
 amends: ["0006"]
-amended-by: ["0049"]
+amended-by: ["0049", "0056"]
 ---
 
 # 0043 — Import CSV by Column Name with a Validated Preview
 
 ## Status
 
-Accepted
+Accepted, amended by `0049-empty-csv-cell-keeps-the-stored-value.md` and `0056-english-base-language-with-pt-br-and-es-translations.md`
+
+Row errors now carry stable error codes with English developer text instead of a Portuguese `message`, and the alias list gains Spanish ([0056](./0056-english-base-language-with-pt-br-and-es-translations.md)).
 
 ## Context
 

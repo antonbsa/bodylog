@@ -73,10 +73,6 @@ This would help interpret variations later.
 
 Moved into scope with `0054-weight-goal-with-optional-secondary-targets.md`; see FR-017 in [product](../product.md).
 
-## Internationalization
-
-Add i18n; interface labels and copy are `pt-BR` only today.
-
 ## Automatic Interpretation
 
 Add optional interpretation of trends only after enough context exists.

@@ -2,13 +2,16 @@
 status: Accepted
 area: platform
 amends: ["0047"]
+amended-by: ["0056"]
 ---
 
 # 0048 — Read-only MCP Server Authorized by Personal Tokens
 
 ## Status
 
-Accepted
+Accepted, amended by `0056-english-base-language-with-pt-br-and-es-translations.md`
+
+MCP titles, descriptions and tool errors are English, not pt-BR ([0056](./0056-english-base-language-with-pt-br-and-es-translations.md)).
 
 ## Context
 
