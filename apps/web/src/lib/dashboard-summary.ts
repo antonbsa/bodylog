@@ -7,6 +7,7 @@ import {
 } from "@domain/joints"
 import { addDays } from "@domain/date"
 import { variationOf } from "@domain/week-comparison"
+import type { Language } from "@contracts/auth"
 import type {
   WeeklyAverages,
   WeeklyDashboard,
@@ -84,6 +85,7 @@ export type VariationChip = {
 
 /** Neutral chip text phrasing the domain Variation at the displayed precision (`decimals`). */
 export function getVariationChip(
+  language: Language,
   current: number | null | undefined,
   previous: number | null | undefined,
   unit: string,
@@ -103,7 +105,7 @@ export function getVariationChip(
 
   return {
     direction,
-    text: `${word} ${formatFixed(Math.abs(change), decimals)} ${unit}`,
+    text: `${word} ${formatFixed(language, Math.abs(change), decimals)} ${unit}`,
   }
 }
 

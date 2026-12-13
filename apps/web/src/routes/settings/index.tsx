@@ -28,6 +28,7 @@ import { CsvFormatDialog } from "@/routes/settings/components/csv-format-dialog"
 import { GoalSection } from "@/routes/settings/components/goal-section"
 import { HeightDialog } from "@/routes/settings/components/height-dialog"
 import { ImportPreviewDialog } from "@/routes/settings/components/import-preview-dialog"
+import { LanguageSection } from "@/routes/settings/components/language-section"
 import { ReminderSection } from "@/routes/settings/components/reminder-section"
 import {
   SettingsRowText,
@@ -36,6 +37,7 @@ import {
 } from "@/routes/settings/components/settings-row"
 import { useSession } from "@/hooks/use-session"
 import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
+import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import {
   getThemePreference,
@@ -50,15 +52,17 @@ import {
 import { formatImportResultMessage } from "@/routes/settings/lib/csv-import-summary"
 import { formatHeight } from "@/routes/settings/lib/height"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
+import type { MessageKey } from "@/lib/language"
 
-const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
-  { label: "Sistema", value: "system" },
-  { label: "Claro", value: "light" },
-  { label: "Escuro", value: "dark" },
+const THEME_OPTIONS: Array<{ labelKey: MessageKey; value: ThemePreference }> = [
+  { labelKey: "settings.theme.system", value: "system" },
+  { labelKey: "settings.theme.light", value: "light" },
+  { labelKey: "settings.theme.dark", value: "dark" },
 ]
 
 export function SettingsScreen() {
   const { logout } = useSession()
+  const { language, t } = useLanguage()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
@@ -86,10 +90,11 @@ export function SettingsScreen() {
 
   function handleSaveHeight(heightCm: number) {
     saveHeight.mutate(heightCm, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
         setIsHeightDialogOpen(false)
-        toast.showSuccess("Altura salva")
+        toast.showSuccess(t("settings.height.saved"))
       },
     })
   }
@@ -109,14 +114,15 @@ export function SettingsScreen() {
     Promise.resolve()
       .then(() => navigator.clipboard.writeText(prompt))
       .then(
-        () => toast.showSuccess("Instruções copiadas"),
-        () => toast.showError("Não foi possível copiar as instruções"),
+        () => toast.showSuccess(t("settings.data.agentPromptCopied")),
+        () => toast.showError(t("settings.data.agentPromptCopyFailed")),
       )
   }
 
   function handleExportCsv() {
     exportMutation.mutate(undefined, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: (csvBlob) => {
         const url = URL.createObjectURL(csvBlob)
         const link = document.createElement("a")
@@ -125,7 +131,7 @@ export function SettingsScreen() {
         link.download = "bodylog-measurements.csv"
         link.click()
         URL.revokeObjectURL(url)
-        toast.showSuccess("CSV exportado")
+        toast.showSuccess(t("settings.data.exported"))
       },
     })
   }
@@ -140,7 +146,8 @@ export function SettingsScreen() {
     }
 
     previewMutation.mutate(file, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: (preview) => setPendingImport({ file, preview }),
     })
   }
@@ -153,10 +160,11 @@ export function SettingsScreen() {
     importMutation.mutate(
       { file: pendingImport.file, skipInvalid },
       {
-        onError: (error) => toast.showError(formatApiErrorMessage(error)),
+        onError: (error) =>
+          toast.showError(formatApiErrorMessage(language, error)),
         onSettled: () => setPendingImport(null),
         onSuccess: (result) =>
-          toast.showSuccess(formatImportResultMessage(result)),
+          toast.showSuccess(formatImportResultMessage(result, t)),
       },
     )
   }
@@ -176,12 +184,12 @@ export function SettingsScreen() {
 
   return (
     <>
-      <PageTitle>Ajustes</PageTitle>
+      <PageTitle>{t("settings.title")}</PageTitle>
 
       <Card className="divide-y divide-border">
         <div className="py-3">
           <span className="mb-2 block text-base" id="theme-label">
-            Tema
+            {t("settings.theme.label")}
           </span>
           <SegmentedControl
             aria-labelledby="theme-label"
@@ -192,7 +200,7 @@ export function SettingsScreen() {
           >
             {THEME_OPTIONS.map((option) => (
               <SegmentedControlItem key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
@@ -201,7 +209,7 @@ export function SettingsScreen() {
           className={cn(settingsRowClass, "cursor-pointer font-normal")}
           htmlFor="calendar-week-start"
         >
-          Calendário começa no domingo
+          {t("settings.calendarWeekStart")}
           <Switch
             checked={calendarWeekStart === "sunday"}
             id="calendar-week-start"
@@ -220,31 +228,35 @@ export function SettingsScreen() {
           type="button"
         >
           <SettingsRowText
-            note={
-              user?.heightCm === null
-                ? "Informe sua altura para calcular o IMC."
-                : null
-            }
+            note={user?.heightCm === null ? t("settings.height.prompt") : null}
           >
-            Altura
+            {t("settings.height.label")}
           </SettingsRowText>
           <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-            {user ? formatHeight(user.heightCm) : "—"}
+            {user ? formatHeight(language, user.heightCm, t) : "—"}
             <CaretRight aria-hidden size={20} weight="bold" />
           </span>
         </button>
       </Card>
 
+      <LanguageSection />
+
       <GoalSection />
 
       <ReminderSection />
 
-      <SettingsSection id="measurement-fields-title" title="Campos do registro">
+      <SettingsSection
+        id="measurement-fields-title"
+        title={t("settings.fields.title")}
+      >
         <Link className={settingsRowClass} to="/settings/fields">
-          Campos visíveis
+          {t("settings.fields.visible")}
           <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
             {user
-              ? `${enabledMeasurementFields(user).length} de ${OPTIONAL_MEASUREMENT_FIELDS.length}`
+              ? t("settings.fields.count", {
+                  enabled: enabledMeasurementFields(user).length,
+                  total: OPTIONAL_MEASUREMENT_FIELDS.length,
+                })
               : "—"}
             <CaretRight aria-hidden size={20} weight="bold" />
           </span>
@@ -259,7 +271,7 @@ export function SettingsScreen() {
         type="file"
       />
 
-      <SettingsSection id="data-title" title="Dados">
+      <SettingsSection id="data-title" title={t("settings.data.section")}>
         <button
           className={settingsRowClass}
           disabled={isExporting}
@@ -268,10 +280,10 @@ export function SettingsScreen() {
         >
           <BusyLabel
             busy={isExporting}
-            busyLabel="Exportando…"
+            busyLabel={t("settings.data.exporting")}
             className="justify-items-start"
           >
-            Exportar CSV
+            {t("settings.data.export")}
           </BusyLabel>
         </button>
         <div className="flex items-center">
@@ -283,10 +295,10 @@ export function SettingsScreen() {
           >
             <BusyLabel
               busy={isPreviewing}
-              busyLabel="Analisando…"
+              busyLabel={t("settings.data.analyzing")}
               className="justify-items-start"
             >
-              Importar CSV
+              {t("settings.data.import")}
             </BusyLabel>
           </button>
           <CsvFormatDialog />
@@ -296,8 +308,8 @@ export function SettingsScreen() {
           onClick={handleCopyAgentPrompt}
           type="button"
         >
-          <SettingsRowText note="Para um agente de IA converter sua planilha em CSV.">
-            Copiar instruções para agente
+          <SettingsRowText note={t("settings.data.agentPromptNote")}>
+            {t("settings.data.agentPrompt")}
           </SettingsRowText>
         </button>
       </SettingsSection>
@@ -310,7 +322,7 @@ export function SettingsScreen() {
           onClick={() => setIsLogoutDialogOpen(true)}
           type="button"
         >
-          Sair
+          {t("settings.logout.label")}
         </button>
       </Card>
 
@@ -330,15 +342,16 @@ export function SettingsScreen() {
       />
 
       <ConfirmationDialog
-        confirmLabel="Sair"
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("settings.logout.label")}
         confirmVariant="danger"
-        confirmingLabel="Saindo…"
-        description="Deseja encerrar a sessão atual?"
+        confirmingLabel={t("settings.logout.confirming")}
+        description={t("settings.logout.description")}
         isConfirming={isLoggingOut}
         onConfirm={handleConfirmLogout}
         onOpenChange={handleLogoutDialogOpenChange}
         open={isLogoutDialogOpen}
-        title="Sair do BodyLog"
+        title={t("settings.logout.title")}
       />
     </>
   )

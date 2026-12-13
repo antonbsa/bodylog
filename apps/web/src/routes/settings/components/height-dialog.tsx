@@ -16,6 +16,7 @@ import {
 import { inputClass } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 import { MaskedNumberInput } from "@/components/masked-number-input"
 import {
   HEIGHT_FIELD,
@@ -39,11 +40,13 @@ export function HeightDialog({
   onSave,
   open,
 }: HeightDialogProps) {
+  const { t } = useLanguage()
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Altura</DialogTitle>
+          <DialogTitle>{t("settings.height.label")}</DialogTitle>
         </DialogHeader>
         {open ? (
           <HeightForm heightCm={heightCm} isSaving={isSaving} onSave={onSave} />
@@ -58,11 +61,12 @@ function HeightForm({
   isSaving,
   onSave,
 }: Pick<HeightDialogProps, "heightCm" | "isSaving" | "onSave">) {
+  const { t } = useLanguage()
   const [digits, setDigits] = useState(() =>
     numberToMaskedDigits(heightCm, HEIGHT_FIELD.decimals),
   )
   const [showError, setShowError] = useState(false)
-  const error = validateHeightDigits(digits)
+  const error = validateHeightDigits(digits, t)
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -76,7 +80,9 @@ function HeightForm({
   return (
     <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
       <Field>
-        <FieldLabel htmlFor="field-height">{HEIGHT_FIELD.label}</FieldLabel>
+        <FieldLabel htmlFor="field-height">
+          {t("settings.height.label")}
+        </FieldLabel>
         <div className="flex items-center gap-2">
           <MaskedNumberInput
             aria-describedby="field-height-hint field-height-error"
@@ -94,7 +100,7 @@ function HeightForm({
           </span>
         </div>
         <FieldDescription id="field-height-hint">
-          Usada no cálculo do IMC
+          {t("settings.height.hint")}
         </FieldDescription>
         <FieldError id="field-height-error">
           {showError ? error : ""}
@@ -103,17 +109,17 @@ function HeightForm({
       <DialogFooter>
         <DialogClose asChild>
           <Button disabled={isSaving} type="button" variant="secondary">
-            Cancelar
+            {t("common.cancel")}
           </Button>
         </DialogClose>
         <Button
           busy={isSaving}
-          busyLabel="Salvando…"
+          busyLabel={t("common.saving")}
           disabled={isSaving}
           type="submit"
           variant="primary"
         >
-          Salvar
+          {t("common.save")}
         </Button>
       </DialogFooter>
     </form>

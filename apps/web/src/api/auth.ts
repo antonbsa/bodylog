@@ -1,5 +1,6 @@
 import type { ApiError } from "@errors"
 import type {
+  Language,
   SessionResponse,
   SessionUser,
   UpdateProfileRequest,
@@ -51,10 +52,13 @@ export async function updateProfile(
   return payload.user
 }
 
-/** Signs in as the local seed user; the API answers 404 outside `npm run dev`. */
-export async function devLogin(): Promise<LoginResult> {
+/** Signs in as the local seed user, creating it in `language` on first use; the API answers 404 outside `npm run dev`. */
+export async function devLogin(language: Language): Promise<LoginResult> {
   try {
-    const response = await api("/api/auth/dev-login", { method: "POST" })
+    const response = await api(
+      `/api/auth/dev-login?${new URLSearchParams({ language })}`,
+      { method: "POST" },
+    )
 
     if (response.ok) {
       return { ok: true }

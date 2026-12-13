@@ -7,6 +7,8 @@ import {
   digitsFromPastedText,
   formatMaskedDigits,
 } from "@/lib/numeric-mask"
+import { getDecimalSeparator } from "@/lib/number-format"
+import { useLanguage } from "@/hooks/use-language"
 
 type MaskedNumberInputProps = {
   "aria-describedby"?: string
@@ -32,6 +34,8 @@ export function MaskedNumberInput({
   onDigitsChange,
   ...inputProps
 }: MaskedNumberInputProps) {
+  const { language } = useLanguage()
+  const decimalSeparator = getDecimalSeparator(language)
   const elementRef = useRef<HTMLInputElement | null>(null)
   const latest = useRef({ digits, maxDigits, onDigitsChange })
 
@@ -126,10 +130,10 @@ export function MaskedNumberInput({
       onClick={() => setTimeout(moveCaretToEnd, 0)}
       onFocus={() => setTimeout(moveCaretToEnd, 0)}
       onPaste={handlePaste}
-      placeholder={decimals > 0 ? "0,0" : "0"}
+      placeholder={decimals > 0 ? `0${decimalSeparator}0` : "0"}
       ref={setRefs}
       type="text"
-      value={formatMaskedDigits(digits, decimals)}
+      value={formatMaskedDigits(digits, decimals, decimalSeparator)}
     />
   )
 }

@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type SubmitEvent,
 } from "react"
+import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 
@@ -89,6 +90,7 @@ const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
 /** Full-screen route that defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
 export function GoalScreen() {
   const { navigate } = useTabNavigate()
+  const { language } = useLanguage()
   const goalQuery = useGoal()
 
   // Shares Entry's document scrolling and footer padding.
@@ -113,7 +115,7 @@ export function GoalScreen() {
       {goalQuery.isError ? (
         <div className="flex items-center gap-3">
           <p className="text-sm text-destructive" role="alert">
-            {formatApiErrorMessage(goalQuery.error)}
+            {formatApiErrorMessage(language, goalQuery.error)}
           </p>
           <Button
             onClick={() => goalQuery.refetch()}
@@ -125,7 +127,7 @@ export function GoalScreen() {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          <LoadingText>Carregando…</LoadingText>
+          <LoadingText>Carregando</LoadingText>
         </p>
       )}
     </GoalPage>
@@ -142,6 +144,7 @@ function GoalEditor({
   /** The start reference of today; the form refetches it when the start date moves. */
   startReference: GoalMetricValues
 }) {
+  const { language } = useLanguage()
   const toast = useToast()
   const { navigate } = useTabNavigate()
   const today = getTodayIsoDate()
@@ -170,12 +173,12 @@ function GoalEditor({
   const result = validateGoalForm(state, today, startReference, minStart, goal)
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field
-      ? resolveErrorText(result.code, result.params).message
+      ? resolveErrorText(language, result.code, result.params).message
       : ""
   const startHint = goalStartHint(goal, result)
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
   const isUnchangedEdit = goal !== null && !isDirty
-  const preview = goalPreview(state, currentWeightKg)
+  const preview = goalPreview(language, state, currentWeightKg)
 
   useKeyboardOpenFlag(footerRef)
 
@@ -201,7 +204,8 @@ function GoalEditor({
     }
 
     saveMutation.mutate(result.value, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
         toast.showSuccess("Meta salva.")
         leave()
@@ -224,7 +228,7 @@ function GoalEditor({
         >
           <Button
             busy={isSaving}
-            busyLabel="Salvando…"
+            busyLabel="Salvando"
             className="w-full"
             disabled={isSaving || isUnchangedEdit || isLoadingReference}
             form="goal-form"
@@ -242,7 +246,7 @@ function GoalEditor({
           <Card aria-label="Resumo da meta" className="py-4" role="group">
             <div className="flex items-end justify-between gap-3">
               <PreviewValue
-                label={startReferenceLabel(state.startDate, today)}
+                label={startReferenceLabel(language, state.startDate, today)}
                 value={preview.current}
               />
               <ArrowRight
@@ -285,7 +289,7 @@ function GoalEditor({
               config={GOAL_WEIGHT_FIELD}
               digits={state.weightDigits}
               error={errorFor("targetWeightKg")}
-              hint={maintainBandHint(state, currentWeightKg) ?? ""}
+              hint={maintainBandHint(language, state, currentWeightKg) ?? ""}
               id="goal-weight"
               onDigitsChange={(weightDigits) =>
                 setState({ ...state, weightDigits })
@@ -386,7 +390,11 @@ function GoalEditor({
                 config={field}
                 digits={state.secondaryDigits[key]}
                 error={errorFor(goalField)}
-                hint={currentValueHint(startReference?.[key], field.decimals)}
+                hint={currentValueHint(
+                  language,
+                  startReference?.[key],
+                  field.decimals,
+                )}
                 id={`goal-target-${key}`}
                 key={key}
                 onDigitsChange={(digits) =>
@@ -498,7 +506,8 @@ function DateField({
   today: string
   value: string
 }) {
-  const display = value ? formatDisplayDateFromIso(value) : null
+  const { language } = useLanguage()
+  const display = value ? formatDisplayDateFromIso(language, value) : null
 
   return (
     <Field className={rowClass}>

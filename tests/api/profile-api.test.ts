@@ -59,6 +59,7 @@ describe("profile", () => {
       heightCm: null,
       id: "ana",
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+      language: "pt-BR",
       reminderTime: null,
       timeZone: null,
     })
@@ -78,6 +79,7 @@ describe("profile", () => {
         heightCm: 172,
         id: "ana",
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+        language: "pt-BR",
         reminderTime: null,
         timeZone: "Asia/Tokyo",
       },
@@ -86,6 +88,33 @@ describe("profile", () => {
       heightCm: 172,
       timeZone: "Asia/Tokyo",
     })
+  })
+
+  it.each(["en", "pt-BR", "es"] as const)(
+    "stores the %s language and returns it with the session",
+    async (language) => {
+      const { ana, patchMe, session } = setup()
+      const response = await patchMe(ana, { language })
+
+      expect(await readBody(response, "PATCH /api/me", 200)).toMatchObject({
+        user: { language },
+      })
+      expect(await session(ana)).toMatchObject({ language })
+    },
+  )
+
+  it("rejects an unknown language and keeps the stored one", async () => {
+    const { ana, patchMe, session } = setup()
+
+    for (const language of ["fr", "pt-br", "", null, 1]) {
+      const response = await patchMe(ana, { language })
+
+      expect(await readBody(response, "PATCH /api/me", 400)).toMatchObject(
+        invalidProfileBody,
+      )
+    }
+
+    expect(await session(ana)).toMatchObject({ language: "pt-BR" })
   })
 
   it("updates one field without touching the other", async () => {
@@ -316,6 +345,7 @@ describe("profile", () => {
       heightCm: 170,
       id: "ana",
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+      language: "pt-BR",
       reminderTime: null,
       timeZone: null,
     })

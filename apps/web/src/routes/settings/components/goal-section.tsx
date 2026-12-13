@@ -6,6 +6,7 @@ import { formatApiErrorMessage } from "@/lib/error-text"
 import { LoadingText } from "@/components/loading-text"
 import { useEndGoal, useGoal } from "@/hooks/use-goal"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { goalSummaryRows } from "@/lib/goal-form"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
@@ -17,6 +18,7 @@ import {
 /** Settings group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
 export function GoalSection() {
   const toast = useToast()
+  const { language, t } = useLanguage()
   const goalQuery = useGoal()
   const goal = goalQuery.data?.goal ?? null
   const { navigate } = useTabNavigate()
@@ -26,9 +28,10 @@ export function GoalSection() {
 
   function handleConfirmEnd() {
     endMutation.mutate(undefined, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSettled: () => setIsEndDialogOpen(false),
-      onSuccess: () => toast.showSuccess("Meta encerrada."),
+      onSuccess: () => toast.showSuccess(t("settings.goal.ended")),
     })
   }
 
@@ -40,15 +43,15 @@ export function GoalSection() {
 
   return (
     <>
-      <SettingsSection id="goal-title" title="Meta">
+      <SettingsSection id="goal-title" title={t("settings.goal.section")}>
         {goalQuery.isPending && (
           <p className="py-3 text-sm text-muted-foreground">
-            <LoadingText>Carregando…</LoadingText>
+            <LoadingText>{t("common.loading")}</LoadingText>
           </p>
         )}
         {goalQuery.isError && (
           <p className="py-3 text-sm text-destructive" role="alert">
-            {formatApiErrorMessage(goalQuery.error)}
+            {formatApiErrorMessage(language, goalQuery.error)}
           </p>
         )}
 
@@ -58,12 +61,12 @@ export function GoalSection() {
             onClick={() => navigate("/meta")}
             type="button"
           >
-            Definir meta
+            {t("settings.goal.set")}
           </button>
         )}
 
         {goal &&
-          goalSummaryRows(goal).map((row) => (
+          goalSummaryRows(language, goal).map((row) => (
             <div
               className="flex min-h-control items-center justify-between gap-3 py-2 text-base"
               key={row.label}
@@ -81,28 +84,29 @@ export function GoalSection() {
               onClick={() => navigate("/meta")}
               type="button"
             >
-              Editar
+              {t("settings.goal.edit")}
             </button>
             <button
               className={cn(settingsRowClass, "text-destructive")}
               onClick={() => setIsEndDialogOpen(true)}
               type="button"
             >
-              Encerrar meta
+              {t("settings.goal.end")}
             </button>
           </>
         )}
       </SettingsSection>
 
       <ConfirmationDialog
-        confirmLabel="Encerrar"
-        confirmingLabel="Encerrando…"
-        description="A meta deixa de valer a partir de hoje. O histórico das metas anteriores é mantido."
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("settings.goal.endConfirm")}
+        confirmingLabel={t("settings.goal.ending")}
+        description={t("settings.goal.endDescription")}
         isConfirming={isEnding}
         onConfirm={handleConfirmEnd}
         onOpenChange={handleEndDialogOpenChange}
         open={isEndDialogOpen}
-        title="Encerrar meta?"
+        title={t("settings.goal.endTitle")}
       />
     </>
   )

@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { useLanguage } from "@/hooks/use-language"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useGoalHistory } from "@/hooks/use-goal"
 import { useTrends } from "@/hooks/use-measurements"
@@ -62,6 +63,7 @@ import { TrendChart } from "@/routes/trends/components/trend-chart"
 import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
 
 export function TrendsScreen() {
+  const { language } = useLanguage()
   const [selected, setSelection] = useState<TrendSelection>("weightKg")
   const [selectedJoint, setJoint] = useState<JointKey>()
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
@@ -95,7 +97,7 @@ export function TrendsScreen() {
   const window = getTrendWindow(metricPoints, period, getTodayIsoDate())
   const hasEnough = window.points.length >= MIN_TREND_POINTS
   const weeks = hasEnough ? getWeeklyAverages(window.points, window.start) : []
-  const chip = getWindowChip(weeks, metric)
+  const chip = getWindowChip(language, weeks, metric)
   const goalLine = getGoalLine(
     goalQuery.data ?? [],
     metric.key,
@@ -177,7 +179,7 @@ export function TrendsScreen() {
                   className="grid justify-items-start gap-3 text-base"
                   role="alert"
                 >
-                  <p>{formatApiErrorMessage(query.error)}</p>
+                  <p>{formatApiErrorMessage(language, query.error)}</p>
                   <Button
                     onClick={() => query.refetch()}
                     type="button"
@@ -205,7 +207,7 @@ export function TrendsScreen() {
                       <br />
                       <span className="text-sm">
                         {metric.label} tem registros desde{" "}
-                        {formatDayMonth(window.firstDate)}.
+                        {formatDayMonth(language, window.firstDate)}.
                       </span>
                     </>
                   ) : null}
@@ -225,6 +227,7 @@ export function TrendsScreen() {
                     <span className="text-2xl font-semibold tracking-tight">
                       <span className="tabular-nums">
                         {formatFixed(
+                          language,
                           getPeriodAverage(window.points),
                           metric.decimals,
                         )}
@@ -258,8 +261,8 @@ export function TrendsScreen() {
                 {window.clipped && window.firstDate ? (
                   <p className="mt-3 text-xs text-muted-foreground">
                     {metric.label} só tem registros desde{" "}
-                    {formatDayMonth(window.firstDate)}; períodos maiores mostram
-                    o mesmo trecho.
+                    {formatDayMonth(language, window.firstDate)}; períodos
+                    maiores mostram o mesmo trecho.
                   </p>
                 ) : null}
               </section>
@@ -299,12 +302,17 @@ export function TrendsScreen() {
                             scope="row"
                           >
                             {formatWeekRange(
+                              language,
                               week.weekStartDate,
                               week.weekEndDate,
                             )}
                           </th>
                           <td className={cn(cellClass, "tabular-nums")}>
-                            {formatFixed(week.average, metric.decimals)}{" "}
+                            {formatFixed(
+                              language,
+                              week.average,
+                              metric.decimals,
+                            )}{" "}
                             {metric.unit}
                           </td>
                           <td className={cn(cellClass, "tabular-nums")}>

@@ -80,3 +80,18 @@ jobs:
 
       - name: Check relative links, anchors and the ADR index
         run: npm run check-docs
+
+  i18n:
+    name: Catalogs in step
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      - name: Check the catalogs have the same keys and params
+        run: npm run check-i18n

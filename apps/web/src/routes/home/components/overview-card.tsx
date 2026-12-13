@@ -1,4 +1,5 @@
 import { CalendarX } from "@phosphor-icons/react/dist/csr/CalendarX"
+import { useLanguage } from "@/hooks/use-language"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
 import { FastForward } from "@phosphor-icons/react/dist/csr/FastForward"
 import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
@@ -274,6 +275,7 @@ function WeightHero({ average }: { average: string | null }) {
 }
 
 export function OverviewCard({ today }: { today: string }) {
+  const { language } = useLanguage()
   const records = useSevenDayRecords(today)
   const goal = useGoal()
   const { navigate } = useTabNavigate()
@@ -294,7 +296,7 @@ export function OverviewCard({ today }: { today: string }) {
     !failed && (records.data === undefined || goal.data === undefined)
   const overview =
     records.data && goal.data
-      ? buildOverview(records.data, goal.data.goal, today)
+      ? buildOverview(language, records.data, goal.data.goal, today)
       : null
 
   return (
@@ -320,7 +322,7 @@ export function OverviewCard({ today }: { today: string }) {
             className="grid justify-items-start gap-3 border-t border-border pt-3 text-base"
             role="alert"
           >
-            <p>{formatApiErrorMessage(failure)}</p>
+            <p>{formatApiErrorMessage(language, failure)}</p>
             <Button onClick={reload} type="button" variant="secondary">
               Tentar de novo
             </Button>

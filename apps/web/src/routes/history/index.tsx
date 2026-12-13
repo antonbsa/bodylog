@@ -219,7 +219,7 @@ export function HistoryScreen() {
               ) : null}
               <Button
                 busy={state.isLoadingMore}
-                busyLabel="Carregando…"
+                busyLabel="Carregando"
                 disabled={state.isLoadingMore}
                 className="w-full"
                 onClick={loadMore}

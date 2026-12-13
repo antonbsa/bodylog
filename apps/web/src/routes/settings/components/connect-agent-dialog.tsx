@@ -16,6 +16,7 @@ import {
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
 import { CopyButton } from "@/routes/settings/components/copy-button"
 import { CopyStatus } from "@/routes/settings/components/copy-status"
@@ -30,8 +31,9 @@ const codeClass = "font-mono text-sm wrap-anywhere"
 
 type Client = (typeof CLIENTS)[number]["value"]
 
-/** "Como conectar" row that opens the per-client steps for adding the MCP server, keeping the long instructions out of Settings. */
+/** "How to connect" row that opens the per-client steps for adding the MCP server, keeping the long instructions out of Settings. */
 export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
+  const { t } = useLanguage()
   const [client, setClient] = useState<Client>("claude-ai")
   const { copy, copyStatus, isFading, isJustCopied, reset } = useCopyFeedback()
   const command = `claude mcp add --transport http bodylog ${mcpUrl} --header "Authorization: Bearer <token>"`
@@ -40,7 +42,7 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
     <Dialog onOpenChange={(open) => !open && reset()}>
       <DialogTrigger asChild>
         <button className={settingsRowClass} type="button">
-          Como conectar
+          {t("settings.connect.title")}
           <CaretRight
             aria-hidden
             className="text-muted-foreground"
@@ -51,10 +53,10 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
       </DialogTrigger>
       <DialogContent aria-describedby={undefined} className="max-w-dialog-wide">
         <DialogHeader>
-          <DialogTitle>Como conectar</DialogTitle>
+          <DialogTitle>{t("settings.connect.title")}</DialogTitle>
         </DialogHeader>
         <SegmentedControl
-          aria-label="Cliente"
+          aria-label={t("settings.connect.client")}
           onValueChange={(value) => {
             setClient(value as Client)
             reset()
@@ -71,30 +73,27 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
         {client === "claude-ai" ? (
           <>
             <ol className="grid list-decimal gap-2 pl-6 text-base marker:text-muted-foreground">
+              <li>{t("settings.connect.claudeAi.step1")}</li>
               <li>
-                Em Configurações, abra Conectores e adicione um conector
-                personalizado.
+                {t("settings.connect.claudeAi.step2")}{" "}
+                <code className={codeClass}>{mcpUrl}</code>.
               </li>
               <li>
-                Em URL, use <code className={codeClass}>{mcpUrl}</code>.
-              </li>
-              <li>
-                No cabeçalho de requisição, use{" "}
+                {t("settings.connect.claudeAi.step3Before")}{" "}
                 <code className={codeClass}>
                   Authorization: Bearer &lt;token&gt;
                 </code>{" "}
-                com um token seu.
+                {t("settings.connect.claudeAi.step3After")}
               </li>
             </ol>
             <p className="text-xs text-muted-foreground">
-              Em planos Team e Enterprise, o proprietário define o cabeçalho e
-              todos os membros compartilham o mesmo acesso.
+              {t("settings.connect.claudeAi.team")}
             </p>
           </>
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              Rode no terminal, trocando &lt;token&gt; por um token seu.
+              {t("settings.connect.claudeCode.intro")}
             </p>
             <div className="flex items-start gap-2">
               <pre
@@ -107,13 +106,13 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
               </pre>
               <CopyButton
                 copied={isJustCopied}
-                label="Copiar comando"
+                label={t("settings.connect.copyCommand")}
                 onCopy={() => copy(command)}
               />
             </div>
             <CopyStatus
-              copiedText="Comando copiado."
-              failedText="Não foi possível copiar. Selecione o comando e copie."
+              copiedText={t("settings.connect.commandCopied")}
+              failedText={t("settings.connect.commandCopyFailed")}
               isFading={isFading}
               status={copyStatus}
             />
@@ -123,7 +122,7 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="secondary">
-              Fechar
+              {t("common.close")}
             </Button>
           </DialogClose>
         </DialogFooter>

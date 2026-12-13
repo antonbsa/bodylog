@@ -22,12 +22,15 @@ e2eApp.post("/api/test/session", async (c) => {
   const measurements = parseSeedMeasurements(
     await c.req.json().catch(() => null),
   )
-  const user = await new UserRepository(c.env.DB).upsertFromProfile({
-    displayName: "E2E",
-    email: null,
-    provider: "e2e",
-    providerUserId: crypto.randomUUID(),
-  })
+  const user = await new UserRepository(c.env.DB).upsertFromProfile(
+    {
+      displayName: "E2E",
+      email: null,
+      provider: "e2e",
+      providerUserId: crypto.randomUUID(),
+    },
+    "pt-BR",
+  )
   const repository = new MeasurementRepository(c.env.DB, user.id)
 
   for (const measurement of measurements) {

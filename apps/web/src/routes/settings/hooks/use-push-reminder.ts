@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 
+import { useLanguage } from "@/hooks/use-language"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import type { PushSubscriptionRequest } from "@contracts/push"
@@ -23,6 +24,7 @@ export function usePushReminder() {
   const { mutateAsync: saveSubscription } = useSavePushSubscription()
   const { mutateAsync: unsubscribe } = useUnsubscribeDevice()
   const fetchVapidPublicKey = useFetchVapidPublicKey()
+  const { language } = useLanguage()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const isSupported = isPushSupported(window)
@@ -113,7 +115,7 @@ export function usePushReminder() {
     try {
       await (isOn ? disable() : enable())
     } catch (error) {
-      toast.showError(formatApiErrorMessage(error))
+      toast.showError(formatApiErrorMessage(language, error))
     } finally {
       setIsBusy(false)
     }

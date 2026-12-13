@@ -246,7 +246,7 @@ test("hides the bar on the login screen", async ({ page }) => {
   await page.goto("/history")
 
   await expect(
-    page.getByRole("link", { name: "Entrar com GitHub" }),
+    page.getByRole("link", { name: "Sign in with GitHub" }),
   ).toBeVisible()
   await expect(mainNav(page)).toHaveCount(0)
 })
@@ -258,7 +258,7 @@ test("unknown paths show the not-found screen without the bar", async ({
   await page.goto("/rota-inexistente")
 
   await expect(
-    page.getByRole("heading", { name: "404 Not Found" }),
+    page.getByRole("heading", { name: "Página não encontrada" }),
   ).toBeVisible()
   await expect(mainNav(page)).toHaveCount(0)
 })

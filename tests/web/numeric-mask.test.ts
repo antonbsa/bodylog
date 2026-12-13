@@ -19,16 +19,20 @@ function type(text: string, maxDigits = 4, start = ""): string {
 
 describe("numeric mask", () => {
   it("fills digits from the right with a fixed decimal", () => {
-    expect(formatMaskedDigits(type("724"), 1)).toBe("72,4")
-    expect(formatMaskedDigits(type("7"), 1)).toBe("0,7")
-    expect(formatMaskedDigits("", 1)).toBe("")
-    expect(formatMaskedDigits(type("1700"), 0)).toBe("1700")
+    expect(formatMaskedDigits(type("724"), 1, ",")).toBe("72,4")
+    expect(formatMaskedDigits(type("7"), 1, ",")).toBe("0,7")
+    expect(formatMaskedDigits("", 1, ",")).toBe("")
+    expect(formatMaskedDigits(type("1700"), 0, ",")).toBe("1700")
+  })
+
+  it("shows the language's decimal separator", () => {
+    expect(formatMaskedDigits(type("724"), 1, ".")).toBe("72.4")
   })
 
   it("drops leading zeros but keeps a lone zero", () => {
     expect(type("0072")).toBe("72")
     expect(type("0")).toBe("0")
-    expect(formatMaskedDigits(type("0"), 1)).toBe("0,0")
+    expect(formatMaskedDigits(type("0"), 1, ",")).toBe("0,0")
   })
 
   it("caps the digit count", () => {

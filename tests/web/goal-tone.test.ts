@@ -36,7 +36,7 @@ function tone(
 ) {
   return getChipTone(
     key,
-    getVariationChip(current, previous, "kg"),
+    getVariationChip("pt-BR", current, previous, "kg"),
     { current, previous },
     g,
   )

@@ -1,3 +1,4 @@
+import type { Language } from "@contracts/auth"
 import { jointCatalogEntry, METRIC_CATALOG } from "@/lib/metric-catalog"
 import { getVariationChip, type VariationChip } from "@/lib/dashboard-summary"
 import {
@@ -249,14 +250,16 @@ export function getPeriodAverage(points: MetricPoint[]): number {
 
 /** Last week's average against the first; "Sem comparação" with fewer than two weeks. */
 export function getWindowChip(
+  language: Language,
   weeks: WeeklyAverage[],
   metric: TrendMetric,
 ): VariationChip {
   if (weeks.length < 2) {
-    return getVariationChip(null, null, metric.changeUnit)
+    return getVariationChip(language, null, null, metric.changeUnit)
   }
 
   return getVariationChip(
+    language,
     weeks[weeks.length - 1].average,
     weeks[0].average,
     metric.changeUnit,

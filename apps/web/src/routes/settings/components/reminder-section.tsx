@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useUpdateProfile } from "@/hooks/use-session-user"
 import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
+import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { ReminderTimeDialog } from "@/routes/settings/components/reminder-time-dialog"
 import {
@@ -20,6 +21,7 @@ import {
 /** Settings group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {
   const toast = useToast()
+  const { language, t } = useLanguage()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
     usePushReminder()
   const [isTimeDialogOpen, setIsTimeDialogOpen] = useState(false)
@@ -33,10 +35,11 @@ export function ReminderSection() {
     saveTime.mutate(
       { reminderTime },
       {
-        onError: (error) => toast.showError(formatApiErrorMessage(error)),
+        onError: (error) =>
+          toast.showError(formatApiErrorMessage(language, error)),
         onSuccess: () => {
           setIsTimeDialogOpen(false)
-          toast.showSuccess("Horário salvo")
+          toast.showSuccess(t("settings.reminder.timeSaved"))
         },
       },
     )
@@ -53,7 +56,7 @@ export function ReminderSection() {
       <SettingsSection
         className="divide-y-0"
         id="reminder-title"
-        title="Lembrete"
+        title={t("settings.reminder.section")}
       >
         <Label
           className={cn(settingsRowClass, "cursor-pointer font-normal")}
@@ -62,13 +65,13 @@ export function ReminderSection() {
           <SettingsRowText
             note={
               !isSupported
-                ? "Instale o app na tela de início para receber lembretes"
+                ? t("settings.reminder.unsupported")
                 : isDenied
-                  ? "Permita as notificações nas configurações do sistema ou do navegador."
+                  ? t("settings.reminder.denied")
                   : null
             }
           >
-            Lembrar de registrar
+            {t("settings.reminder.label")}
           </SettingsRowText>
           {/* Mounting only once the state is known keeps the switch and time row from animating on load. */}
           {isOn === null ? (
@@ -90,8 +93,10 @@ export function ReminderSection() {
                 onClick={() => setIsTimeDialogOpen(true)}
                 type="button"
               >
-                <SettingsRowText note={`Fuso: ${timeZone}`}>
-                  Horário
+                <SettingsRowText
+                  note={t("settings.reminder.timeZone", { timeZone })}
+                >
+                  {t("settings.reminder.time")}
                 </SettingsRowText>
                 <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
                   {time}

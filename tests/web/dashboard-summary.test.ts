@@ -12,11 +12,11 @@ import type { WeekSummary, WeeklyAverages } from "../../contracts/dashboard"
 
 describe("getVariationChip", () => {
   it("shows the direction word and the magnitude with the unit", () => {
-    expect(getVariationChip(73.4, 73, "kg")).toEqual({
+    expect(getVariationChip("pt-BR", 73.4, 73, "kg")).toEqual({
       direction: "up",
       text: "Subiu 0,4 kg",
     })
-    expect(getVariationChip(14.2, 14.5, "p.p.")).toEqual({
+    expect(getVariationChip("pt-BR", 14.2, 14.5, "p.p.")).toEqual({
       direction: "down",
       text: "Caiu 0,3 p.p.",
     })
@@ -37,19 +37,19 @@ describe("getVariationChip", () => {
       waistCm: "cm",
       weightKg: "kg",
     })
-    expect(getVariationChip(81, 82.5, units.waistCm)).toMatchObject({
+    expect(getVariationChip("pt-BR", 81, 82.5, units.waistCm)).toMatchObject({
       text: "Caiu 1,5 cm",
     })
-    expect(getVariationChip(7.5, 7, units.sleepHours)).toMatchObject({
+    expect(getVariationChip("pt-BR", 7.5, 7, units.sleepHours)).toMatchObject({
       text: "Subiu 0,5 h",
     })
-    expect(getVariationChip(4, 3, units.disposition)).toMatchObject({
+    expect(getVariationChip("pt-BR", 4, 3, units.disposition)).toMatchObject({
       text: "Subiu 1,0 pts",
     })
   })
 
   it("words a stable change as Estável", () => {
-    expect(getVariationChip(73.04, 73, "kg")).toEqual({
+    expect(getVariationChip("pt-BR", 73.04, 73, "kg")).toEqual({
       direction: "stable",
       text: "Estável",
     })
@@ -58,10 +58,10 @@ describe("getVariationChip", () => {
   it("has no comparison when either week lacks the metric", () => {
     const none = { direction: "none", text: "Sem comparação" }
 
-    expect(getVariationChip(null, 73, "kg")).toEqual(none)
-    expect(getVariationChip(73, null, "kg")).toEqual(none)
-    expect(getVariationChip(undefined, 73, "kg")).toEqual(none)
-    expect(getVariationChip(73, undefined, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", null, 73, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", 73, null, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", undefined, 73, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", 73, undefined, "kg")).toEqual(none)
   })
 })
 

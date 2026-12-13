@@ -39,7 +39,8 @@ const WEB_BARREL_IMPORTS = [
   },
   {
     name: "react-day-picker/locale",
-    message: 'Import the locale from "react-day-picker/locale/pt-BR".',
+    message:
+      'Import each locale from its own path: "react-day-picker/locale/en-US", "react-day-picker/locale/es" or "react-day-picker/locale/pt-BR".',
   },
 ]
 // Selectors every api file gets.
