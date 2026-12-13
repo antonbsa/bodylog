@@ -79,6 +79,8 @@ describe("header aliases", () => {
     ["joint_pain_lower_back", "jointPain:lowerBack"],
     ["notas", "notes"],
     ["Fecha", "date"],
+    ["Metabolismo", "restingMetabolismKcal"],
+    ["Pesaje fuera de protocolo", "offProtocol"],
     ["Peso", "weightKg"],
     ["Grasa corporal", "bodyFatPercentage"],
     ["Cintura", "waistCm"],

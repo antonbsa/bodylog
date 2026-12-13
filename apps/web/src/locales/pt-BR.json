@@ -59,7 +59,7 @@
   "settings.csvFormat.requiredAnd": "e",
   "settings.csvFormat.requiredWeight": "Peso",
   "settings.csvFormat.dates": "Datas em DD/MM/AAAA ou AAAA-MM-DD.",
-  "settings.csvFormat.recognized": "Colunas reconhecidas pelo nome do cabeçalho: Data, Peso, Gordura, Músculo, Metabolismo basal, Cintura, Sono, Disposição e Notas. Os nomes do arquivo exportado pelo app também funcionam.",
+  "settings.csvFormat.recognized": "Colunas reconhecidas pelo nome do cabeçalho: Data, Peso, Gordura, Músculo, Metabolismo basal, Cintura, Sono, Disposição e Notas. Os nomes em espanhol e os do arquivo exportado pelo app também funcionam.",
   "settings.csvFormat.numbers": "Números com ponto ou vírgula decimal, sem unidades (72,5 e não 72,5 kg). O ponto de milhar só vale no metabolismo basal (1.696). O separador pode ser vírgula ou ponto e vírgula.",
   "settings.csvFormat.ignored": "Colunas desconhecidas, como IMC, são ignoradas. Colunas ausentes e células vazias mantêm o valor já salvo.",
   "settings.csvFormat.preview": "Antes de gravar, o app mostra uma prévia para você confirmar.",
