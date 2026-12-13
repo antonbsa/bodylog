@@ -517,24 +517,31 @@ describe("GET /import-format.md", () => {
     }
 
     for (const { max, min } of Object.values(MEASUREMENT_LIMITS)) {
-      expect(text).toContain(`${min} a ${max}`)
+      expect(text).toContain(`${min} to ${max}`)
     }
   })
 
   it("explains the flags and that a CSV can't clear them", async () => {
     const { text } = await getPage()
 
-    expect(text).toContain("nunca desmarcar")
-    expect(text).toContain("`1`, `true`, `sim` ou `x`")
-    expect(text).toContain("3 muito (5 ou mais)")
+    expect(text).toContain("never clear it")
+    expect(text).toContain("`1`, `true`, `sim` or `x`")
+    expect(text).toContain("3 a lot (5 or more)")
   })
 
   it("tells the agent to drop what doesn't fit and never to ask", async () => {
     const { text } = await getPage()
 
-    expect(text).not.toMatch(/pergunte/i)
-    expect(text).toContain("ano atual")
-    expect(text).toContain("a lista do que ficou de fora")
+    expect(text).toContain("don't ask questions")
+    expect(text).toContain("current year")
+    expect(text).toContain("the list of what was left out")
+  })
+
+  it("is English prose outside the accepted aliases", async () => {
+    const { text } = await getPage()
+    const prose = text.replace(/`[^`]*`/g, "")
+
+    expect(prose).not.toMatch(/[ãçáéíóúâêôõà]/i)
   })
 
   it("has an example CSV that passes the import preview", async () => {
