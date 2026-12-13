@@ -85,7 +85,7 @@ export function LoginScreen() {
           {import.meta.env.DEV ? (
             <Button
               busy={isSubmitting}
-              busyLabel="Entrando…"
+              busyLabel="Entrando"
               disabled={isSubmitting}
               onClick={handleDevLogin}
               type="button"

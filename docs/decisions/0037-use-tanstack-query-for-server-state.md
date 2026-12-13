@@ -12,7 +12,7 @@ Accepted
 
 ## Context
 
-Each screen fetched its own data with hand-written effects and no shared cache. On `/registro` the form emptied, showed "Carregando…" and refilled on every day change, and every tab switch refetched from an empty state.
+Each screen fetched its own data with hand-written effects and no shared cache. On `/registro` the form emptied, showed "Carregando" and refilled on every day change, and every tab switch refetched from an empty state.
 
 ## Decision
 

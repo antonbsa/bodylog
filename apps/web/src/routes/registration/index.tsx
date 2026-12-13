@@ -327,7 +327,7 @@ export function RegistrationScreen() {
 
   const badge = isLoading ? (
     <span className={badgeClass(true)} role="status">
-      <LoadingText>Carregando…</LoadingText>
+      <LoadingText>Carregando</LoadingText>
     </span>
   ) : loadError ? null : isEditing ? (
     <span className={badgeClass(true)} role="status">
@@ -605,7 +605,7 @@ export function RegistrationScreen() {
       >
         <Button
           busy={isSubmitting}
-          busyLabel={isEditing ? "Atualizando…" : "Salvando…"}
+          busyLabel={isEditing ? "Atualizando" : "Salvando"}
           disabled={isBusy || data === null || isUnchangedEdit}
           form="registration-form"
           className="w-full"
@@ -636,7 +636,7 @@ export function RegistrationScreen() {
       />
       <ConfirmationDialog
         confirmLabel="Excluir"
-        confirmingLabel="Excluindo…"
+        confirmingLabel="Excluindo"
         description="Esta medida será removida do histórico."
         isConfirming={isDeleting}
         onConfirm={handleDelete}

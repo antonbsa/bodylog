@@ -11,7 +11,7 @@ export function AuthGate() {
     return (
       <main className="grid flex-1 place-items-center text-muted-foreground">
         <p>
-          <LoadingText>Carregando…</LoadingText>
+          <LoadingText>Carregando</LoadingText>
         </p>
       </main>
     )

@@ -395,7 +395,7 @@ test("saving shows a spinner and keeps the footer button width", async ({
 
   await save.click()
 
-  const saving = page.getByRole("button", { name: "Salvando…" })
+  const saving = page.getByRole("button", { name: "Salvando" })
   const spinner = saving.locator('[data-slot="spinner"]')
 
   await expect(spinner).toBeVisible()
@@ -835,7 +835,7 @@ test("moving to the previous day shows its prefetched values without loading", a
     timeout: 500,
   })
   await expect(field(page, "Peso")).toHaveValue("72,6")
-  await expect(page.getByText("Carregando…")).toHaveCount(0)
+  await expect(page.getByText("Carregando")).toHaveCount(0)
 })
 
 test("returning to a visited day shows its values immediately", async ({
@@ -858,7 +858,7 @@ test("returning to a visited day shows its values immediately", async ({
     timeout: 500,
   })
   await expect(field(page, "Peso")).toHaveValue("72,0")
-  await expect(page.getByText("Carregando…")).toHaveCount(0)
+  await expect(page.getByText("Carregando")).toHaveCount(0)
 })
 
 test("the mode badge sits in the header and follows the loading and edit states", async ({
@@ -869,7 +869,7 @@ test("the mode badge sits in the header and follows the loading and edit states"
 
   const header = page.locator("header")
 
-  await expect(header.getByText("Carregando…")).toBeVisible()
+  await expect(header.getByText("Carregando")).toBeVisible()
   await expect(header.locator('[data-slot="spinner"]')).toBeVisible()
   await expect(header.locator('[data-slot="spinner"]')).toHaveAttribute(
     "aria-hidden",

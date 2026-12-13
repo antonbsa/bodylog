@@ -400,7 +400,7 @@ test("export shows progress text without moving the row", async ({ page }) => {
 
   await button.click()
 
-  const loading = page.getByRole("button", { name: "Exportando…" })
+  const loading = page.getByRole("button", { name: "Exportando" })
   const spinner = loading.locator('[data-slot="spinner"]')
 
   await expect(loading).toBeDisabled()
@@ -742,7 +742,7 @@ async function openSlowLogoutDialog(page: Page) {
   await confirm.click()
 
   return {
-    confirm: dialog.getByRole("button", { name: "Saindo…" }),
+    confirm: dialog.getByRole("button", { name: "Saindo" }),
     labelWidth,
     release,
   }

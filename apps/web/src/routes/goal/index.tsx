@@ -125,7 +125,7 @@ export function GoalScreen() {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          <LoadingText>Carregando…</LoadingText>
+          <LoadingText>Carregando</LoadingText>
         </p>
       )}
     </GoalPage>
@@ -224,7 +224,7 @@ function GoalEditor({
         >
           <Button
             busy={isSaving}
-            busyLabel="Salvando…"
+            busyLabel="Salvando"
             className="w-full"
             disabled={isSaving || isUnchangedEdit || isLoadingReference}
             form="goal-form"
