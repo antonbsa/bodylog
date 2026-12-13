@@ -44,15 +44,20 @@ export type GoalField =
   | "targetWaistCm"
   | "startDate"
 
+/** The codes a goal's domain rules answer with. */
+export type GoalErrorCode = Exclude<
+  Extract<ErrorCode, `GOAL_${string}`>,
+  "GOAL_NOT_FOUND"
+>
+
 export type GoalValidation =
   | { ok: true; value: GoalInput }
   | {
       ok: false
       field: GoalField
-      /** Stable code the clients translate; `message` stays the pt-BR text until they do. */
-      code: ErrorCode
+      /** The rule that failed; clients translate it with `params`. */
+      code: GoalErrorCode
       params?: ErrorParams
-      message: string
     }
 
 const GOAL_TYPES: readonly GoalType[] = ["lose", "gain", "maintain"]
@@ -141,21 +146,18 @@ const SECONDARY_FIELDS = [
   {
     field: "targetBodyFatPercentage",
     limit: "bodyFatPercentage",
-    label: "gordura corporal",
     metric: "bodyFat",
     start: "bodyFatPercentage",
   },
   {
     field: "targetMusclePercentage",
     limit: "musclePercentage",
-    label: "músculo",
     metric: "muscle",
     start: "musclePercentage",
   },
   {
     field: "targetWaistCm",
     limit: "waistCm",
-    label: "cintura",
     metric: "waist",
     start: "waistCm",
   },
@@ -163,11 +165,10 @@ const SECONDARY_FIELDS = [
 
 function fail(
   field: GoalField,
-  code: ErrorCode,
-  message: string,
+  code: GoalErrorCode,
   params?: ErrorParams,
 ): GoalValidation {
-  return { ok: false, field, code, message, ...(params && { params }) }
+  return { ok: false, field, code, ...(params && { params }) }
 }
 
 function isNumber(value: unknown): value is number {
@@ -178,27 +179,8 @@ function isUnset(value: unknown): boolean {
   return value === undefined || value === null
 }
 
-/** Messages are pt-BR, so decimals use a comma. */
-function decimalComma(value: number): string {
-  return String(value).replace(".", ",")
-}
-
 function limitParams(limit: { min: number; max: number }): ErrorParams {
   return { min: limit.min, max: limit.max }
-}
-
-function limitMessage(
-  label: string,
-  limit: { min: number; max: number },
-): string {
-  return `${label} precisa estar entre ${decimalComma(limit.min)} e ${decimalComma(limit.max)}.`
-}
-
-/** `YYYY-MM-DD` as the `DD/MM/AAAA` the messages show. */
-function formatDateBr(date: string): string {
-  const [year, month, day] = date.split("-")
-
-  return `${day}/${month}/${year}`
 }
 
 /**
@@ -217,26 +199,17 @@ export function validateGoalInput(
   const type = raw.type as GoalType
 
   if (!GOAL_TYPES.includes(type)) {
-    return fail(
-      "type",
-      "GOAL_TYPE_REQUIRED",
-      "Escolha Perder, Ganhar ou Manter.",
-    )
+    return fail("type", "GOAL_TYPE_REQUIRED")
   }
 
   if (!isNumber(raw.targetWeightKg)) {
-    return fail(
-      "targetWeightKg",
-      "GOAL_TARGET_WEIGHT_REQUIRED",
-      "Informe o peso alvo.",
-    )
+    return fail("targetWeightKg", "GOAL_TARGET_WEIGHT_REQUIRED")
   }
 
   if (!isWithinMeasurementLimit("weightKg", raw.targetWeightKg)) {
     return fail(
       "targetWeightKg",
       "GOAL_TARGET_WEIGHT_OUT_OF_RANGE",
-      limitMessage("O peso alvo", MEASUREMENT_LIMITS.weightKg),
       limitParams(MEASUREMENT_LIMITS.weightKg),
     )
   }
@@ -254,46 +227,26 @@ export function validateGoalInput(
 
   if (type === "maintain") {
     if (!isNumber(raw.toleranceKg) || raw.toleranceKg <= 0) {
-      return fail(
-        "toleranceKg",
-        "GOAL_TOLERANCE_INVALID",
-        "Informe uma tolerância maior que zero.",
-      )
+      return fail("toleranceKg", "GOAL_TOLERANCE_INVALID")
     }
 
     if (!isUnset(raw.deadline) || !isUnset(raw.weeklyRateKg)) {
-      return fail(
-        "deadline",
-        "GOAL_MAINTAIN_HAS_PACE",
-        "Manter peso não tem prazo nem ritmo semanal.",
-      )
+      return fail("deadline", "GOAL_MAINTAIN_HAS_PACE")
     }
 
     value.toleranceKg = raw.toleranceKg
   } else {
     if (!isUnset(raw.deadline) && !isUnset(raw.weeklyRateKg)) {
-      return fail(
-        "deadline",
-        "GOAL_DEADLINE_AND_RATE_BOTH_SET",
-        "Escolha prazo ou ritmo semanal, não os dois.",
-      )
+      return fail("deadline", "GOAL_DEADLINE_AND_RATE_BOTH_SET")
     }
 
     if (!isUnset(raw.deadline)) {
       if (!isDateOnly(raw.deadline)) {
-        return fail(
-          "deadline",
-          "GOAL_DEADLINE_INVALID",
-          "Informe um prazo válido.",
-        )
+        return fail("deadline", "GOAL_DEADLINE_INVALID")
       }
 
       if (raw.deadline <= today && raw.deadline !== saved?.deadline) {
-        return fail(
-          "deadline",
-          "GOAL_DEADLINE_NOT_FUTURE",
-          "O prazo precisa ser uma data futura.",
-        )
+        return fail("deadline", "GOAL_DEADLINE_NOT_FUTURE")
       }
 
       value.deadline = raw.deadline
@@ -301,28 +254,21 @@ export function validateGoalInput(
 
     if (!isUnset(raw.weeklyRateKg)) {
       if (!isNumber(raw.weeklyRateKg) || raw.weeklyRateKg <= 0) {
-        return fail(
-          "weeklyRateKg",
-          "GOAL_WEEKLY_RATE_INVALID",
-          "Informe um ritmo semanal maior que zero.",
-        )
+        return fail("weeklyRateKg", "GOAL_WEEKLY_RATE_INVALID")
       }
 
       // The form's two-decimal precision; a smaller rate would imply a deadline beyond the Date range
       if (raw.weeklyRateKg < MIN_WEEKLY_RATE_KG) {
-        return fail(
-          "weeklyRateKg",
-          "GOAL_WEEKLY_RATE_TOO_SMALL",
-          "Informe um ritmo semanal de pelo menos 0,01 kg.",
-          { min: MIN_WEEKLY_RATE_KG },
-        )
+        return fail("weeklyRateKg", "GOAL_WEEKLY_RATE_TOO_SMALL", {
+          min: MIN_WEEKLY_RATE_KG,
+        })
       }
 
       value.weeklyRateKg = raw.weeklyRateKg
     }
   }
 
-  for (const { field, limit, label, metric } of SECONDARY_FIELDS) {
+  for (const { field, limit, metric } of SECONDARY_FIELDS) {
     const target = raw[field]
 
     if (isUnset(target)) {
@@ -330,12 +276,10 @@ export function validateGoalInput(
     }
 
     if (!isNumber(target) || !isWithinMeasurementLimit(limit, target)) {
-      return fail(
-        field,
-        "GOAL_SECONDARY_TARGET_OUT_OF_RANGE",
-        limitMessage(`O alvo de ${label}`, MEASUREMENT_LIMITS[limit]),
-        { metric, ...limitParams(MEASUREMENT_LIMITS[limit]) },
-      )
+      return fail(field, "GOAL_SECONDARY_TARGET_OUT_OF_RANGE", {
+        metric,
+        ...limitParams(MEASUREMENT_LIMITS[limit]),
+      })
     }
 
     value[field] = target
@@ -345,19 +289,11 @@ export function validateGoalInput(
   const startDate = isUnset(raw.startDate) ? today : raw.startDate
 
   if (!isDateOnly(startDate)) {
-    return fail(
-      "startDate",
-      "GOAL_START_DATE_INVALID",
-      "Informe uma data de início válida.",
-    )
+    return fail("startDate", "GOAL_START_DATE_INVALID")
   }
 
   if (startDate > today) {
-    return fail(
-      "startDate",
-      "GOAL_START_DATE_IN_FUTURE",
-      "A data de início não pode ser no futuro.",
-    )
+    return fail("startDate", "GOAL_START_DATE_IN_FUTURE")
   }
 
   if (
@@ -366,27 +302,17 @@ export function validateGoalInput(
     startDate !== saved?.startDate
   ) {
     return minStart.reason === "first_weight"
-      ? fail(
-          "startDate",
-          "GOAL_START_BEFORE_FIRST_WEIGHT",
-          `A meta precisa começar a partir de ${formatDateBr(minStart.date)}, data do primeiro registro de peso.`,
-          { date: minStart.date },
-        )
-      : fail(
-          "startDate",
-          "GOAL_START_BEFORE_PREVIOUS_GOAL_END",
-          `A meta precisa começar depois de ${formatDateBr(addDays(minStart.date, -1))}, quando a meta anterior terminou.`,
-          { date: addDays(minStart.date, -1) },
-        )
+      ? fail("startDate", "GOAL_START_BEFORE_FIRST_WEIGHT", {
+          date: minStart.date,
+        })
+      : fail("startDate", "GOAL_START_BEFORE_PREVIOUS_GOAL_END", {
+          date: addDays(minStart.date, -1),
+        })
   }
 
   // Only a saved deadline can be past, so only it can fall on or before the start
   if (value.deadline != null && value.deadline <= startDate) {
-    return fail(
-      "startDate",
-      "GOAL_START_AFTER_DEADLINE",
-      "A meta precisa começar antes do prazo.",
-    )
+    return fail("startDate", "GOAL_START_AFTER_DEADLINE")
   }
 
   if (!isUnset(raw.startDate)) {
@@ -416,32 +342,22 @@ export function validateGoalAgainstStart(
   start: GoalMetricValues,
 ): GoalValidation {
   if (start.weightKg === null) {
-    return fail(
-      "targetWeightKg",
-      "GOAL_NO_WEIGHT_RECORD",
-      "Registre uma medida antes de definir uma meta.",
-    )
+    return fail("targetWeightKg", "GOAL_NO_WEIGHT_RECORD")
   }
 
   if (input.type === "lose" && input.targetWeightKg >= start.weightKg) {
-    return fail(
-      "targetWeightKg",
-      "GOAL_LOSE_TARGET_NOT_BELOW_CURRENT",
-      `Para perder peso, a meta precisa ser menor que o peso atual (${decimalComma(start.weightKg)} kg).`,
-      { current: start.weightKg },
-    )
+    return fail("targetWeightKg", "GOAL_LOSE_TARGET_NOT_BELOW_CURRENT", {
+      current: start.weightKg,
+    })
   }
 
   if (input.type === "gain" && input.targetWeightKg <= start.weightKg) {
-    return fail(
-      "targetWeightKg",
-      "GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT",
-      `Para ganhar peso, a meta precisa ser maior que o peso atual (${decimalComma(start.weightKg)} kg).`,
-      { current: start.weightKg },
-    )
+    return fail("targetWeightKg", "GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT", {
+      current: start.weightKg,
+    })
   }
 
-  for (const { field, label, metric, start: startKey } of SECONDARY_FIELDS) {
+  for (const { field, metric, start: startKey } of SECONDARY_FIELDS) {
     const target = input[field]
     const startValue = start[startKey]
 
@@ -450,12 +366,10 @@ export function validateGoalAgainstStart(
     }
 
     if (target === startValue) {
-      return fail(
-        field,
-        "GOAL_SECONDARY_TARGET_EQUALS_CURRENT",
-        `O alvo de ${label} precisa ser diferente do valor atual (${decimalComma(startValue)}).`,
-        { metric, current: startValue },
-      )
+      return fail(field, "GOAL_SECONDARY_TARGET_EQUALS_CURRENT", {
+        metric,
+        current: startValue,
+      })
     }
   }
 

@@ -59,9 +59,9 @@ export class InternalServerError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Tente novamente. Se o problema continuar, revise os logs.",
+        action: "Try again. If the problem persists, check the logs.",
         code: "INTERNAL_ERROR",
-        message: "Erro interno inesperado.",
+        message: "Unexpected internal error.",
         name: "InternalServerError",
         statusCode: 500,
       },
@@ -74,9 +74,9 @@ export class ServiceError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Verifique se o serviço está disponível e tente novamente.",
+        action: "Check that the service is available and try again.",
         code: "SERVICE_UNAVAILABLE",
-        message: "Serviço indisponível no momento.",
+        message: "Service unavailable.",
         name: "ServiceError",
         statusCode: 503,
       },
@@ -89,9 +89,9 @@ export class MethodNotAllowedError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Verifique se o método HTTP usado é compatível com a rota.",
+        action: "Check that the HTTP method is supported by the route.",
         code: "METHOD_NOT_ALLOWED",
-        message: "Método não permitido para este endpoint.",
+        message: "Method not allowed for this endpoint.",
         name: "MethodNotAllowedError",
         statusCode: 405,
       },
@@ -104,9 +104,9 @@ export class ValidationError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Revise os dados enviados e tente novamente.",
+        action: "Check the data sent and try again.",
         code: "VALIDATION_FAILED",
-        message: "Dados inválidos.",
+        message: "Invalid data.",
         name: "ValidationError",
         statusCode: 400,
       },
@@ -119,9 +119,9 @@ export class UnauthorizedError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Entre novamente para continuar.",
+        action: "Sign in again to continue.",
         code: "SESSION_INVALID",
-        message: "Sessão inválida ou expirada.",
+        message: "Invalid or expired session.",
         name: "UnauthorizedError",
         statusCode: 401,
       },
@@ -134,9 +134,9 @@ export class NotFoundError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Verifique o identificador e tente novamente.",
+        action: "Check the identifier and try again.",
         code: "RESOURCE_NOT_FOUND",
-        message: "Recurso não encontrado.",
+        message: "Resource not found.",
         name: "NotFoundError",
         statusCode: 404,
       },

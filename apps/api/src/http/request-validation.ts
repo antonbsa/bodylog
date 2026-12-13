@@ -2,7 +2,7 @@ import type { Context } from "hono"
 import type * as z from "zod"
 
 import type { ErrorCode, ErrorParams } from "../../../../contracts/http"
-import type { GoalValidation } from "../../../../domain/goal"
+import type { GoalErrorCode, GoalValidation } from "../../../../domain/goal"
 import { NotFoundError, ValidationError } from "../../../../infra/errors"
 import { API_TOKEN_NAME_MAX_LENGTH } from "../../../../domain/api-token"
 
@@ -29,55 +29,55 @@ type NotFoundErrorCode =
 
 const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   DUPLICATE_API_TOKEN_NAME: {
-    action: "Escolha outro nome para o token.",
-    message: "Já existe um token com esse nome.",
+    action: "Choose another token name.",
+    message: "A token with that name already exists.",
   },
   INVALID_API_TOKEN_NAME: {
-    action: `Use um nome de 1 a ${API_TOKEN_NAME_MAX_LENGTH} caracteres.`,
-    message: "Nome do token inválido.",
+    action: `Use a name of 1 to ${API_TOKEN_NAME_MAX_LENGTH} characters.`,
+    message: "Invalid token name.",
   },
   INVALID_DATE: {
-    action: "Use uma data real do calendário no formato YYYY-MM-DD.",
-    message: "Data inválida.",
+    action: "Use a real calendar date in the format YYYY-MM-DD.",
+    message: "Invalid date.",
   },
   INVALID_GOALS_RANGE: {
-    action: "Use uma data inicial anterior ou igual à data final.",
-    message: "Período inválido.",
+    action: "Use a start date on or before the end date.",
+    message: "Invalid range.",
   },
   INVALID_MEASUREMENT_ID: {
-    action: "Atualize o histórico e tente novamente.",
-    message: "Identificador da medida inválido.",
+    action: "Refresh the history and try again.",
+    message: "Invalid measurement id.",
   },
   INVALID_MEASUREMENT_INPUT: {
-    action: "Revise os campos da medida e tente novamente.",
-    message: "Dados da medida inválidos.",
+    action: "Check the measurement fields and try again.",
+    message: "Invalid measurement data.",
   },
   INVALID_MEASUREMENTS_QUERY: {
-    action: "Revise os filtros de listagem e tente novamente.",
-    message: "Parâmetros de listagem inválidos.",
+    action: "Check the list filters and try again.",
+    message: "Invalid list parameters.",
   },
   INVALID_PROFILE_INPUT: {
-    action: "Revise os dados do perfil e tente novamente.",
-    message: "Dados do perfil inválidos.",
+    action: "Check the profile data and try again.",
+    message: "Invalid profile data.",
   },
   INVALID_PUSH_SUBSCRIPTION: {
-    action: "Ative o lembrete de novo e tente outra vez.",
-    message: "Inscrição de notificações inválida.",
+    action: "Enable the reminder again and retry.",
+    message: "Invalid push subscription.",
   },
 }
 
 const NOT_FOUND_ERROR_DETAILS: Record<NotFoundErrorCode, ErrorDetails> = {
   API_TOKEN_NOT_FOUND: {
-    action: "Atualize a lista de tokens e tente novamente.",
-    message: "Token não encontrado.",
+    action: "Refresh the token list and try again.",
+    message: "Token not found.",
   },
   GOAL_NOT_FOUND: {
-    action: "Defina uma meta e tente novamente.",
-    message: "Você não tem uma meta ativa.",
+    action: "Set a goal and try again.",
+    message: "There is no active goal.",
   },
   MEASUREMENT_NOT_FOUND: {
-    action: "Atualize o histórico e tente novamente.",
-    message: "Medida não encontrada.",
+    action: "Refresh the history and try again.",
+    message: "Measurement not found.",
   },
 }
 
@@ -131,14 +131,50 @@ export function createNotFoundError(code: NotFoundErrorCode): NotFoundError {
   return new NotFoundError({ ...NOT_FOUND_ERROR_DETAILS[code], code })
 }
 
-/** A goal the domain rules refuse; `message` is the domain's own pt-BR text. */
+const GOAL_ERROR_MESSAGES: Record<
+  GoalErrorCode,
+  (params: ErrorParams) => string
+> = {
+  GOAL_TYPE_REQUIRED: () => "Choose lose, gain or maintain.",
+  GOAL_TARGET_WEIGHT_REQUIRED: () => "The target weight is required.",
+  GOAL_TARGET_WEIGHT_OUT_OF_RANGE: (p) =>
+    `The target weight must be between ${p.min} and ${p.max}.`,
+  GOAL_TOLERANCE_INVALID: () => "The tolerance must be greater than zero.",
+  GOAL_MAINTAIN_HAS_PACE: () =>
+    "A maintain goal has no deadline or weekly rate.",
+  GOAL_DEADLINE_AND_RATE_BOTH_SET: () =>
+    "Choose a deadline or a weekly rate, not both.",
+  GOAL_DEADLINE_INVALID: () => "The deadline must be a valid date.",
+  GOAL_DEADLINE_NOT_FUTURE: () => "The deadline must be a future date.",
+  GOAL_WEEKLY_RATE_INVALID: () => "The weekly rate must be greater than zero.",
+  GOAL_WEEKLY_RATE_TOO_SMALL: (p) =>
+    `The weekly rate must be at least ${p.min} kg.`,
+  GOAL_SECONDARY_TARGET_OUT_OF_RANGE: (p) =>
+    `The ${p.metric} target must be between ${p.min} and ${p.max}.`,
+  GOAL_START_DATE_INVALID: () => "The start date must be a valid date.",
+  GOAL_START_DATE_IN_FUTURE: () => "The start date cannot be in the future.",
+  GOAL_START_BEFORE_FIRST_WEIGHT: (p) =>
+    `The goal must start on or after ${p.date}, the first weight record.`,
+  GOAL_START_BEFORE_PREVIOUS_GOAL_END: (p) =>
+    `The goal must start after ${p.date}, when the previous goal ended.`,
+  GOAL_START_AFTER_DEADLINE: () => "The goal must start before its deadline.",
+  GOAL_NO_WEIGHT_RECORD: () => "Record a weight before setting a goal.",
+  GOAL_LOSE_TARGET_NOT_BELOW_CURRENT: (p) =>
+    `To lose weight, the target must be below the current weight (${p.current} kg).`,
+  GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT: (p) =>
+    `To gain weight, the target must be above the current weight (${p.current} kg).`,
+  GOAL_SECONDARY_TARGET_EQUALS_CURRENT: (p) =>
+    `The ${p.metric} target must differ from the current value (${p.current}).`,
+}
+
+/** A goal the domain rules refuse, with the English developer text of its code. */
 export function createGoalValidationError(
   failure: Extract<GoalValidation, { ok: false }>,
 ): ValidationError {
   return new ValidationError({
-    action: "Revise os dados da meta e tente novamente.",
+    action: "Check the goal data and try again.",
     code: failure.code,
-    message: failure.message,
+    message: GOAL_ERROR_MESSAGES[failure.code](failure.params ?? {}),
     params: failure.params,
   })
 }
@@ -146,9 +182,9 @@ export function createGoalValidationError(
 /** The goal start date the request carries is unusable (not a date, or in the future). */
 export function createGoalStartDateError(): ValidationError {
   return new ValidationError({
-    action: "Revise os dados da meta e tente novamente.",
+    action: "Check the goal data and try again.",
     code: "INVALID_GOAL_START_DATE",
-    message: "Informe uma data de início válida, que não seja no futuro.",
+    message: "Use a valid start date that is not in the future.",
   })
 }
 
@@ -160,7 +196,7 @@ export function createCsvFileError(details: {
 }): ValidationError {
   return new ValidationError({
     ...details,
-    action: details.action ?? "Revise o arquivo CSV e tente novamente.",
+    action: details.action ?? "Check the CSV file and try again.",
   })
 }
 
@@ -168,21 +204,21 @@ export function createCsvInvalidRowsError(
   invalidRows: number,
 ): ValidationError {
   return new ValidationError({
-    action: "Corrija o arquivo ou pule as linhas inválidas na importação.",
+    action: "Fix the file or skip the invalid rows when importing.",
     code: "CSV_INVALID_ROWS",
     message:
       invalidRows === 1
-        ? "O arquivo tem 1 linha inválida. Nenhuma medida foi importada."
-        : `O arquivo tem ${invalidRows} linhas inválidas. Nenhuma medida foi importada.`,
+        ? "The file has 1 invalid row. No measurements were imported."
+        : `The file has ${invalidRows} invalid rows. No measurements were imported.`,
     params: { count: invalidRows },
   })
 }
 
 export function createApiTokenLimitError(maxTokens: number): ValidationError {
   return new ValidationError({
-    action: "Revogue um token para criar outro.",
+    action: "Revoke a token to create another.",
     code: "API_TOKEN_LIMIT_REACHED",
-    message: `Você já tem ${maxTokens} tokens.`,
+    message: `The token limit of ${maxTokens} was reached.`,
     params: { max: maxTokens },
   })
 }

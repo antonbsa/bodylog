@@ -10,13 +10,13 @@ All data is scoped to the signed-in user: each route reads and writes only that 
 
 ## Errors
 
-Every error response is a `SerializedAppError` ([`contracts/http.ts`](../../contracts/http.ts)): `name` (the error class), `statusCode`, `code`, optional `params`, `message` and `action`. Clients translate by `code` (and `params`), never by `message`/`action`, which are text for developers and for the user until the clients translate by code. `params` holds raw, locale-neutral values: numbers as numbers, dates as `YYYY-MM-DD` and metrics as stable keys (`bodyFat`, `muscle`, `waist`). An unexpected failure answers a generic 500 that never carries the cause.
+Every error response is a `SerializedAppError` ([`contracts/http.ts`](../../contracts/http.ts)): `name` (the error class), `statusCode`, `code`, optional `params`, `message` and `action`. Clients translate by `code` (and `params`), never by `message`/`action`, which are English developer text. `params` holds raw, locale-neutral values: numbers as numbers, dates as `YYYY-MM-DD` and metrics as stable keys (`bodyFat`, `muscle`, `waist`). An unexpected failure answers a generic 500 that never carries the cause.
 
 ```json
 {
-  "action": "Entre novamente para continuar.",
+  "action": "Sign in again to continue.",
   "code": "SESSION_INVALID",
-  "message": "Sessão inválida ou expirada.",
+  "message": "Invalid or expired session.",
   "name": "UnauthorizedError",
   "statusCode": 401
 }
@@ -416,11 +416,11 @@ The same personal API token as the [collector](#collector), checked for every me
 
 #### Tool `list_measurements`
 
-Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [collector response](#get-apicollectormeasurements) as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date returns a tool result with `isError: true` and the text "Data inválida. Use uma data real do calendário no formato YYYY-MM-DD.", not a JSON-RPC error.
+Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [collector response](#get-apicollectormeasurements) as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date returns a tool result with `isError: true` and the English text "Invalid date. Use a real calendar date in the format YYYY-MM-DD.", not a JSON-RPC error.
 
 #### Tool `list_goals`
 
-Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/goals`](#get-apigoals) body, the goals in force over the range with their start references and validity periods, as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date or `from` after `to` returns a tool result with `isError: true` and the message and action text, for example "Período inválido. Use uma data inicial anterior ou igual à data final.", not a JSON-RPC error.
+Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/goals`](#get-apigoals) body, the goals in force over the range with their start references and validity periods, as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date or `from` after `to` returns a tool result with `isError: true` and the message and action text, for example "Invalid range. Use a start date on or before the end date.", not a JSON-RPC error.
 
 #### Resource `bodylog://import-format`
 

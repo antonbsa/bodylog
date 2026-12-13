@@ -89,7 +89,7 @@ export function analyzeMeasurementsCsv(
   if (text.trim() === "") {
     throw createCsvFileError({
       code: "CSV_EMPTY",
-      message: "O arquivo CSV está vazio.",
+      message: "The CSV file is empty.",
     })
   }
 
@@ -97,10 +97,9 @@ export function analyzeMeasurementsCsv(
 
   if (!records) {
     throw createCsvFileError({
-      action:
-        "Verifique se as aspas das células estão fechadas e tente novamente.",
+      action: "Check that every quoted cell is closed and try again.",
       code: "CSV_UNREADABLE",
-      message: "Não foi possível ler o arquivo CSV.",
+      message: "The CSV file could not be read.",
     })
   }
 
@@ -267,7 +266,7 @@ export async function importMeasurementsCsv(
   if (analysis.validRows.length === 0) {
     throw createCsvFileError({
       code: "CSV_NO_VALID_ROWS",
-      message: "O arquivo não tem medidas válidas para importar.",
+      message: "The file has no valid measurements to import.",
     })
   }
 
@@ -307,9 +306,9 @@ function mapColumns(headers: string[]): {
 
     if (duplicate) {
       throw createCsvFileError({
-        action: "Mantenha apenas uma delas no arquivo e tente novamente.",
+        action: "Keep only one of them in the file and try again.",
         code: "CSV_DUPLICATE_COLUMN",
-        message: `As colunas "${duplicate.header}" e "${header}" representam o mesmo campo.`,
+        message: `The columns "${duplicate.header}" and "${header}" map to the same field.`,
         params: { first: duplicate.header, second: header },
       })
     }
@@ -322,9 +321,9 @@ function mapColumns(headers: string[]): {
 
 function missingColumnError(label: string, canonicalHeader: string) {
   return createCsvFileError({
-    action: `Inclua uma coluna chamada "${label}" (ou "${canonicalHeader}") e tente novamente.`,
+    action: `Add a column named "${label}" (or "${canonicalHeader}") and try again.`,
     code: "CSV_MISSING_COLUMN",
-    message: `A coluna obrigatória "${label}" não foi encontrada.`,
+    message: `The required column "${label}" was not found.`,
     params: { column: label, alternative: canonicalHeader },
   })
 }
