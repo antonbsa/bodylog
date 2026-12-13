@@ -9,7 +9,7 @@ amended-by: ["0030", "0033", "0034", "0056"]
 
 ## Status
 
-Accepted, amended by `0030-allow-charts-in-trends.md`, `0033-use-bottom-navigation.md` and `0034-support-light-dark-and-system-themes.md`
+Accepted, amended by `0030-allow-charts-in-trends.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md` and `0056-english-base-language-with-pt-br-and-es-translations.md`
 
 Amended by [0056 — English Base Language with pt-BR and es Translations](./0056-english-base-language-with-pt-br-and-es-translations.md): visible labels and interface copy are no longer `pt-BR` only; English is the base with pt-BR and es translations.
 
