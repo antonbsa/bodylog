@@ -9,6 +9,7 @@ import { API_TOKEN_NAME_MAX_LENGTH } from "../../../../domain/api-token"
 type ErrorDetails = {
   action: string
   message: string
+  params?: ErrorParams
 }
 
 export type ValidationErrorCode =
@@ -35,6 +36,7 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   INVALID_API_TOKEN_NAME: {
     action: `Use a name of 1 to ${API_TOKEN_NAME_MAX_LENGTH} characters.`,
     message: "Invalid token name.",
+    params: { max: API_TOKEN_NAME_MAX_LENGTH },
   },
   INVALID_DATE: {
     action: "Use a real calendar date in the format YYYY-MM-DD.",
@@ -117,14 +119,7 @@ export function parseQuery<S extends z.ZodType>(
 export function createValidationError(
   code: ValidationErrorCode,
 ): ValidationError {
-  return new ValidationError({
-    ...VALIDATION_ERROR_DETAILS[code],
-    code,
-    params:
-      code === "INVALID_API_TOKEN_NAME"
-        ? { max: API_TOKEN_NAME_MAX_LENGTH }
-        : undefined,
-  })
+  return new ValidationError({ ...VALIDATION_ERROR_DETAILS[code], code })
 }
 
 export function createNotFoundError(code: NotFoundErrorCode): NotFoundError {

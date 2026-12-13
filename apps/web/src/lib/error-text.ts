@@ -5,10 +5,8 @@ import { formatDisplayDateFromIso } from "@/lib/date-format"
 
 type ErrorText = { action: string; message: string }
 
-/** Codes the web raises itself: a per-request fallback when the server sent no structured error, a form-only check, and the generic text. Never in the server `ErrorCode` enum. */
-type WebErrorCode =
-  | "GOAL_DEADLINE_REQUIRED"
-  | "GENERIC_ERROR"
+/** What a request shows when the server sent no structured error; a typo here fails typecheck instead of showing the generic text. */
+export type FallbackErrorCode =
   | "LOAD_DASHBOARD_FAILED"
   | "LOAD_HISTORY_FAILED"
   | "LOAD_MEASUREMENT_FAILED"
@@ -31,6 +29,12 @@ type WebErrorCode =
   | "LOAD_API_TOKENS_FAILED"
   | "CREATE_API_TOKEN_FAILED"
   | "REVOKE_API_TOKEN_FAILED"
+
+/** Codes the web raises itself: the request fallbacks, a form-only check and the generic text. Never in the server `ErrorCode` enum. */
+type WebErrorCode =
+  | FallbackErrorCode
+  | "GOAL_DEADLINE_REQUIRED"
+  | "GENERIC_ERROR"
 
 // Flat pt-BR strings with `{param}` placeholders, the shape of the i18n catalog (ADR 0056). `CSV_INVALID_ROWS_ONE` is the singular of `CSV_INVALID_ROWS`.
 const ERROR_TEXTS = {
