@@ -54,6 +54,7 @@ import {
   enabledMeasurementFields,
   isFieldVisible,
 } from "@/lib/measurement-fields"
+import type { Translate } from "@/lib/language"
 import { formatOneDecimal, getDecimalSeparator } from "@/lib/number-format"
 import { formatMaskedDigits, numberToMaskedDigits } from "@/lib/numeric-mask"
 import type { ListedMeasurement } from "@contracts/measurements"
@@ -75,11 +76,12 @@ const numberOptions = (values: number[]): ScaleOption[] =>
 
 const DISPOSITION_OPTIONS = numberOptions([1, 2, 3, 4, 5])
 const ENERGY_OPTIONS = numberOptions([1, 2, 3, 4, 5])
-const ALCOHOL_OPTIONS: ScaleOption[] = [
-  { detail: "0", label: "Nenhum", value: 0 },
-  { detail: "1–2", label: "Pouco", value: 1 },
-  { detail: "3–4", label: "Moderado", value: 2 },
-  { detail: "5+", label: "Muito", value: 3 },
+
+const alcoholOptions = (t: Translate): ScaleOption[] => [
+  { detail: "0", label: t("entry.alcohol.none"), value: 0 },
+  { detail: "1–2", label: t("entry.alcohol.low"), value: 1 },
+  { detail: "3–4", label: t("entry.alcohol.moderate"), value: 2 },
+  { detail: "5+", label: t("entry.alcohol.high"), value: 3 },
 ]
 
 const BALANCE_OPTIONAL_FIELDS = [
@@ -90,6 +92,7 @@ const BALANCE_OPTIONAL_FIELDS = [
 
 function formatPreviousValue(
   language: Language,
+  t: Translate,
   previous: ListedMeasurement | null,
   key: NumericFieldKey,
 ): string {
@@ -101,11 +104,18 @@ function formatPreviousValue(
 
   const { decimals } = NUMERIC_FIELDS[key]
 
-  return `anterior: ${formatMaskedDigits(numberToMaskedDigits(value, decimals), decimals, getDecimalSeparator(language))}`
+  return t("entry.previous", {
+    value: formatMaskedDigits(
+      numberToMaskedDigits(value, decimals),
+      decimals,
+      getDecimalSeparator(language),
+    ),
+  })
 }
 
 export function RegistrationScreen() {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
+  const alcoholChoices = alcoholOptions(t)
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const { navigate, replace } = useTabNavigate()
@@ -175,7 +185,7 @@ export function RegistrationScreen() {
   const isEditing = data?.measurement != null
   const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
-  const errors = validateForm(form)
+  const errors = validateForm(form, t)
   const previous = data?.previous ?? null
   const showDerived = isEditing
   const derived = isEditing
@@ -242,7 +252,7 @@ export function RegistrationScreen() {
       return
     }
 
-    // Keeps the origin state, which setSearchParams would otherwise drop, so Cancelar still finds the tab.
+    // Keeps the origin state, which setSearchParams would otherwise drop, so Cancel still finds the tab.
     afterDiscardCheck(() =>
       setSearchParams({ date: next }, { replace, state: location.state }),
     )
@@ -253,7 +263,7 @@ export function RegistrationScreen() {
       config: NUMERIC_FIELDS[key],
       digits: form.digits[key],
       error: visibleError(key),
-      hint: formatPreviousValue(language, previous, key),
+      hint: formatPreviousValue(language, t, previous, key),
       id: `field-${key}`,
       inputRef: (element: HTMLInputElement | null) => {
         inputRefs.current[key] = element
@@ -302,7 +312,9 @@ export function RegistrationScreen() {
           setWriteSnapshot(null)
         },
         onSuccess: () => {
-          toast.showSuccess(`Medida de ${formatDayMonth(language, date)} salva`)
+          toast.showSuccess(
+            t("entry.saved", { date: formatDayMonth(language, date) }),
+          )
           navigate("/")
         },
       },
@@ -323,7 +335,7 @@ export function RegistrationScreen() {
       },
       onSuccess: () => {
         toast.showSuccess(
-          `Medida de ${formatDayMonth(language, date)} excluída`,
+          t("entry.deleted", { date: formatDayMonth(language, date) }),
         )
         navigate("/")
       },
@@ -332,24 +344,24 @@ export function RegistrationScreen() {
 
   const badge = isLoading ? (
     <span className={badgeClass(true)} role="status">
-      <LoadingText>Carregando</LoadingText>
+      <LoadingText>{t("common.loading")}</LoadingText>
     </span>
   ) : loadError ? null : isEditing ? (
     <span className={badgeClass(true)} role="status">
       <PencilSimple aria-hidden="true" size={14} weight="bold" />
-      Editando
+      {t("entry.badge.editing")}
     </span>
   ) : (
     <span className={badgeClass(false)} role="status">
       <Plus aria-hidden="true" size={14} weight="bold" />
-      Nova medida
+      {t("entry.badge.new")}
     </span>
   )
 
   return (
     <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
       <header className="sticky top-0 z-10 border-b border-border bg-background px-gutter pt-safe-top pb-2">
-        <h1 className="sr-only">Registrar medida</h1>
+        <h1 className="sr-only">{t("entry.title")}</h1>
         <div className="flex items-center justify-between gap-3">
           <Button
             className="-ml-4"
@@ -358,7 +370,7 @@ export function RegistrationScreen() {
             type="button"
             variant="plain"
           >
-            Cancelar
+            {t("common.cancel")}
           </Button>
           {badge}
         </div>
@@ -378,12 +390,14 @@ export function RegistrationScreen() {
                   {loadError}
                 </p>
                 <Button onClick={reload} type="button" variant="secondary">
-                  Tentar novamente
+                  {t("common.retry")}
                 </Button>
               </div>
             ) : null}
 
-            <h2 className={sectionTitleClass}>Balança</h2>
+            <h2 className={sectionTitleClass}>
+              {t("settings.fields.group.scale")}
+            </h2>
             <Card>
               <NumberField {...fieldProps("weightKg")} />
               {BALANCE_OPTIONAL_FIELDS.filter(isShown).map((key) => (
@@ -393,23 +407,25 @@ export function RegistrationScreen() {
 
             {showDerived ? (
               <>
-                <h2 className={sectionTitleClass}>Calculados</h2>
+                <h2 className={sectionTitleClass}>
+                  {t("entry.section.calculated")}
+                </h2>
                 <Card>
                   <div
-                    aria-label="Valores calculados, somente leitura"
+                    aria-label={t("entry.derived.label")}
                     className="grid grid-cols-3 gap-2 py-3"
                     role="group"
                   >
                     <div>
                       <span className="block text-xs text-muted-foreground">
-                        IMC
+                        {t("entry.derived.bmi")}
                       </span>
                       <DerivedValue value={derived?.bmi ?? null} />
                     </div>
                     {showBodyFat ? (
                       <div>
                         <span className="block text-xs text-muted-foreground">
-                          Gordura
+                          {t("settings.fields.field.bodyFatPercentage")}
                         </span>
                         <DerivedValue
                           unit="kg"
@@ -420,7 +436,7 @@ export function RegistrationScreen() {
                     {showMuscle ? (
                       <div>
                         <span className="block text-xs text-muted-foreground">
-                          Músculo
+                          {t("settings.fields.field.musclePercentage")}
                         </span>
                         <DerivedValue
                           unit="kg"
@@ -435,7 +451,9 @@ export function RegistrationScreen() {
 
             {showWaist ? (
               <>
-                <h2 className={sectionTitleClass}>Medidas</h2>
+                <h2 className={sectionTitleClass}>
+                  {t("entry.section.measures")}
+                </h2>
                 <Card>
                   <NumberField {...fieldProps("waistCm")} />
                 </Card>
@@ -448,12 +466,14 @@ export function RegistrationScreen() {
             showAlcohol ||
             showJointPain ? (
               <>
-                <h2 className={sectionTitleClass}>Como você está</h2>
+                <h2 className={sectionTitleClass}>
+                  {t("settings.fields.group.state")}
+                </h2>
                 <Card>
                   {showSleep ? (
                     <NumberField
                       {...fieldProps("sleepHours")}
-                      caption="noite passada"
+                      caption={t("entry.caption.sleep")}
                       onStep={(direction) => {
                         updateDigits(
                           "sleepHours",
@@ -472,15 +492,18 @@ export function RegistrationScreen() {
                   ) : null}
                   {showDisposition ? (
                     <ScaleField
-                      caption="agora, ao acordar"
-                      endLabels={{ high: "Disposto", low: "Indisposto" }}
+                      caption={t("entry.caption.disposition")}
+                      endLabels={{
+                        high: t("entry.disposition.high"),
+                        low: t("entry.disposition.low"),
+                      }}
                       hint={
                         previous?.disposition != null
-                          ? `anterior: ${previous.disposition}`
+                          ? t("entry.previous", { value: previous.disposition })
                           : ""
                       }
                       id="disposition"
-                      label="Disposição"
+                      label={t("settings.fields.field.disposition")}
                       onChange={(disposition) =>
                         setForm((current) => ({ ...current, disposition }))
                       }
@@ -490,15 +513,18 @@ export function RegistrationScreen() {
                   ) : null}
                   {showEnergy ? (
                     <ScaleField
-                      caption="ontem, ao longo do dia"
-                      endLabels={{ high: "Com energia", low: "Sem energia" }}
+                      caption={t("entry.caption.energy")}
+                      endLabels={{
+                        high: t("entry.energy.high"),
+                        low: t("entry.energy.low"),
+                      }}
                       hint={
                         previous?.energy != null
-                          ? `anterior: ${previous.energy}`
+                          ? t("entry.previous", { value: previous.energy })
                           : ""
                       }
                       id="energy"
-                      label="Energia"
+                      label={t("settings.fields.field.energy")}
                       onChange={(energy) =>
                         setForm((current) => ({ ...current, energy }))
                       }
@@ -508,18 +534,23 @@ export function RegistrationScreen() {
                   ) : null}
                   {showAlcohol ? (
                     <ScaleField
-                      caption="ontem; 1 dose = lata de cerveja, taça de vinho ou dose de destilado"
+                      caption={t("entry.caption.alcohol")}
                       hint={
                         previous?.alcohol != null
-                          ? `anterior: ${ALCOHOL_OPTIONS.find((option) => option.value === previous.alcohol)?.label ?? previous.alcohol}`
+                          ? t("entry.previous", {
+                              value:
+                                alcoholChoices.find(
+                                  (option) => option.value === previous.alcohol,
+                                )?.label ?? previous.alcohol,
+                            })
                           : ""
                       }
                       id="alcohol"
-                      label="Álcool"
+                      label={t("settings.fields.field.alcohol")}
                       onChange={(alcohol) =>
                         setForm((current) => ({ ...current, alcohol }))
                       }
-                      options={ALCOHOL_OPTIONS}
+                      options={alcoholChoices}
                       value={form.alcohol}
                     />
                   ) : null}
@@ -538,13 +569,15 @@ export function RegistrationScreen() {
 
             {showOffProtocol || showSick ? (
               <>
-                <h2 className={sectionTitleClass}>Contexto</h2>
+                <h2 className={sectionTitleClass}>
+                  {t("settings.fields.group.context")}
+                </h2>
                 <Card>
                   {showOffProtocol ? (
                     <FlagField
-                      caption="outro horário, após comer/beber/treinar ou outra balança"
+                      caption={t("entry.caption.offProtocol")}
                       id="field-off-protocol"
-                      label="Pesagem fora do padrão"
+                      label={t("settings.fields.field.offProtocol")}
                       onChange={(offProtocol) =>
                         setForm((current) => ({ ...current, offProtocol }))
                       }
@@ -554,7 +587,7 @@ export function RegistrationScreen() {
                   {showSick ? (
                     <FlagField
                       id="field-sick"
-                      label="Doente / com sintomas"
+                      label={t("settings.fields.field.sick")}
                       onChange={(sick) =>
                         setForm((current) => ({ ...current, sick }))
                       }
@@ -568,7 +601,9 @@ export function RegistrationScreen() {
             {showNotes ? (
               <>
                 <h2 className={sectionTitleClass}>
-                  <label htmlFor="field-notes">Notas</label>
+                  <label htmlFor="field-notes">
+                    {t("settings.fields.field.notes")}
+                  </label>
                 </h2>
                 <Card>
                   <Textarea
@@ -580,7 +615,7 @@ export function RegistrationScreen() {
                         notes: event.target.value,
                       }))
                     }
-                    placeholder="Opcional"
+                    placeholder={t("entry.notesPlaceholder")}
                     rows={3}
                     value={form.notes}
                   />
@@ -596,7 +631,7 @@ export function RegistrationScreen() {
                   variant="plain-danger"
                 >
                   <Trash aria-hidden="true" size={20} />
-                  Excluir medida
+                  {t("entry.delete.button")}
                 </Button>
               </div>
             ) : null}
@@ -610,20 +645,20 @@ export function RegistrationScreen() {
       >
         <Button
           busy={isSubmitting}
-          busyLabel={isEditing ? "Atualizando" : "Salvando"}
+          busyLabel={isEditing ? t("entry.updating") : t("common.saving")}
           disabled={isBusy || data === null || isUnchangedEdit}
           form="registration-form"
           className="w-full"
           type="submit"
         >
-          {isEditing ? "Atualizar" : "Salvar"}
+          {isEditing ? t("entry.update") : t("common.save")}
         </Button>
       </footer>
 
       <ConfirmationDialog
-        cancelLabel="Continuar editando"
-        confirmLabel="Descartar"
-        description="Os valores digitados nesta medida serão perdidos."
+        cancelLabel={t("common.keepEditing")}
+        confirmLabel={t("common.discard")}
+        description={t("entry.discard.description")}
         onConfirm={() => {
           if (dialog?.kind === "discard") {
             dialog.proceed()
@@ -637,12 +672,12 @@ export function RegistrationScreen() {
           }
         }}
         open={dialog?.kind === "discard"}
-        title="Descartar alterações?"
+        title={t("common.discardTitle")}
       />
       <ConfirmationDialog
-        confirmLabel="Excluir"
-        confirmingLabel="Excluindo"
-        description="Esta medida será removida do histórico."
+        confirmLabel={t("common.delete")}
+        confirmingLabel={t("common.deleting")}
+        description={t("entry.delete.description")}
         isConfirming={isDeleting}
         onConfirm={handleDelete}
         onOpenChange={(open) => {
@@ -651,11 +686,9 @@ export function RegistrationScreen() {
           }
         }}
         open={dialog?.kind === "delete"}
-        title={
-          <>
-            Excluir medida de <strong>{formatDayMonth(language, date)}</strong>?
-          </>
-        }
+        title={t("entry.delete.title", {
+          date: formatDayMonth(language, date),
+        })}
       />
     </div>
   )

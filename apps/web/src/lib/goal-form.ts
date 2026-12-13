@@ -12,6 +12,7 @@ import type {
   GoalStartBound,
   GoalType,
 } from "@contracts/goals"
+import type { MessageKey, Translate } from "@/lib/language"
 import { formatDayMonth, formatDisplayDateFromIso } from "@/lib/date-format"
 import { NUMERIC_FIELDS, type NumericFieldConfig } from "@/lib/measurement-form"
 import {
@@ -44,38 +45,37 @@ export type GoalFormState = {
   weightDigits: string
 }
 
-export const GOAL_TYPE_OPTIONS: Array<{ label: string; value: GoalType }> = [
-  { label: "Perder", value: "lose" },
-  { label: "Ganhar", value: "gain" },
-  { label: "Manter", value: "maintain" },
-]
+export const GOAL_TYPE_OPTIONS: Array<{ label: MessageKey; value: GoalType }> =
+  [
+    { label: "goal.type.lose", value: "lose" },
+    { label: "goal.type.gain", value: "gain" },
+    { label: "goal.type.maintain", value: "maintain" },
+  ]
 
 export const GOAL_PACE_OPTIONS: Array<{
-  label: string
+  label: MessageKey
   value: GoalPaceChoice
 }> = [
-  // "Sem prazo" wraps at 320 px; the summary still reads "Sem prazo"
-  { label: "Nenhum", value: "none" },
-  { label: "Prazo", value: "deadline" },
-  { label: "Ritmo", value: "rate" },
+  // "No deadline" wraps at 320 px, so the option reads "None"
+  { label: "goal.pace.none", value: "none" },
+  { label: "goal.pace.deadline", value: "deadline" },
+  { label: "goal.pace.rate", value: "rate" },
 ]
 
-export const GOAL_PACE_HINTS: Record<GoalPaceChoice, string> = {
-  deadline: "O peso alvo tem uma data para ser atingido.",
-  none: "Acompanha só a distância até o peso alvo.",
-  rate: "Quanto o peso muda por semana até o alvo.",
+export const GOAL_PACE_HINTS: Record<GoalPaceChoice, MessageKey> = {
+  deadline: "goal.pace.hint.deadline",
+  none: "goal.pace.hint.none",
+  rate: "goal.pace.hint.rate",
 }
-
-export const GOAL_TOLERANCE_HINT = "Para cada lado do alvo."
 
 export const GOAL_WEIGHT_FIELD: NumericFieldConfig = {
   ...NUMERIC_FIELDS.weightKg,
-  label: "Peso alvo",
+  label: "goal.weight.target",
 }
 
 export const GOAL_TOLERANCE_FIELD: NumericFieldConfig = {
   decimals: 1,
-  label: "Tolerância",
+  label: "goal.tolerance.label",
   maxDigits: 3,
   unit: "kg",
 }
@@ -83,7 +83,7 @@ export const GOAL_TOLERANCE_FIELD: NumericFieldConfig = {
 // "kg" alone fits the unit column; the label says it is per week
 export const GOAL_RATE_FIELD: NumericFieldConfig = {
   decimals: 2,
-  label: "Ritmo semanal",
+  label: "goal.rate.label",
   maxDigits: 3,
   unit: "kg",
 }
@@ -95,26 +95,21 @@ export const SECONDARY_TARGETS: Array<{
     "targetBodyFatPercentage" | "targetMusclePercentage" | "targetWaistCm"
   >
   key: SecondaryTargetKey
-  /** Lowercase, for accessible names like "Remover alvo de cintura". */
-  name: string
 }> = [
   {
-    field: { ...NUMERIC_FIELDS.bodyFatPercentage, label: "Gordura corporal" },
+    field: { ...NUMERIC_FIELDS.bodyFatPercentage, label: "goal.bodyFat.label" },
     goalField: "targetBodyFatPercentage",
     key: "bodyFatPercentage",
-    name: "gordura corporal",
   },
   {
     field: NUMERIC_FIELDS.musclePercentage,
     goalField: "targetMusclePercentage",
     key: "musclePercentage",
-    name: "músculo",
   },
   {
     field: NUMERIC_FIELDS.waistCm,
     goalField: "targetWaistCm",
     key: "waistCm",
-    name: "cintura",
   },
 ]
 
@@ -171,7 +166,7 @@ export function goalToForm(goal: Goal): GoalFormState {
 }
 
 /**
- * Manter has no pace, so choosing it clears the pace and sets the target to the current weight when there is one; leaving it drops the tolerance, which only Manter uses.
+ * Maintain has no pace, so choosing it clears the pace and sets the target to the current weight when there is one; leaving it drops the tolerance, which only Maintain uses.
  * @param currentWeightKg the start reference at the form's start date
  */
 export function setGoalType(
@@ -277,10 +272,11 @@ export function earliestStart(
   return goal && goal.startDate < minStart.date ? goal.startDate : minStart.date
 }
 
-/** Warns, under "Início da meta", that saving changed targets with a start after the active goal's keeps that goal as a past phase instead of correcting it. */
+/** Warns, under "Goal start", that saving changed targets with a start after the active goal's keeps that goal as a past phase instead of correcting it. */
 export function goalStartHint(
   goal: Goal | null,
   result: GoalFormValidation,
+  t: Translate,
 ): string | null {
   if (!goal || !result.ok) {
     return null
@@ -291,15 +287,16 @@ export function goalStartHint(
   return startDate != null &&
     startDate > goal.startDate &&
     !hasSameTargets(goal, result.value)
-    ? "Uma data posterior inicia uma nova fase; a meta atual fica no histórico."
+    ? t("goal.start.hint")
     : null
 }
 
-/** For Manter: a hint suggesting Perder or Ganhar when the current weight sits outside the target band. */
+/** For Maintain: a hint suggesting Lose or Gain when the current weight sits outside the target band. */
 export function maintainBandHint(
   language: Language,
   state: GoalFormState,
   currentWeightKg: number | null,
+  t: Translate,
 ): string | null {
   const target = maskedDigitsToNumber(
     state.weightDigits,
@@ -320,45 +317,57 @@ export function maintainBandHint(
     return null
   }
 
-  const suggestion = target < currentWeightKg ? "Perder" : "Ganhar"
-
-  return `Atual: ${formatPreciseDisplayNumber(language, currentWeightKg)} kg, fora da faixa. Use ${suggestion}.`
+  return t("goal.band.hint", {
+    suggestion: t(
+      target < currentWeightKg ? "goal.type.lose" : "goal.type.gain",
+    ),
+    value: formatPreciseDisplayNumber(language, currentWeightKg),
+  })
 }
 
-/** The current value under a goal field, like Entry's "anterior:" hint; "" without one. */
+/** The current value under a goal field, like Entry's "previous:" hint; "" without one. */
 export function currentValueHint(
   language: Language,
   value: number | null | undefined,
   decimals: number,
+  t: Translate,
 ): string {
   return value == null
     ? ""
-    : `atual: ${formatMaskedDigits(numberToMaskedDigits(value, decimals), decimals, getDecimalSeparator(language))}`
+    : t("goal.current", {
+        value: formatMaskedDigits(
+          numberToMaskedDigits(value, decimals),
+          decimals,
+          getDecimalSeparator(language),
+        ),
+      })
 }
 
-/** The preview's left label: the start reference is today's ("Atual") or the chosen day's ("Em DD/MM"). */
+/** The preview's left label: the start reference is today's ("Current") or the chosen day's ("On DD/MM"). */
 export function startReferenceLabel(
   language: Language,
   startDate: string,
   today: string,
+  t: Translate,
 ): string {
   return startDate === today || startDate === ""
-    ? "Atual"
-    : `Em ${formatDayMonth(language, startDate)}`
+    ? t("goal.preview.current")
+    : t("goal.preview.on", { date: formatDayMonth(language, startDate) })
 }
 
 export type GoalPreview = {
   current: string
-  /** The distance to the target, or Manter's band; null until both ends are known. */
+  /** The distance to the target, or Maintain's band; null until both ends are known. */
   detail: string | null
   target: string
 }
 
-/** The "Atual → Alvo" summary at the top of the goal page, recomputed as the form changes. */
+/** The "Current → Target" summary at the top of the goal page, recomputed as the form changes. */
 export function goalPreview(
   language: Language,
   state: GoalFormState,
   currentWeightKg: number | null,
+  t: Translate,
 ): GoalPreview {
   const target = maskedDigitsToNumber(
     state.weightDigits,
@@ -374,10 +383,15 @@ export function goalPreview(
 
   if (state.type === "maintain") {
     if (target !== null && tolerance !== null && tolerance > 0) {
-      detail = `Faixa de ${formatFixed(language, target - tolerance, 1)} a ${formatFixed(language, target + tolerance, 1)} kg`
+      detail = t("goal.preview.band", {
+        from: formatFixed(language, target - tolerance, 1),
+        to: formatFixed(language, target + tolerance, 1),
+      })
     }
   } else if (target !== null && currentWeightKg !== null) {
-    detail = `${formatFixed(language, Math.abs(target - currentWeightKg), 1)} kg até o alvo`
+    detail = t("goal.preview.distance", {
+      distance: formatFixed(language, Math.abs(target - currentWeightKg), 1),
+    })
   }
 
   return {
@@ -389,25 +403,29 @@ export function goalPreview(
 
 export type GoalSummaryRow = { label: string; value: string }
 
-/** The rows of the Meta card for an active goal: type and target, then tolerance or pace, then each secondary target. */
+/** The rows of the Goal card for an active goal: type and target, then tolerance or pace, then each secondary target. */
 export function goalSummaryRows(
   language: Language,
   goal: Goal,
+  t: Translate,
 ): GoalSummaryRow[] {
   const rows: GoalSummaryRow[] = [
     {
-      label: "Objetivo",
-      value: `${GOAL_TYPE_OPTIONS.find(({ value }) => value === goal.type)?.label} · ${formatFixed(language, goal.targetWeightKg, 1)} kg`,
+      label: t("goal.type.label"),
+      value: `${t(`goal.type.${goal.type}`)} · ${formatFixed(language, goal.targetWeightKg, 1)} kg`,
     },
   ]
 
   if (goal.type === "maintain") {
     rows.push({
-      label: "Tolerância",
+      label: t("goal.tolerance.label"),
       value: `± ${formatFixed(language, goal.toleranceKg ?? 0, 1)} kg`,
     })
   } else {
-    rows.push({ label: "Ritmo", value: formatGoalPace(language, goal) })
+    rows.push({
+      label: t("goal.pace.rate"),
+      value: formatGoalPace(language, goal, t),
+    })
   }
 
   for (const { field, goalField } of SECONDARY_TARGETS) {
@@ -415,7 +433,7 @@ export function goalSummaryRows(
 
     if (value !== null) {
       rows.push({
-        label: field.label,
+        label: t(field.label),
         value: `${formatFixed(language, value, 1)} ${field.unit}`,
       })
     }
@@ -424,14 +442,22 @@ export function goalSummaryRows(
   return rows
 }
 
-export function formatGoalPace(language: Language, goal: Goal): string {
+export function formatGoalPace(
+  language: Language,
+  goal: Goal,
+  t: Translate,
+): string {
   if (goal.deadline !== null) {
-    return `Prazo ${formatDisplayDateFromIso(language, goal.deadline)}`
+    return t("goal.pace.until", {
+      date: formatDisplayDateFromIso(language, goal.deadline),
+    })
   }
 
   if (goal.weeklyRateKg !== null) {
-    return `${formatPreciseDisplayNumber(language, goal.weeklyRateKg)} kg por semana`
+    return t("goal.pace.perWeek", {
+      rate: formatPreciseDisplayNumber(language, goal.weeklyRateKg),
+    })
   }
 
-  return "Sem prazo"
+  return t("goal.pace.noDeadline")
 }

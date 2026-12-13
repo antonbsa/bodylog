@@ -42,7 +42,6 @@ import {
   GOAL_PACE_OPTIONS,
   GOAL_RATE_FIELD,
   GOAL_TOLERANCE_FIELD,
-  GOAL_TOLERANCE_HINT,
   GOAL_TYPE_OPTIONS,
   GOAL_WEIGHT_FIELD,
   SECONDARY_TARGETS,
@@ -90,7 +89,7 @@ const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
 /** Full-screen route that defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
 export function GoalScreen() {
   const { navigate } = useTabNavigate()
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const goalQuery = useGoal()
 
   // Shares Entry's document scrolling and footer padding.
@@ -111,7 +110,10 @@ export function GoalScreen() {
   }
 
   return (
-    <GoalPage onCancel={() => navigate(SETTINGS_PATH)} title="Meta">
+    <GoalPage
+      onCancel={() => navigate(SETTINGS_PATH)}
+      title={t("settings.goal.section")}
+    >
       {goalQuery.isError ? (
         <div className="flex items-center gap-3">
           <p className="text-sm text-destructive" role="alert">
@@ -122,12 +124,12 @@ export function GoalScreen() {
             type="button"
             variant="secondary"
           >
-            Tentar novamente
+            {t("common.retry")}
           </Button>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          <LoadingText>Carregando</LoadingText>
+          <LoadingText>{t("common.loading")}</LoadingText>
         </p>
       )}
     </GoalPage>
@@ -144,7 +146,7 @@ function GoalEditor({
   /** The start reference of today; the form refetches it when the start date moves. */
   startReference: GoalMetricValues
 }) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const toast = useToast()
   const { navigate } = useTabNavigate()
   const today = getTodayIsoDate()
@@ -175,10 +177,10 @@ function GoalEditor({
     showErrors && !result.ok && result.field === field
       ? resolveErrorText(language, result.code, result.params).message
       : ""
-  const startHint = goalStartHint(goal, result)
+  const startHint = goalStartHint(goal, result, t)
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
   const isUnchangedEdit = goal !== null && !isDirty
-  const preview = goalPreview(language, state, currentWeightKg)
+  const preview = goalPreview(language, state, currentWeightKg, t)
 
   useKeyboardOpenFlag(footerRef)
 
@@ -207,7 +209,7 @@ function GoalEditor({
       onError: (error) =>
         toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
-        toast.showSuccess("Meta salva.")
+        toast.showSuccess(t("goal.saved"))
         leave()
       },
     })
@@ -228,25 +230,29 @@ function GoalEditor({
         >
           <Button
             busy={isSaving}
-            busyLabel="Salvando"
+            busyLabel={t("common.saving")}
             className="w-full"
             disabled={isSaving || isUnchangedEdit || isLoadingReference}
             form="goal-form"
             type="submit"
           >
-            Salvar
+            {t("common.save")}
           </Button>
         </footer>
       }
       onCancel={() => (isDirty ? setIsDiscardOpen(true) : leave())}
-      title={goal ? "Editar meta" : "Definir meta"}
+      title={goal ? t("goal.title.edit") : t("settings.goal.set")}
     >
       <form id="goal-form" noValidate onSubmit={handleSubmit}>
         <fieldset className="min-w-0" disabled={isSaving}>
-          <Card aria-label="Resumo da meta" className="py-4" role="group">
+          <Card
+            aria-label={t("goal.preview.label")}
+            className="py-4"
+            role="group"
+          >
             <div className="flex items-end justify-between gap-3">
               <PreviewValue
-                label={startReferenceLabel(language, state.startDate, today)}
+                label={startReferenceLabel(language, state.startDate, today, t)}
                 value={preview.current}
               />
               <ArrowRight
@@ -255,7 +261,11 @@ function GoalEditor({
                 size={20}
                 weight="bold"
               />
-              <PreviewValue align="end" label="Alvo" value={preview.target} />
+              <PreviewValue
+                align="end"
+                label={t("goal.preview.target")}
+                value={preview.target}
+              />
             </div>
             <p className="mt-2 text-sm text-muted-foreground tabular-nums">
               {/* A non-breaking space keeps the line's height while there is nothing to show */}
@@ -264,7 +274,7 @@ function GoalEditor({
           </Card>
 
           <h2 className={sectionTitleClass} id="goal-type-label">
-            Objetivo
+            {t("goal.type.label")}
           </h2>
           <Card className="py-3">
             <SegmentedControl
@@ -276,20 +286,22 @@ function GoalEditor({
             >
               {GOAL_TYPE_OPTIONS.map((option) => (
                 <SegmentedControlItem key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
           </Card>
 
-          <h2 className={sectionTitleClass}>Peso</h2>
+          <h2 className={sectionTitleClass}>
+            {t("settings.fields.field.weightKg")}
+          </h2>
           <Card>
             <NumberField
               {...numberFieldProps}
               config={GOAL_WEIGHT_FIELD}
               digits={state.weightDigits}
               error={errorFor("targetWeightKg")}
-              hint={maintainBandHint(language, state, currentWeightKg) ?? ""}
+              hint={maintainBandHint(language, state, currentWeightKg, t) ?? ""}
               id="goal-weight"
               onDigitsChange={(weightDigits) =>
                 setState({ ...state, weightDigits })
@@ -301,7 +313,7 @@ function GoalEditor({
                 config={GOAL_TOLERANCE_FIELD}
                 digits={state.toleranceDigits}
                 error={errorFor("toleranceKg")}
-                hint={GOAL_TOLERANCE_HINT}
+                hint={t("goal.tolerance.hint")}
                 id="goal-tolerance"
                 onDigitsChange={(toleranceDigits) =>
                   setState({ ...state, toleranceDigits })
@@ -311,9 +323,11 @@ function GoalEditor({
               <>
                 <Field className={cn(rowClass, "pb-3")}>
                   <div className="flex min-h-control flex-col justify-center">
-                    <FieldLabel id="goal-pace-label">Prazo ou ritmo</FieldLabel>
+                    <FieldLabel id="goal-pace-label">
+                      {t("goal.pace.label")}
+                    </FieldLabel>
                     <FieldDescription className="min-h-4">
-                      {GOAL_PACE_HINTS[state.paceChoice]}
+                      {t(GOAL_PACE_HINTS[state.paceChoice])}
                     </FieldDescription>
                   </div>
                   <SegmentedControl
@@ -329,7 +343,7 @@ function GoalEditor({
                         key={option.value}
                         value={option.value}
                       >
-                        {option.label}
+                        {t(option.label)}
                       </SegmentedControlItem>
                     ))}
                   </SegmentedControl>
@@ -338,7 +352,7 @@ function GoalEditor({
                   <DateField
                     error={errorFor("deadline")}
                     id="goal-deadline"
-                    label="Data do prazo"
+                    label={t("goal.deadline.label")}
                     onChange={(deadline) => setState({ ...state, deadline })}
                     range="future"
                     today={today}
@@ -351,7 +365,7 @@ function GoalEditor({
                     config={GOAL_RATE_FIELD}
                     digits={state.rateDigits}
                     error={errorFor("weeklyRateKg")}
-                    hint="kg por semana"
+                    hint={t("goal.rate.hint")}
                     id="goal-rate"
                     onDigitsChange={(rateDigits) =>
                       setState({ ...state, rateDigits })
@@ -362,13 +376,13 @@ function GoalEditor({
             )}
           </Card>
 
-          <h2 className={sectionTitleClass}>Início</h2>
+          <h2 className={sectionTitleClass}>{t("goal.start.section")}</h2>
           <Card>
             <DateField
               error={errorFor("startDate")}
               hint={startHint}
               id="goal-start-date"
-              label="Início da meta"
+              label={t("goal.start.label")}
               minDate={earliestStart(minStart, goal)}
               onChange={(startDate) => setState({ ...state, startDate })}
               range="past"
@@ -378,10 +392,10 @@ function GoalEditor({
           </Card>
 
           <h2 className="mt-6 text-sm font-semibold text-muted-foreground">
-            Outros alvos
+            {t("goal.others.title")}
           </h2>
           <p className="mb-2 text-xs text-muted-foreground">
-            Opcionais, com o mesmo prazo do peso.
+            {t("goal.others.hint")}
           </p>
           <Card>
             {SECONDARY_TARGETS.map(({ field, goalField, key }) => (
@@ -394,6 +408,7 @@ function GoalEditor({
                   language,
                   startReference?.[key],
                   field.decimals,
+                  t,
                 )}
                 id={`goal-target-${key}`}
                 key={key}
@@ -413,22 +428,22 @@ function GoalEditor({
       </form>
 
       <ConfirmationDialog
-        cancelLabel="Continuar editando"
-        confirmLabel="Descartar"
-        description="Os dados digitados nesta meta serão perdidos."
+        cancelLabel={t("common.keepEditing")}
+        confirmLabel={t("common.discard")}
+        description={t("goal.discard.description")}
         onConfirm={() => {
           setIsDiscardOpen(false)
           leave()
         }}
         onOpenChange={setIsDiscardOpen}
         open={isDiscardOpen}
-        title="Descartar alterações?"
+        title={t("common.discardTitle")}
       />
     </GoalPage>
   )
 }
 
-/** The page frame: a sticky header with Cancelar, the title, the content and an optional fixed footer. */
+/** The page frame: a sticky header with Cancel, the title, the content and an optional fixed footer. */
 function GoalPage({
   cancelDisabled = false,
   children,
@@ -442,6 +457,8 @@ function GoalPage({
   onCancel: () => void
   title: string
 }) {
+  const { t } = useLanguage()
+
   return (
     <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
       <header className="sticky top-0 z-10 border-b border-border bg-background px-gutter pt-safe-top pb-2">
@@ -452,7 +469,7 @@ function GoalPage({
           type="button"
           variant="plain"
         >
-          Cancelar
+          {t("common.cancel")}
         </Button>
       </header>
       <main className="px-gutter pb-clear-footer">
@@ -506,7 +523,7 @@ function DateField({
   today: string
   value: string
 }) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const display = value ? formatDisplayDateFromIso(language, value) : null
 
   return (
@@ -543,7 +560,10 @@ function DateField({
                   .join(" ") || undefined
               }
               aria-haspopup="dialog"
-              aria-label={`${label}, ${display ?? "não escolhida"}, abrir calendário`}
+              aria-label={t("goal.date.openLabel", {
+                label,
+                value: display ?? t("goal.date.notChosen"),
+              })}
               className="inline-flex h-control shrink-0 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
               // aria-invalid isn't valid on a button, so the error is announced through aria-describedby
               data-invalid={error ? "" : undefined}
@@ -551,7 +571,9 @@ function DateField({
               type="button"
             >
               {display ?? (
-                <span className="text-muted-foreground">Escolher</span>
+                <span className="text-muted-foreground">
+                  {t("goal.date.choose")}
+                </span>
               )}
               <CaretDown
                 aria-hidden="true"
