@@ -38,6 +38,8 @@ export const signedInSession: SessionResponse = {
     reminderTime: null,
     measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
     language: "pt-BR",
+    weightUnit: "kg",
+    lengthUnit: "cm",
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   },
 }

@@ -237,6 +237,8 @@ describe("GET /api/auth/github/callback", () => {
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         language: "en",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         timeZone: null,
       },
     })

@@ -60,6 +60,8 @@ describe("profile", () => {
       id: "ana",
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
       language: "pt-BR",
+      weightUnit: "kg",
+      lengthUnit: "cm",
       reminderTime: null,
       timeZone: null,
     })
@@ -80,6 +82,8 @@ describe("profile", () => {
         id: "ana",
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         language: "pt-BR",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         reminderTime: null,
         timeZone: "Asia/Tokyo",
       },
@@ -115,6 +119,57 @@ describe("profile", () => {
     }
 
     expect(await session(ana)).toMatchObject({ language: "pt-BR" })
+  })
+
+  it("stores the weight and length units independently and returns them with the session", async () => {
+    const { ana, patchMe, session } = setup()
+
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "cm",
+      weightUnit: "kg",
+    })
+
+    await patchMe(ana, { weightUnit: "lb" })
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "cm",
+      weightUnit: "lb",
+    })
+
+    const response = await patchMe(ana, { lengthUnit: "in" })
+
+    expect(await readBody(response, "PATCH /api/me", 200)).toMatchObject({
+      user: { language: "pt-BR", lengthUnit: "in", weightUnit: "lb" },
+    })
+
+    await patchMe(ana, { weightUnit: "kg" })
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "in",
+      weightUnit: "kg",
+    })
+  })
+
+  it("rejects an unknown unit and keeps the stored ones", async () => {
+    const { ana, patchMe, session } = setup()
+
+    for (const body of [
+      { weightUnit: "st" },
+      { weightUnit: "cm" },
+      { weightUnit: null },
+      { lengthUnit: "ft" },
+      { lengthUnit: "kg" },
+      { lengthUnit: 1 },
+    ]) {
+      const response = await patchMe(ana, body)
+
+      expect(await readBody(response, "PATCH /api/me", 400)).toMatchObject(
+        invalidProfileBody,
+      )
+    }
+
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "cm",
+      weightUnit: "kg",
+    })
   })
 
   it("updates one field without touching the other", async () => {
@@ -346,6 +401,8 @@ describe("profile", () => {
       id: "ana",
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
       language: "pt-BR",
+      weightUnit: "kg",
+      lengthUnit: "cm",
       reminderTime: null,
       timeZone: null,
     })
