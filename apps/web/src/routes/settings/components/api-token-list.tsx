@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"

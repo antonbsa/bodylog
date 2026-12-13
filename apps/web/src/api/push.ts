@@ -9,10 +9,7 @@ export async function getVapidPublicKey(): Promise<string> {
   const payload = await request<VapidPublicKeyResponse>(
     "/api/push/vapid-public-key",
     { method: "GET" },
-    {
-      action: "Verifique sua conexão e tente novamente.",
-      message: "Não foi possível ativar o lembrete.",
-    },
+    "ENABLE_REMINDER_FAILED",
   )
 
   return payload.publicKey
@@ -28,10 +25,7 @@ export async function savePushSubscription(
       headers: { "content-type": "application/json" },
       method: "POST",
     },
-    {
-      action: "Verifique sua conexão e tente novamente.",
-      message: "Não foi possível ativar o lembrete.",
-    },
+    "ENABLE_REMINDER_FAILED",
   )
 }
 
@@ -45,9 +39,6 @@ export async function deletePushSubscription(
       headers: { "content-type": "application/json" },
       method: "DELETE",
     },
-    {
-      action: "Verifique sua conexão e tente novamente.",
-      message: "Não foi possível desativar o lembrete.",
-    },
+    "DISABLE_REMINDER_FAILED",
   )
 }

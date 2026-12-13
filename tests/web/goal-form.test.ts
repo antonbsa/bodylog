@@ -178,11 +178,9 @@ describe("start date", () => {
         date: "2026-06-04",
         reason: "previous_goal",
       }),
-    ).toEqual({
+    ).toMatchObject({
       code: "GOAL_START_BEFORE_PREVIOUS_GOAL_END",
       field: "startDate",
-      message:
-        "A meta precisa começar depois de 03/06/2026, quando a meta anterior terminou.",
       ok: false,
       params: { date: "2026-06-03" },
     })
@@ -289,11 +287,10 @@ describe("validateGoalForm", () => {
     ).toMatchObject({ ok: true, value: { toleranceKg: 1, type: "maintain" } })
   })
 
-  it("passes the domain's field and message through", () => {
-    expect(validateGoalForm(form({ weightDigits: "" }), TODAY)).toEqual({
+  it("passes the domain's field and code through", () => {
+    expect(validateGoalForm(form({ weightDigits: "" }), TODAY)).toMatchObject({
       code: "GOAL_TARGET_WEIGHT_REQUIRED",
       field: "targetWeightKg",
-      message: "Informe o peso alvo.",
       ok: false,
     })
     expect(validateGoalForm(form({ type: "maintain" }), TODAY)).toMatchObject({
@@ -308,14 +305,12 @@ describe("validateGoalForm", () => {
     ).toMatchObject({
       code: "GOAL_DEADLINE_NOT_FUTURE",
       field: "deadline",
-      message: "O prazo precisa ser uma data futura.",
     })
     expect(
       validateGoalForm(form({ deadline: "", paceChoice: "deadline" }), TODAY),
     ).toMatchObject({
       code: "GOAL_DEADLINE_REQUIRED",
       field: "deadline",
-      message: "Escolha a data do prazo.",
     })
   })
 
@@ -327,11 +322,11 @@ describe("validateGoalForm", () => {
       weightKg: 72.66,
     }
 
-    expect(validateGoalForm(form({ type: "gain" }), TODAY, start)).toEqual({
+    expect(
+      validateGoalForm(form({ type: "gain" }), TODAY, start),
+    ).toMatchObject({
       code: "GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT",
       field: "targetWeightKg",
-      message:
-        "Para ganhar peso, a meta precisa ser maior que o peso atual (72,66 kg).",
       ok: false,
       params: { current: 72.66 },
     })

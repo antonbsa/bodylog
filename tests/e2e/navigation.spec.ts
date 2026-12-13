@@ -17,6 +17,7 @@ async function mockApi(page: Page, authenticated = true) {
           ? signedInSession
           : {
               action: "Entre novamente para continuar.",
+              code: "SESSION_INVALID",
               message: "Sessão inválida ou expirada.",
               name: "UnauthorizedError",
               statusCode: 401,
@@ -72,6 +73,7 @@ async function mockApi(page: Page, authenticated = true) {
     await route.fulfill({
       body: JSON.stringify({
         action: "Informe outra data.",
+        code: "MEASUREMENT_NOT_FOUND",
         message: "Medida não encontrada.",
         name: "NotFoundError",
         statusCode: 404,

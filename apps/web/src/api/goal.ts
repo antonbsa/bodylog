@@ -22,24 +22,14 @@ export async function getGoalHistory(): Promise<Goal[]> {
   const payload = await request<GoalListResponse>(
     "/api/goals",
     { method: "GET" },
-    {
-      action: "Atualize a página e tente novamente.",
-      message: "Não foi possível carregar o histórico de metas.",
-    },
+    "LOAD_GOAL_HISTORY_FAILED",
   )
 
   return payload.items
 }
 
 function fetchGoal(path: string): Promise<GoalResponse> {
-  return request<GoalResponse>(
-    path,
-    { method: "GET" },
-    {
-      action: "Atualize a página e tente novamente.",
-      message: "Não foi possível carregar a meta.",
-    },
-  )
+  return request<GoalResponse>(path, { method: "GET" }, "LOAD_GOAL_FAILED")
 }
 
 export async function saveGoal(input: GoalInput): Promise<Goal> {
@@ -50,22 +40,12 @@ export async function saveGoal(input: GoalInput): Promise<Goal> {
       headers: { "content-type": "application/json" },
       method: "PUT",
     },
-    {
-      action: "Tente novamente.",
-      message: "Não foi possível salvar a meta.",
-    },
+    "SAVE_GOAL_FAILED",
   )
 
   return payload.goal
 }
 
 export async function endGoal(): Promise<void> {
-  await request<unknown>(
-    "/api/goal",
-    { method: "DELETE" },
-    {
-      action: "Tente novamente.",
-      message: "Não foi possível encerrar a meta.",
-    },
-  )
+  await request<unknown>("/api/goal", { method: "DELETE" }, "END_GOAL_FAILED")
 }

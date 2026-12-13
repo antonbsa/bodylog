@@ -31,7 +31,7 @@ async function mockGoalApi(
   options: {
     initial?: Goal | null
     minStart?: GoalStartBound | null
-    putError?: string
+    putError?: { code: string; params?: Record<string, number | string> }
     startWeightKg?: number
   } = {},
 ) {
@@ -64,8 +64,10 @@ async function mockGoalApi(
           route,
           {
             action: "Revise os dados da meta e tente novamente.",
-            message: options.putError,
+            code: options.putError.code,
+            message: "The goal breaks a rule.",
             name: "ValidationError",
+            params: options.putError.params,
             statusCode: 400,
           },
           400,
@@ -429,8 +431,10 @@ test("an API error shows as a toast and keeps the page open", async ({
 }) => {
   // The mock's start weight lets the form pass, so only the API rejects it
   const mock = await mockGoalApi(page, {
-    putError:
-      "Para perder peso, a meta precisa ser menor que o peso atual (80 kg).",
+    putError: {
+      code: "GOAL_LOSE_TARGET_NOT_BELOW_CURRENT",
+      params: { current: 80 },
+    },
     startWeightKg: 90,
   })
 

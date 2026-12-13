@@ -10,6 +10,7 @@ async function mockSession(page: Page, authenticated: boolean) {
           ? signedInSession
           : {
               action: "Entre novamente para continuar.",
+              code: "SESSION_INVALID",
               message: "Sessão inválida ou expirada.",
               name: "UnauthorizedError",
               statusCode: 401,

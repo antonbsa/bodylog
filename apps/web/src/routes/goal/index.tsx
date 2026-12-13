@@ -22,7 +22,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import type { GoalField } from "@domain/goal"
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage, resolveErrorText } from "@/lib/error-text"
 import type {
   Goal,
   GoalMetricValues,
@@ -169,7 +169,9 @@ function GoalEditor({
   const currentWeightKg = startReference?.weightKg ?? null
   const result = validateGoalForm(state, today, startReference, minStart, goal)
   const errorFor = (field: GoalField) =>
-    showErrors && !result.ok && result.field === field ? result.message : ""
+    showErrors && !result.ok && result.field === field
+      ? resolveErrorText(result.code, result.params).message
+      : ""
   const startHint = goalStartHint(goal, result)
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
   const isUnchangedEdit = goal !== null && !isDirty

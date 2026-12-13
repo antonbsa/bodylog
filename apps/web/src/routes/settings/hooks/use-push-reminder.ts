@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import type { PushSubscriptionRequest } from "@contracts/push"
 import { getDeviceSubscription } from "@/lib/push-device"
 import {

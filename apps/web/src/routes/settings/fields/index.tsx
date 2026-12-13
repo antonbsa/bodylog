@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { JOINT_PAIN_LABEL } from "@domain/joints"
 import type { OptionalMeasurementField } from "@contracts/auth"
 import {

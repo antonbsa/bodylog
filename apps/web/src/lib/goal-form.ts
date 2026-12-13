@@ -198,6 +198,16 @@ export function setPaceChoice(
   return { ...state, paceChoice }
 }
 
+/** What the form checks beyond the domain: a deadline pace chosen with no date, which the domain sees as unset. */
+type GoalFormOnlyFailure = {
+  code: "GOAL_DEADLINE_REQUIRED"
+  field: GoalField
+  ok: false
+  params?: undefined
+}
+
+export type GoalFormValidation = GoalValidation | GoalFormOnlyFailure
+
 /**
  * Validates the form with the same rules the API runs, including the start checks when the reference is loaded, and returns the request body on success.
  * A pace the user chose but left empty is sent as 0, so the domain flags it instead of treating it as unset; an empty secondary target is none.
@@ -208,7 +218,7 @@ export function validateGoalForm(
   startReference: GoalMetricValues | null = null,
   minStart: GoalStartBound | null = null,
   saved: Pick<Goal, "deadline" | "startDate"> | null = null,
-): GoalValidation {
+): GoalFormValidation {
   const draft: Record<string, unknown> = {
     targetWeightKg: maskedDigitsToNumber(
       state.weightDigits,
@@ -227,12 +237,7 @@ export function validateGoalForm(
 
   if (state.paceChoice === "deadline") {
     if (state.deadline === "") {
-      return {
-        code: "GOAL_DEADLINE_REQUIRED",
-        field: "deadline",
-        message: "Escolha a data do prazo.",
-        ok: false,
-      }
+      return { code: "GOAL_DEADLINE_REQUIRED", field: "deadline", ok: false }
     }
 
     draft.deadline = state.deadline
@@ -270,7 +275,7 @@ export function earliestStart(
 /** Warns, under "Início da meta", that saving changed targets with a start after the active goal's keeps that goal as a past phase instead of correcting it. */
 export function goalStartHint(
   goal: Goal | null,
-  result: GoalValidation,
+  result: GoalFormValidation,
 ): string | null {
   if (!goal || !result.ok) {
     return null

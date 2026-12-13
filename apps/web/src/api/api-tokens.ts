@@ -10,10 +10,7 @@ export async function listApiTokens(): Promise<ApiTokenSummary[]> {
   const payload = await request<ApiTokenListResponse>(
     "/api/tokens",
     { method: "GET" },
-    {
-      action: "Atualize a página e tente novamente.",
-      message: "Não foi possível carregar os tokens.",
-    },
+    "LOAD_API_TOKENS_FAILED",
   )
 
   return payload.items
@@ -27,10 +24,7 @@ export function createApiToken(name: string): Promise<CreateApiTokenResponse> {
       headers: { "content-type": "application/json" },
       method: "POST",
     },
-    {
-      action: "Tente novamente.",
-      message: "Não foi possível criar o token.",
-    },
+    "CREATE_API_TOKEN_FAILED",
   )
 }
 
@@ -38,9 +32,6 @@ export async function revokeApiToken(id: string): Promise<void> {
   await request<unknown>(
     `/api/tokens/${encodeURIComponent(id)}`,
     { method: "DELETE" },
-    {
-      action: "Tente novamente.",
-      message: "Não foi possível revogar o token.",
-    },
+    "REVOKE_API_TOKEN_FAILED",
   )
 }

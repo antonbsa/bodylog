@@ -40,10 +40,7 @@ export async function updateProfile(
       method: "PATCH",
       signal,
     },
-    {
-      action: "Verifique sua conexão e tente novamente.",
-      message: "Não foi possível salvar o perfil.",
-    },
+    "SAVE_PROFILE_FAILED",
   )
 
   return payload.user
@@ -59,18 +56,12 @@ export async function devLogin(): Promise<LoginResult> {
     }
 
     return {
-      error: await parseApiError(response, {
-        action: "Confira se a API local está rodando com o .env.development.",
-        message: "Não foi possível entrar como dev.",
-      }),
+      error: await parseApiError(response, "DEV_LOGIN_FAILED"),
       ok: false,
     }
   } catch {
     return {
-      error: createFallbackApiError({
-        action: "Verifique sua conexão e tente novamente.",
-        message: "Não foi possível entrar.",
-      }),
+      error: createFallbackApiError("LOGIN_FAILED"),
       ok: false,
     }
   }
@@ -80,9 +71,6 @@ export async function logout(): Promise<void> {
   await request<unknown>(
     "/api/auth/logout",
     { method: "POST" },
-    {
-      action: "Entre novamente e tente sair mais uma vez.",
-      message: "Não foi possível encerrar a sessão.",
-    },
+    "LOGOUT_FAILED",
   )
 }

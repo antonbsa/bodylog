@@ -31,10 +31,7 @@ export async function listMeasurements(options: {
   const payload = await request<{ items: ListedMeasurement[] }>(
     `/api/measurements?${query}`,
     { method: "GET" },
-    {
-      action: "Atualize a página e tente novamente.",
-      message: "Não foi possível carregar o histórico.",
-    },
+    "LOAD_HISTORY_FAILED",
   )
 
   return payload.items
@@ -52,10 +49,7 @@ export async function getMeasurementByDate(
   }
 
   if (!response.ok) {
-    await throwApiError(response, {
-      action: "Verifique a data selecionada e tente novamente.",
-      message: "Não foi possível carregar a medida dessa data.",
-    })
+    await throwApiError(response, "LOAD_MEASUREMENT_FAILED")
   }
 
   return (await response.json()) as MeasurementLookup
@@ -72,10 +66,7 @@ export async function saveMeasurementByDate(
       headers: { "content-type": "application/json" },
       method: "PUT",
     },
-    {
-      action: "Revise os campos da medida e tente novamente.",
-      message: "Não foi possível salvar a medida.",
-    },
+    "SAVE_MEASUREMENT_FAILED",
   )
 
   return payload.item
@@ -85,10 +76,7 @@ export async function deleteMeasurement(id: string): Promise<void> {
   await request<unknown>(
     `/api/measurements/${id}`,
     { method: "DELETE" },
-    {
-      action: "Atualize o histórico e tente novamente.",
-      message: "Não foi possível excluir a medida.",
-    },
+    "DELETE_MEASUREMENT_FAILED",
   )
 }
 
@@ -96,10 +84,7 @@ export async function exportMeasurementsCsv(): Promise<Blob> {
   const response = await api("/api/export/csv", { method: "GET" })
 
   if (!response.ok) {
-    await throwApiError(response, {
-      action: "Tente exportar novamente em instantes.",
-      message: "Não foi possível exportar o CSV.",
-    })
+    await throwApiError(response, "EXPORT_CSV_FAILED")
   }
 
   return response.blob()
@@ -121,19 +106,13 @@ async function postCsv<T>(
   const response = await api(path, { body: formData, method: "POST" })
 
   if (!response.ok) {
-    await throwApiError(response, {
-      action: "Revise o arquivo CSV e tente novamente.",
-      message: "Não foi possível importar o CSV.",
-    })
+    await throwApiError(response, "IMPORT_CSV_FAILED")
   }
 
   const payload = (await response.json().catch(() => null)) as T | null
 
   if (!payload) {
-    throw createFallbackApiError({
-      action: "Tente importar o arquivo novamente.",
-      message: "A resposta da importação está inválida.",
-    })
+    throw createFallbackApiError("IMPORT_RESPONSE_INVALID")
   }
 
   return payload
