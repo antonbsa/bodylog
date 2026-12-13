@@ -7,15 +7,17 @@ import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"
 import { LoadingText } from "@/components/loading-text"
+import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiTokenDetails } from "@/routes/settings/lib/api-token-details"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateApiTokenDialog } from "@/routes/settings/components/create-api-token-dialog"
 import { settingsRowClass } from "@/routes/settings/components/settings-row"
 
-/** Rows of the Agentes de IA card where the user lists, creates and revokes personal API tokens. */
+/** Rows of the AI agents card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {
   const toast = useToast()
+  const { t } = useLanguage()
   const tokensQuery = useApiTokens()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [pendingRevoke, setPendingRevoke] = useState<ApiTokenSummary | null>(
@@ -34,7 +36,7 @@ export function ApiTokenList() {
     revokeMutation.mutate(pendingRevoke.id, {
       onError: (error) => toast.showError(formatApiErrorMessage(error)),
       onSettled: () => setPendingRevoke(null),
-      onSuccess: () => toast.showSuccess("Token revogado"),
+      onSuccess: () => toast.showSuccess(t("settings.tokens.revoked")),
     })
   }
 
@@ -42,7 +44,7 @@ export function ApiTokenList() {
     <>
       {tokensQuery.isPending && (
         <p className="py-3 text-sm text-muted-foreground">
-          <LoadingText>Carregando…</LoadingText>
+          <LoadingText>{t("common.loading")}</LoadingText>
         </p>
       )}
       {tokensQuery.isError && (
@@ -52,7 +54,10 @@ export function ApiTokenList() {
       )}
 
       {tokens.length > 0 && (
-        <ul aria-label="Tokens de API" className="divide-y divide-border">
+        <ul
+          aria-label={t("settings.tokens.list")}
+          className="divide-y divide-border"
+        >
           {tokens.map((token) => (
             <li
               className="flex min-h-control items-center gap-3 py-2"
@@ -63,16 +68,18 @@ export function ApiTokenList() {
                   {token.name}
                 </strong>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {formatApiTokenDetails(token)}
+                  {formatApiTokenDetails(token, t)}
                 </span>
               </span>
               <button
-                aria-label={`Revogar ${token.name}`}
+                aria-label={t("settings.tokens.revokeLabel", {
+                  name: token.name,
+                })}
                 className="min-h-tap shrink-0 rounded-md px-1 text-base text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 onClick={() => setPendingRevoke(token)}
                 type="button"
               >
-                Revogar
+                {t("settings.tokens.revoke")}
               </button>
             </li>
           ))}
@@ -82,8 +89,7 @@ export function ApiTokenList() {
       {tokensQuery.isSuccess &&
         (isAtLimit ? (
           <p className="py-3 text-xs text-muted-foreground">
-            Você já tem {MAX_API_TOKENS_PER_USER} tokens. Revogue um para criar
-            outro.
+            {t("settings.tokens.limit", { max: MAX_API_TOKENS_PER_USER })}
           </p>
         ) : (
           <button
@@ -91,7 +97,7 @@ export function ApiTokenList() {
             onClick={() => setIsCreateOpen(true)}
             type="button"
           >
-            Criar token
+            {t("settings.tokens.create")}
           </button>
         ))}
 
@@ -102,9 +108,12 @@ export function ApiTokenList() {
       />
 
       <ConfirmationDialog
-        confirmLabel="Revogar"
-        confirmingLabel="Revogando…"
-        description={`Clientes que usam "${pendingRevoke?.name ?? ""}" perdem o acesso na hora. Esta ação não pode ser desfeita.`}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("settings.tokens.revoke")}
+        confirmingLabel={t("settings.tokens.revoking")}
+        description={t("settings.tokens.revokeDescription", {
+          name: pendingRevoke?.name ?? "",
+        })}
         isConfirming={isRevoking}
         onConfirm={handleConfirmRevoke}
         onOpenChange={(open) => {
@@ -113,7 +122,7 @@ export function ApiTokenList() {
           }
         }}
         open={pendingRevoke !== null}
-        title="Revogar token"
+        title={t("settings.tokens.revokeTitle")}
       />
     </>
   )

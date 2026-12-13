@@ -18,13 +18,13 @@ import {
 } from "@/components/ui/sheet"
 
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 import type { CsvImportPreview } from "@contracts/measurements"
 import { formatDisplayDateFromIso } from "@/lib/date-format"
 import {
   describeImportErrorGroup,
   getImportAction,
   groupImportErrors,
-  plural,
 } from "@/routes/settings/lib/csv-import-summary"
 
 type ImportPreviewDialogProps = {
@@ -47,7 +47,8 @@ export function ImportPreviewDialog({
   onConfirm,
   preview,
 }: ImportPreviewDialogProps) {
-  const action = preview ? getImportAction(preview) : null
+  const { t } = useLanguage()
+  const action = preview ? getImportAction(preview, t) : null
 
   return (
     <Dialog
@@ -63,27 +64,44 @@ export function ImportPreviewDialog({
         className="flex flex-col overflow-y-hidden"
       >
         <DialogHeader>
-          <DialogTitle>Importar CSV</DialogTitle>
+          <DialogTitle>{t("settings.import.title")}</DialogTitle>
         </DialogHeader>
 
         {preview && (
           <div className="-mr-6 grid min-h-0 flex-1 gap-3 overflow-y-auto pr-6">
             <p className="text-xs text-muted-foreground">
               {preview.period
-                ? `Período: ${formatDisplayDateFromIso(preview.period.from)} a ${formatDisplayDateFromIso(preview.period.to)}`
-                : "Nenhuma medida válida no arquivo."}
+                ? t("settings.import.period", {
+                    from: formatDisplayDateFromIso(preview.period.from),
+                    to: formatDisplayDateFromIso(preview.period.to),
+                  })
+                : t("settings.import.noValid")}
             </p>
 
             <dl className="grid grid-cols-4 gap-2">
-              <Count label="novas" value={preview.counts.created} />
-              <Count label="atualizadas" value={preview.counts.updated} />
-              <Count label="sem medida" value={preview.counts.noMeasurement} />
-              <Count label="inválidas" value={preview.counts.invalid} />
+              <Count
+                label={t("settings.import.countCreated")}
+                value={preview.counts.created}
+              />
+              <Count
+                label={t("settings.import.countUpdated")}
+                value={preview.counts.updated}
+              />
+              <Count
+                label={t("settings.import.countNoMeasurement")}
+                value={preview.counts.noMeasurement}
+              />
+              <Count
+                label={t("settings.import.countInvalid")}
+                value={preview.counts.invalid}
+              />
             </dl>
 
             {preview.ignoredColumns.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Colunas ignoradas: {preview.ignoredColumns.join(", ")}
+                {t("settings.import.ignoredColumns", {
+                  columns: preview.ignoredColumns.join(", "),
+                })}
               </p>
             )}
 
@@ -91,17 +109,19 @@ export function ImportPreviewDialog({
               <ul className="divide-y divide-border overflow-hidden rounded-lg bg-muted">
                 <li>
                   <DetailRow
-                    count={plural(preview.updatedDates.length, "data", "datas")}
+                    count={t("settings.import.dates", {
+                      count: preview.updatedDates.length,
+                    })}
                     detail={{
                       items: preview.updatedDates.map((date) => ({
                         key: date,
                         label: formatDisplayDateFromIso(date),
                       })),
-                      subtitle: "Estas datas já têm medida salva.",
-                      title: "Datas que serão atualizadas",
+                      subtitle: t("settings.import.updatedDates.subtitle"),
+                      title: t("settings.import.updatedDates.title"),
                     }}
                   >
-                    <strong>Datas que serão atualizadas</strong>
+                    <strong>{t("settings.import.updatedDates.title")}</strong>
                   </DetailRow>
                 </li>
               </ul>
@@ -112,7 +132,7 @@ export function ImportPreviewDialog({
                   className="mb-2 text-base font-semibold"
                   id="import-invalid-heading"
                 >
-                  Linhas inválidas
+                  {t("settings.import.invalidRows.title")}
                 </h3>
                 <ul className="divide-y divide-border overflow-hidden rounded-lg bg-muted">
                   {groupImportErrors(preview.invalidRows).map((group) => {
@@ -121,11 +141,15 @@ export function ImportPreviewDialog({
                     return (
                       <li key={`${group.column}-${group.message}`}>
                         <DetailRow
-                          count={plural(group.errors.length, "linha", "linhas")}
+                          count={t("settings.import.rows", {
+                            count: group.errors.length,
+                          })}
                           detail={{
                             items: group.errors.map((error, index) => ({
                               key: `${error.row}-${index}`,
-                              label: `Linha ${error.row}`,
+                              label: t("settings.import.row", {
+                                row: error.row,
+                              }),
                               value: error.value,
                             })),
                             subtitle: hint,
@@ -155,12 +179,12 @@ export function ImportPreviewDialog({
             type="button"
             variant="secondary"
           >
-            Cancelar
+            {t("common.cancel")}
           </Button>
           {action && (
             <Button
               busy={isImporting}
-              busyLabel="Importando…"
+              busyLabel={t("settings.import.importing")}
               disabled={isImporting}
               onClick={() => onConfirm(action.skipInvalid)}
               type="button"
@@ -193,6 +217,8 @@ function DetailRow({
   count: string
   detail: Detail
 }) {
+  const { t } = useLanguage()
+
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -237,7 +263,7 @@ function DetailRow({
         <SheetFooter>
           <SheetClose asChild>
             <Button type="button" variant="secondary">
-              Fechar
+              {t("common.close")}
             </Button>
           </SheetClose>
         </SheetFooter>

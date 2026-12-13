@@ -17,6 +17,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 import { useCreateApiToken } from "@/hooks/use-api-tokens"
 import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
 import { CopyButton } from "@/routes/settings/components/copy-button"
@@ -34,6 +35,7 @@ export function CreateApiTokenDialog({
   onOpenChange,
   open,
 }: CreateApiTokenDialogProps) {
+  const { t } = useLanguage()
   const [name, setName] = useState("")
   const [error, setError] = useState<string | null>(null)
   const createMutation = useCreateApiToken()
@@ -44,9 +46,7 @@ export function CreateApiTokenDialog({
   const normalizedName = normalizeApiTokenName(name)
   const isDuplicateName =
     normalizedName !== null && existingNames.includes(normalizedName)
-  const nameError = isDuplicateName
-    ? "Já existe um token com esse nome."
-    : error
+  const nameError = isDuplicateName ? t("settings.tokens.nameDuplicate") : error
 
   function handleOpenChange(nextOpen: boolean) {
     if (isCreating) {
@@ -72,7 +72,7 @@ export function CreateApiTokenDialog({
     }
 
     if (normalizedName === null) {
-      setError("Informe um nome para o token.")
+      setError(t("settings.tokens.nameRequired"))
       return
     }
 
@@ -98,14 +98,14 @@ export function CreateApiTokenDialog({
         {createdToken ? (
           <>
             <DialogHeader>
-              <DialogTitle>Token criado</DialogTitle>
+              <DialogTitle>{t("settings.tokens.createdTitle")}</DialogTitle>
               <p className="text-xs text-muted-foreground">
-                Copie o token agora. Ele não será mostrado novamente.
+                {t("settings.tokens.copyNow")}
               </p>
             </DialogHeader>
             <div className="flex items-start gap-2">
               <Textarea
-                aria-label="Token"
+                aria-label={t("settings.tokens.tokenLabel")}
                 className="field-sizing-content resize-none bg-muted font-mono break-all"
                 onFocus={(event) => event.target.select()}
                 readOnly
@@ -115,30 +115,32 @@ export function CreateApiTokenDialog({
               />
               <CopyButton
                 copied={isCopyFromIcon && isJustCopied}
-                label="Copiar token"
+                label={t("settings.tokens.copyToken")}
                 onCopy={() => copyToken(createdToken, true)}
               />
             </div>
             {/* Feedback stays inside the dialog: the modal hides the page's toasts from screen readers. */}
             <CopyStatus
-              copiedText="Token copiado."
-              failedText="Não foi possível copiar. Toque no ícone."
+              copiedText={t("settings.tokens.tokenCopied")}
+              failedText={t("settings.tokens.tokenCopyFailed")}
               isFading={isFading}
               status={copyStatus}
             />
             <DialogFooter>
               <DialogClose asChild>
-                <Button type="button">Concluir</Button>
+                <Button type="button">{t("settings.tokens.done")}</Button>
               </DialogClose>
             </DialogFooter>
           </>
         ) : (
           <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
             <DialogHeader>
-              <DialogTitle>Novo token</DialogTitle>
+              <DialogTitle>{t("settings.tokens.newTitle")}</DialogTitle>
             </DialogHeader>
             <Field>
-              <FieldLabel htmlFor="token-name">Nome</FieldLabel>
+              <FieldLabel htmlFor="token-name">
+                {t("settings.tokens.name")}
+              </FieldLabel>
               <Input
                 aria-describedby={nameError ? "token-name-error" : undefined}
                 aria-invalid={nameError ? true : undefined}
@@ -150,7 +152,7 @@ export function CreateApiTokenDialog({
                   setName(event.target.value)
                   setError(null)
                 }}
-                placeholder="Ex.: Agente de IA"
+                placeholder={t("settings.tokens.namePlaceholder")}
                 value={name}
               />
               <FieldError
@@ -163,16 +165,16 @@ export function CreateApiTokenDialog({
             <DialogFooter>
               <DialogClose asChild>
                 <Button disabled={isCreating} type="button" variant="secondary">
-                  Cancelar
+                  {t("common.cancel")}
                 </Button>
               </DialogClose>
               <Button
                 busy={isCreating}
-                busyLabel="Criando…"
+                busyLabel={t("settings.tokens.creating")}
                 disabled={isCreating || isDuplicateName}
                 type="submit"
               >
-                Criar token
+                {t("settings.tokens.create")}
               </Button>
             </DialogFooter>
           </form>

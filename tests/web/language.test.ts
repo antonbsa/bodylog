@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -69,5 +70,51 @@ describe("createTranslator", () => {
     expect(counted("en", "line", { n: 3, who: "Ana" })).toBe(
       "3 of 3 for Ana {missing}",
     )
+  })
+})
+
+describe("catalogs", () => {
+  const catalog = (name: string) =>
+    JSON.parse(
+      readFileSync(
+        new URL(`../../apps/web/src/locales/${name}.json`, import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, string>
+  const en = catalog("en")
+
+  it("give every English key a non-empty pt-BR and es message", () => {
+    for (const language of ["pt-BR", "es"]) {
+      const messages = catalog(language)
+
+      for (const key of Object.keys(en)) {
+        expect(messages[key], `${language} ${key}`).toBeTruthy()
+      }
+    }
+  })
+
+  it("have plural keys in pairs", () => {
+    const keys = Object.keys(en)
+
+    for (const key of keys.filter((key) => key.endsWith("_one"))) {
+      expect(keys).toContain(key.replace(/_one$/, "_other"))
+    }
+  })
+})
+
+describe("translate plurals", () => {
+  const dates = (language: "en" | "pt-BR", count: number) =>
+    translate(language, "settings.import.dates", { count })
+
+  it("follows the CLDR rule of en: 1 is singular, 0 and 2 are plural", () => {
+    expect(dates("en", 1)).toBe("1 date")
+    expect(dates("en", 0)).toBe("0 dates")
+    expect(dates("en", 2)).toBe("2 dates")
+  })
+
+  it("follows the CLDR rule of pt-BR: 0 and 1 are singular, 2 is plural", () => {
+    expect(dates("pt-BR", 0)).toBe("0 data")
+    expect(dates("pt-BR", 1)).toBe("1 data")
+    expect(dates("pt-BR", 2)).toBe("2 datas")
   })
 })

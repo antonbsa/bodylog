@@ -1,3 +1,4 @@
+import type { Translate } from "@/lib/language"
 import type {
   CsvImportPreview,
   CsvImportResult,
@@ -10,31 +11,39 @@ export type ImportErrorGroup = {
   message: string
 }
 
-export function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`
-}
-
 /** Toast after a confirmed import, e.g. `5 medidas importadas (3 novas, 2 atualizadas) · 1 inválida pulada`. */
-export function formatImportResultMessage(result: CsvImportResult): string {
-  const total = result.created + result.updated
-  const message = `${plural(total, "medida importada", "medidas importadas")} (${plural(result.created, "nova", "novas")}, ${plural(result.updated, "atualizada", "atualizadas")})`
+export function formatImportResultMessage(
+  result: CsvImportResult,
+  t: Translate,
+): string {
+  const message = t("settings.import.result", {
+    created: t("settings.import.created", { count: result.created }),
+    total: t("settings.import.measurements", {
+      count: result.created + result.updated,
+    }),
+    updated: t("settings.import.updated", { count: result.updated }),
+  })
 
   return result.skippedInvalid > 0
-    ? `${message} · ${plural(result.skippedInvalid, "inválida pulada", "inválidas puladas")}`
+    ? t("settings.import.resultWithSkipped", {
+        result: message,
+        skipped: t("settings.import.skipped", { count: result.skippedInvalid }),
+      })
     : message
 }
 
 /** The action the preview dialog offers; null when confirming would write nothing. */
 export function getImportAction(
   preview: CsvImportPreview,
+  t: Translate,
 ): { label: string; skipInvalid: boolean } | null {
   if (preview.counts.created + preview.counts.updated === 0) {
     return null
   }
 
   return preview.counts.invalid > 0
-    ? { label: "Pular inválidas e importar", skipInvalid: true }
-    : { label: "Confirmar", skipInvalid: false }
+    ? { label: t("settings.import.skipInvalid"), skipInvalid: true }
+    : { label: t("settings.import.confirm"), skipInvalid: false }
 }
 
 /** Groups row errors by column and message, in the order each group first appears in the file. */

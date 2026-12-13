@@ -1,13 +1,13 @@
 import { createContext, useContext } from "react"
 
 import type { Language } from "@contracts/auth"
-import type { MessageKey, MessageParams } from "@/lib/language"
+import type { Translate } from "@/lib/language"
 
 export type LanguageApi = {
   language: Language
   /** Switches the screens at once; saving the choice to the account is the caller's job. */
   setLanguage: (language: Language) => void
-  t: (key: MessageKey, params?: MessageParams) => string
+  t: Translate
 }
 
 export const LanguageContext = createContext<LanguageApi | null>(null)

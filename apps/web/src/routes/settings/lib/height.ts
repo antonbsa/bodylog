@@ -1,4 +1,5 @@
 import { HEIGHT_CM_LIMIT, isWithinHeightLimit } from "@domain/measurement"
+import type { Translate } from "@/lib/language"
 import type { NumericFieldConfig } from "@/lib/measurement-form"
 import { formatDisplayNumber } from "@/lib/number-format"
 
@@ -10,18 +11,21 @@ export const HEIGHT_FIELD: NumericFieldConfig = {
 }
 
 /** The error under the height field, or "" when the digits are a height the API accepts. */
-export function validateHeightDigits(digits: string): string {
+export function validateHeightDigits(digits: string, t: Translate): string {
   if (digits === "") {
-    return "Informe a altura."
+    return t("settings.height.required")
   }
 
   return isWithinHeightLimit(Number(digits))
     ? ""
-    : `Use um valor entre ${HEIGHT_CM_LIMIT.min} e ${HEIGHT_CM_LIMIT.max} cm.`
+    : t("settings.height.range", {
+        max: HEIGHT_CM_LIMIT.max,
+        min: HEIGHT_CM_LIMIT.min,
+      })
 }
 
-export function formatHeight(heightCm: number | null): string {
+export function formatHeight(heightCm: number | null, t: Translate): string {
   return heightCm === null
-    ? "Não informada"
+    ? t("settings.height.notSet")
     : `${formatDisplayNumber(heightCm)} cm`
 }

@@ -64,6 +64,24 @@ const toast = (page: Page) =>
   page.locator('[data-slot="toast-region"]').getByRole("status")
 const failure = (page: Page) => page.getByRole("alert")
 
+test("an account in English sees Settings in English", async ({ page }) => {
+  await mockApi(page)
+  // Registered after mockApi, so this answer takes precedence.
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: { ...signedInSession.user, language: "en" },
+    }),
+  )
+  await page.goto("/settings")
+
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Entry fields" }),
+  ).toBeVisible()
+  await expect(page.getByRole("radio", { name: "System" })).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+})
+
 test("the theme selector applies immediately, persists and Sistema follows the OS", async ({
   page,
 }) => {
