@@ -435,5 +435,6 @@
   "trends.legend.weekly": "Weekly average",
   "trends.legend.goal": "Goal",
   "history.column.weightKg": "Wt.",
-  "history.column.sleepHours": "Slp."
+  "history.column.sleepHours": "Slp.",
+  "home.week.vsNone": "vs —"
 }

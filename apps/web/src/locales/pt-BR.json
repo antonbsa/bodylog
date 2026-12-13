@@ -435,5 +435,6 @@
   "trends.legend.weekly": "Média semanal",
   "trends.legend.goal": "Meta",
   "history.column.weightKg": "Peso",
-  "history.column.sleepHours": "Sono"
+  "history.column.sleepHours": "Sono",
+  "home.week.vsNone": "vs —"
 }

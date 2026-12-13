@@ -211,7 +211,7 @@ export function WeekCard({
               total: WEEKLY_TARGET_DAYS,
             })
           ) : (
-            "vs —"
+            t("home.week.vsNone")
           )}
         </p>
 
