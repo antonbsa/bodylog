@@ -223,12 +223,14 @@ describe("validateGoalInput", () => {
     expect(rejection({ ...lose, deadline: TODAY }).code).toBe(
       "GOAL_DEADLINE_NOT_FUTURE",
     )
-    expect(rejection({ ...lose, deadline: "2026-12-09" }).field).toBe(
-      "deadline",
-    )
-    expect(rejection({ ...lose, deadline: "2026-13-01" }).field).toBe(
-      "deadline",
-    )
+    expect(rejection({ ...lose, deadline: "2026-12-09" })).toMatchObject({
+      code: "GOAL_DEADLINE_NOT_FUTURE",
+      field: "deadline",
+    })
+    expect(rejection({ ...lose, deadline: "2026-13-01" })).toMatchObject({
+      code: "GOAL_DEADLINE_INVALID",
+      field: "deadline",
+    })
     expect(
       validateGoalInput({ ...lose, deadline: "2026-12-11" }, TODAY),
     ).toMatchObject({ ok: true, value: { deadline: "2026-12-11" } })
@@ -267,10 +269,14 @@ describe("validateGoalInput", () => {
   })
 
   it("requires a weekly rate above zero", () => {
-    expect(rejection({ ...lose, weeklyRateKg: 0 }).field).toBe("weeklyRateKg")
-    expect(rejection({ ...lose, weeklyRateKg: -0.5 }).field).toBe(
-      "weeklyRateKg",
-    )
+    expect(rejection({ ...lose, weeklyRateKg: 0 })).toMatchObject({
+      code: "GOAL_WEEKLY_RATE_INVALID",
+      field: "weeklyRateKg",
+    })
+    expect(rejection({ ...lose, weeklyRateKg: -0.5 })).toMatchObject({
+      code: "GOAL_WEEKLY_RATE_INVALID",
+      field: "weeklyRateKg",
+    })
     expect(rejection({ ...lose, weeklyRateKg: 0.009 })).toMatchObject({
       code: "GOAL_WEEKLY_RATE_TOO_SMALL",
       params: { min: 0.01 },
@@ -295,11 +301,11 @@ describe("validateGoalInput", () => {
     expect(rejection(maintain).code).toBe("GOAL_TOLERANCE_INVALID")
     expect(rejection({ ...maintain, toleranceKg: 0 }).field).toBe("toleranceKg")
     expect(
-      rejection({ ...maintain, toleranceKg: 1, deadline: "2027-01-01" }).field,
-    ).toBe("deadline")
+      rejection({ ...maintain, toleranceKg: 1, deadline: "2027-01-01" }),
+    ).toMatchObject({ code: "GOAL_MAINTAIN_HAS_PACE", field: "deadline" })
     expect(
-      rejection({ ...maintain, toleranceKg: 1, weeklyRateKg: 0.5 }).field,
-    ).toBe("deadline")
+      rejection({ ...maintain, toleranceKg: 1, weeklyRateKg: 0.5 }),
+    ).toMatchObject({ code: "GOAL_MAINTAIN_HAS_PACE", field: "deadline" })
     expect(
       validateGoalInput({ ...maintain, toleranceKg: 1 }, TODAY),
     ).toMatchObject({ ok: true, value: { toleranceKg: 1 } })
@@ -471,7 +477,12 @@ describe("validateGoalAgainstStart", () => {
         { type: "lose", targetWeightKg: 70, targetBodyFatPercentage: 22 },
         start,
       ),
-    ).toMatchObject({ ok: false, field: "targetBodyFatPercentage" })
+    ).toMatchObject({
+      code: "GOAL_SECONDARY_TARGET_EQUALS_CURRENT",
+      field: "targetBodyFatPercentage",
+      ok: false,
+      params: { current: 22, metric: "bodyFat" },
+    })
     expect(
       validateGoalAgainstStart(
         { type: "lose", targetWeightKg: 70, targetBodyFatPercentage: 22.5 },
