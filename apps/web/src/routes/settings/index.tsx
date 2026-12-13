@@ -103,7 +103,7 @@ export function SettingsScreen() {
   /** Copies the agent prompt; the clipboard can be missing or reject (e.g. Safari drops the click's activation). */
   function handleCopyAgentPrompt() {
     const prompt = buildImportAgentPrompt(
-      `em ${window.location.origin}/import-format.md`,
+      `at ${window.location.origin}/import-format.md`,
     )
 
     Promise.resolve()

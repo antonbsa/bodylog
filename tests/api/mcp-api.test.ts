@@ -134,7 +134,7 @@ async function setup() {
   }
 }
 
-/** Ana hides body fat in Ajustes, the way the app does. */
+/** Ana hides body fat in Settings, the way the app does. */
 async function hideBodyFat(testEnv: Awaited<ReturnType<typeof setup>>) {
   const response = await app.request(
     "/api/me",
@@ -155,7 +155,7 @@ async function hideBodyFat(testEnv: Awaited<ReturnType<typeof setup>>) {
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` })
 
 describe("POST /mcp", () => {
-  it("initializes the server with its pt-BR title", async () => {
+  it("initializes the server with its title", async () => {
     const { anaToken, rpc } = await setup()
     const response = await rpc(bearer(anaToken.token), "initialize", {
       capabilities: {},
@@ -194,7 +194,7 @@ describe("POST /mcp", () => {
     expect(body.result.tools[0]).toMatchObject({
       annotations: { readOnlyHint: true },
       name: "list_measurements",
-      title: "Listar medidas",
+      title: "List measurements",
     })
     expect(Object.keys(body.result.tools[0].inputSchema.properties)).toEqual([
       "from",
@@ -220,7 +220,7 @@ describe("POST /mcp", () => {
 
     expect(tool).toMatchObject({
       annotations: { readOnlyHint: true },
-      title: "Listar metas",
+      title: "List goals",
     })
     expect(Object.keys(tool?.inputSchema.properties ?? {})).toEqual([
       "from",
@@ -269,7 +269,7 @@ describe("POST /mcp", () => {
     ])
   })
 
-  it("answers an invalid goals range with a pt-BR tool error", async () => {
+  it("answers an invalid goals range with a tool error", async () => {
     const { anaToken, callGoalsTool } = await setup()
     const badDate = await callGoalsTool(anaToken.token, { from: "11/06/2026" })
     const reversed = await callGoalsTool(anaToken.token, {
@@ -378,7 +378,7 @@ describe("POST /mcp", () => {
     )
   })
 
-  it("answers an invalid date with a pt-BR tool error, not a protocol error", async () => {
+  it("answers an invalid date with a tool error, not a protocol error", async () => {
     const { anaToken, callTool } = await setup()
     const result = await callTool(anaToken.token, { from: "11/06/2026" })
 
@@ -515,12 +515,12 @@ describe("import format resource and prompt", () => {
     expect(list.result.prompts).toEqual([
       expect.objectContaining({
         name: "convert_spreadsheet",
-        title: "Converter planilha",
+        title: "Convert spreadsheet",
       }),
     ])
     expect(instructions.role).toBe("user")
     expect(instructions.content.text).toBe(
-      buildImportAgentPrompt("do formato de importação incluído abaixo"),
+      buildImportAgentPrompt("in the import format included below"),
     )
     expect(format.content.resource).toMatchObject({
       text: renderImportFormat(),

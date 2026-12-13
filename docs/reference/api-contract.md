@@ -75,7 +75,7 @@ Auth is `none` (public), `session` (the `bodylog_session` cookie) or `token` (`A
 
 ### GET /import-format.md
 
-Public (no session, no cookie) Markdown page written as instructions for an agent that converts a spreadsheet into a CSV the [importer](#csv-import) accepts. It is rendered from the importer's own alias table (`FIELD_ALIASES`) and limits (`MEASUREMENT_LIMITS`), plus a per-field type, unit and description, so it always matches the code. Prose is pt-BR; headers, field names, units and the example are English. The agent never asks during the conversion: it extracts only the schema's data, never invents a value, drops a whole row whose value is loose or doesn't fit (ranges, text in a number, ambiguous day/month order, every row of a repeated date), uses the current year for a date without one, and hands back the CSV with a list of what it ignored. A "Campos de marcação" section explains the `off_protocol` and `sick` flags: `1`, `true`, `sim` or `x` set one, and a CSV can't clear it. A "Dor por articulação" section explains the `joint_pain_*` columns: `1` to `5`, empty for no pain (never `0`), and an empty cell keeps the stored level.
+Public (no session, no cookie) Markdown page written as instructions for an agent that converts a spreadsheet into a CSV the [importer](#csv-import) accepts. It is rendered from the importer's own alias table (`FIELD_ALIASES`) and limits (`MEASUREMENT_LIMITS`), plus a per-field type, unit and description, so it always matches the code. The page is English throughout; the accepted aliases it lists (pt-BR headers, the `sim` flag token) are data. The agent never asks during the conversion: it extracts only the schema's data, never invents a value, drops a whole row whose value is loose or doesn't fit (ranges, text in a number, ambiguous day/month order, every row of a repeated date), uses the current year for a date without one, and hands back the CSV with a list of what it ignored. A "Flag fields" section explains the `off_protocol` and `sick` flags: `1`, `true`, `sim` or `x` set one, and a CSV can't clear it. A "Joint pain" section explains the `joint_pain_*` columns: `1` to `5`, empty for no pain (never `0`), and an empty cell keeps the stored level.
 
 The response is `200` with `content-type: text/markdown; charset=utf-8` and no explicit cache header. The path is outside `/api/*`, so `/import-format.md` is listed in `run_worker_first` in every `[env.*.assets]` config (production, preview and the local-only e2e) (otherwise the SPA fallback answers with `index.html`) and proxied by Vite in development.
 
@@ -371,6 +371,6 @@ Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/go
 
 #### Prompt `convert_spreadsheet`
 
-No arguments. Returns two user messages: the agent prompt text (the one Ajustes copies, pointing at the embedded format instead of the URL) and the import format as an embedded resource.
+No arguments. Returns two user messages: the agent prompt text (the one Settings copies, pointing at the embedded format instead of the URL) and the import format as an embedded resource.
 
-Titles and descriptions shown to the user are pt-BR; names, the URI and JSON keys are English.
+Titles and descriptions are English, like the rest of the MCP text (ADR 0056); the tool error texts come from the API errors.

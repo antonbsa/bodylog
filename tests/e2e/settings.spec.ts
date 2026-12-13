@@ -729,7 +729,7 @@ test("Copiar instruções para agente copies the prompt with the origin's format
 
   await expect(toast(page)).toHaveText("Instruções copiadas")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `Quero importar meu histórico de medidas no BodyLog. Siga as instruções em ${webOrigin(page)}/import-format.md para converter a planilha que vou te enviar em um arquivo CSV. Extraia só os dados do formato e não invente valores. Não pergunte nada durante a conversão: o que não se encaixar fica de fora. Me devolva o arquivo para eu importar em Ajustes, junto com a lista do que foi ignorado.`,
+    `I want to import my measurement history into BodyLog. Follow the instructions at ${webOrigin(page)}/import-format.md to convert the spreadsheet I'm about to send you into a CSV file. Extract only the data the format describes and don't invent values. Don't ask me anything during the conversion: whatever doesn't fit is left out. Give me back the file so I can import it in Settings, along with the list of what was ignored.`,
   )
 })
 
