@@ -1,13 +1,16 @@
 ---
 status: Accepted
 area: web
+amended-by: ["0056"]
 ---
 
 # 0038 — Use react-day-picker for the Registration Calendar
 
 ## Status
 
-Accepted
+Accepted, amended by `0056-english-base-language-with-pt-br-and-es-translations.md`
+
+The calendar is no longer fixed to the `pt-BR` locale: it follows the UI language ([0056](./0056-english-base-language-with-pt-br-and-es-translations.md)).
 
 ## Context
 

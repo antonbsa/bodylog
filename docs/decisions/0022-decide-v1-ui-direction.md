@@ -2,7 +2,7 @@
 status: Accepted
 area: web
 amends: ["0012"]
-amended-by: ["0030", "0033", "0034"]
+amended-by: ["0030", "0033", "0034", "0056"]
 ---
 
 # 0022 — Decide V1 UI Direction
@@ -10,6 +10,8 @@ amended-by: ["0030", "0033", "0034"]
 ## Status
 
 Accepted, amended by `0030-allow-charts-in-trends.md`, `0033-use-bottom-navigation.md` and `0034-support-light-dark-and-system-themes.md`
+
+Amended by [0056 — English Base Language with pt-BR and es Translations](./0056-english-base-language-with-pt-br-and-es-translations.md): visible labels and interface copy are no longer `pt-BR` only; English is the base with pt-BR and es translations.
 
 ## Context
 
