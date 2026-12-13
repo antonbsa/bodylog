@@ -1,3 +1,5 @@
+import { useLanguage } from "@/hooks/use-language"
+import type { Language, OptionalMeasurementField } from "@contracts/auth"
 import { useState, type KeyboardEvent } from "react"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
@@ -9,7 +11,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import type { OptionalMeasurementField } from "@contracts/auth"
 import type { TrendPoint } from "@contracts/trends"
 import { filterShownMetrics } from "@/lib/measurement-fields"
 import { JOINT_KEYS, JOINT_PAIN_LABEL } from "@domain/joints"
@@ -50,6 +51,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 function formatLastValue(
+  language: Language,
   key: Exclude<TrendSelection, typeof JOINT_PAIN_SELECTION>,
   points: TrendPoint[] | undefined,
   unit: TrendUnit,
@@ -59,7 +61,7 @@ function formatLastValue(
 
   return value === null
     ? "—"
-    : `${formatFixed(value, metric.decimals)} ${metric.unit}`
+    : `${formatFixed(language, value, metric.decimals)} ${metric.unit}`
 }
 
 /** Full-width button that opens a bottom sheet listing each metric with its last recorded value. */
@@ -70,6 +72,7 @@ export function TrendMetricSheet({
   selection,
   unit,
 }: TrendMetricSheetProps) {
+  const { language } = useLanguage()
   const [open, setOpen] = useState(false)
   const recordedJoints = getRecordedJoints(points)
   const items: Array<{ key: TrendSelection; label: string }> = [
@@ -110,7 +113,7 @@ export function TrendMetricSheet({
             const summary =
               item.key === JOINT_PAIN_SELECTION
                 ? `${recordedJoints.length} de ${JOINT_KEYS.length}`
-                : formatLastValue(item.key, points, unit)
+                : formatLastValue(language, item.key, points, unit)
             const isCurrent = item.key === selection
 
             return (

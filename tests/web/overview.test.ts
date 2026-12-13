@@ -32,14 +32,19 @@ function record(weightKg: number, extra: object = {}, date = TODAY) {
 
 describe("buildOverview", () => {
   it("flags an account without records and shows dashes", () => {
-    const overview = buildOverview([], null, TODAY)
+    const overview = buildOverview("pt-BR", [], null, TODAY)
 
     expect(overview.emptyAccount).toBe(true)
     expect(overview.weight.average).toBe("—")
   })
 
   it("shows a dash, not an empty account, when the window has no record", () => {
-    const overview = buildOverview([record(75, {}, "2026-06-01")], null, TODAY)
+    const overview = buildOverview(
+      "pt-BR",
+      [record(75, {}, "2026-06-01")],
+      null,
+      TODAY,
+    )
 
     expect(overview.emptyAccount).toBe(false)
     expect(overview.weight.average).toBe("—")
@@ -47,6 +52,7 @@ describe("buildOverview", () => {
 
   it("averages the window and leaves goal fields empty without a goal", () => {
     const overview = buildOverview(
+      "pt-BR",
       [record(75), record(74, {}, "2026-06-08"), record(90, {}, "2026-06-05")],
       null,
       TODAY,
@@ -66,7 +72,12 @@ describe("buildOverview", () => {
     [77.1, "No ritmo", "toward"],
     [78.5, "Atrasado", "away"],
   ])("labels a Perder pace of %s as %s", (weight, label, tone) => {
-    const { weight: row } = buildOverview([record(weight)], goal(), TODAY)
+    const { weight: row } = buildOverview(
+      "pt-BR",
+      [record(weight)],
+      goal(),
+      TODAY,
+    )
 
     expect(row.status).toMatchObject({ label, tone })
     expect(row.target).toBe("72,0 kg")
@@ -74,13 +85,13 @@ describe("buildOverview", () => {
   })
 
   it("shows the remaining distance with the unit", () => {
-    const { weight } = buildOverview([record(76)], goal(), TODAY)
+    const { weight } = buildOverview("pt-BR", [record(76)], goal(), TODAY)
 
     expect(weight.remaining).toBe("Faltam 4,0 kg")
   })
 
   it("says Meta atingida without a remaining distance", () => {
-    const { weight } = buildOverview([record(71.5)], goal(), TODAY)
+    const { weight } = buildOverview("pt-BR", [record(71.5)], goal(), TODAY)
 
     expect(weight.status).toEqual({
       kind: "reached",
@@ -93,6 +104,7 @@ describe("buildOverview", () => {
 
   it("keeps the remaining distance beside the Prazo encerrado status", () => {
     const { weight } = buildOverview(
+      "pt-BR",
       [record(75)],
       goal({ deadline: "2026-06-10" }),
       TODAY,
@@ -109,6 +121,7 @@ describe("buildOverview", () => {
 
   it("shows only the distance for a goal without a deadline or rate", () => {
     const { weight } = buildOverview(
+      "pt-BR",
       [record(75)],
       goal({ deadline: null }),
       TODAY,
@@ -127,7 +140,7 @@ describe("buildOverview", () => {
 
   it("places the average and today's expected point on the track from start to target", () => {
     // 11 of 30 days in: expected 80 - 8 × 11/30 ≈ 77,07, so 76 is ahead of it
-    const { weight } = buildOverview([record(76)], goal(), TODAY)
+    const { weight } = buildOverview("pt-BR", [record(76)], goal(), TODAY)
 
     expect(weight.track).toMatchObject({
       from: "80,0 kg · 01/06",
@@ -141,13 +154,14 @@ describe("buildOverview", () => {
   })
 
   it("keeps the track's position at the start when the average moved away", () => {
-    const { weight } = buildOverview([record(81)], goal(), TODAY)
+    const { weight } = buildOverview("pt-BR", [record(81)], goal(), TODAY)
 
     expect(weight.track).toMatchObject({ position: 0 })
   })
 
   it("ends a weekly-rate goal's track on the date the rate implies", () => {
     const { weight } = buildOverview(
+      "pt-BR",
       [record(76)],
       goal({ deadline: null, weeklyRateKg: 1 }),
       TODAY,
@@ -165,9 +179,11 @@ describe("buildOverview", () => {
     })
 
     expect(
-      buildOverview([record(75.5)], maintain, TODAY).weight.status,
+      buildOverview("pt-BR", [record(75.5)], maintain, TODAY).weight.status,
     ).toEqual({ kind: "in_band", label: "Na faixa", tone: "toward" })
-    expect(buildOverview([record(77)], maintain, TODAY).weight.status).toEqual({
+    expect(
+      buildOverview("pt-BR", [record(77)], maintain, TODAY).weight.status,
+    ).toEqual({
       kind: "out_of_band",
       label: "Fora da faixa",
       tone: "away",
@@ -182,7 +198,7 @@ describe("buildOverview", () => {
       type: "maintain",
     })
     const at = (weight: number) =>
-      buildOverview([record(weight)], maintain, TODAY).weight.track
+      buildOverview("pt-BR", [record(weight)], maintain, TODAY).weight.track
 
     expect(at(75)).toEqual({
       caption: "Faixa de 74,0 a 76,0 kg",
@@ -197,6 +213,7 @@ describe("buildOverview", () => {
 
   it("draws no track for Manter without a tolerance", () => {
     const { weight } = buildOverview(
+      "pt-BR",
       [record(76)],
       goal({ deadline: null, targetWeightKg: 75, type: "maintain" }),
       TODAY,
@@ -208,6 +225,7 @@ describe("buildOverview", () => {
 
   it("lists each targeted secondary metric with its average, target and status", () => {
     const { secondary } = buildOverview(
+      "pt-BR",
       [record(76, { bodyFatPercentage: 19, waistCm: 90 })],
       goal({
         startBodyFatPercentage: 22,
@@ -234,6 +252,7 @@ describe("buildOverview", () => {
 
   it("shows a dash and no status for a secondary without a value in the window", () => {
     const { secondary } = buildOverview(
+      "pt-BR",
       [record(76)],
       goal({ startMusclePercentage: 38, targetMusclePercentage: 42 }),
       TODAY,
@@ -249,6 +268,7 @@ describe("buildOverview", () => {
 
   it("draws no track for a secondary without a start value", () => {
     const { secondary } = buildOverview(
+      "pt-BR",
       [record(76, { waistCm: 88 })],
       goal({ targetWaistCm: 85 }),
       TODAY,
@@ -273,6 +293,7 @@ describe("buildOverview", () => {
     // The start sits above the floor: still "at least 42", not a move down
     const muscle = (value: number) =>
       buildOverview(
+        "pt-BR",
         [record(75, { musclePercentage: value })],
         maintain({ startMusclePercentage: 42.76, targetMusclePercentage: 42 }),
         TODAY,
@@ -293,6 +314,7 @@ describe("buildOverview", () => {
     })
 
     const { secondary } = buildOverview(
+      "pt-BR",
       [record(75, { bodyFatPercentage: 16.15, waistCm: 83.5 })],
       maintain({
         startBodyFatPercentage: 16.15,
@@ -317,6 +339,7 @@ describe("buildOverview", () => {
 
   it("gives a secondary the tone of its own status", () => {
     const { secondary } = buildOverview(
+      "pt-BR",
       [record(76, { musclePercentage: 38 })],
       goal({
         startMusclePercentage: 38,

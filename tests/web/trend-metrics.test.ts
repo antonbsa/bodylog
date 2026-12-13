@@ -194,7 +194,7 @@ describe("kg series", () => {
     )
 
     expect(weeks.map((week) => week.average)).toEqual([16, 14.82])
-    expect(getWindowChip(weeks, metric)).toEqual({
+    expect(getWindowChip("pt-BR", weeks, metric)).toEqual({
       direction: "down",
       text: "Caiu 1,2 kg",
     })
@@ -335,7 +335,7 @@ describe("weekly averages", () => {
 
     expect(weekAverage).toBe(70.25)
     expect(getPeriodAverage(rounding)).toBe(70.25)
-    expect(formatFixed(weekAverage ?? 0, 1)).toBe("70,3")
+    expect(formatFixed("pt-BR", weekAverage ?? 0, 1)).toBe("70,3")
   })
 
   it("buckets weeks like WeekSummary, across a year boundary", () => {
@@ -374,7 +374,7 @@ describe("getWindowChip", () => {
   }
 
   it("compares the last week against the first", () => {
-    expect(getWindowChip(weeks(74, 72.6), weight)).toEqual({
+    expect(getWindowChip("pt-BR", weeks(74, 72.6), weight)).toEqual({
       direction: "down",
       text: "Caiu 1,4 kg",
     })
@@ -383,6 +383,7 @@ describe("getWindowChip", () => {
   it("has no comparison with fewer than two weeks", () => {
     expect(
       getWindowChip(
+        "pt-BR",
         getWeeklyAverages(values(["2026-11-02", 74]), "2026-11-02"),
         weight,
       ),
@@ -390,19 +391,25 @@ describe("getWindowChip", () => {
   })
 
   it("is stable when the change rounds to zero at the displayed precision", () => {
-    expect(getWindowChip(weeks(72.04, 72.01), weight).text).toBe("Estável")
+    expect(getWindowChip("pt-BR", weeks(72.04, 72.01), weight).text).toBe(
+      "Estável",
+    )
   })
 
   it("uses whole numbers when the metric has no decimals", () => {
-    expect(getVariationChip(1650.4, 1650.1, "kcal", 0).text).toBe("Estável")
-    expect(getVariationChip(1712, 1650, "kcal", 0)).toEqual({
+    expect(getVariationChip("pt-BR", 1650.4, 1650.1, "kcal", 0).text).toBe(
+      "Estável",
+    )
+    expect(getVariationChip("pt-BR", 1712, 1650, "kcal", 0)).toEqual({
       direction: "up",
       text: "Subiu 62 kcal",
     })
   })
 
   it("keeps the one-decimal default for existing callers", () => {
-    expect(getVariationChip(1650.4, 1650.1, "kcal").text).toBe("Subiu 0,3 kcal")
+    expect(getVariationChip("pt-BR", 1650.4, 1650.1, "kcal").text).toBe(
+      "Subiu 0,3 kcal",
+    )
   })
 })
 

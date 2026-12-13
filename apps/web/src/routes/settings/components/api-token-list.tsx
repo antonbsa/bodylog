@@ -17,7 +17,7 @@ import { settingsRowClass } from "@/routes/settings/components/settings-row"
 /** Rows of the AI agents card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {
   const toast = useToast()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const tokensQuery = useApiTokens()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [pendingRevoke, setPendingRevoke] = useState<ApiTokenSummary | null>(
@@ -34,7 +34,8 @@ export function ApiTokenList() {
     }
 
     revokeMutation.mutate(pendingRevoke.id, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSettled: () => setPendingRevoke(null),
       onSuccess: () => toast.showSuccess(t("settings.tokens.revoked")),
     })
@@ -49,7 +50,7 @@ export function ApiTokenList() {
       )}
       {tokensQuery.isError && (
         <p className="py-3 text-sm text-destructive" role="alert">
-          {formatApiErrorMessage(tokensQuery.error)}
+          {formatApiErrorMessage(language, tokensQuery.error)}
         </p>
       )}
 
@@ -68,7 +69,7 @@ export function ApiTokenList() {
                   {token.name}
                 </strong>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {formatApiTokenDetails(token, t)}
+                  {formatApiTokenDetails(language, token, t)}
                 </span>
               </span>
               <button

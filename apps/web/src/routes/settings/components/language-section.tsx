@@ -28,7 +28,7 @@ export function LanguageSection() {
   // Callbacks live in the mutation options: those of `mutate` are dropped once Settings unmounts, which would skip the revert.
   const saveLanguage = useSaveLanguage(language, (error, confirmedLanguage) => {
     setLanguage(confirmedLanguage)
-    toast.showError(formatApiErrorMessage(error))
+    toast.showError(formatApiErrorMessage(language, error))
   })
   const [open, setOpen] = useState(false)
 

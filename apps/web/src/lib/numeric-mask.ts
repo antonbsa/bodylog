@@ -1,12 +1,16 @@
 /**
  * Right-to-left digit mask: the field state is only the digits ("724") and the
- * decimal comma is inserted on display ("72,4").
+ * decimal separator is inserted on display ("72,4" or "72.4").
  */
 
 const LEADING_ZEROS = /^0+(?=\d)/
 
-/** Formats the stored digits for display, for example `"724"` with 1 decimal to `"72,4"`. */
-export function formatMaskedDigits(digits: string, decimals: number): string {
+/** Formats the stored digits for display, for example `"724"` with 1 decimal to `"72,4"` for the separator `","`. */
+export function formatMaskedDigits(
+  digits: string,
+  decimals: number,
+  decimalSeparator: string,
+): string {
   if (digits === "") {
     return ""
   }
@@ -17,7 +21,7 @@ export function formatMaskedDigits(digits: string, decimals: number): string {
 
   const padded = digits.padStart(decimals + 1, "0")
 
-  return `${padded.slice(0, -decimals)},${padded.slice(-decimals)}`
+  return `${padded.slice(0, -decimals)}${decimalSeparator}${padded.slice(-decimals)}`
 }
 
 export function maskedDigitsToNumber(

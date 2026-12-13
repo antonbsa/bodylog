@@ -60,6 +60,7 @@ The root package owns shared scripts for installation, typechecking, tests, D1 c
 - Call API endpoints.
 - Handle CSV import/export UI.
 - Keep the UX mobile-first.
+- Show every user-visible string from a language catalog ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)): one flat JSON file per language in `apps/web/src/locales` (`en`, `pt-BR`, `es`), with English as source and fallback, read through `t()` from `LanguageProvider`. The active language is the account's (`users.language`, set in Settings) once signed in; before that it is the stored choice, then `navigator.language` by prefix, then `en`. Numbers, dates and the day picker format through `Intl` for that language, and API errors are shown from the catalog by their `code`. `npm run check-i18n` keeps the catalogs in step.
 - Register the push-only service worker (`apps/web/public/service-worker.js`: no `fetch` handler or caching, a new version activates at once, and a push also badges the app icon; Home clears the badge and closes the reminder notification once today is logged) and manage this device's reminder subscription from Settings ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
 
 ### UI Structure
@@ -157,6 +158,7 @@ Handle persistence:
 Accounts sign in with GitHub or Google OAuth; the full decision is `0044-multi-user-accounts-with-oauth-sign-in.md`.
 
 - The sign-in flow runs the authorization code flow with PKCE through `oauth4webapi` for each provider. `GET /api/auth/<provider>` keeps `state` and `code_verifier` in a short-lived cookie scoped to that path and redirects to the provider; the callback validates them, exchanges the code, reads the profile, and creates or refreshes the user and its identity in `users` and `user_identities`. GitHub's profile comes from `/user` and `/user/emails`, Google's from the ID token.
+- `GET /api/auth/<provider>` and `POST /api/auth/dev-login` take the device's `language`; a new account is created with it (`en` when absent or unknown) and an existing one keeps its own. The OAuth flow cookie carries it to the callback.
 - A new identity is linked to the user that already has an identity with the same verified email; otherwise a user is created.
 - The callback sets the session cookie on a 200 page that redirects to `/` client-side, because WebKit drops a `Set-Cookie` on a redirect that ends a cross-site chain. Failures redirect to `/?error=<code>` without a session.
 - Sessions live in D1: the `bodylog_session` cookie holds a random id, the `sessions` table stores its SHA-256, and the session guard resolves it to the user, renewing it in its last week and deleting it once expired. Each new sign-in sweeps expired rows.

@@ -1,4 +1,6 @@
+import type { Language, OptionalMeasurementField } from "@contracts/auth"
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react"
+import { useLanguage } from "@/hooks/use-language"
 import { useLocation, useSearchParams } from "react-router"
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
@@ -52,9 +54,8 @@ import {
   enabledMeasurementFields,
   isFieldVisible,
 } from "@/lib/measurement-fields"
-import { formatOneDecimal } from "@/lib/number-format"
+import { formatOneDecimal, getDecimalSeparator } from "@/lib/number-format"
 import { formatMaskedDigits, numberToMaskedDigits } from "@/lib/numeric-mask"
-import type { OptionalMeasurementField } from "@contracts/auth"
 import type { ListedMeasurement } from "@contracts/measurements"
 
 const sectionTitleClass =
@@ -88,6 +89,7 @@ const BALANCE_OPTIONAL_FIELDS = [
 ] as const
 
 function formatPreviousValue(
+  language: Language,
   previous: ListedMeasurement | null,
   key: NumericFieldKey,
 ): string {
@@ -99,10 +101,11 @@ function formatPreviousValue(
 
   const { decimals } = NUMERIC_FIELDS[key]
 
-  return `anterior: ${formatMaskedDigits(numberToMaskedDigits(value, decimals), decimals)}`
+  return `anterior: ${formatMaskedDigits(numberToMaskedDigits(value, decimals), decimals, getDecimalSeparator(language))}`
 }
 
 export function RegistrationScreen() {
+  const { language } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const { navigate, replace } = useTabNavigate()
@@ -250,7 +253,7 @@ export function RegistrationScreen() {
       config: NUMERIC_FIELDS[key],
       digits: form.digits[key],
       error: visibleError(key),
-      hint: formatPreviousValue(previous, key),
+      hint: formatPreviousValue(language, previous, key),
       id: `field-${key}`,
       inputRef: (element: HTMLInputElement | null) => {
         inputRefs.current[key] = element
@@ -295,11 +298,11 @@ export function RegistrationScreen() {
       { date, input },
       {
         onError: (error) => {
-          toast.showError(formatApiErrorMessage(error))
+          toast.showError(formatApiErrorMessage(language, error))
           setWriteSnapshot(null)
         },
         onSuccess: () => {
-          toast.showSuccess(`Medida de ${formatDayMonth(date)} salva`)
+          toast.showSuccess(`Medida de ${formatDayMonth(language, date)} salva`)
           navigate("/")
         },
       },
@@ -314,12 +317,14 @@ export function RegistrationScreen() {
     setWriteSnapshot(data)
     deleteMutation.mutate(data.measurement.id, {
       onError: (error) => {
-        toast.showError(formatApiErrorMessage(error))
+        toast.showError(formatApiErrorMessage(language, error))
         setWriteSnapshot(null)
         setDialog(null)
       },
       onSuccess: () => {
-        toast.showSuccess(`Medida de ${formatDayMonth(date)} excluída`)
+        toast.showSuccess(
+          `Medida de ${formatDayMonth(language, date)} excluída`,
+        )
         navigate("/")
       },
     })
@@ -648,7 +653,7 @@ export function RegistrationScreen() {
         open={dialog?.kind === "delete"}
         title={
           <>
-            Excluir medida de <strong>{formatDayMonth(date)}</strong>?
+            Excluir medida de <strong>{formatDayMonth(language, date)}</strong>?
           </>
         }
       />
@@ -663,13 +668,14 @@ function DerivedValue({
   unit?: string
   value: number | null
 }) {
+  const { language } = useLanguage()
   return (
     <span className="text-base font-medium tabular-nums">
       {value === null ? (
         "—"
       ) : (
         <>
-          {formatOneDecimal(value)}
+          {formatOneDecimal(language, value)}
           {unit ? (
             <small className="ml-1 text-xs text-muted-foreground">{unit}</small>
           ) : null}

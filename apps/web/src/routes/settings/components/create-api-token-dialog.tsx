@@ -35,7 +35,7 @@ export function CreateApiTokenDialog({
   onOpenChange,
   open,
 }: CreateApiTokenDialogProps) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const [name, setName] = useState("")
   const [error, setError] = useState<string | null>(null)
   const createMutation = useCreateApiToken()
@@ -78,7 +78,8 @@ export function CreateApiTokenDialog({
 
     setError(null)
     createMutation.mutate(normalizedName, {
-      onError: (createError) => setError(formatApiErrorMessage(createError)),
+      onError: (createError) =>
+        setError(formatApiErrorMessage(language, createError)),
       onSuccess: (created) => {
         setCreatedToken(created.token)
         copyToken(created.token)

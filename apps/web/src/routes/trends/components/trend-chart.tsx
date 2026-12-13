@@ -5,7 +5,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
-import { MONTHS, formatRowDate, parseIsoDate } from "@/lib/date-format"
+import { useLanguage } from "@/hooks/use-language"
+import { formatAxisDate, formatRowDate } from "@/lib/date-format"
 import { addDays, daysBetween } from "@domain/date"
 import { getWeekRange } from "@domain/week-range"
 import type { GoalLineSegment } from "@/routes/trends/lib/goal-line"
@@ -35,15 +36,6 @@ type TrendChartProps = {
   weeks: WeeklyAverage[]
 }
 
-function formatAxisDate(date: string, long: boolean): string {
-  const parsed = parseIsoDate(date)
-  const month = MONTHS[parsed.getMonth()]
-
-  return long
-    ? `${month} ${String(parsed.getFullYear()).slice(2)}`
-    : `${parsed.getDate()} ${month}`
-}
-
 /** Hand-drawn SVG line chart: muted daily dots, accent weekly-average line, a dashed goal line under them, and a marker that snaps to the nearest day. */
 export function TrendChart({
   end,
@@ -53,6 +45,7 @@ export function TrendChart({
   start,
   weeks,
 }: TrendChartProps) {
+  const { language } = useLanguage()
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -135,15 +128,15 @@ export function TrendChart({
         {selected && selectedWeek ? (
           <>
             <b className="font-semibold text-foreground">
-              {formatRowDate(selected.date)}
+              {formatRowDate(language, selected.date)}
             </b>{" "}
             ·{" "}
             <span className="tabular-nums">
-              {formatFixed(selected.value, decimals)} {unit}
+              {formatFixed(language, selected.value, decimals)} {unit}
             </span>{" "}
             · média da semana{" "}
             <span className="tabular-nums">
-              {formatFixed(selectedWeek.average, decimals)}
+              {formatFixed(language, selectedWeek.average, decimals)}
             </span>
           </>
         ) : (
@@ -154,7 +147,7 @@ export function TrendChart({
       <div className="relative h-chart touch-pan-y" ref={hostRef}>
         <svg
           className="block h-chart w-full"
-          aria-label={`Gráfico de ${metric.label}, média ${formatFixed(average, decimals)} ${unit}`}
+          aria-label={`Gráfico de ${metric.label}, média ${formatFixed(language, average, decimals)} ${unit}`}
           data-testid="trend-chart"
           height={HEIGHT}
           onPointerDown={select}
@@ -178,7 +171,7 @@ export function TrendChart({
                 x={MARGIN.left - 6}
                 y={y(tick) + 4}
               >
-                {formatFixed(tick, tickDecimals)}
+                {formatFixed(language, tick, tickDecimals)}
               </text>
             </g>
           ))}
@@ -196,7 +189,7 @@ export function TrendChart({
                 x={x(offset)}
                 y={HEIGHT - 6}
               >
-                {formatAxisDate(addDays(start, offset), long)}
+                {formatAxisDate(language, addDays(start, offset), long)}
               </text>
             )
           })}

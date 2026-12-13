@@ -15,14 +15,15 @@ const token = {
 
 describe("formatApiTokenDetails", () => {
   it("says a token that was never used has no use yet", () => {
-    expect(formatApiTokenDetails({ ...token, lastUsedAt: null }, t)).toBe(
-      "•••• x9Qk · Criado em 02/11/2026 · Nunca usado",
-    )
+    expect(
+      formatApiTokenDetails("pt-BR", { ...token, lastUsedAt: null }, t),
+    ).toBe("•••• x9Qk · Criado em 02/11/2026 · Nunca usado")
   })
 
   it("shows the last use date", () => {
     expect(
       formatApiTokenDetails(
+        "pt-BR",
         { ...token, lastUsedAt: "2026-11-20T12:00:00.000Z" },
         t,
       ),

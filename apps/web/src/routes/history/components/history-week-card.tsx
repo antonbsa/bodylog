@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { useLanguage } from "@/hooks/use-language"
 import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
 import { Note } from "@phosphor-icons/react/dist/csr/Note"
 import { Thermometer } from "@phosphor-icons/react/dist/csr/Thermometer"
@@ -36,13 +37,14 @@ const cellClass = "text-right tabular-nums"
 const unitClass = "ml-1 text-xs font-normal text-muted-foreground"
 
 function Cell({ unit, value }: { unit: string; value: number | null }) {
+  const { language } = useLanguage()
   return (
     <span className={cellClass}>
       {value === null ? (
         MISSING
       ) : (
         <>
-          {formatOneDecimal(value)}
+          {formatOneDecimal(language, value)}
           <small className={unitClass}>{unit}</small>
         </>
       )}
@@ -94,6 +96,7 @@ function DetailedValue({
   decimals: number
   value: number | null
 }) {
+  const { language } = useLanguage()
   return (
     <span
       className={cn(
@@ -102,7 +105,7 @@ function DetailedValue({
         value === null && "text-muted-foreground",
       )}
     >
-      {value === null ? MISSING : formatFixed(value, decimals)}
+      {value === null ? MISSING : formatFixed(language, value, decimals)}
     </span>
   )
 }
@@ -232,7 +235,8 @@ function DetailedDate({
   flags: readonly FlagMarker[]
   hasNotes: boolean
 }) {
-  const [weekday, dayMonth] = formatRowDate(date).split(" ")
+  const { language } = useLanguage()
+  const [weekday, dayMonth] = formatRowDate(language, date).split(" ")
 
   return (
     <span className="relative text-left text-xs leading-tight font-medium whitespace-nowrap text-foreground">
@@ -275,6 +279,7 @@ export function HistoryWeekCard({
   view: HistoryView
   week: HistoryWeek
 }) {
+  const { language } = useLanguage()
   const { averages, measurementCount, weekEndDate, weekStartDate } =
     week.summary
   const titleId = `history-week-${weekStartDate}`
@@ -284,7 +289,9 @@ export function HistoryWeekCard({
   return (
     <section aria-labelledby={titleId}>
       <WeekTitle>
-        <h2 id={titleId}>{formatWeekRange(weekStartDate, weekEndDate)}</h2>
+        <h2 id={titleId}>
+          {formatWeekRange(language, weekStartDate, weekEndDate)}
+        </h2>
         <span
           aria-label={`${measurementCount} de ${WEEKLY_TARGET_DAYS} dias registrados`}
           className="font-medium text-muted-foreground tabular-nums"
@@ -332,7 +339,7 @@ export function HistoryWeekCard({
                 type="button"
               >
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {formatRowDate(measurement.date)}
+                  {formatRowDate(language, measurement.date)}
                 </span>
                 <Cell unit="kg" value={measurement.weightKg} />
                 {columns.simple.map((column) => (

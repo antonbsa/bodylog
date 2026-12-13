@@ -47,7 +47,7 @@ export function ImportPreviewDialog({
   onConfirm,
   preview,
 }: ImportPreviewDialogProps) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const action = preview ? getImportAction(preview, t) : null
 
   return (
@@ -72,8 +72,11 @@ export function ImportPreviewDialog({
             <p className="text-xs text-muted-foreground">
               {preview.period
                 ? t("settings.import.period", {
-                    from: formatDisplayDateFromIso(preview.period.from),
-                    to: formatDisplayDateFromIso(preview.period.to),
+                    from: formatDisplayDateFromIso(
+                      language,
+                      preview.period.from,
+                    ),
+                    to: formatDisplayDateFromIso(language, preview.period.to),
                   })
                 : t("settings.import.noValid")}
             </p>
@@ -115,7 +118,7 @@ export function ImportPreviewDialog({
                     detail={{
                       items: preview.updatedDates.map((date) => ({
                         key: date,
-                        label: formatDisplayDateFromIso(date),
+                        label: formatDisplayDateFromIso(language, date),
                       })),
                       subtitle: t("settings.import.updatedDates.subtitle"),
                       title: t("settings.import.updatedDates.title"),

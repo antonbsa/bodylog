@@ -14,6 +14,7 @@ import {
 } from "@/components/shell/auth-shell"
 import { useSession } from "@/hooks/use-session"
 import { useDevLogin } from "@/hooks/use-session-user"
+import { getSignInUrl } from "@/routes/login/lib/sign-in-url"
 import {
   getSignInErrorKey,
   withoutSignInError,
@@ -21,7 +22,7 @@ import {
 
 export function LoginScreen() {
   const { completeLogin } = useSession()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const [errorMessage, setErrorMessage] = useState(() => {
     const key = getSignInErrorKey(window.location.search)
 
@@ -42,14 +43,14 @@ export function LoginScreen() {
 
   function handleDevLogin() {
     setErrorMessage("")
-    devLoginMutation.mutate(undefined, {
+    devLoginMutation.mutate(language, {
       onSuccess: async (result) => {
         if (result.ok) {
           await completeLogin()
           return
         }
 
-        setErrorMessage(formatApiErrorMessage(result.error))
+        setErrorMessage(formatApiErrorMessage(language, result.error))
       },
     })
   }
@@ -71,14 +72,14 @@ export function LoginScreen() {
           ) : null}
 
           <Button asChild>
-            <a href="/api/auth/github">
+            <a href={getSignInUrl("github", language)}>
               <GithubLogo aria-hidden size={18} weight="fill" />
               {t("login.github")}
             </a>
           </Button>
 
           <Button asChild>
-            <a href="/api/auth/google">
+            <a href={getSignInUrl("google", language)}>
               <GoogleLogo aria-hidden size={18} weight="bold" />
               {t("login.google")}
             </a>

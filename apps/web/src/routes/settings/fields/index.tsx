@@ -42,11 +42,11 @@ const groupTitleClass = "pt-3 text-xs font-semibold text-muted-foreground"
 /** Settings subscreen that picks which optional fields Entry, Home, Trends and History show (ADR 0052); each switch saves at once. */
 export function MeasurementFieldsScreen() {
   const toast = useToast()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const user = useSessionUser().data ?? null
   const enabled = enabledMeasurementFields(user)
   const handleToggle = useToggleMeasurementField((error) =>
-    toast.showError(formatApiErrorMessage(error)),
+    toast.showError(formatApiErrorMessage(language, error)),
   )
 
   return (

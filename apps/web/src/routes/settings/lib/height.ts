@@ -1,3 +1,4 @@
+import type { Language } from "@contracts/auth"
 import { HEIGHT_CM_LIMIT, isWithinHeightLimit } from "@domain/measurement"
 import type { Translate } from "@/lib/language"
 import type { NumericFieldConfig } from "@/lib/measurement-form"
@@ -24,8 +25,12 @@ export function validateHeightDigits(digits: string, t: Translate): string {
       })
 }
 
-export function formatHeight(heightCm: number | null, t: Translate): string {
+export function formatHeight(
+  language: Language,
+  heightCm: number | null,
+  t: Translate,
+): string {
   return heightCm === null
     ? t("settings.height.notSet")
-    : `${formatDisplayNumber(heightCm)} cm`
+    : `${formatDisplayNumber(language, heightCm)} cm`
 }

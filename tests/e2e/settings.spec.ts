@@ -222,7 +222,7 @@ test("two failed language saves in a row end on the language the account has", a
   await page.goto("/settings")
 
   const row = page
-    .getByRole("region", { name: "Language & units" })
+    .getByRole("region", { name: /Language & units|Idioma y unidades/ })
     .getByRole("button", { name: /Language|Idioma/ })
 
   await row.click()

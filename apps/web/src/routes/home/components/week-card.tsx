@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card"
+import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
 import { Skeleton } from "@/components/skeleton"
@@ -31,6 +32,7 @@ const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
 const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
+  const { language } = useLanguage()
   const metrics = filterShownMetrics(
     [...WEEKLY_METRICS, ...getJointWeeklyMetrics(dashboard)],
     enabledMeasurementFields(useSessionUser().data),
@@ -47,6 +49,7 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
         )
         const chip = dashboard
           ? getVariationChip(
+              language,
               average,
               getWeeklyAverage(dashboard.previous.averages, metric.key),
               metric.changeUnit,
@@ -72,7 +75,7 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                 ) : (
                   <>
                     <span className="tabular-nums">
-                      {formatOneDecimal(average)}
+                      {formatOneDecimal(language, average)}
                     </span>
                     <span className="ml-1 text-xs font-medium text-muted-foreground">
                       {metric.unit}
@@ -118,6 +121,7 @@ export function WeekCard({
   onRetry: () => void
   today: string
 }) {
+  const { language } = useLanguage()
   const days = dashboard ? getWeekDays(dashboard.current, today) : null
   const count = dashboard?.current.measurementCount
   const loading = dashboard === null && error === null
@@ -199,6 +203,7 @@ export function WeekCard({
             <Skeleton className="h-4 w-1/2" />
           ) : dashboard ? (
             `vs ${formatWeekRange(
+              language,
               dashboard.previous.weekStartDate,
               dashboard.previous.weekEndDate,
             )} · ${dashboard.previous.measurementCount}/${WEEKLY_TARGET_DAYS}`

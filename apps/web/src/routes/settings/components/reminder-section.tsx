@@ -21,7 +21,7 @@ import {
 /** Settings group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {
   const toast = useToast()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
     usePushReminder()
   const [isTimeDialogOpen, setIsTimeDialogOpen] = useState(false)
@@ -35,7 +35,8 @@ export function ReminderSection() {
     saveTime.mutate(
       { reminderTime },
       {
-        onError: (error) => toast.showError(formatApiErrorMessage(error)),
+        onError: (error) =>
+          toast.showError(formatApiErrorMessage(language, error)),
         onSuccess: () => {
           setIsTimeDialogOpen(false)
           toast.showSuccess(t("settings.reminder.timeSaved"))

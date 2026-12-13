@@ -97,10 +97,27 @@ test("login screen renders first with the GitHub and Google sign-ins", async ({
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
   await expect(
     page.getByRole("link", { name: "Sign in with GitHub" }),
-  ).toHaveAttribute("href", "/api/auth/github")
+  ).toHaveAttribute("href", "/api/auth/github?language=en")
   await expect(
     page.getByRole("link", { name: "Sign in with Google" }),
-  ).toHaveAttribute("href", "/api/auth/google")
+  ).toHaveAttribute("href", "/api/auth/google?language=en")
+})
+
+test.describe("a Brazilian Portuguese device", () => {
+  test.use({ locale: "pt-BR" })
+
+  test("sees the login screen in Portuguese and signs in with that language", async ({
+    page,
+  }) => {
+    await mockSession(page, false)
+    await page.goto("/")
+
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
+    await expect(
+      page.getByRole("link", { name: "Entrar com GitHub" }),
+    ).toHaveAttribute("href", "/api/auth/github?language=pt-BR")
+  })
 })
 
 test("the login buttons are at least 44px tall", async ({ page }) => {

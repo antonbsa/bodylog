@@ -142,7 +142,7 @@ Every route outside `/api/auth/*`, `/api/health` and `/import-format.md` needs t
 
 ### GET /api/auth/github
 
-Starts the GitHub sign-in. Sets a 10-minute `bodylog_github_oauth` cookie on `Path=/api/auth/github` holding the `state` and PKCE `code_verifier`, then answers 302 to `https://github.com/login/oauth/authorize` with `client_id`, `redirect_uri` (`<origin>/api/auth/github/callback`), `scope=read:user user:email`, `state` and an `S256` `code_challenge`.
+Starts the GitHub sign-in. Takes an optional `language` query parameter (`en`, `pt-BR` or `es`): the device language the web resolved, which a new account is created with. An absent or unknown value means `en`, and an existing account keeps its stored language. Sets a 10-minute `bodylog_github_oauth` cookie on `Path=/api/auth/github` holding the `state`, PKCE `code_verifier` and that language, then answers 302 to `https://github.com/login/oauth/authorize` with `client_id`, `redirect_uri` (`<origin>/api/auth/github/callback`), `scope=read:user user:email`, `state` and an `S256` `code_challenge`.
 
 ### GET /api/auth/github/callback
 
@@ -159,7 +159,7 @@ GitHub's redirect target. Clears the flow cookie in every case.
 
 ### GET /api/auth/google
 
-Starts the Google sign-in like `GET /api/auth/github`: a 10-minute `bodylog_google_oauth` cookie on `Path=/api/auth/google`, then a 302 to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri` (`<origin>/api/auth/google/callback`), `response_type=code`, `scope=openid email profile`, `state` and an `S256` `code_challenge`.
+Starts the Google sign-in like `GET /api/auth/github`, with the same `language` parameter: a 10-minute `bodylog_google_oauth` cookie on `Path=/api/auth/google`, then a 302 to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri` (`<origin>/api/auth/google/callback`), `response_type=code`, `scope=openid email profile`, `state` and an `S256` `code_challenge`.
 
 ### GET /api/auth/google/callback
 
@@ -171,7 +171,7 @@ The first sign-in with an identity whose verified email matches an existing iden
 
 ### POST /api/auth/dev-login
 
-Signs in as the local seed user (identity `dev`/`dev`, display name "Dev"), creating it on first use, and answers like `GET /api/auth/session`. Exists only when the Worker has `DEV_LOGIN_ENABLED="true"`; everywhere else it answers the same 404 as an unknown route.
+Signs in as the local seed user (identity `dev`/`dev`, display name "Dev"), creating it on first use, and answers like `GET /api/auth/session`. Takes the same optional `language` query parameter as `GET /api/auth/github`, applied only when it creates the user. Exists only when the Worker has `DEV_LOGIN_ENABLED="true"`; everywhere else it answers the same 404 as an unknown route.
 
 ### POST /api/test/session
 

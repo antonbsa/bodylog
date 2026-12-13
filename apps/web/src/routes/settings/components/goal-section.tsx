@@ -18,7 +18,7 @@ import {
 /** Settings group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
 export function GoalSection() {
   const toast = useToast()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const goalQuery = useGoal()
   const goal = goalQuery.data?.goal ?? null
   const { navigate } = useTabNavigate()
@@ -28,7 +28,8 @@ export function GoalSection() {
 
   function handleConfirmEnd() {
     endMutation.mutate(undefined, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSettled: () => setIsEndDialogOpen(false),
       onSuccess: () => toast.showSuccess(t("settings.goal.ended")),
     })
@@ -50,7 +51,7 @@ export function GoalSection() {
         )}
         {goalQuery.isError && (
           <p className="py-3 text-sm text-destructive" role="alert">
-            {formatApiErrorMessage(goalQuery.error)}
+            {formatApiErrorMessage(language, goalQuery.error)}
           </p>
         )}
 
@@ -65,7 +66,7 @@ export function GoalSection() {
         )}
 
         {goal &&
-          goalSummaryRows(goal).map((row) => (
+          goalSummaryRows(language, goal).map((row) => (
             <div
               className="flex min-h-control items-center justify-between gap-3 py-2 text-base"
               key={row.label}

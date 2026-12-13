@@ -38,6 +38,18 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   es: "Español",
 }
 
+/** The BCP 47 locale `Intl` formats a language with; English follows `en-US` (ADR 0056). */
+export const INTL_LOCALES: Record<Language, string> = {
+  en: "en-US",
+  "pt-BR": "pt-BR",
+  es: "es",
+}
+
+/** Whether the English catalog has `key`, plural or not; for keys built at runtime, such as an error code's. */
+export function hasMessage(key: string): key is MessageKey {
+  return Object.hasOwn(en, key) || Object.hasOwn(en, `${key}_other`)
+}
+
 export function isLanguage(value: unknown): value is Language {
   return LANGUAGES.some((language) => language === value)
 }

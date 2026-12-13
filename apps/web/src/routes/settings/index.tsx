@@ -62,7 +62,7 @@ const THEME_OPTIONS: Array<{ labelKey: MessageKey; value: ThemePreference }> = [
 
 export function SettingsScreen() {
   const { logout } = useSession()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const toast = useToast()
   const user = useSessionUser().data ?? null
   const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
@@ -90,7 +90,8 @@ export function SettingsScreen() {
 
   function handleSaveHeight(heightCm: number) {
     saveHeight.mutate(heightCm, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
         setIsHeightDialogOpen(false)
         toast.showSuccess(t("settings.height.saved"))
@@ -120,7 +121,8 @@ export function SettingsScreen() {
 
   function handleExportCsv() {
     exportMutation.mutate(undefined, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: (csvBlob) => {
         const url = URL.createObjectURL(csvBlob)
         const link = document.createElement("a")
@@ -144,7 +146,8 @@ export function SettingsScreen() {
     }
 
     previewMutation.mutate(file, {
-      onError: (error) => toast.showError(formatApiErrorMessage(error)),
+      onError: (error) =>
+        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: (preview) => setPendingImport({ file, preview }),
     })
   }
@@ -157,7 +160,8 @@ export function SettingsScreen() {
     importMutation.mutate(
       { file: pendingImport.file, skipInvalid },
       {
-        onError: (error) => toast.showError(formatApiErrorMessage(error)),
+        onError: (error) =>
+          toast.showError(formatApiErrorMessage(language, error)),
         onSettled: () => setPendingImport(null),
         onSuccess: (result) =>
           toast.showSuccess(formatImportResultMessage(result, t)),
@@ -229,7 +233,7 @@ export function SettingsScreen() {
             {t("settings.height.label")}
           </SettingsRowText>
           <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-            {user ? formatHeight(user.heightCm, t) : "—"}
+            {user ? formatHeight(language, user.heightCm, t) : "—"}
             <CaretRight aria-hidden size={20} weight="bold" />
           </span>
         </button>
