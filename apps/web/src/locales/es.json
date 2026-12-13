@@ -150,5 +150,7 @@
   "settings.goal.ending": "Ending…",
   "settings.goal.endTitle": "End goal?",
   "settings.goal.endDescription": "The goal stops applying from today. The history of previous goals is kept.",
-  "settings.goal.ended": "Goal ended."
+  "settings.goal.ended": "Goal ended.",
+  "settings.language.section": "Language & units",
+  "settings.language.label": "Language"
 }

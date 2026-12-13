@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
+import { LANGUAGES } from "../../domain/language"
 import {
+  LANGUAGE_NAMES,
   createTranslator,
   resolveLanguage,
   translate,
@@ -116,5 +118,16 @@ describe("translate plurals", () => {
     expect(dates("pt-BR", 0)).toBe("0 data")
     expect(dates("pt-BR", 1)).toBe("1 data")
     expect(dates("pt-BR", 2)).toBe("2 datas")
+  })
+})
+
+describe("LANGUAGE_NAMES", () => {
+  it("names every supported language in itself", () => {
+    expect(Object.keys(LANGUAGE_NAMES).sort()).toEqual([...LANGUAGES].sort())
+    expect(LANGUAGE_NAMES).toEqual({
+      en: "English",
+      "pt-BR": "Português (Brasil)",
+      es: "Español",
+    })
   })
 })

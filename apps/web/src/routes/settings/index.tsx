@@ -28,6 +28,7 @@ import { CsvFormatDialog } from "@/routes/settings/components/csv-format-dialog"
 import { GoalSection } from "@/routes/settings/components/goal-section"
 import { HeightDialog } from "@/routes/settings/components/height-dialog"
 import { ImportPreviewDialog } from "@/routes/settings/components/import-preview-dialog"
+import { LanguageSection } from "@/routes/settings/components/language-section"
 import { ReminderSection } from "@/routes/settings/components/reminder-section"
 import {
   SettingsRowText,
@@ -233,6 +234,8 @@ export function SettingsScreen() {
           </span>
         </button>
       </Card>
+
+      <LanguageSection />
 
       <GoalSection />
 

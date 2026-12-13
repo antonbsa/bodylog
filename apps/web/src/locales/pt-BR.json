@@ -150,5 +150,7 @@
   "settings.goal.ending": "Encerrando…",
   "settings.goal.endTitle": "Encerrar meta?",
   "settings.goal.endDescription": "A meta deixa de valer a partir de hoje. O histórico das metas anteriores é mantido.",
-  "settings.goal.ended": "Meta encerrada."
+  "settings.goal.ended": "Meta encerrada.",
+  "settings.language.section": "Idioma e unidades",
+  "settings.language.label": "Idioma"
 }

@@ -31,6 +31,13 @@ const CATALOGS = {
   es,
 } satisfies Catalogs<RawKey>
 
+/** Each language by its own name, so a reader can find theirs whatever language is active. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  en: "English",
+  "pt-BR": "Português (Brasil)",
+  es: "Español",
+}
+
 export function isLanguage(value: unknown): value is Language {
   return LANGUAGES.some((language) => language === value)
 }
