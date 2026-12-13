@@ -6,7 +6,7 @@ import { LANGUAGES } from "@domain/language"
 import type { Language } from "@contracts/auth"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useLanguage } from "@/hooks/use-language"
-import { useUpdateProfile } from "@/hooks/use-session-user"
+import { useSaveLanguage } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 import { LANGUAGE_NAMES } from "@/lib/language"
 import { cn } from "@/lib/utils"
@@ -25,7 +25,11 @@ import {
 export function LanguageSection() {
   const { language, setLanguage, t } = useLanguage()
   const toast = useToast()
-  const saveLanguage = useUpdateProfile()
+  // Callbacks live in the mutation options: those of `mutate` are dropped once Settings unmounts, which would skip the revert.
+  const saveLanguage = useSaveLanguage(language, (error, confirmedLanguage) => {
+    setLanguage(confirmedLanguage)
+    toast.showError(formatApiErrorMessage(error))
+  })
   const [open, setOpen] = useState(false)
 
   function handleChoose(next: Language) {
@@ -36,15 +40,7 @@ export function LanguageSection() {
     }
 
     setLanguage(next)
-    saveLanguage.mutate(
-      { language: next },
-      {
-        onError: (error) => {
-          setLanguage(language)
-          toast.showError(formatApiErrorMessage(error))
-        },
-      },
-    )
+    saveLanguage.mutate({ language: next })
   }
 
   return (

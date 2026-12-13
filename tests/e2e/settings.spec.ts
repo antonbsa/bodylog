@@ -167,6 +167,79 @@ test("a failed language save reverts the language and shows the error", async ({
   ).toContainText("English")
 })
 
+test("a language save that fails after leaving Settings still reverts the language", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/me", async (route) => {
+    await gate
+
+    return json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
+  })
+  await page.goto("/settings")
+  await page
+    .getByRole("region", { name: "Language & units" })
+    .getByRole("button", { name: /Language/ })
+    .click()
+  await page.getByRole("radio", { name: "Español" }).click()
+  await expect(page.locator("html")).toHaveAttribute("lang", "es")
+
+  await page.locator('a[href="/history"]').click()
+  await expect(page).toHaveURL(/\/history/)
+  release()
+
+  // History has its own alerts; the toast is the last one rendered.
+  await expect(failure(page).last()).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+})
+
+test("two failed language saves in a row end on the language the account has", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  // Counted after the response is fulfilled, so the test can wait for both failures to land.
+  let failedSaves = 0
+
+  await page.route("**/api/me", async (route) => {
+    await gate
+    await json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
+    failedSaves += 1
+  })
+  await page.goto("/settings")
+
+  const row = page
+    .getByRole("region", { name: "Language & units" })
+    .getByRole("button", { name: /Language|Idioma/ })
+
+  await row.click()
+  await page.getByRole("radio", { name: "Español" }).click()
+  await row.click()
+  await page.getByRole("radio", { name: "Português (Brasil)" }).click()
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
+
+  release()
+
+  await expect.poll(() => failedSaves).toBe(2)
+  await expect(failure(page)).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  await expect(row).toContainText("English")
+})
+
 test("the theme selector applies immediately, persists and Sistema follows the OS", async ({
   page,
 }) => {

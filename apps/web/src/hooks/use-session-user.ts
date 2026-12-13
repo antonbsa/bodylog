@@ -1,7 +1,13 @@
 import { useRef } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationOptions,
+} from "@tanstack/react-query"
 
 import type {
+  Language,
   OptionalMeasurementField,
   SessionUser,
   UpdateProfileRequest,
@@ -21,11 +27,17 @@ export function useSessionUser() {
   return useQuery(sessionQueryOptions)
 }
 
-/** Saves profile fields and replaces the cached session user with the response. */
-export function useUpdateProfile() {
+/** Saves profile fields and replaces the cached session user with the response; `options` add callbacks that outlive the component, unlike those of `mutate`. */
+export function useUpdateProfile<TContext = unknown>(
+  options: Omit<
+    UseMutationOptions<SessionUser, Error, UpdateProfileRequest, TContext>,
+    "mutationFn"
+  > = {},
+) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    ...options,
     mutationFn: async (update: UpdateProfileRequest) => {
       const updated = await updateProfile(update)
 
@@ -33,6 +45,31 @@ export function useUpdateProfile() {
 
       return updated
     },
+  })
+}
+
+/**
+ * Saves the account's language. After a failed save, `onFailure` gets the language the account has confirmed (the cached session's, read at that moment), falling back to `shownLanguage` from when the save started.
+ * Saves run one after another, so an earlier failure cannot revert over a later success.
+ */
+export function useSaveLanguage(
+  shownLanguage: Language,
+  onFailure: (error: unknown, confirmedLanguage: Language) => void,
+) {
+  const queryClient = useQueryClient()
+
+  return useUpdateProfile<Language>({
+    onError: (error, _update, shownBefore) => {
+      const confirmed =
+        queryClient.getQueryData<SessionUser | null>(queryKeys.sessionUser)
+          ?.language ?? shownBefore
+
+      if (confirmed) {
+        onFailure(error, confirmed)
+      }
+    },
+    onMutate: () => shownLanguage,
+    scope: { id: "language" },
   })
 }
 

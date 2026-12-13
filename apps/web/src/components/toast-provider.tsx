@@ -8,6 +8,7 @@ import {
 import { X } from "@phosphor-icons/react/dist/csr/X"
 
 import { cn } from "@/lib/utils"
+import { useLanguage } from "@/hooks/use-language"
 import { ToastContext, type ToastApi } from "@/hooks/use-toast"
 
 const SUCCESS_DURATION_MS = 2600
@@ -21,6 +22,7 @@ type Toast = { id: number; kind: "success" | "error"; message: string }
 /** Renders one toast at a time; a new one replaces the current one. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null)
+  const { t } = useLanguage()
 
   const show = useCallback((kind: Toast["kind"], message: string) => {
     setToast((current) => ({ id: (current?.id ?? 0) + 1, kind, message }))
@@ -71,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             <p className="py-2">{toast.message}</p>
             <button
-              aria-label="Fechar"
+              aria-label={t("common.close")}
               className="grid size-tap flex-none place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-background/50"
               onClick={() => setToast(null)}
               type="button"
