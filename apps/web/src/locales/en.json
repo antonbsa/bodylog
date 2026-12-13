@@ -152,5 +152,7 @@
   "settings.goal.endDescription": "The goal stops applying from today. The history of previous goals is kept.",
   "settings.goal.ended": "Goal ended.",
   "settings.language.section": "Language & units",
-  "settings.language.label": "Language"
+  "settings.language.label": "Language",
+  "notFound.title": "Page not found",
+  "notFound.back": "Back to home"
 }
