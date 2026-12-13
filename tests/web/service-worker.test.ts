@@ -152,7 +152,7 @@ describe("service worker", () => {
     )
   })
 
-  it("closes the notification and focuses an open window on Registro", async () => {
+  it("closes the notification and focuses an open window on Entry", async () => {
     const client = {
       focus: vi.fn(async () => client),
       navigate: vi.fn(async () => client),
@@ -163,20 +163,20 @@ describe("service worker", () => {
     await dispatch("notificationclick", { notification: { close } })
 
     expect(close).toHaveBeenCalled()
-    expect(client.navigate).toHaveBeenCalledWith("/registro")
+    expect(client.navigate).toHaveBeenCalledWith("/entry")
     expect(client.focus).toHaveBeenCalled()
     expect(clients.openWindow).not.toHaveBeenCalled()
   })
 
-  it("opens Registro when no window is open", async () => {
+  it("opens Entry when no window is open", async () => {
     const { clients, dispatch } = loadWorker([])
 
     await dispatch("notificationclick", { notification: { close: vi.fn() } })
 
-    expect(clients.openWindow).toHaveBeenCalledWith("/registro")
+    expect(clients.openWindow).toHaveBeenCalledWith("/entry")
   })
 
-  it("opens Registro when an open window can't be navigated", async () => {
+  it("opens Entry when an open window can't be navigated", async () => {
     const client = {
       focus: vi.fn(async () => client),
       navigate: vi.fn(async () => {
@@ -187,6 +187,6 @@ describe("service worker", () => {
 
     await dispatch("notificationclick", { notification: { close: vi.fn() } })
 
-    expect(clients.openWindow).toHaveBeenCalledWith("/registro")
+    expect(clients.openWindow).toHaveBeenCalledWith("/entry")
   })
 })

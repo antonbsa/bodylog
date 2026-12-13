@@ -30,7 +30,7 @@ const codeClass = "font-mono text-sm wrap-anywhere"
 
 type Client = (typeof CLIENTS)[number]["value"]
 
-/** "Como conectar" row that opens the per-client steps for adding the MCP server, keeping the long instructions out of Ajustes. */
+/** "Como conectar" row that opens the per-client steps for adding the MCP server, keeping the long instructions out of Settings. */
 export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
   const [client, setClient] = useState<Client>("claude-ai")
   const { copy, copyStatus, isFading, isJustCopied, reset } = useCopyFeedback()

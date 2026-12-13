@@ -199,11 +199,11 @@ export function useTrends() {
   return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
 }
 
-/** Awaits fresh data for what Início reads, so it never mounts on pre-write cache; failed refetches don't throw. */
+/** Awaits fresh data for what Home reads, so it never mounts on pre-write cache; failed refetches don't throw. */
 async function refreshHomeData(queryClient: QueryClient) {
   const today = getTodayIsoDate()
 
-  // Invalidation refetches only active queries; Início's queries are inactive while Registro is open.
+  // Invalidation refetches only active queries; Home's queries are inactive while Entry is open.
   await Promise.all([
     invalidateMeasurementData(queryClient),
     ...[queryKeys.dashboard, queryKeys.sevenDays(today)].map((queryKey) =>
@@ -212,7 +212,7 @@ async function refreshHomeData(queryClient: QueryClient) {
   ])
 }
 
-/** Saves the record of a date; stays pending until Início's data is fresh. */
+/** Saves the record of a date; stays pending until Home's data is fresh. */
 export function useSaveMeasurement() {
   const queryClient = useQueryClient()
 
@@ -230,7 +230,7 @@ export function useSaveMeasurement() {
   })
 }
 
-/** Deletes a record by id; stays pending until Início's data is fresh. */
+/** Deletes a record by id; stays pending until Home's data is fresh. */
 export function useDeleteMeasurement() {
   const queryClient = useQueryClient()
 

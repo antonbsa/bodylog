@@ -39,7 +39,7 @@ export function jointOfCsvField(field: CsvField): JointKey | undefined {
   return jointOfMetricKey(field) ?? undefined
 }
 
-/** The Registro label ("Dor · Joelho direito") is the spreadsheet header of a joint. */
+/** The Entry label ("Dor · Joelho direito") is the spreadsheet header of a joint. */
 const JOINT_ALIASES = Object.fromEntries(
   JOINT_KEYS.map((joint) => [
     jointCsvField(joint),

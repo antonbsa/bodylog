@@ -53,7 +53,7 @@ const STATUS_TONE: Record<GoalStatusKind, GoalTone> = {
   reached: "toward",
 }
 
-/** Tone of a goal status on the Início overview card. */
+/** Tone of a goal status on the Home overview card. */
 export function getStatusTone(status: GoalStatusKind): GoalTone {
   return STATUS_TONE[status]
 }

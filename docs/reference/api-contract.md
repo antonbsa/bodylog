@@ -132,7 +132,7 @@ Deletes the session row, so replaying the old cookie answers 401, and clears the
 
 ### GET /api/auth/session
 
-Returns the signed-in user with the profile the app needs at start. `heightCm` is null until the user sets it in Ajustes, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows (`OptionalMeasurementField`), in canonical order; until the user changes it in Ajustes it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
+Returns the signed-in user with the profile the app needs at start. `heightCm` is null until the user sets it in Settings, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows (`OptionalMeasurementField`), in canonical order; until the user changes it in Settings it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
 
 ## Profile
 
@@ -155,7 +155,7 @@ The user's weight goal with optional secondary targets, versioned by validity pe
 
 Returns the active goal and the start reference a goal starting on the requested date would get. The optional query parameter `startDate` (`YYYY-MM-DD`, default today) must be a valid date that is not after today, otherwise the request is rejected with 400.
 
-`goal` is `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending on `startDate`, else the latest recorded value up to it, else (secondary metrics only) the first value after it, else `null`; a goal can't be saved with a `null` weight, while a secondary target with a `null` start is stored as is and tracked by distance only; `minStart` is the earliest start a goal may have, with its `reason`: `first_weight` for the date of the first record (weight is required, so every record has it) or `previous_goal` for the day after the latest closed goal ended, whichever is later; it is `null` with no record and no ended goal; when `startDate` is the active goal's own start, a metric with no record left falls back to the start value the goal stored, as saving there does; the Ajustes form checks the target's side against it and prefills Manter's target weight with it.
+`goal` is `null` when the user has no active goal. `startReference` holds, per metric, the 7-day average ending on `startDate`, else the latest recorded value up to it, else (secondary metrics only) the first value after it, else `null`; a goal can't be saved with a `null` weight, while a secondary target with a `null` start is stored as is and tracked by distance only; `minStart` is the earliest start a goal may have, with its `reason`: `first_weight` for the date of the first record (weight is required, so every record has it) or `previous_goal` for the day after the latest closed goal ended, whichever is later; it is `null` with no record and no ended goal; when `startDate` is the active goal's own start, a metric with no record left falls back to the start value the goal stored, as saving there does; the Settings form checks the target's side against it and prefills Manter's target weight with it.
 
 ### PUT /api/goal
 
@@ -196,7 +196,7 @@ Lists measurements. The optional query params are `from` and `to` (dates) and `l
 
 ### GET /api/measurements/by-date/:date
 
-Finds a measurement by date. `heightCm` is the user's height, or `null` while unset, so the registration screen can recompute the BMI live while editing. An invalid date answers 400 `INVALID_DATE`, and a date without a record 404 "Medida não encontrada.".
+Finds a measurement by date. `heightCm` is the user's height, or `null` while unset, so the Entry screen can recompute the BMI live while editing. An invalid date answers 400 `INVALID_DATE`, and a date without a record 404 "Medida não encontrada.".
 
 ### PUT /api/measurements/by-date/:date
 
@@ -228,7 +228,7 @@ Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI ca
 
 ### GET /api/history/weeks
 
-Returns the weeks that have at least one record, newest first, for the Histórico screen. A page holds 8 weeks and a week is never split across pages, so each week summary matches the one Início shows.
+Returns the weeks that have at least one record, newest first, for the History screen. A page holds 8 weeks and a week is never split across pages, so each week summary matches the one Home shows.
 
 `before` (`YYYY-MM-DD`) excludes measurements on or after that date. To get the next older page, pass the `nextBefore` of the previous response; it is the `weekStartDate` of the last returned week when older records exist, otherwise `null`. An invalid date returns the `INVALID_DATE` validation error (400). `summary` has the same shape as a weekly dashboard week and `measurements` are the items of `GET /api/measurements`, newest first. An empty history returns no weeks and a `null` `nextBefore`.
 
@@ -236,7 +236,7 @@ Returns the weeks that have at least one record, newest first, for the Históric
 
 ### GET /api/trends
 
-Returns every measurement as one point, oldest first, for the Tendências screen. It is not paged because the screen switches metric and period on the client, and `GET /api/measurements` caps `limit` at 100, which would break the "Tudo" period.
+Returns every measurement as one point, oldest first, for the Trends screen. It is not paged because the screen switches metric and period on the client, and `GET /api/measurements` caps `limit` at 100, which would break the "Tudo" period.
 
 Every metric can be `null`; `jointPain` is the sparse map of the joints recorded that day (`{}` when none, ADR 0058); the points carry no flag; `bmi` is derived from the user's height and is `null` while it is unset. No records return an empty `points`.
 
@@ -331,7 +331,7 @@ Returns the token owner's measurements as JSON for external clients and agents (
 
 #### Authentication
 
-`Authorization: Bearer <personal API token>` (scheme case-insensitive), with a token created in Ajustes (see [Personal API Tokens](#personal-api-tokens)). Each authorized call updates the token's `lastUsedAt`. The session cookie does not authorize this route, and the token authorizes no route besides this one and [`/mcp`](#mcp). A missing, malformed, unknown or revoked token returns an `UnauthorizedError` with status 401 and `message` "Token de API inválido ou ausente.".
+`Authorization: Bearer <personal API token>` (scheme case-insensitive), with a token created in Settings (see [Personal API Tokens](#personal-api-tokens)). Each authorized call updates the token's `lastUsedAt`. The session cookie does not authorize this route, and the token authorizes no route besides this one and [`/mcp`](#mcp). A missing, malformed, unknown or revoked token returns an `UnauthorizedError` with status 401 and `message` "Token de API inválido ou ausente.".
 
 Non-browser clients must send their own `User-Agent`: production sits behind Cloudflare, which answers a request with the default `urllib` one (`Python-urllib/3.x`) with a 403 `error code: 1010` before it reaches the Worker. Any custom value (`my-client/1.0`) passes, and the same applies to [`/mcp`](#mcp).
 

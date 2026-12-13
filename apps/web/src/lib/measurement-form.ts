@@ -94,7 +94,7 @@ export type FormValues = {
   alcohol: number | null
   offProtocol: true | null
   sick: true | null
-  /** The joints picked in Registro; null is picked without a level yet, which saves nothing. */
+  /** The joints picked in Entry; null is picked without a level yet, which saves nothing. */
   jointPain: JointPainInput
   notes: string
 }

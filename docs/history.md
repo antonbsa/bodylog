@@ -28,11 +28,11 @@ References: a minimal body measurements app (neutral near-black surfaces, a sing
 
 ### What Changed
 
-- A bottom tab bar (Início, Histórico, Tendências, Ajustes) with a central add button replaced the single dashboard (`0033-use-bottom-navigation.md`), and registration became a full-screen route with a calendar bottom sheet (`0038-use-react-day-picker-for-registration-calendar.md`).
+- A bottom tab bar (Home, History, Trends, Settings) with a central add button replaced the single dashboard (`0033-use-bottom-navigation.md`), and Entry became a full-screen route with a calendar bottom sheet (`0038-use-react-day-picker-for-registration-calendar.md`).
 - Light, dark and system themes (`0034-support-light-dark-and-system-themes.md`) and one neutral tone for every variation (`0031-use-neutral-variation-color.md`).
 - New optional fields: waist, sleep, disposition and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`).
 - A 7-day weekly target with real day dots replaced the Baixa/Média/Alta reliability label (`0035-use-seven-day-weekly-target.md`).
-- One line chart at a time on Tendências, reversing the "no charts" rule (`0030-allow-charts-in-trends.md`).
+- One line chart at a time on Trends, reversing the "no charts" rule (`0030-allow-charts-in-trends.md`).
 - Weekly variation computed in the UI (`0039-compute-weekly-variation-in-the-ui.md`) and server state through TanStack Query (`0037-use-tanstack-query-for-server-state.md`).
 
 ### How It Was Run

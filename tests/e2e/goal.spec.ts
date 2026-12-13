@@ -127,7 +127,7 @@ const form = (page: Page) => page.locator("#goal-form")
 const save = (page: Page) => page.getByRole("button", { name: "Salvar" })
 
 async function openGoalPage(page: Page, action: "Definir meta" | "Editar") {
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await section(page).getByRole("button", { name: action }).click()
   await expect(page).toHaveURL("/meta")
 }
@@ -176,7 +176,7 @@ test("defines a Perder goal with a deadline from the calendar and a secondary ta
     .pressSequentially("150")
   await save(page).click()
 
-  await expect(page).toHaveURL("/ajustes")
+  await expect(page).toHaveURL("/settings")
   await expect(toast(page)).toHaveText("Meta salva.")
   await expect(section(page)).toContainText("Perder · 72,0 kg")
   await expect(section(page)).toContainText("Prazo 15/07/2026")
@@ -219,7 +219,7 @@ test("editing opens the page prefilled and saves the new values", async ({
     },
   })
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await expect(section(page)).toContainText("0,5 kg por semana")
   await section(page).getByRole("button", { name: "Editar" }).click()
 
@@ -236,7 +236,7 @@ test("editing opens the page prefilled and saves the new values", async ({
   await expect(save(page)).toBeEnabled()
   await save(page).click()
 
-  await expect(page).toHaveURL("/ajustes")
+  await expect(page).toHaveURL("/settings")
   await expect(section(page)).toContainText("Perder · 72,5 kg")
   expect(mock.puts).toHaveLength(1)
   expect(mock.puts[0]).toMatchObject({
@@ -286,7 +286,7 @@ test("a goal can start on a past day, with its reference and the request carryin
   expect(mock.referenceQueries).toContain("2026-06-05")
 
   await save(page).click()
-  await expect(page).toHaveURL("/ajustes")
+  await expect(page).toHaveURL("/settings")
   expect(mock.puts).toHaveLength(1)
   expect(mock.puts[0]).toMatchObject({
     startDate: "2026-06-05",
@@ -337,7 +337,7 @@ test("changing only the start date of an edited goal makes it savable", async ({
   await expect(save(page)).toBeEnabled()
   await save(page).click()
 
-  await expect(page).toHaveURL("/ajustes")
+  await expect(page).toHaveURL("/settings")
   expect(mock.puts[0]).toMatchObject({ startDate: "2026-06-12" })
 })
 
@@ -378,7 +378,7 @@ test("Manter asks for a tolerance and hides the pace", async ({ page }) => {
 
   await save(page).click()
 
-  await expect(page).toHaveURL("/ajustes")
+  await expect(page).toHaveURL("/settings")
   await expect(section(page)).toContainText("Manter · 75,0 kg")
   await expect(section(page)).toContainText("± 1,0 kg")
   expect(mock.puts[0]).toMatchObject({
@@ -449,14 +449,14 @@ test("an API error shows as a toast and keeps the page open", async ({
   expect(mock.puts).toHaveLength(1)
 })
 
-test("Cancelar asks before discarding typed values and returns to Ajustes", async ({
+test("Cancelar asks before discarding typed values and returns to Settings", async ({
   page,
 }) => {
   await mockGoalApi(page)
 
   await openGoalPage(page, "Definir meta")
   await page.getByRole("button", { name: "Cancelar" }).click()
-  await expect(page).toHaveURL("/ajustes")
+  await expect(page).toHaveURL("/settings")
 
   await section(page).getByRole("button", { name: "Definir meta" }).click()
   await form(page).getByLabel("Peso alvo").pressSequentially("720")
@@ -472,7 +472,7 @@ test("Cancelar asks before discarding typed values and returns to Ajustes", asyn
 
   await page.getByRole("button", { name: "Cancelar" }).click()
   await dialog.getByRole("button", { name: "Descartar" }).click()
-  await expect(page).toHaveURL("/ajustes")
+  await expect(page).toHaveURL("/settings")
 })
 
 test("ending the goal asks for confirmation and returns to Definir meta", async ({
@@ -498,7 +498,7 @@ test("ending the goal asks for confirmation and returns to Definir meta", async 
     },
   })
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await section(page).getByRole("button", { name: "Encerrar meta" }).click()
 
   const dialog = page.getByRole("alertdialog", { name: "Encerrar meta?" })

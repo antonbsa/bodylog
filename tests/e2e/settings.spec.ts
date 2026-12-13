@@ -69,7 +69,7 @@ test("the theme selector applies immediately, persists and Sistema follows the O
 }) => {
   await mockApi(page)
   await page.emulateMedia({ colorScheme: "light" })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const html = page.locator("html")
   const option = (name: string) => page.getByRole("radio", { name })
@@ -119,7 +119,7 @@ test("the theme selector reflects the choice when storage is blocked", async ({
     Storage.prototype.setItem = blocked
     Storage.prototype.removeItem = blocked
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const option = (name: string) => page.getByRole("radio", { name })
 
@@ -140,7 +140,7 @@ test("the calendar week start choice changes the date picker's first column and 
 
   const firstWeekday = page.getByRole("dialog").locator("th").first()
 
-  await page.goto("/registro?data=2026-06-10")
+  await page.goto("/entry?date=2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
   await expect(
     page.getByRole("dialog", { name: "Escolher data" }),
@@ -148,7 +148,7 @@ test("the calendar week start choice changes the date picker's first column and 
   await expect(firstWeekday).toHaveText(/^\s*seg/i)
   await page.keyboard.press("Escape")
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   const sundayStart = page.getByRole("switch", {
     name: "Calendário começa no domingo",
   })
@@ -157,7 +157,7 @@ test("the calendar week start choice changes the date picker's first column and 
   await sundayStart.click()
   await expect(sundayStart).toHaveAttribute("aria-checked", "true")
 
-  await page.goto("/registro?data=2026-06-10")
+  await page.goto("/entry?date=2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
   await expect(
     page.getByRole("dialog", { name: "Escolher data" }),
@@ -165,13 +165,13 @@ test("the calendar week start choice changes the date picker's first column and 
   await expect(firstWeekday).toHaveText(/^\s*dom/i)
   await page.keyboard.press("Escape")
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await expect(sundayStart).toHaveAttribute("aria-checked", "true")
 })
 
 test("the settings card has no in-flow status", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
   await expect(failure(page)).toHaveCount(0)
@@ -188,7 +188,7 @@ test("export downloads the CSV and shows a success toast that auto-dismisses", a
       status: 200,
     }),
   )
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const downloadPromise = page.waitForEvent("download")
 
@@ -213,7 +213,7 @@ test("export shows progress text without moving the row", async ({ page }) => {
     await gate
     await route.fulfill({ body: CSV_HEADER, contentType: "text/csv" })
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const button = page.getByRole("button", { name: "Exportar CSV" })
 
@@ -251,7 +251,7 @@ test("an export failure stays until dismissed with the full text", async ({
       500,
     ),
   )
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
   await expect(failure(page)).toContainText("Não foi possível exportar.")
@@ -284,7 +284,7 @@ test("the info button beside Importar CSV explains the file format", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const help = page.getByRole("dialog", { name: "Formato do CSV" })
 
@@ -314,7 +314,7 @@ test("choosing a file shows the preview and writes nothing until confirmed", asy
 
     return json(route, { created: 2, skippedInvalid: 1, updated: 1 })
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await importCsv(page)
 
   await expect(dialog(page)).toContainText("Período: 25/06/2026 a 28/06/2026")
@@ -353,7 +353,7 @@ test("each preview group opens its full list in a sheet", async ({ page }) => {
     })),
     updatedDates: [],
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await importCsv(page)
 
   const group = dialog(page).getByRole("button", {
@@ -387,7 +387,7 @@ test("cancelling the preview leaves the data unchanged", async ({ page }) => {
 
     return json(route, { created: 0, skippedInvalid: 0, updated: 0 })
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await importCsv(page)
   await dialog(page).getByRole("button", { name: "Cancelar" }).click()
 
@@ -403,7 +403,7 @@ test("a file without invalid rows offers Confirmar", async ({ page }) => {
     invalidRows: [],
     updatedDates: [],
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await importCsv(page)
 
   await expect(
@@ -421,7 +421,7 @@ test("the write action is hidden when no row would be written", async ({
     period: null,
     updatedDates: [],
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await importCsv(page)
 
   await expect(
@@ -449,7 +449,7 @@ test("a file-level error shows a persistent toast and no dialog", async ({
       400,
     ),
   )
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await importCsv(page)
 
   await expect(failure(page)).toContainText(
@@ -465,7 +465,7 @@ test("logout asks for confirmation and returns to the login screen", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
   const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
@@ -480,7 +480,7 @@ test("a dialog stacks full-width actions, the safe one first, at least 44px tall
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
   const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
@@ -503,11 +503,11 @@ test("a dialog stacks full-width actions, the safe one first, at least 44px tall
   expect(cancelBox?.width).toBeGreaterThan((dialogBox?.width ?? 0) / 2)
 })
 
-test("every Ajustes row and copy button is at least 44px tall", async ({
+test("every Settings row and copy button is at least 44px tall", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   for (const name of [
     /^Altura/,
@@ -548,7 +548,7 @@ async function openSlowLogoutDialog(page: Page) {
     await gate
     await json(route, { ok: true })
   })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
   const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
@@ -604,7 +604,7 @@ test("a toast sits above the tab bar without shifting the layout", async ({
   await page.route("**/api/export/csv", (route) =>
     route.fulfill({ body: CSV_HEADER, contentType: "text/csv" }),
   )
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const exportButton = page.getByRole("button", { name: "Exportar CSV" })
 
@@ -659,7 +659,7 @@ test("a missing height is flagged, and saving one updates the row", async ({
   await mockApi(page)
   const updates = await mockProfile(page, { heightCm: null })
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await expect(heightRow(page)).toContainText("Não informada")
   await expect(heightRow(page)).toContainText(
     "Informe sua altura para calcular o IMC.",
@@ -682,7 +682,7 @@ test("an out-of-range height shows the limits and sends nothing", async ({
   await mockApi(page)
   const updates = await mockProfile(page, { heightCm: 180 })
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await expect(heightRow(page)).toContainText("180 cm")
   await heightRow(page).click()
 
@@ -708,7 +708,7 @@ test("app start sends the device zone when it differs from the stored one", asyn
   const updates = await mockProfile(page, { timeZone: "Pacific/Kiritimati" })
   const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   // The app renders a screen only after the sync settles.
   await expect(heightRow(page)).toBeVisible()
@@ -721,7 +721,7 @@ test("Copiar instruções para agente copies the prompt with the origin's format
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await page
     .getByRole("button", { name: /^Copiar instruções para agente/ })
@@ -742,7 +742,7 @@ test("a failed copy of the agent instructions shows an error toast", async ({
     })
   })
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await page
     .getByRole("button", { name: /^Copiar instruções para agente/ })
@@ -756,11 +756,11 @@ test("a failed copy of the agent instructions shows an error toast", async ({
 const aiAgentsSection = (page: Page) =>
   page.getByRole("region", { name: "Agentes de IA" })
 
-test("Ajustes groups the actions into Dados and Agentes de IA", async ({
+test("Settings groups the actions into Dados and Agentes de IA", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const data = page.getByRole("region", { name: "Dados" })
 
@@ -785,7 +785,7 @@ test("Agentes de IA shows the MCP URL and copies it", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const section = aiAgentsSection(page)
 
@@ -808,7 +808,7 @@ test("a failed copy of the MCP URL shows an error toast", async ({ page }) => {
     })
   })
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const section = aiAgentsSection(page)
 
@@ -825,7 +825,7 @@ test("Como conectar shows the steps per client and copies the Claude Code comman
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await aiAgentsSection(page)
     .getByRole("button", { name: "Como conectar" })
     .click()
@@ -865,7 +865,7 @@ test("switching clients in Como conectar clears a failed command copy", async ({
     })
   })
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await aiAgentsSection(page)
     .getByRole("button", { name: "Como conectar" })
     .click()
@@ -888,12 +888,12 @@ const fieldSwitch = (page: Page, name: string) =>
     .getByRole("region", { name: "Campos do registro" })
     .getByRole("switch", { name })
 
-test("Ajustes shows one row with the enabled count that opens the field switches", async ({
+test("Settings shows one row with the enabled count that opens the field switches", async ({
   page,
 }) => {
   await mockApi(page)
   await mockProfile(page, { measurementFields: ["bodyFatPercentage", "notes"] })
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   const row = page.getByRole("link", { name: /^Campos visíveis/ })
 
@@ -902,19 +902,19 @@ test("Ajustes shows one row with the enabled count that opens the field switches
 
   await row.click()
 
-  await expect(page).toHaveURL(/\/ajustes\/campos$/)
+  await expect(page).toHaveURL(/\/settings\/fields$/)
   await expect(
     page.getByRole("heading", { level: 1, name: "Campos do registro" }),
   ).toBeVisible()
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
 })
 
-test("the field screen has four groups and the Ajustes tab stays current", async ({
+test("the field screen has four groups and the Settings tab stays current", async ({
   page,
 }) => {
   await mockApi(page)
   await mockProfile(page, {})
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
 
   const region = page.getByRole("region", { name: "Campos do registro" })
 
@@ -931,17 +931,17 @@ test("the field screen has four groups and the Ajustes tab stays current", async
   ).toHaveAttribute("aria-current", "page")
 })
 
-test("Voltar on the field screen returns to Ajustes with the updated count", async ({
+test("Voltar on the field screen returns to Settings with the updated count", async ({
   page,
 }) => {
   await mockApi(page)
   await mockProfile(page, { measurementFields: ["bodyFatPercentage"] })
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
   await fieldSwitch(page, "Cintura").click()
   await expect(fieldSwitch(page, "Cintura")).toBeChecked()
   await page.getByRole("link", { name: "Voltar" }).click()
 
-  await expect(page).toHaveURL(/\/ajustes$/)
+  await expect(page).toHaveURL(/\/settings$/)
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
   await expect(
     page.getByRole("link", { name: /^Campos visíveis/ }),
@@ -953,7 +953,7 @@ test("Campos do registro shows a switch per optional field and none for Peso", a
 }) => {
   await mockApi(page)
   await mockProfile(page, { measurementFields: ["bodyFatPercentage", "notes"] })
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
 
   const region = page.getByRole("region", { name: "Campos do registro" })
 
@@ -971,7 +971,7 @@ test("the body-state fields are off for a default account, in their groups", asy
 }) => {
   await mockApi(page)
   await mockProfile(page, {})
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
 
   const region = page.getByRole("region", { name: "Campos do registro" })
   const text = await region.innerText()
@@ -1011,7 +1011,7 @@ test("turning a body-state field on sends the list in canonical order", async ({
 
   const updates = await mockProfile(page, {})
 
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
   await fieldSwitch(page, "Doente / com sintomas").click()
   await fieldSwitch(page, "Energia").click()
 
@@ -1038,7 +1038,7 @@ test("turning a field off sends the remaining list and keeps it off", async ({
 
   const updates = await mockProfile(page, {})
 
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
   await fieldSwitch(page, "Gordura").click()
 
@@ -1078,7 +1078,7 @@ test("a failed save reverts the switch and shows the error", async ({
       500,
     ),
   )
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
   await fieldSwitch(page, "Cintura").click()
 
   await expect(failure(page)).toContainText("Não foi possível salvar.")
@@ -1102,7 +1102,7 @@ test("a save that never answers times out, reverts and lets the next toggle save
     await route.fallback()
   })
   await page.clock.install()
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
 
   await fieldSwitch(page, "Gordura").click()
   await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
@@ -1140,7 +1140,7 @@ test("rapid toggles keep every change and the last save carries them all", async
     await new Promise<void>((resolve) => releases.push(resolve))
     await route.fallback()
   })
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
   await expect(fieldSwitch(page, "Gordura")).toBeChecked()
 
   await fieldSwitch(page, "Gordura").click()
@@ -1187,7 +1187,7 @@ test("a failed toggle reverts only the switch and keeps a height saved meanwhile
       ? json(route, saveFailure, 500)
       : route.fallback(),
   )
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await heightRow(page).click()
 
@@ -1227,7 +1227,7 @@ test("a failed toggle superseded by a later one shows no error and keeps both", 
 
     return route.fallback()
   })
-  await page.goto("/ajustes/campos")
+  await page.goto("/settings/fields")
 
   await fieldSwitch(page, "Gordura").click()
   await fieldSwitch(page, "Cintura").click()

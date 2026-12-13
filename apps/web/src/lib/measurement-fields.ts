@@ -13,7 +13,7 @@ export function enabledMeasurementFields(
   return user?.measurementFields ?? DEFAULT_MEASUREMENT_FIELDS
 }
 
-/** Whether a screen shows the field: it is enabled, or the stored record holds a value in it (Registro only passes `stored`). */
+/** Whether a screen shows the field: it is enabled, or the stored record holds a value in it (Entry only passes `stored`). */
 export function isFieldVisible(
   enabled: readonly OptionalMeasurementField[],
   field: OptionalMeasurementField,
@@ -39,7 +39,7 @@ export function toggleMeasurementField(
   )
 }
 
-/** Whether a screen shows a metric: weight always, the rest when enabled (a joint's metric follows the joint pain field), with no stored-value exception outside Registro. */
+/** Whether a screen shows a metric: weight always, the rest when enabled (a joint's metric follows the joint pain field), with no stored-value exception outside Entry. */
 export function isMetricShown(
   enabled: readonly OptionalMeasurementField[],
   key: string,

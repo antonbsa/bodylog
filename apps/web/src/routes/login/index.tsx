@@ -97,7 +97,7 @@ export function LoginScreen() {
         </div>
 
         <p className="text-sm">
-          <Link className={linkClass} to="/privacidade">
+          <Link className={linkClass} to="/privacy">
             Política de privacidade
           </Link>
         </p>

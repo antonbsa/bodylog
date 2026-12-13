@@ -324,7 +324,7 @@ describe("weekly averages", () => {
     expect(getPeriodAverage(points)).toBeCloseTo(72, 5)
   })
 
-  it("rounds weekly and period averages to 2 decimals like Histórico", () => {
+  it("rounds weekly and period averages to 2 decimals like History", () => {
     // The unrounded mean 70.2466.. shows 70,2 at 1 decimal; the rounded 70.25 shows 70,3
     const rounding = values(
       ["2026-11-02", 70.24],

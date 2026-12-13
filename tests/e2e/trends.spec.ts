@@ -95,7 +95,7 @@ function json(route: Route, body: unknown, status = 200) {
   })
 }
 
-/** Mocks the API for Tendências; `statuses` can fail the first requests. */
+/** Mocks the API for Trends; `statuses` can fail the first requests. */
 async function mockTrends(
   page: Page,
   statuses: number[] = [],
@@ -146,7 +146,7 @@ test("shows the weight average and first-vs-last-week chip for 30 days", async (
   page,
 }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   await expect(page.getByRole("heading", { name: "Tendências" })).toBeVisible()
   await expect(picker(page)).toHaveAccessibleName("Métrica: Peso")
@@ -170,7 +170,7 @@ test("switching the period changes the data without another request", async ({
 }) => {
   const requests = await mockTrends(page)
 
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await expect(summary(page)).toContainText("73,6kg")
 
   await period(page, "14d").click()
@@ -193,7 +193,7 @@ test("the metric sheet opens on the checked metric, arrows wrap without choosing
   page,
 }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   const radio = (name: RegExp) => sheet(page).getByRole("radio", { name })
 
@@ -223,7 +223,7 @@ test("the metric sheet opens on the checked metric, arrows wrap without choosing
 
 test("switching the metric updates the average and chip", async ({ page }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   await pickMetric(page, "Cintura")
   await expect(picker(page)).toHaveAccessibleName("Métrica: Cintura")
@@ -238,7 +238,7 @@ test("tapping the scrim closes the sheet without changing the metric", async ({
   page,
 }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await openPicker(page)
   await page.mouse.click(195, 20)
 
@@ -250,7 +250,7 @@ test("lists the six metrics with their last recorded value", async ({
   page,
 }) => {
   await mockTrends(page, [], { points: bodyPoints })
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await openPicker(page)
 
   const rows = sheet(page).getByRole("radiogroup", { name: "Métrica" })
@@ -278,7 +278,7 @@ test("Escape closes the sheet without changing the metric", async ({
   page,
 }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await openPicker(page)
   await page.keyboard.press("Escape")
 
@@ -290,7 +290,7 @@ test("shows fat in % or kg and keeps the unit across fat and muscle", async ({
   page,
 }) => {
   await mockTrends(page, [], { points: bodyPoints })
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   await pickMetric(page, "Gordura")
   await expect(unitChip(page, "%")).toHaveAttribute("aria-checked", "true")
@@ -319,7 +319,7 @@ test("hides the unit control unless fat or muscle is selected", async ({
   page,
 }) => {
   await mockTrends(page, [], { points: bodyPoints })
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   const unit = page.getByRole("radiogroup", { name: "Unidade" })
 
@@ -341,7 +341,7 @@ test("fits the picker and all six rows at 320px without horizontal scroll", asyn
 }) => {
   await page.setViewportSize({ height: 700, width: 320 })
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await expect(picker(page)).toBeVisible()
   await openPicker(page)
 
@@ -367,7 +367,7 @@ test("fits the picker and all six rows at 320px without horizontal scroll", asyn
 
 test("notes a history shorter than the period", async ({ page }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   await pickMetric(page, "Gordura")
   await expect(
@@ -379,7 +379,7 @@ test("notes a history shorter than the period", async ({ page }) => {
 
 test("explains when a period has too few points", async ({ page }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   await pickMetric(page, "Cintura")
   await expect(
@@ -401,7 +401,7 @@ test("the marker snaps to the nearest day and shows its value and week average",
   page,
 }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   const chart = page.getByTestId("trend-chart")
   const box = await chart.boundingBox()
@@ -419,7 +419,7 @@ test("lists the weekly averages in an accessible table, newest week first", asyn
   page,
 }) => {
   await mockTrends(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   const details = page.locator('[data-slot="weekly-table"]')
   const toggle = details.getByRole("button", {
@@ -443,7 +443,7 @@ test("lists the weekly averages in an accessible table, newest week first", asyn
 
 test("keeps a retry button when loading fails", async ({ page }) => {
   await mockTrends(page, [500])
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   await expect(page.getByRole("alert")).toBeVisible()
   await page.getByRole("button", { name: "Tentar de novo" }).click()
@@ -475,7 +475,7 @@ test("shows a skeleton instead of dashes while loading, without shifting", async
 
   const release = await gateTrends(page)
 
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   const region = trendRegion(page)
   const skeletons = region.locator('[data-slot="skeleton"]')
@@ -509,7 +509,7 @@ test("the loading skeleton is static with reduced motion", async ({ page }) => {
 
   const release = await gateTrends(page)
 
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   const block = trendRegion(page).locator('[data-slot="skeleton"]').first()
 
@@ -524,7 +524,7 @@ test("the selection follows refetched data and clears when its day disappears", 
   const source = { points }
 
   await mockTrends(page, [], source)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   const chart = page.getByTestId("trend-chart")
   const readout = page.getByTestId("trend-readout")
@@ -559,7 +559,7 @@ test("the picker adds the body-state scales once enabled, and charts a 0-based o
     ],
   })
   await showMeasurementFields(page, ["energy", "alcohol"])
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await openPicker(page)
 
   await expect(
@@ -586,7 +586,7 @@ test("the picker lists only weight and the metrics the account shows", async ({
 }) => {
   await mockTrends(page, [], { points: bodyPoints })
   await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"])
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await openPicker(page)
 
   await expect(
@@ -608,7 +608,7 @@ test("joint pain is one metric whose joint is picked in a second select", async 
     ],
   })
   await showMeasurementFields(page, ["jointPain"])
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await openPicker(page)
 
   const radios = sheet(page)
@@ -637,7 +637,7 @@ test("the picker has no joint metrics while joint pain is hidden", async ({
   await mockTrends(page, [], {
     points: [point("2026-11-03", { jointPain: { kneeRight: 2 } })],
   })
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await openPicker(page)
 
   await expect(sheet(page).getByRole("radio", { name: /^Dor/ })).toHaveCount(0)
@@ -693,7 +693,7 @@ test("draws a dashed goal line per goal version, flat without a pace and sloped 
       ],
     } satisfies GoalListResponse),
   )
-  await page.goto("/tendencias")
+  await page.goto("/trends")
 
   await expect(page.getByTestId("goal-line")).toHaveCount(2)
   await expect(page.getByText("Meta", { exact: true })).toBeVisible()

@@ -10,7 +10,7 @@ test("lists seeded measurements on fixed past dates by week", async ({
     { date: "2026-06-11", notes: "Em jejum", weightKg: 72.4 },
   ])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "8–14 jun",

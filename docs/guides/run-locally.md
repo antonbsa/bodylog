@@ -68,7 +68,7 @@ npm run dev:web
 
 ## Try the MCP Server
 
-Create a token in Ajustes, then run `npx @modelcontextprotocol/inspector` and connect with the Streamable HTTP transport to `http://localhost:5173/mcp`, adding the header `Authorization: Bearer <token>`; its Tools, Resources and Prompts tabs list and run what the server offers. With curl, send `Accept: application/json, text/event-stream`, since the SDK rejects a request that lacks either type, and expect each reply as an SSE `data:` frame ([MCP](../reference/api-contract.md#mcp)).
+Create a token in Settings, then run `npx @modelcontextprotocol/inspector` and connect with the Streamable HTTP transport to `http://localhost:5173/mcp`, adding the header `Authorization: Bearer <token>`; its Tools, Resources and Prompts tabs list and run what the server offers. With curl, send `Accept: application/json, text/event-stream`, since the SDK rejects a request that lacks either type, and expect each reply as an SSE `data:` frame ([MCP](../reference/api-contract.md#mcp)).
 
 ## Check It Works
 

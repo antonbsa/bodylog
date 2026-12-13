@@ -37,7 +37,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
-  event.waitUntil(openRegistro())
+  event.waitUntil(openEntry())
 })
 
 /** Marks the app icon until the app sees today logged; a missing or failing Badging API must not drop the notification. */
@@ -50,7 +50,7 @@ async function setPendingBadge() {
 }
 
 /** Reuses an open app window when it can be navigated, else opens a new one. */
-async function openRegistro() {
+async function openEntry() {
   const windows = await self.clients.matchAll({
     includeUncontrolled: true,
     type: "window",
@@ -58,7 +58,7 @@ async function openRegistro() {
 
   for (const client of windows) {
     try {
-      await client.navigate("/registro")
+      await client.navigate("/entry")
       await client.focus()
 
       return
@@ -67,5 +67,5 @@ async function openRegistro() {
     }
   }
 
-  await self.clients.openWindow("/registro")
+  await self.clients.openWindow("/entry")
 }

@@ -129,7 +129,7 @@ describe("GET /api/auth/github", () => {
 })
 
 describe("GET /api/auth/github/callback", () => {
-  it("creates the user on first sign-in and sets the session on a 200 page that redirects to Início", async () => {
+  it("creates the user on first sign-in and sets the session on a 200 page that redirects to Home", async () => {
     const { env, sqlite } = createTestEnv()
     const { tokenRequests } = stubGitHub()
     const { flowValue, state } = await startFlow(env)

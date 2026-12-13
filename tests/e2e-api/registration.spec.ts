@@ -10,11 +10,11 @@ test("creates today's measurement and reopens it for editing", async ({
   // Today comes from the app's own link, so a run crossing midnight can't compare two dates.
   const registerLink = page.getByRole("link", { name: "Registrar medida" })
   const href = (await registerLink.getAttribute("href")) ?? ""
-  const today = new URL(href, "http://x").searchParams.get("data") ?? ""
+  const today = new URL(href, "http://x").searchParams.get("date") ?? ""
   const [, month, day] = today.split("-")
 
   await registerLink.click()
-  await expect(page).toHaveURL(`/registro?data=${today}`)
+  await expect(page).toHaveURL(`/entry?date=${today}`)
   await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 
   await page.getByLabel("Peso", { exact: true }).pressSequentially("724")
@@ -27,7 +27,7 @@ test("creates today's measurement and reopens it for editing", async ({
     page.locator('[data-slot="toast-region"]').getByRole("status"),
   ).toHaveText(`Medida de ${day}/${month} salva`)
 
-  await page.goto(`/registro?data=${today}`)
+  await page.goto(`/entry?date=${today}`)
 
   await expect(page.getByText("Editando", { exact: true })).toBeVisible()
   await expect(page.getByLabel("Peso", { exact: true })).toHaveValue("72,4")
@@ -50,7 +50,7 @@ test("saves the body-state fields and reopens them filled", async ({
 
   expect(enable.ok()).toBe(true)
 
-  await page.goto("/registro?data=2026-06-10")
+  await page.goto("/entry?date=2026-06-10")
   // The form resets when the day's lookup answers, wiping anything typed before.
   await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
   await page.getByLabel("Peso", { exact: true }).pressSequentially("724")
@@ -66,7 +66,7 @@ test("saves the body-state fields and reopens them filled", async ({
   await page.getByRole("button", { name: "Salvar" }).click()
   await expect(page).toHaveURL("/")
 
-  await page.goto("/registro?data=2026-06-10")
+  await page.goto("/entry?date=2026-06-10")
 
   await expect(
     page

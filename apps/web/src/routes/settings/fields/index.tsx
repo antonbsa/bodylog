@@ -66,7 +66,7 @@ const GROUPS: Array<{
 
 const groupTitleClass = "pt-3 text-xs font-semibold text-muted-foreground"
 
-/** Ajustes subscreen that picks which optional fields Registro, Início, Tendências and Histórico show (ADR 0052); each switch saves at once. */
+/** Settings subscreen that picks which optional fields Entry, Home, Trends and History show (ADR 0052); each switch saves at once. */
 export function MeasurementFieldsScreen() {
   const toast = useToast()
   const user = useSessionUser().data ?? null
@@ -80,7 +80,7 @@ export function MeasurementFieldsScreen() {
       <Link
         aria-label="Voltar"
         className="mt-2 grid size-tap place-items-center rounded-full border border-border bg-card text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        to="/ajustes"
+        to="/settings"
       >
         <CaretLeft aria-hidden="true" size={22} weight="bold" />
       </Link>

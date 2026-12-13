@@ -29,7 +29,7 @@ describe("withoutSignInError", () => {
   it("drops only the error parameter", () => {
     expect(withoutSignInError("https://app.example/?error=state")).toBe("/")
     expect(
-      withoutSignInError("https://app.example/historico?a=1&error=failed#x"),
-    ).toBe("/historico?a=1#x")
+      withoutSignInError("https://app.example/history?a=1&error=failed#x"),
+    ).toBe("/history?a=1#x")
   })
 })

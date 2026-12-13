@@ -240,7 +240,7 @@ export function SettingsScreen() {
       <ReminderSection />
 
       <SettingsSection id="measurement-fields-title" title="Campos do registro">
-        <Link className={settingsRowClass} to="/ajustes/campos">
+        <Link className={settingsRowClass} to="/settings/fields">
           Campos visíveis
           <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
             {user

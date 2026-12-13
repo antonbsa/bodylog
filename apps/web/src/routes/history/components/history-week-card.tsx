@@ -24,7 +24,7 @@ const MISSING = "—"
 const MARKER_ICON_SIZE = 16
 const DETAILED_FLAG_ICON_SIZE = 12
 
-/** The flags Histórico marks on a day, in display order. */
+/** The flags History marks on a day, in display order. */
 const FLAG_MARKERS = [
   { key: "offProtocol", label: "Pesagem fora do padrão", Icon: Flag },
   { key: "sick", label: "Doente", Icon: Thermometer },

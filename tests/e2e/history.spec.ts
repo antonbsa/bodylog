@@ -120,7 +120,7 @@ function json(route: Route, body: unknown, status = 200) {
 
 type HistoryPagePayload = { nextBefore: string | null; weeks: unknown[] }
 
-/** Mocks the API for Histórico; `pages` are served in order, and `statuses` can fail the first requests. */
+/** Mocks the API for History; `pages` are served in order, and `statuses` can fail the first requests. */
 async function mockHistory(
   page: Page,
   pages: HistoryPagePayload[],
@@ -171,7 +171,7 @@ test("lists weeks newest first with averages, counts and rows", async ({
     { nextBefore: null, weeks: [newestWeek, olderWeek] },
   ])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.getByRole("heading", { name: "Histórico" })).toBeVisible()
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText([
@@ -206,7 +206,7 @@ test("only rows with notes carry the note label", async ({ page }) => {
     { nextBefore: null, weeks: [newestWeek, olderWeek] },
   ])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.getByText("Com anotação")).toHaveCount(1)
   await expect(
@@ -221,7 +221,7 @@ test("rows are at least 44px tall buttons that open edit mode", async ({
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [newestWeek] }])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const row = page.getByRole("button", { name: /qua 11\/11/ })
   const box = await row.boundingBox()
@@ -230,11 +230,11 @@ test("rows are at least 44px tall buttons that open edit mode", async ({
 
   await row.click()
 
-  await expect(page).toHaveURL("/registro?data=2026-11-11")
+  await expect(page).toHaveURL("/entry?date=2026-11-11")
   await expect(page.getByText("Editando", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Cancelar" }).click()
-  await expect(page).toHaveURL("/historico")
+  await expect(page).toHaveURL("/history")
 })
 
 test("Carregar mais appends older weeks and disappears on the last page", async ({
@@ -246,7 +246,7 @@ test("Carregar mais appends older weeks and disappears on the last page", async 
     { nextBefore: null, weeks: [oldestWeek] },
   ])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const loadMore = page.getByRole("button", { name: "Carregar mais" })
 
@@ -269,7 +269,7 @@ test("Carregar mais appends older weeks and disappears on the last page", async 
 test("empty history offers Registrar hoje", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [] }])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.getByText("Nenhuma medida ainda.")).toBeVisible()
   await expect(page.getByRole("button", { name: "Carregar mais" })).toHaveCount(
@@ -278,7 +278,7 @@ test("empty history offers Registrar hoje", async ({ page }) => {
 
   await page.getByRole("button", { name: "Registrar hoje" }).click()
 
-  await expect(page).toHaveURL("/registro?data=2026-11-13")
+  await expect(page).toHaveURL("/entry?date=2026-11-13")
   await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 })
 
@@ -287,7 +287,7 @@ test("a failed load shows the error with retry and keeps the height", async ({
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [newestWeek] }], [500])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const alert = page.getByRole("alert")
 
@@ -340,7 +340,7 @@ const viewSwitch = (page: Page) =>
 test("one tap anywhere on the switch toggles the view", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const toggle = viewSwitch(page)
 
@@ -369,7 +369,7 @@ test("the detailed view is one table line per day with the seven fields", async 
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
 
-  await page.goto("/historico")
+  await page.goto("/history")
   await viewSwitch(page).click()
 
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
@@ -393,7 +393,7 @@ test("the detailed view is one table line per day with the seven fields", async 
 test("the chosen view survives a reload", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
 
-  await page.goto("/historico")
+  await page.goto("/history")
   await viewSwitch(page).click()
   await page.reload()
 
@@ -410,7 +410,7 @@ test("an unknown stored view falls back to simple", async ({ page }) => {
     VIEW_STORAGE_KEY,
   )
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "false")
 })
@@ -429,7 +429,7 @@ test("the view switch works when storage is blocked", async ({ page }) => {
     Storage.prototype.setItem = blocked
     Storage.prototype.removeItem = blocked
   })
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(viewSwitch(page)).toHaveAttribute("aria-checked", "false")
   await viewSwitch(page).click()
@@ -446,7 +446,7 @@ test("Carregar mais works in the detailed view", async ({ page }) => {
     { nextBefore: null, weeks: [olderWeek] },
   ])
 
-  await page.goto("/historico")
+  await page.goto("/history")
   await viewSwitch(page).click()
   await page.getByRole("button", { name: "Carregar mais" }).click()
 
@@ -465,7 +465,7 @@ test("the view switch shares the title row and fits at 320px", async ({
   await page.setViewportSize({ height: 700, width: 320 })
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const title = await page
     .getByRole("heading", { name: "Histórico" })
@@ -518,7 +518,7 @@ async function openWideDetailedWeek(page: Page, width: number) {
     (key) => localStorage.setItem(key, "detailed"),
     VIEW_STORAGE_KEY,
   )
-  await page.goto("/historico")
+  await page.goto("/history")
   await expect(
     page.locator('[data-slot="history-average-values"]'),
   ).toContainText("4,5")
@@ -592,7 +592,7 @@ test("the loading placeholder follows the detailed table", async ({ page }) => {
     VIEW_STORAGE_KEY,
   )
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.getByRole("alert")).toBeVisible()
   await page.getByRole("button", { name: "Tentar de novo" }).click()
@@ -623,7 +623,7 @@ test("the simple loading placeholder uses skeletons instead of dashes", async ({
 
   const release = await gateHistory(page)
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const region = page.getByRole("region", { name: "Semana" })
   const skeletons = region.locator('[data-slot="skeleton"]')
@@ -702,7 +702,7 @@ test("the detailed loading placeholder uses table-shaped skeleton rows", async (
 
   const release = await gateHistory(page)
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const region = page.getByRole("region", { name: "Semana" })
 
@@ -732,7 +732,7 @@ test("the history skeleton is static with reduced motion", async ({ page }) => {
 
   const release = await gateHistory(page)
 
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const block = page
     .getByRole("region", { name: "Semana" })
@@ -747,7 +747,7 @@ test("the history skeleton is static with reduced motion", async ({ page }) => {
 test("the simple view leaves out the hidden fat column", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
   await hideMeasurementFields(page, ["bodyFatPercentage"])
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
     "PesoMúsculo",
@@ -762,7 +762,7 @@ test("the detailed view leaves out hidden columns and refits the grid", async ({
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
   await hideMeasurementFields(page, ["bodyFatPercentage", "waistCm"])
-  await page.goto("/historico")
+  await page.goto("/history")
   await viewSwitch(page).click()
 
   await expect(page.locator('[data-slot="history-columns"]')).toHaveText(
@@ -799,7 +799,7 @@ test("a flagged day shows the flag icons next to the note in both views", async 
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
   await showMeasurementFields(page, ["offProtocol", "sick"])
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const rows = page.locator('[data-slot="history-row"]')
 
@@ -828,7 +828,7 @@ test("a flagged day shows no flag icon while the flags are hidden", async ({
   page,
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.getByText("Com anotação")).toHaveCount(1)
   await expect(page.getByText("Pesagem fora do padrão")).toHaveCount(0)
@@ -843,7 +843,7 @@ test("a flagged day shows no flag icon while the flags are hidden", async ({
 test("only the enabled flag shows its icon", async ({ page }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [flaggedWeek] }])
   await showMeasurementFields(page, ["sick"])
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(page.getByText("Doente")).toHaveCount(1)
   await expect(page.getByText("Pesagem fora do padrão")).toHaveCount(0)
@@ -854,7 +854,7 @@ test("hiding Notas removes the note indicator in both views", async ({
 }) => {
   await mockHistory(page, [{ nextBefore: null, weeks: [fullWeek] }])
   await hideMeasurementFields(page, ["notes"])
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const firstRow = page.locator('[data-slot="history-row"]').first()
 

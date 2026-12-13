@@ -338,7 +338,7 @@ export function OverviewCard({ today }: { today: string }) {
             <Button
               className="w-full"
               onClick={() =>
-                navigate(`/registro?data=${today}`, { from: pathname })
+                navigate(`/entry?date=${today}`, { from: pathname })
               }
               type="button"
             >

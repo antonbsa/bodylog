@@ -128,7 +128,7 @@ type HomeMocks = {
   previous?: Week
 }
 
-/** Mocks the API for Início with the clock fixed on Friday 2026-06-12; returns request counters. */
+/** Mocks the API for Home with the clock fixed on Friday 2026-06-12; returns request counters. */
 async function mockHome(page: Page, mocks: HomeMocks = {}) {
   const current = mocks.current ?? currentWeek([])
   const previous = mocks.previous ?? previousWeek()
@@ -232,7 +232,7 @@ test("an account without records shows Registrar hoje and opens today's registra
     .getByRole("button", { name: "Registrar hoje" })
     .click()
 
-  await expect(page).toHaveURL(`/registro?data=${TODAY}`)
+  await expect(page).toHaveURL(`/entry?date=${TODAY}`)
   await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
 })
 
@@ -643,7 +643,7 @@ test("a failed refresh on resume keeps the loaded week card", async ({
   ).toContainText("73,4")
 })
 
-test("returning to the foreground refreshes Início and the history", async ({
+test("returning to the foreground refreshes Home and the history", async ({
   page,
 }) => {
   let weightKg = 73
@@ -724,7 +724,7 @@ test("returning to the foreground refreshes Início and the history", async ({
   expect(historyRequests).toBeGreaterThan(requestsBeforeResume)
 })
 
-/** Holds the Início requests until `release()`; registered after `mockHome` so `fallback()` reaches its mocks. */
+/** Holds the Home requests until `release()`; registered after `mockHome` so `fallback()` reaches its mocks. */
 async function gateHome(page: Page) {
   let release = () => {}
   const gate = new Promise<void>((resolve) => {
@@ -787,9 +787,7 @@ test("the cards show skeletons instead of dashes while loading, without shifting
   expect(Math.abs(loadedWeek - weekHeight)).toBeLessThan(3)
 })
 
-test("the Início skeletons are static with reduced motion", async ({
-  page,
-}) => {
+test("the Home skeletons are static with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await mockHome(page)
 
@@ -804,7 +802,7 @@ test("the Início skeletons are static with reduced motion", async ({
   release()
 })
 
-test("Início leaves out the metrics the account hid", async ({ page }) => {
+test("Home leaves out the metrics the account hid", async ({ page }) => {
   await mockHome(page, {
     current: currentWeek([TODAY], {
       bodyFatPercentage: 14.2,
@@ -835,7 +833,7 @@ test("Início leaves out the metrics the account hid", async ({ page }) => {
   ])
 })
 
-test("Início lists the body-state scales once the account enabled them", async ({
+test("Home lists the body-state scales once the account enabled them", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -857,7 +855,7 @@ test("Início lists the body-state scales once the account enabled them", async 
   await expect(rows.filter({ hasText: /Doente|fora do padrão/ })).toHaveCount(0)
 })
 
-test("Início lists a row per joint with a level in either week once joint pain is enabled", async ({
+test("Home lists a row per joint with a level in either week once joint pain is enabled", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -876,7 +874,7 @@ test("Início lists a row per joint with a level in either week once joint pain 
   ])
 })
 
-test("Início shows no joint rows while joint pain is hidden", async ({
+test("Home shows no joint rows while joint pain is hidden", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -893,7 +891,7 @@ test("Início shows no joint rows while joint pain is hidden", async ({
   ).toHaveCount(0)
 })
 
-test("Início with every optional metric hidden shows only the weight", async ({
+test("Home with every optional metric hidden shows only the weight", async ({
   page,
 }) => {
   await mockHome(page, {

@@ -17,7 +17,7 @@ import {
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
-/** Ajustes group for the daily logging reminder: a per-device switch and the account's reminder time. */
+/** Settings group for the daily logging reminder: a per-device switch and the account's reminder time. */
 export function ReminderSection() {
   const toast = useToast()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
