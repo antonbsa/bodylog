@@ -61,14 +61,14 @@ test("viewport meta blocks scaling and html only allows panning", async ({
 
 test("registration form inputs compute to at least 16px", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/registro?data=2026-06-10")
+  await page.goto("/entry?date=2026-06-10")
   await expect(page.locator("input").first()).toBeVisible()
   await expectInputsAtLeast16px(page)
 })
 
 test("settings inputs compute to at least 16px", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await expect(page.locator('input[type="file"]')).toBeAttached()
   await expectInputsAtLeast16px(page)
 })

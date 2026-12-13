@@ -107,11 +107,11 @@ export function RegistrationScreen() {
   const location = useLocation()
   const { navigate, replace } = useTabNavigate()
   const today = getTodayIsoDate()
-  const requestedDate = searchParams.get("data")
+  const requestedDate = searchParams.get("date")
   const date = isPastOrTodayIsoDate(requestedDate) ? requestedDate : today
 
   const { data: liveData, error: loadError, reload } = useRegistrationData(date)
-  // Frozen during a save/delete so the post-write refetch doesn't redraw Registro before it leaves.
+  // Frozen during a save/delete so the post-write refetch doesn't redraw Entry before it leaves.
   const [writeSnapshot, setWriteSnapshot] = useState<RegistrationData | null>(
     null,
   )
@@ -220,7 +220,7 @@ export function RegistrationScreen() {
   }
 
   function leave() {
-    // The origin entry was replaced, so history back can't reach it; a deep link has no origin and lands on Início.
+    // The origin entry was replaced, so history back can't reach it; a deep link has no origin and lands on Home.
     navigate(readOrigin(location.state))
   }
 
@@ -241,7 +241,7 @@ export function RegistrationScreen() {
 
     // Keeps the origin state, which setSearchParams would otherwise drop, so Cancelar still finds the tab.
     afterDiscardCheck(() =>
-      setSearchParams({ data: next }, { replace, state: location.state }),
+      setSearchParams({ date: next }, { replace, state: location.state }),
     )
   }
 

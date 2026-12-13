@@ -41,7 +41,7 @@ test("a 401 on a write returns to the login screen", async ({ page }) => {
           status: 404,
         }),
   )
-  await page.goto("/registro?data=2026-06-10")
+  await page.goto("/entry?date=2026-06-10")
 
   await page.getByLabel("Peso", { exact: true }).pressSequentially("725")
   await page.getByRole("button", { name: "Salvar" }).click()

@@ -30,7 +30,7 @@ function ChipIcon({ direction }: { direction: VariationChip["direction"] }) {
   return direction === "stable" ? <Equals {...props} /> : null
 }
 
-/** The variation pill shared by the weekly and Tendências cards; neutral unless a goal tone is given. */
+/** The variation pill shared by the weekly and Trends cards; neutral unless a goal tone is given. */
 export function VariationBadge({
   chip,
   tone = "neutral",

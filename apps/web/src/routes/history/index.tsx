@@ -132,7 +132,7 @@ export function HistoryScreen() {
   useRefreshOnResume(reload)
 
   function openDate(date: string) {
-    navigate(`/registro?data=${date}`, { from: "/historico" })
+    navigate(`/entry?date=${date}`, { from: "/history" })
   }
 
   function chooseView(next: HistoryView) {

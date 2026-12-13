@@ -4,9 +4,9 @@ const THEME_STORAGE_KEY = "bodylog-theme"
 
 const MAIN_ROUTES = [
   { heading: "Início", path: "/", tab: "Início" },
-  { heading: "Histórico", path: "/historico", tab: "Histórico" },
-  { heading: "Tendências", path: "/tendencias", tab: "Tendências" },
-  { heading: "Ajustes", path: "/ajustes", tab: "Ajustes" },
+  { heading: "Histórico", path: "/history", tab: "Histórico" },
+  { heading: "Tendências", path: "/trends", tab: "Tendências" },
+  { heading: "Ajustes", path: "/settings", tab: "Ajustes" },
 ] as const
 
 async function mockApi(page: Page, authenticated = true) {
@@ -112,7 +112,7 @@ test("bottom bar shows five items in order with the central register button", as
   await expect(items.nth(4)).toHaveText("Ajustes")
   await expect(items.nth(2)).toHaveAttribute(
     "href",
-    `/registro?data=${getToday()}`,
+    `/entry?date=${getToday()}`,
   )
 
   const position = await mainNav(page).evaluate(
@@ -174,7 +174,7 @@ test("central button opens the registration route without the bar", async ({
   await page.goto("/")
   await page.getByRole("link", { name: "Registrar medida" }).click()
 
-  await expect(page).toHaveURL(`/registro?data=${getToday()}`)
+  await expect(page).toHaveURL(`/entry?date=${getToday()}`)
   await expect(page.getByLabel("Peso")).toBeVisible()
   await expect(mainNav(page)).toHaveCount(0)
 
@@ -185,11 +185,11 @@ test("central button opens the registration route without the bar", async ({
 
 test("registration cancel returns to the previous screen", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/historico")
+  await page.goto("/history")
   await page.getByRole("link", { name: "Registrar medida" }).click()
   await page.getByRole("button", { name: "Cancelar" }).click()
 
-  await expect(page).toHaveURL("/historico")
+  await expect(page).toHaveURL("/history")
 })
 
 const historyLength = (page: Page) => page.evaluate(() => history.length)
@@ -208,41 +208,40 @@ test("switching tabs does not grow browser history", async ({ page }) => {
   expect(await historyLength(page)).toBe(before)
 })
 
-test("registration opened from Histórico returns there without growing history", async ({
+test("registration opened from History returns there without growing history", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/historico")
+  await page.goto("/history")
 
   const before = await historyLength(page)
 
   await page.getByRole("link", { name: "Registrar medida" }).click()
-  await expect(page).toHaveURL(/\/registro/)
+  await expect(page).toHaveURL(/\/entry/)
   expect(await historyLength(page)).toBe(before)
 
   await page.getByRole("button", { name: "Cancelar" }).click()
-  await expect(page).toHaveURL("/historico")
+  await expect(page).toHaveURL("/history")
   expect(await historyLength(page)).toBe(before)
 })
 
 test("changing the date keeps the origin for Cancelar", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/tendencias")
+  await page.goto("/trends")
   await page.getByRole("link", { name: "Registrar medida" }).click()
   await page.getByRole("button", { name: "Dia anterior" }).click()
   await page.waitForURL(
     (url) =>
-      url.pathname === "/registro" &&
-      url.searchParams.get("data") !== getToday(),
+      url.pathname === "/entry" && url.searchParams.get("date") !== getToday(),
   )
   await page.getByRole("button", { name: "Cancelar" }).click()
 
-  await expect(page).toHaveURL("/tendencias")
+  await expect(page).toHaveURL("/trends")
 })
 
 test("hides the bar on the login screen", async ({ page }) => {
   await mockApi(page, false)
-  await page.goto("/historico")
+  await page.goto("/history")
 
   await expect(
     page.getByRole("link", { name: "Entrar com GitHub" }),

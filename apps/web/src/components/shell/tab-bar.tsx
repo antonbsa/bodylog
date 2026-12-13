@@ -91,7 +91,7 @@ export function TabBar() {
         className="mx-auto grid max-w-form grid-cols-5 items-center px-safe-2 py-2"
       >
         <Tab end icon={House} label="Início" to="/" />
-        <Tab icon={List} label="Histórico" to="/historico" />
+        <Tab icon={List} label="Histórico" to="/history" />
         <NavLink
           aria-label={
             hasTodayRecord ? "Editar medida de hoje" : "Registrar medida"
@@ -104,7 +104,7 @@ export function TabBar() {
           )}
           replace={replace}
           state={{ from: pathname }}
-          to={`/registro?data=${today}`}
+          to={`/entry?date=${today}`}
         >
           {hasTodayRecord ? (
             <PencilSimple aria-hidden="true" size={26} weight="bold" />
@@ -112,8 +112,8 @@ export function TabBar() {
             <Plus aria-hidden="true" size={26} weight="bold" />
           )}
         </NavLink>
-        <Tab icon={ChartLineUp} label="Tendências" to="/tendencias" />
-        <Tab icon={GearSix} label="Ajustes" to="/ajustes" />
+        <Tab icon={ChartLineUp} label="Tendências" to="/trends" />
+        <Tab icon={GearSix} label="Ajustes" to="/settings" />
       </nav>
     </div>
   )

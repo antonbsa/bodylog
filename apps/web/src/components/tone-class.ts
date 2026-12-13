@@ -1,6 +1,6 @@
 import type { GoalTone } from "@/lib/goal-tone"
 
-/** A tinted pill: the weekly chips and the Início status. */
+/** A tinted pill: the weekly chips and the Home status. */
 export const toneBadgeClass: Record<GoalTone, string> = {
   away: "bg-warning-muted text-warning",
   neutral: "bg-muted text-muted-foreground",

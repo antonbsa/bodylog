@@ -193,7 +193,7 @@ function buildRow(
   }
 }
 
-/** View model of the Início overview card: the 7-day averages with, for an active goal, each targeted metric's target, remaining distance and status. */
+/** View model of the Home overview card: the 7-day averages with, for an active goal, each targeted metric's target, remaining distance and status. */
 export function buildOverview(
   records: readonly GoalRecord[],
   goal: Goal | null,

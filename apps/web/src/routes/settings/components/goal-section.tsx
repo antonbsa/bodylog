@@ -14,7 +14,7 @@ import {
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
-/** Ajustes group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
+/** Settings group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
 export function GoalSection() {
   const toast = useToast()
   const goalQuery = useGoal()

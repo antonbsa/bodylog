@@ -52,7 +52,7 @@ async function setup() {
   return { ...testEnv, anaCookie, anaToken, biaToken, collect }
 }
 
-/** Ana hides body fat in Ajustes, the way the app does. */
+/** Ana hides body fat in Settings, the way the app does. */
 async function hideBodyFat(testEnv: Awaited<ReturnType<typeof setup>>) {
   const response = await app.request(
     "/api/me",

@@ -28,6 +28,6 @@ export async function unsubscribeDevice(): Promise<void> {
     () => undefined,
   )
   await subscription.unsubscribe()
-  // Sign-out also lands here, outside Ajustes.
+  // Sign-out also lands here, outside Settings.
   saveCachedReminderOn(false)
 }

@@ -18,15 +18,15 @@ export function App() {
       <Route element={<AuthGate />}>
         <Route element={<TabLayout />}>
           <Route index element={<HomeScreen />} />
-          <Route path="historico" element={<HistoryScreen />} />
-          <Route path="tendencias" element={<TrendsScreen />} />
-          <Route path="ajustes" element={<SettingsScreen />} />
-          <Route path="ajustes/campos" element={<MeasurementFieldsScreen />} />
+          <Route path="history" element={<HistoryScreen />} />
+          <Route path="trends" element={<TrendsScreen />} />
+          <Route path="settings" element={<SettingsScreen />} />
+          <Route path="settings/fields" element={<MeasurementFieldsScreen />} />
         </Route>
-        <Route path="registro" element={<RegistrationScreen />} />
+        <Route path="entry" element={<RegistrationScreen />} />
         <Route path="meta" element={<GoalScreen />} />
       </Route>
-      <Route path="privacidade" element={<PrivacyScreen />} />
+      <Route path="privacy" element={<PrivacyScreen />} />
       <Route path="*" element={<NotFoundScreen />} />
     </Routes>
   )

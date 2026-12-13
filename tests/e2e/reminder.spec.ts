@@ -224,7 +224,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
 
   const calls = await mockApi(page)
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
   await expect(detail(page)).toHaveAttribute("data-state", "closed")
 
@@ -248,7 +248,7 @@ test("the time saves from its dialog and survives turning the switch off and on"
 
   const calls = await mockApi(page)
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await reminderSwitch(page).click()
   await expect(timeRow(page)).toContainText("07:00")
   await changeTime(page, "06:30")
@@ -270,14 +270,14 @@ test("the time saves from its dialog and survives turning the switch off and on"
   ])
 })
 
-test("opening Ajustes with a subscription shows it on and sends it again silently", async ({
+test("opening Settings with a subscription shows it on and sends it again silently", async ({
   page,
 }) => {
   await stubPush(page, { existingSubscription: true, permission: "granted" })
 
   const calls = await mockApi(page, "08:15")
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(timeRow(page)).toContainText("08:15")
@@ -290,7 +290,7 @@ test("a stored reminder loads switched on and open, and only a toggle animates",
   await stubPush(page, { existingSubscription: true, permission: "granted" })
   await mockApi(page, "08:15")
   await recordSwitchStates(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await expect(detail(page)).toHaveAttribute("data-state", "open")
   await expect(detail(page)).toHaveCSS("animation-name", "none")
@@ -313,7 +313,7 @@ test("the cached state shows first and the browser's answer corrects it", async 
     window.localStorage.setItem("bodylog-reminder-on", "true"),
   )
   await recordSwitchStates(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
   await expect(detail(page)).toHaveAttribute("data-state", "closed")
@@ -326,7 +326,7 @@ test("a denied permission leaves the switch off with one line about settings", a
 }) => {
   await stubPush(page, { permission: "denied" })
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
   await expect(
@@ -344,7 +344,7 @@ test("refusing the permission prompt keeps the switch off and shows the line", a
 
   const calls = await mockApi(page)
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await reminderSwitch(page).click()
 
   await expect(
@@ -362,7 +362,7 @@ test("without push support the switch is disabled with the install line", async 
 }) => {
   await stubPush(page, { supported: false })
   await mockApi(page)
-  await page.goto("/ajustes")
+  await page.goto("/settings")
 
   await expect(reminderSwitch(page)).toBeDisabled()
   await expect(
@@ -377,7 +377,7 @@ test("signing out deletes this device's subscription first", async ({
 
   const calls = await mockApi(page, "07:00")
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await page.getByRole("button", { name: "Sair" }).click()
   await page
@@ -400,7 +400,7 @@ test("signing out still works when deleting the subscription fails", async ({
       ? route.fulfill({ status: 500 })
       : json(route, { ok: true }),
   )
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
   await page
     .getByRole("alertdialog", { name: "Sair do BodyLog" })
@@ -417,7 +417,7 @@ test("cancelling the time dialog keeps the stored time and saves nothing", async
 
   const calls = await mockApi(page, "07:00")
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await timeRow(page).click()
   await timeDialog(page).getByLabel("Horário").fill("06:30")
   await timeDialog(page).getByRole("button", { name: "Cancelar" }).click()

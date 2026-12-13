@@ -67,7 +67,7 @@ import {
 import { NumberField } from "@/components/number-field"
 import { PageTitle } from "@/components/page-title"
 
-const SETTINGS_PATH = "/ajustes"
+const SETTINGS_PATH = "/settings"
 
 const sectionTitleClass =
   "mt-6 mb-2 text-sm font-semibold text-muted-foreground"
@@ -91,7 +91,7 @@ export function GoalScreen() {
   const { navigate } = useTabNavigate()
   const goalQuery = useGoal()
 
-  // Shares Registro's document scrolling and footer padding.
+  // Shares Entry's document scrolling and footer padding.
   useEffect(() => {
     document.documentElement.classList.add("reg-page")
 
@@ -474,7 +474,7 @@ function PreviewValue({
   )
 }
 
-/** A date as a row like the number fields, whose value opens the same bottom-sheet calendar as Registro: future days for a deadline, up to today (and from `minDate`) for a start. */
+/** A date as a row like the number fields, whose value opens the same bottom-sheet calendar as Entry: future days for a deadline, up to today (and from `minDate`) for a start. */
 function DateField({
   error,
   hint = null,

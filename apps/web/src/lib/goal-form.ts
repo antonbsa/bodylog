@@ -313,7 +313,7 @@ export function maintainBandHint(
   return `Atual: ${formatPreciseDisplayNumber(currentWeightKg)} kg, fora da faixa. Use ${suggestion}.`
 }
 
-/** The current value under a goal field, like Registro's "anterior:" hint; "" without one. */
+/** The current value under a goal field, like Entry's "anterior:" hint; "" without one. */
 export function currentValueHint(
   value: number | null | undefined,
   decimals: number,

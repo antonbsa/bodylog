@@ -18,7 +18,7 @@ test("opens authenticated and logout ends the session on the server", async ({
   )
   expect(session).toBeDefined()
 
-  await page.goto("/ajustes")
+  await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
   await page
     .getByRole("alertdialog", { name: "Sair do BodyLog" })

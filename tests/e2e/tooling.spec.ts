@@ -132,7 +132,7 @@ test("the login screen links to a privacy policy that opens without signing in",
 
   await page.getByRole("link", { name: "Política de privacidade" }).click()
 
-  await expect(page).toHaveURL("/privacidade")
+  await expect(page).toHaveURL("/privacy")
   await expect(
     page.getByRole("heading", { name: "Política de privacidade" }),
   ).toBeVisible()
@@ -146,7 +146,7 @@ test("the login screen links to a privacy policy that opens without signing in",
 
 test("a signed-in user also reaches the privacy policy", async ({ page }) => {
   await mockSession(page, true)
-  await page.goto("/privacidade")
+  await page.goto("/privacy")
 
   await expect(
     page.getByRole("heading", { name: "Política de privacidade" }),
@@ -157,7 +157,7 @@ test("the privacy policy renders while the session check is still pending", asyn
   page,
 }) => {
   await page.route("**/api/auth/session", () => {})
-  await page.goto("/privacidade")
+  await page.goto("/privacy")
 
   await expect(
     page.getByRole("heading", { name: "Política de privacidade" }),
@@ -176,6 +176,24 @@ test("unknown routes show the not-found screen", async ({ page }) => {
   await expect(page).toHaveURL("/")
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
+
+for (const path of [
+  "/historico",
+  "/tendencias",
+  "/ajustes",
+  "/ajustes/campos",
+  "/registro",
+  "/privacidade",
+]) {
+  test(`the old route ${path} shows the not-found screen`, async ({ page }) => {
+    await mockSession(page, true)
+    await page.goto(path)
+
+    await expect(
+      page.getByRole("heading", { name: "404 Not Found" }),
+    ).toBeVisible()
+  })
+}
 
 for (const [code, message] of [
   ["declined", "Você cancelou o login. Tente de novo quando quiser."],
@@ -214,7 +232,7 @@ test("the built login screen leaves out the dev-only Entrar como dev button", as
   ).toHaveCount(0)
 })
 
-test("a signed-in session opens Início and survives a page reload", async ({
+test("a signed-in session opens Home and survives a page reload", async ({
   page,
 }) => {
   await mockSession(page, true)
