@@ -8,7 +8,7 @@ import { useLocation } from "react-router"
 
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
 import { Skeleton } from "@/components/skeleton"
 import { useGoal } from "@/hooks/use-goal"

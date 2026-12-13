@@ -47,8 +47,9 @@ export const handleAppError: ErrorHandler<AppEnv> = (error, c) => {
 // In production only /api/* and the paths in run_worker_first reach the Worker; other paths are static assets or the SPA.
 export const handleNotFound: NotFoundHandler<AppEnv> = (c) => {
   const error = new NotFoundError({
-    action: "Verifique o endereço e tente novamente.",
-    message: "Rota não encontrada.",
+    action: "Check the address and try again.",
+    code: "ROUTE_NOT_FOUND",
+    message: "Route not found.",
   })
 
   return c.json(error.toJSON() satisfies SerializedAppError, error.statusCode)

@@ -243,8 +243,9 @@ test("an export failure stays until dismissed with the full text", async ({
     json(
       route,
       {
-        action: "Tente novamente.",
-        message: "Não foi possível exportar.",
+        action: "Try again.",
+        code: "INTERNAL_ERROR",
+        message: "Unexpected internal error.",
         name: "InternalServerError",
         statusCode: 500,
       },
@@ -254,7 +255,7 @@ test("an export failure stays until dismissed with the full text", async ({
   await page.goto("/settings")
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
-  await expect(failure(page)).toContainText("Não foi possível exportar.")
+  await expect(failure(page)).toContainText("Erro interno inesperado.")
   await expect(failure(page)).toContainText("Tente novamente.")
   await page.waitForTimeout(3500)
   await expect(failure(page)).toBeVisible()
@@ -440,10 +441,11 @@ test("a file-level error shows a persistent toast and no dialog", async ({
     json(
       route,
       {
-        action:
-          'Inclua uma coluna chamada "Peso" (ou "weight_kg") e tente novamente.',
-        message: 'A coluna obrigatória "Peso" não foi encontrada.',
+        action: "Add the column.",
+        code: "CSV_MISSING_COLUMN",
+        message: "A required column is missing.",
         name: "ValidationError",
+        params: { alternative: "weight_kg", column: "Peso" },
         statusCode: 400,
       },
       400,
@@ -1070,8 +1072,9 @@ test("a failed save reverts the switch and shows the error", async ({
     json(
       route,
       {
-        action: "Tente novamente.",
-        message: "Não foi possível salvar.",
+        action: "Try again.",
+        code: "INTERNAL_ERROR",
+        message: "Unexpected internal error.",
         name: "InternalServerError",
         statusCode: 500,
       },
@@ -1081,7 +1084,7 @@ test("a failed save reverts the switch and shows the error", async ({
   await page.goto("/settings/fields")
   await fieldSwitch(page, "Cintura").click()
 
-  await expect(failure(page)).toContainText("Não foi possível salvar.")
+  await expect(failure(page)).toContainText("Erro interno inesperado.")
   await expect(fieldSwitch(page, "Cintura")).toBeChecked()
 })
 
@@ -1171,8 +1174,9 @@ test("rapid toggles keep every change and the last save carries them all", async
 })
 
 const saveFailure = {
-  action: "Tente novamente.",
-  message: "Não foi possível salvar.",
+  action: "Try again.",
+  code: "INTERNAL_ERROR",
+  message: "Unexpected internal error.",
   name: "InternalServerError",
   statusCode: 500,
 }
@@ -1201,7 +1205,7 @@ test("a failed toggle reverts only the switch and keeps a height saved meanwhile
   await page.getByRole("link", { name: /^Campos visíveis/ }).click()
   await fieldSwitch(page, "Cintura").click()
 
-  await expect(failure(page)).toContainText("Não foi possível salvar.")
+  await expect(failure(page)).toContainText("Erro interno inesperado.")
   await expect(fieldSwitch(page, "Cintura")).toBeChecked()
   await page.getByRole("link", { name: "Voltar" }).click()
   await expect(heightRow(page)).toContainText("172 cm")

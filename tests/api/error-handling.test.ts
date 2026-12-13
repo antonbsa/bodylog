@@ -47,6 +47,7 @@ describe("api error handling", () => {
 
     expect(response.status).toBe(500)
     expect(await response.json()).toEqual(new InternalServerError().toJSON())
+    expect(new InternalServerError().toJSON().code).toBe("INTERNAL_ERROR")
   })
 
   it("logs nothing for an AppError response", async () => {

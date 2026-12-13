@@ -243,13 +243,13 @@ describe("PUT /api/goal", () => {
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
 
     expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
-      message: "Registre uma medida antes de definir uma meta.",
+      code: "GOAL_NO_WEIGHT_RECORD",
       name: "ValidationError",
     })
     expect(goalRows("ana")).toEqual([])
   })
 
-  it("surfaces the domain message for the form-level and start-level rules", async () => {
+  it("surfaces the domain code and params for the form-level and start-level rules", async () => {
     const { ana, insertMeasurement, putGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
@@ -262,11 +262,11 @@ describe("PUT /api/goal", () => {
     const wrongSide = await putGoal(ana, { type: "lose", targetWeightKg: 85 })
 
     expect(await readBody(past, "PUT /api/goal", 400)).toMatchObject({
-      message: "O prazo precisa ser uma data futura.",
+      code: "GOAL_DEADLINE_NOT_FUTURE",
     })
     expect(await readBody(wrongSide, "PUT /api/goal", 400)).toMatchObject({
-      message:
-        "Para perder peso, a meta precisa ser menor que o peso atual (80 kg).",
+      code: "GOAL_LOSE_TARGET_NOT_BELOW_CURRENT",
+      params: { current: 80 },
     })
   })
 
@@ -275,7 +275,7 @@ describe("PUT /api/goal", () => {
     const response = await putGoal(ana, "nope")
 
     expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
-      message: "Escolha Perder, Ganhar ou Manter.",
+      code: "GOAL_TYPE_REQUIRED",
     })
   })
 
@@ -370,8 +370,8 @@ describe("PUT /api/goal", () => {
     const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
 
     expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
-      message:
-        "A meta precisa começar depois de 10/06/2026, quando a meta anterior terminou.",
+      code: "GOAL_START_BEFORE_PREVIOUS_GOAL_END",
+      params: { date: "2026-06-10" },
     })
 
     const { items } = await listGoals(ana)
@@ -493,8 +493,8 @@ describe("goal start date", () => {
     })
 
     expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
-      message:
-        "Para perder peso, a meta precisa ser menor que o peso atual (70 kg).",
+      code: "GOAL_LOSE_TARGET_NOT_BELOW_CURRENT",
+      params: { current: 70 },
     })
   })
 
@@ -510,7 +510,7 @@ describe("goal start date", () => {
     })
 
     expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
-      message: "A data de início não pode ser no futuro.",
+      code: "GOAL_START_DATE_IN_FUTURE",
     })
     expect(goalRows("ana")).toEqual([])
   })
@@ -638,7 +638,7 @@ describe("goal start date", () => {
     const changed = await putGoal(ana, { ...input, deadline: "2026-06-21" })
 
     expect(await readBody(changed, "PUT /api/goal", 400)).toMatchObject({
-      message: "O prazo precisa ser uma data futura.",
+      code: "GOAL_DEADLINE_NOT_FUTURE",
     })
   })
 
@@ -684,8 +684,8 @@ describe("goal start date", () => {
     })
 
     expect(await readBody(early, "PUT /api/goal", 400)).toMatchObject({
-      message:
-        "A meta precisa começar depois de 02/06/2026, quando a meta anterior terminou.",
+      code: "GOAL_START_BEFORE_PREVIOUS_GOAL_END",
+      params: { date: "2026-06-02" },
     })
     expect(ok.status).toBe(200)
   })
@@ -707,8 +707,8 @@ describe("goal start date", () => {
     })
 
     expect(await readBody(early, "PUT /api/goal", 400)).toMatchObject({
-      message:
-        "A meta precisa começar a partir de 03/06/2026, data do primeiro registro de peso.",
+      code: "GOAL_START_BEFORE_FIRST_WEIGHT",
+      params: { date: "2026-06-03" },
     })
     expect(ok.status).toBe(200)
   })
@@ -836,10 +836,13 @@ describe("goal start date", () => {
   it("rejects a malformed or future startDate query", async () => {
     const { ana, request } = setup()
 
-    expect((await request(ana, "/api/goal?startDate=nope")).status).toBe(400)
-    expect((await request(ana, "/api/goal?startDate=2026-06-11")).status).toBe(
-      400,
-    )
+    for (const startDate of ["nope", "2026-06-11"]) {
+      const response = await request(ana, `/api/goal?startDate=${startDate}`)
+
+      expect(await readBody(response, "GET /api/goal", 400)).toMatchObject({
+        code: "INVALID_GOAL_START_DATE",
+      })
+    }
   })
 })
 
@@ -879,7 +882,7 @@ describe("DELETE /api/goal", () => {
     const response = await request(ana, "/api/goal", { method: "DELETE" })
 
     expect(await readBody(response, "DELETE /api/goal", 404)).toMatchObject({
-      message: "Você não tem uma meta ativa.",
+      code: "GOAL_NOT_FOUND",
     })
   })
 })
@@ -927,10 +930,10 @@ describe("GET /api/goals", () => {
     )
 
     expect(await readBody(badDate, "GET /api/goals", 400)).toMatchObject({
-      message: "Data inválida.",
+      code: "INVALID_DATE",
     })
     expect(await readBody(reversed, "GET /api/goals", 400)).toMatchObject({
-      message: "Período inválido.",
+      code: "INVALID_GOALS_RANGE",
     })
   })
 })

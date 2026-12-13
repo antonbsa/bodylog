@@ -24,9 +24,8 @@ describe("api base", () => {
     const response = await app.request("/api/x", {}, env)
 
     expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({
-      action: "Verifique o endereço e tente novamente.",
-      message: "Rota não encontrada.",
+    expect(await response.json()).toMatchObject({
+      code: "ROUTE_NOT_FOUND",
       name: "NotFoundError",
       statusCode: 404,
     })

@@ -254,7 +254,7 @@ describe("GET /api/collector/measurements", () => {
       expect(
         await readBody(response, "GET /api/collector/measurements", 400),
       ).toMatchObject({
-        message: "Data inválida.",
+        code: "INVALID_DATE",
       })
     }
   })
@@ -289,7 +289,7 @@ describe("GET /api/collector/measurements", () => {
       expect(
         await readBody(response, "GET /api/collector/measurements", 401),
       ).toMatchObject({
-        message: "Token de API inválido ou ausente.",
+        code: "API_TOKEN_INVALID",
         name: "UnauthorizedError",
       })
     }

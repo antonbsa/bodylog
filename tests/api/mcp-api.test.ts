@@ -269,7 +269,7 @@ describe("POST /mcp", () => {
     ])
   })
 
-  it("answers an invalid goals range with a tool error", async () => {
+  it("answers an invalid goals range with an English tool error", async () => {
     const { anaToken, callGoalsTool } = await setup()
     const badDate = await callGoalsTool(anaToken.token, { from: "11/06/2026" })
     const reversed = await callGoalsTool(anaToken.token, {
@@ -278,9 +278,9 @@ describe("POST /mcp", () => {
     })
 
     expect(badDate.isError).toBe(true)
-    expect(badDate.content[0].text).toContain("Data inválida.")
+    expect(badDate.content[0].text).toContain("Invalid date.")
     expect(reversed.isError).toBe(true)
-    expect(reversed.content[0].text).toContain("Período inválido.")
+    expect(reversed.content[0].text).toContain("Invalid range.")
   })
 
   it("returns the owner's measurements in date order, equal to the HTTP collector", async () => {
@@ -378,12 +378,12 @@ describe("POST /mcp", () => {
     )
   })
 
-  it("answers an invalid date with a tool error, not a protocol error", async () => {
+  it("answers an invalid date with an English tool error, not a protocol error", async () => {
     const { anaToken, callTool } = await setup()
     const result = await callTool(anaToken.token, { from: "11/06/2026" })
 
     expect(result.isError).toBe(true)
-    expect(result.content[0].text).toContain("Data inválida.")
+    expect(result.content[0].text).toContain("Invalid date.")
   })
 
   it("accepts a real collector response in its output schema", async () => {
@@ -407,7 +407,7 @@ describe("POST /mcp", () => {
 
       expect(response.headers.get("www-authenticate")).toBeNull()
       expect(await readBody(response, "ALL /mcp", 401)).toMatchObject({
-        message: "Token de API inválido ou ausente.",
+        code: "API_TOKEN_INVALID",
         name: "UnauthorizedError",
       })
     }

@@ -3,7 +3,7 @@ import { GithubLogo } from "@phosphor-icons/react/dist/csr/GithubLogo"
 import { GoogleLogo } from "@phosphor-icons/react/dist/csr/GoogleLogo"
 import { Link } from "react-router"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
 import {
   AuthShell,

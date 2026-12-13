@@ -64,6 +64,7 @@ describe("readBody", () => {
   it("reads an error body of any route as a serialized error", async () => {
     const error = {
       action: "Entre novamente.",
+      code: "SESSION_INVALID",
       message: "Sessão inválida.",
       name: "UnauthorizedError",
       statusCode: 401,
@@ -80,6 +81,7 @@ describe("readBody", () => {
         json(
           {
             action: "Verifique.",
+            code: "RESOURCE_NOT_FOUND",
             message: "Não encontrado.",
             name: "NotFoundError",
             statusCode: 400,

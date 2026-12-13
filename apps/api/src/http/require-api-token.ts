@@ -10,8 +10,9 @@ const BEARER_PATTERN = /^bearer +(.+)$/i
 
 function invalidToken() {
   return new UnauthorizedError({
-    action: "Envie o cabeçalho Authorization: Bearer <token>.",
-    message: "Token de API inválido ou ausente.",
+    action: "Send the header Authorization: Bearer <token>.",
+    code: "API_TOKEN_INVALID",
+    message: "Missing or invalid API token.",
   })
 }
 

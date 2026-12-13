@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { useGoalHistory } from "@/hooks/use-goal"
 import { useTrends } from "@/hooks/use-measurements"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"

@@ -4,7 +4,7 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import {
   useDeleteMeasurement,
   useRegistrationData,

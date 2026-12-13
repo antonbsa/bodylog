@@ -1,18 +1,26 @@
-import type { ErrorStatusCode, SerializedAppError } from "../contracts/http"
+import type {
+  ErrorCode,
+  ErrorParams,
+  ErrorStatusCode,
+  SerializedAppError,
+} from "../contracts/http"
 
-export type ErrorFallback = {
-  action: string
-  message: string
+/** An error body as a client reads it: `code` stays a plain string so a code newer than the client still parses. */
+export type ApiErrorBody = Omit<SerializedAppError, "code"> & {
+  code: string
 }
 
 type AppErrorOptions = {
   action?: string
   cause?: unknown
+  code?: ErrorCode
   message?: string
+  params?: ErrorParams
 }
 
 type AppErrorDefaults = {
   action: string
+  code: ErrorCode
   message: string
   name: string
   statusCode: ErrorStatusCode
@@ -20,6 +28,8 @@ type AppErrorDefaults = {
 
 export class AppError extends Error {
   readonly action: string
+  readonly code: ErrorCode
+  readonly params?: ErrorParams
   readonly statusCode: ErrorStatusCode
 
   constructor(defaults: AppErrorDefaults, options: AppErrorOptions = {}) {
@@ -28,14 +38,18 @@ export class AppError extends Error {
     })
     this.name = defaults.name
     this.action = options.action ?? defaults.action
+    this.code = options.code ?? defaults.code
+    this.params = options.params
     this.statusCode = defaults.statusCode
   }
 
   toJSON(): SerializedAppError {
     return {
       action: this.action,
+      code: this.code,
       message: this.message,
       name: this.name,
+      ...(this.params && { params: this.params }),
       statusCode: this.statusCode,
     }
   }
@@ -45,8 +59,9 @@ export class InternalServerError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Tente novamente. Se o problema continuar, revise os logs.",
-        message: "Erro interno inesperado.",
+        action: "Try again. If the problem persists, check the logs.",
+        code: "INTERNAL_ERROR",
+        message: "Unexpected internal error.",
         name: "InternalServerError",
         statusCode: 500,
       },
@@ -59,8 +74,9 @@ export class ServiceError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Verifique se o serviço está disponível e tente novamente.",
-        message: "Serviço indisponível no momento.",
+        action: "Check that the service is available and try again.",
+        code: "SERVICE_UNAVAILABLE",
+        message: "Service unavailable.",
         name: "ServiceError",
         statusCode: 503,
       },
@@ -73,8 +89,9 @@ export class MethodNotAllowedError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Verifique se o método HTTP usado é compatível com a rota.",
-        message: "Método não permitido para este endpoint.",
+        action: "Check that the HTTP method is supported by the route.",
+        code: "METHOD_NOT_ALLOWED",
+        message: "Method not allowed for this endpoint.",
         name: "MethodNotAllowedError",
         statusCode: 405,
       },
@@ -87,8 +104,9 @@ export class ValidationError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Revise os dados enviados e tente novamente.",
-        message: "Dados inválidos.",
+        action: "Check the data sent and try again.",
+        code: "VALIDATION_FAILED",
+        message: "Invalid data.",
         name: "ValidationError",
         statusCode: 400,
       },
@@ -101,8 +119,9 @@ export class UnauthorizedError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Entre novamente para continuar.",
-        message: "Sessão inválida ou expirada.",
+        action: "Sign in again to continue.",
+        code: "SESSION_INVALID",
+        message: "Invalid or expired session.",
         name: "UnauthorizedError",
         statusCode: 401,
       },
@@ -115,8 +134,9 @@ export class NotFoundError extends AppError {
   constructor(options: AppErrorOptions = {}) {
     super(
       {
-        action: "Verifique o identificador e tente novamente.",
-        message: "Recurso não encontrado.",
+        action: "Check the identifier and try again.",
+        code: "RESOURCE_NOT_FOUND",
+        message: "Resource not found.",
         name: "NotFoundError",
         statusCode: 404,
       },
@@ -127,12 +147,16 @@ export class NotFoundError extends AppError {
 
 export class ApiError extends Error {
   readonly action: string
+  readonly code: string
+  readonly params?: ErrorParams
   readonly statusCode: number
 
-  constructor(readonly details: SerializedAppError) {
+  constructor(readonly details: ApiErrorBody) {
     super(details.message)
     this.name = details.name
     this.action = details.action
+    this.code = details.code
+    this.params = details.params
     this.statusCode = details.statusCode
   }
 }
@@ -141,26 +165,28 @@ export function isUnauthorizedError(error: unknown): error is ApiError {
   return error instanceof ApiError && error.statusCode === 401
 }
 
-export function isSerializedAppError(
-  value: unknown,
-): value is SerializedAppError {
+export function isSerializedAppError(value: unknown): value is ApiErrorBody {
   if (!value || typeof value !== "object") {
     return false
   }
 
-  const candidate = value as Partial<SerializedAppError>
+  const candidate = value as Partial<ApiErrorBody>
 
   return (
     typeof candidate.action === "string" &&
+    typeof candidate.code === "string" &&
     typeof candidate.message === "string" &&
     typeof candidate.name === "string" &&
+    (candidate.params === undefined ||
+      (typeof candidate.params === "object" && candidate.params !== null)) &&
     isErrorStatusCode(candidate.statusCode)
   )
 }
 
+/** The error the server sent, or one carrying `fallbackCode` (a web-only code) when the body isn't a structured error. */
 export async function parseApiError(
   response: Response,
-  fallback: ErrorFallback,
+  fallbackCode: string,
 ): Promise<ApiError> {
   const payload = await response.json().catch(() => null)
 
@@ -168,31 +194,25 @@ export async function parseApiError(
     return new ApiError(payload)
   }
 
-  return createFallbackApiError(fallback)
+  return createFallbackApiError(fallbackCode)
 }
 
-export function createFallbackApiError(fallback: ErrorFallback): ApiError {
-  return new ApiError(
-    new InternalServerError({
-      action: fallback.action,
-      message: fallback.message,
-    }).toJSON(),
-  )
+/** An error with no server body behind it; the web resolves its text from `code`. */
+export function createFallbackApiError(code: string): ApiError {
+  return new ApiError({
+    action: "",
+    code,
+    message: code,
+    name: "InternalServerError",
+    statusCode: 500,
+  })
 }
 
 export async function throwApiError(
   response: Response,
-  fallback: ErrorFallback,
+  fallbackCode: string,
 ): Promise<never> {
-  throw await parseApiError(response, fallback)
-}
-
-export function formatApiErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    return `${error.message} ${error.action}`
-  }
-
-  return "Não foi possível concluir a ação. Tente novamente."
+  throw await parseApiError(response, fallbackCode)
 }
 
 function isErrorStatusCode(value: unknown): value is ErrorStatusCode {

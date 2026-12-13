@@ -87,16 +87,20 @@ export function analyzeMeasurementsCsv(
   const text = decodeCsvBytes(bytes)
 
   if (text.trim() === "") {
-    throw createCsvFileError("O arquivo CSV está vazio.")
+    throw createCsvFileError({
+      code: "CSV_EMPTY",
+      message: "The CSV file is empty.",
+    })
   }
 
   const records = parseCsvRecords(text, detectDelimiter(text))
 
   if (!records) {
-    throw createCsvFileError(
-      "Não foi possível ler o arquivo CSV.",
-      "Verifique se as aspas das células estão fechadas e tente novamente.",
-    )
+    throw createCsvFileError({
+      action: "Check that every quoted cell is closed and try again.",
+      code: "CSV_UNREADABLE",
+      message: "The CSV file could not be read.",
+    })
   }
 
   const [headers = [], ...rows] = records
@@ -260,7 +264,10 @@ export async function importMeasurementsCsv(
   }
 
   if (analysis.validRows.length === 0) {
-    throw createCsvFileError("O arquivo não tem medidas válidas para importar.")
+    throw createCsvFileError({
+      code: "CSV_NO_VALID_ROWS",
+      message: "The file has no valid measurements to import.",
+    })
   }
 
   const updated = analysis.validRows.filter((row) =>
@@ -298,10 +305,12 @@ function mapColumns(headers: string[]): {
     const duplicate = columns.find((column) => column.field === field)
 
     if (duplicate) {
-      throw createCsvFileError(
-        `As colunas "${duplicate.header}" e "${header}" representam o mesmo campo.`,
-        "Mantenha apenas uma delas no arquivo e tente novamente.",
-      )
+      throw createCsvFileError({
+        action: "Keep only one of them in the file and try again.",
+        code: "CSV_DUPLICATE_COLUMN",
+        message: `The columns "${duplicate.header}" and "${header}" map to the same field.`,
+        params: { first: duplicate.header, second: header },
+      })
     }
 
     columns.push({ field, header, index })
@@ -311,10 +320,12 @@ function mapColumns(headers: string[]): {
 }
 
 function missingColumnError(label: string, canonicalHeader: string) {
-  return createCsvFileError(
-    `A coluna obrigatória "${label}" não foi encontrada.`,
-    `Inclua uma coluna chamada "${label}" (ou "${canonicalHeader}") e tente novamente.`,
-  )
+  return createCsvFileError({
+    action: `Add a column named "${label}" (or "${canonicalHeader}") and try again.`,
+    code: "CSV_MISSING_COLUMN",
+    message: `The required column "${label}" was not found.`,
+    params: { column: label, alternative: canonicalHeader },
+  })
 }
 
 /** Spreadsheets often end rows with extra delimiters; blank cells past the header are dropped, anything else still counts as a mismatch. */

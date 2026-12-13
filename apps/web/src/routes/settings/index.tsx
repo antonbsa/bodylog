@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 
 import { OPTIONAL_MEASUREMENT_FIELDS } from "@domain/measurement-fields"
 import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { BusyLabel } from "@/components/busy-button"
 import { PageTitle } from "@/components/page-title"
 import {

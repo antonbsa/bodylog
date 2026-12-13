@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { getWeeklyDashboard } from "@/api/dashboard"
 import { getHistoryWeeks } from "@/api/history"
 import {

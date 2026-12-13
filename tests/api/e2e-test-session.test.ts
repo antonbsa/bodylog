@@ -83,11 +83,11 @@ describe("POST /api/test/session", () => {
   })
 
   it.each([
-    ["a bad date", [{ date: "10/06/2026", weightKg: "x" }], "Data inválida."],
+    ["a bad date", [{ date: "10/06/2026", weightKg: "x" }], "INVALID_DATE"],
     [
       "a bad body",
       [{ date: "2026-06-10", weightKg: "x" }],
-      "Dados da medida inválidos.",
+      "INVALID_MEASUREMENT_INPUT",
     ],
     [
       "a repeated date",
@@ -95,9 +95,9 @@ describe("POST /api/test/session", () => {
         { date: "2026-06-10", weightKg: 72 },
         { date: "2026-06-10", weightKg: 73 },
       ],
-      "Dados da medida inválidos.",
+      "INVALID_MEASUREMENT_INPUT",
     ],
-  ])("rejects %s with a 400 and creates nothing", async (_, items, message) => {
+  ])("rejects %s with a 400 and creates nothing", async (_, items, code) => {
     const { env, sqlite } = createTestEnv()
     const response = await postTestSession(e2eApp, env, {
       measurements: [{ date: "2026-06-01", weightKg: 70 }, ...items],
@@ -109,7 +109,7 @@ describe("POST /api/test/session", () => {
       .get()
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({ message })
+    expect(await response.json()).toMatchObject({ code })
     expect(counts).toEqual({ measurements: 0, users: 0 })
   })
 
@@ -125,7 +125,7 @@ describe("POST /api/test/session", () => {
 
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({
-      message: "Dados da medida inválidos.",
+      code: "INVALID_MEASUREMENT_INPUT",
     })
     expect(users).toBe(0)
   })

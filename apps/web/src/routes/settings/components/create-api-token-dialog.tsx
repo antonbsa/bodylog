@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import {
   API_TOKEN_NAME_MAX_LENGTH,
   normalizeApiTokenName,

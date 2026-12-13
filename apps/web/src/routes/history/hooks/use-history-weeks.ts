@@ -1,4 +1,4 @@
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { useHistoryWeeksQuery } from "@/hooks/use-measurements"
 import type { HistoryWeek } from "@contracts/history"
 

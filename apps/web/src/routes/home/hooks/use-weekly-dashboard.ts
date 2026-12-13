@@ -1,4 +1,4 @@
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { useWeeklyDashboardQuery } from "@/hooks/use-measurements"
 import type { WeeklyDashboard } from "@contracts/dashboard"
 

@@ -10,8 +10,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const NOW = new Date("2026-06-10T12:00:00.000Z")
 
 const unauthorizedBody = {
-  action: "Entre novamente para continuar.",
-  message: "Sessão inválida ou expirada.",
+  code: "SESSION_INVALID",
   name: "UnauthorizedError",
   statusCode: 401,
 }
@@ -36,9 +35,9 @@ describe("auth session", () => {
     const { env } = createTestEnv()
     const response = await app.request("/api/auth/session", {}, env)
 
-    expect(await readBody(response, "GET /api/auth/session", 401)).toEqual(
-      unauthorizedBody,
-    )
+    expect(
+      await readBody(response, "GET /api/auth/session", 401),
+    ).toMatchObject(unauthorizedBody)
   })
 
   it("returns the signed-in user", async () => {
@@ -241,7 +240,9 @@ describe("dev login", () => {
         env,
       )
 
-      expect(response.status).toBe(404)
+      expect(
+        await readBody(response, "POST /api/auth/dev-login", 404),
+      ).toMatchObject({ code: "ROUTE_NOT_FOUND" })
       expect(response.headers.get("set-cookie")).toBeNull()
     }
   })
@@ -428,7 +429,9 @@ describe("protected api routes", () => {
     for (const [route, method, path] of protectedRoutes) {
       const response = await app.request(path, { method }, env)
 
-      expect(await readBody(response, route, 401)).toEqual(unauthorizedBody)
+      expect(await readBody(response, route, 401)).toMatchObject(
+        unauthorizedBody,
+      )
     }
   })
 

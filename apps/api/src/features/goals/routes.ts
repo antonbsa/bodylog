@@ -7,7 +7,7 @@ import type {
 } from "../../../../../contracts/goals"
 import type { OkResponse } from "../../../../../contracts/http"
 import {
-  createGoalValidationError,
+  createGoalStartDateError,
   createNotFoundError,
 } from "../../http/request-validation"
 import { userToday } from "../../http/user-settings"
@@ -29,9 +29,7 @@ goalRoutes.get("/", async (c) => {
   const startDate = c.req.query("startDate") ?? today
 
   if (!isDateOnly(startDate) || startDate > today) {
-    throw createGoalValidationError(
-      "Informe uma data de início válida, que não seja no futuro.",
-    )
+    throw createGoalStartDateError()
   }
 
   const [goal, reference, minStart] = await Promise.all([

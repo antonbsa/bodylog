@@ -138,7 +138,7 @@ describe("POST /api/import/csv/preview", () => {
     })
   })
 
-  it("answers file-level problems with a 400 in Portuguese", async () => {
+  it("answers file-level problems with a 400 and a code", async () => {
     const { env } = setup()
     const response = await post(
       env,
@@ -149,8 +149,9 @@ describe("POST /api/import/csv/preview", () => {
     expect(
       await readBody(response, "POST /api/import/csv/preview", 400),
     ).toMatchObject({
-      message: 'A coluna obrigatória "Peso" não foi encontrada.',
+      code: "CSV_MISSING_COLUMN",
       name: "ValidationError",
+      params: { alternative: "weight_kg", column: "Peso" },
     })
   })
 
@@ -172,8 +173,8 @@ describe("POST /api/import/csv", () => {
 
     expect(await readBody(response, "POST /api/import/csv", 400)).toMatchObject(
       {
-        message:
-          "O arquivo tem 2 linhas inválidas. Nenhuma medida foi importada.",
+        code: "CSV_INVALID_ROWS",
+        params: { count: 2 },
       },
     )
     expect(rows()).toEqual([])
@@ -467,7 +468,26 @@ describe("POST /api/import/csv", () => {
       },
     )
 
-    expect(response.status).toBe(400)
+    expect(await readBody(response, "POST /api/import/csv", 400)).toMatchObject(
+      { code: "CSV_NO_VALID_ROWS" },
+    )
+  })
+
+  it("rejects a request without a file", async () => {
+    const { env } = setup()
+    const response = await app.request(
+      "/api/import/csv",
+      {
+        body: new FormData(),
+        headers: { cookie: SIGNED_IN_COOKIE },
+        method: "POST",
+      },
+      env,
+    )
+
+    expect(await readBody(response, "POST /api/import/csv", 400)).toMatchObject(
+      { code: "CSV_FILE_REQUIRED" },
+    )
   })
 })
 

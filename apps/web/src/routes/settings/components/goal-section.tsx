@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { cn } from "@/lib/utils"
 
-import { formatApiErrorMessage } from "@errors"
+import { formatApiErrorMessage } from "@/lib/error-text"
 import { LoadingText } from "@/components/loading-text"
 import { useEndGoal, useGoal } from "@/hooks/use-goal"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"

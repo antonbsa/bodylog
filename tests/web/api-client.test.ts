@@ -3,10 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { request } from "../../apps/web/src/api/client"
 import { ApiError } from "../../infra/errors"
 
-const fallback = {
-  action: "Tente novamente.",
-  message: "Não foi possível concluir.",
-}
+const fallback = "SAVE_GOAL_FAILED"
 
 function stubFetch(response: Response) {
   const fetchMock = vi.fn().mockResolvedValue(response)
@@ -42,8 +39,10 @@ describe("request", () => {
       Response.json(
         {
           action: "Revise o nome.",
+          code: "INVALID_API_TOKEN_NAME",
           message: "Nome inválido.",
           name: "ValidationError",
+          params: { max: 40 },
           statusCode: 400,
         },
         { status: 400 },
@@ -57,9 +56,52 @@ describe("request", () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({
       action: "Revise o nome.",
+      code: "INVALID_API_TOKEN_NAME",
       message: "Nome inválido.",
+      params: { max: 40 },
       statusCode: 400,
     })
+  })
+
+  it("keeps the code of a body from a newer server, unknown here", async () => {
+    stubFetch(
+      Response.json(
+        {
+          action: "Try again.",
+          code: "SOMETHING_NEW",
+          message: "New failure.",
+          name: "ValidationError",
+          statusCode: 400,
+        },
+        { status: 400 },
+      ),
+    )
+
+    const error = await request("/api/things", undefined, fallback).catch(
+      (caught: unknown) => caught,
+    )
+
+    expect(error).toMatchObject({ code: "SOMETHING_NEW", statusCode: 400 })
+  })
+
+  it("throws the fallback error when the error body has no code", async () => {
+    stubFetch(
+      Response.json(
+        {
+          action: "Revise o nome.",
+          message: "Nome inválido.",
+          name: "ValidationError",
+          statusCode: 400,
+        },
+        { status: 400 },
+      ),
+    )
+
+    const error = await request("/api/things", undefined, fallback).catch(
+      (caught: unknown) => caught,
+    )
+
+    expect(error).toMatchObject({ code: fallback, statusCode: 500 })
   })
 
   it("throws the fallback error when the error body is not JSON", async () => {
@@ -71,8 +113,7 @@ describe("request", () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({
-      action: fallback.action,
-      message: fallback.message,
+      code: fallback,
       name: "InternalServerError",
       statusCode: 500,
     })

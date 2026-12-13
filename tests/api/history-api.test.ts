@@ -102,7 +102,7 @@ describe("history api", () => {
 
     expect(
       await readBody(response, "GET /api/history/weeks", 400),
-    ).toMatchObject({ message: "Data inválida." })
+    ).toMatchObject({ code: "INVALID_DATE" })
   })
 })
 

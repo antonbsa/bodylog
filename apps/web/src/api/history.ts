@@ -7,9 +7,6 @@ export function getHistoryWeeks(before?: string): Promise<HistoryWeeksPage> {
   return request<HistoryWeeksPage>(
     `/api/history/weeks${query}`,
     { method: "GET" },
-    {
-      action: "Atualize a página e tente novamente.",
-      message: "Não foi possível carregar o histórico.",
-    },
+    "LOAD_HISTORY_FAILED",
   )
 }

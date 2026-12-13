@@ -73,7 +73,8 @@ describe("POST /api/tokens", () => {
     const response = await create(ana, name)
 
     expect(await readBody(response, "POST /api/tokens", 400)).toMatchObject({
-      message: "Nome do token inválido.",
+      code: "INVALID_API_TOKEN_NAME",
+      params: { max: 50 },
     })
     expect(tokenRows()).toEqual([])
   })
@@ -93,7 +94,7 @@ describe("POST /api/tokens", () => {
     )
 
     expect(await readBody(response, "POST /api/tokens", 400)).toMatchObject({
-      message: "Nome do token inválido.",
+      code: "INVALID_API_TOKEN_NAME",
     })
     expect(tokenRows()).toEqual([])
   })
@@ -134,7 +135,7 @@ describe("POST /api/tokens", () => {
     const duplicate = await create(ana, " Agente ")
 
     expect(await readBody(duplicate, "POST /api/tokens", 400)).toMatchObject({
-      message: "Já existe um token com esse nome.",
+      code: "DUPLICATE_API_TOKEN_NAME",
     })
     expect((await create(bia, "Agente")).status).toBe(201)
   })
@@ -149,8 +150,8 @@ describe("POST /api/tokens", () => {
     const fourth = await create(ana, "Quatro")
 
     expect(await readBody(fourth, "POST /api/tokens", 400)).toMatchObject({
-      action: "Revogue um token para criar outro.",
-      message: "Você já tem 3 tokens.",
+      code: "API_TOKEN_LIMIT_REACHED",
+      params: { max: 3 },
     })
 
     const [first] = (await list(ana)).items
@@ -208,7 +209,7 @@ describe("DELETE /api/tokens/:id", () => {
     expect(
       await readBody(response, "DELETE /api/tokens/:id", 404),
     ).toMatchObject({
-      message: "Token não encontrado.",
+      code: "API_TOKEN_NOT_FOUND",
     })
   })
 })
