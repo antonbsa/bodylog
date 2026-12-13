@@ -189,18 +189,22 @@ describe("validateGoalInput", () => {
   })
 
   it("checks the weight and secondary targets against the measurement limits", () => {
-    expect(rejection({ ...lose, targetWeightKg: 19.9 }).field).toBe(
-      "targetWeightKg",
-    )
+    expect(rejection({ ...lose, targetWeightKg: 19.9 })).toMatchObject({
+      code: "GOAL_TARGET_WEIGHT_OUT_OF_RANGE",
+      field: "targetWeightKg",
+      params: { max: 300, min: 20 },
+    })
     expect(rejection({ ...lose, targetWeightKg: 300.1 }).field).toBe(
       "targetWeightKg",
     )
     expect(validateGoalInput({ ...lose, targetWeightKg: 20 }, TODAY).ok).toBe(
       true,
     )
-    expect(rejection({ ...lose, targetBodyFatPercentage: 0.5 }).field).toBe(
-      "targetBodyFatPercentage",
-    )
+    expect(rejection({ ...lose, targetBodyFatPercentage: 0.5 })).toMatchObject({
+      code: "GOAL_SECONDARY_TARGET_OUT_OF_RANGE",
+      field: "targetBodyFatPercentage",
+      params: { metric: "bodyFat", max: 80, min: 1 },
+    })
     expect(rejection({ ...lose, targetMusclePercentage: 81 }).field).toBe(
       "targetMusclePercentage",
     )
@@ -216,8 +220,8 @@ describe("validateGoalInput", () => {
   })
 
   it("requires a future deadline: today is rejected, tomorrow accepted", () => {
-    expect(rejection({ ...lose, deadline: TODAY }).message).toBe(
-      "O prazo precisa ser uma data futura.",
+    expect(rejection({ ...lose, deadline: TODAY }).code).toBe(
+      "GOAL_DEADLINE_NOT_FUTURE",
     )
     expect(rejection({ ...lose, deadline: "2026-12-09" }).field).toBe(
       "deadline",
@@ -249,7 +253,7 @@ describe("validateGoalInput", () => {
       }),
     ).toMatchObject({
       field: "deadline",
-      message: "O prazo precisa ser uma data futura.",
+      code: "GOAL_DEADLINE_NOT_FUTURE",
     })
     expect(
       validateGoalInput({ ...saved, startDate: "2026-12-05" }, TODAY, null, {
@@ -258,7 +262,7 @@ describe("validateGoalInput", () => {
       }),
     ).toMatchObject({
       field: "startDate",
-      message: "A meta precisa começar antes do prazo.",
+      code: "GOAL_START_AFTER_DEADLINE",
     })
   })
 
@@ -267,9 +271,10 @@ describe("validateGoalInput", () => {
     expect(rejection({ ...lose, weeklyRateKg: -0.5 }).field).toBe(
       "weeklyRateKg",
     )
-    expect(rejection({ ...lose, weeklyRateKg: 0.009 }).message).toBe(
-      "Informe um ritmo semanal de pelo menos 0,01 kg.",
-    )
+    expect(rejection({ ...lose, weeklyRateKg: 0.009 })).toMatchObject({
+      code: "GOAL_WEEKLY_RATE_TOO_SMALL",
+      params: { min: 0.01 },
+    })
     expect(rejection({ ...lose, weeklyRateKg: 1e-10 }).field).toBe(
       "weeklyRateKg",
     )
@@ -280,16 +285,14 @@ describe("validateGoalInput", () => {
 
   it("rejects a deadline and a rate together", () => {
     expect(
-      rejection({ ...lose, deadline: "2027-01-01", weeklyRateKg: 0.5 }).message,
-    ).toBe("Escolha prazo ou ritmo semanal, não os dois.")
+      rejection({ ...lose, deadline: "2027-01-01", weeklyRateKg: 0.5 }).code,
+    ).toBe("GOAL_DEADLINE_AND_RATE_BOTH_SET")
   })
 
   it("requires a tolerance above zero for Manter and forbids pace", () => {
     const maintain = { type: "maintain", targetWeightKg: 75 }
 
-    expect(rejection(maintain).message).toBe(
-      "Informe uma tolerância maior que zero.",
-    )
+    expect(rejection(maintain).code).toBe("GOAL_TOLERANCE_INVALID")
     expect(rejection({ ...maintain, toleranceKg: 0 }).field).toBe("toleranceKg")
     expect(
       rejection({ ...maintain, toleranceKg: 1, deadline: "2027-01-01" }).field,
@@ -358,22 +361,22 @@ describe("validateGoalInput", () => {
   it("rejects a malformed, future or too early start date", () => {
     expect(rejection({ ...lose, startDate: "2026-02-30" })).toMatchObject({
       field: "startDate",
-      message: "Informe uma data de início válida.",
+      code: "GOAL_START_DATE_INVALID",
     })
     expect(rejection({ ...lose, startDate: "2026-12-11" })).toMatchObject({
       field: "startDate",
-      message: "A data de início não pode ser no futuro.",
+      code: "GOAL_START_DATE_IN_FUTURE",
     })
     expect(
       validateGoalInput({ ...lose, startDate: "2026-11-09" }, TODAY, {
         date: "2026-11-10",
         reason: "previous_goal",
       }),
-    ).toEqual({
+    ).toMatchObject({
       ok: false,
       field: "startDate",
-      message:
-        "A meta precisa começar depois de 09/11/2026, quando a meta anterior terminou.",
+      code: "GOAL_START_BEFORE_PREVIOUS_GOAL_END",
+      params: { date: "2026-11-09" },
     })
     expect(
       validateGoalInput({ ...lose, startDate: "2026-11-10" }, TODAY, {
@@ -386,11 +389,11 @@ describe("validateGoalInput", () => {
         date: "2026-11-10",
         reason: "first_weight",
       }),
-    ).toEqual({
+    ).toMatchObject({
       ok: false,
       field: "startDate",
-      message:
-        "A meta precisa começar a partir de 10/11/2026, data do primeiro registro de peso.",
+      code: "GOAL_START_BEFORE_FIRST_WEIGHT",
+      params: { date: "2026-11-10" },
     })
   })
 
@@ -417,7 +420,7 @@ describe("validateGoalAgainstStart", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      message: "Registre uma medida antes de definir uma meta.",
+      code: "GOAL_NO_WEIGHT_RECORD",
     })
   })
 
@@ -439,8 +442,8 @@ describe("validateGoalAgainstStart", () => {
     expect(
       validateGoalAgainstStart({ type: "lose", targetWeightKg: 85 }, start),
     ).toMatchObject({
-      message:
-        "Para perder peso, a meta precisa ser menor que o peso atual (80 kg).",
+      code: "GOAL_LOSE_TARGET_NOT_BELOW_CURRENT",
+      params: { current: 80 },
     })
     expect(
       validateGoalAgainstStart(
@@ -448,8 +451,8 @@ describe("validateGoalAgainstStart", () => {
         { ...start, weightKg: 72.66 },
       ),
     ).toMatchObject({
-      message:
-        "Para ganhar peso, a meta precisa ser maior que o peso atual (72,66 kg).",
+      code: "GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT",
+      params: { current: 72.66 },
     })
   })
 

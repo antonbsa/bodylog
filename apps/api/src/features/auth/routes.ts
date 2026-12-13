@@ -31,6 +31,7 @@ authRoutes.post("/dev-login", async (c) => {
     // Same answer as an unknown route, so deployed environments don't reveal it exists.
     throw new NotFoundError({
       action: "Verifique o endereço e tente novamente.",
+      code: "ROUTE_NOT_FOUND",
       message: "Rota não encontrada.",
     })
   }

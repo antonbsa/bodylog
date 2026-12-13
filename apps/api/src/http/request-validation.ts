@@ -1,6 +1,8 @@
 import type { Context } from "hono"
 import type * as z from "zod"
 
+import type { ErrorCode, ErrorParams } from "../../../../contracts/http"
+import type { GoalValidation } from "../../../../domain/goal"
 import { NotFoundError, ValidationError } from "../../../../infra/errors"
 import { API_TOKEN_NAME_MAX_LENGTH } from "../../../../domain/api-token"
 
@@ -115,26 +117,51 @@ export function parseQuery<S extends z.ZodType>(
 export function createValidationError(
   code: ValidationErrorCode,
 ): ValidationError {
-  return new ValidationError(VALIDATION_ERROR_DETAILS[code])
-}
-
-export function createNotFoundError(code: NotFoundErrorCode): NotFoundError {
-  return new NotFoundError(NOT_FOUND_ERROR_DETAILS[code])
-}
-
-/** A goal the domain rules refuse; `message` is the domain's own pt-BR text. */
-export function createGoalValidationError(message: string): ValidationError {
   return new ValidationError({
-    action: "Revise os dados da meta e tente novamente.",
-    message,
+    ...VALIDATION_ERROR_DETAILS[code],
+    code,
+    params:
+      code === "INVALID_API_TOKEN_NAME"
+        ? { max: API_TOKEN_NAME_MAX_LENGTH }
+        : undefined,
   })
 }
 
-export function createCsvFileError(
-  message: string,
-  action = "Revise o arquivo CSV e tente novamente.",
+export function createNotFoundError(code: NotFoundErrorCode): NotFoundError {
+  return new NotFoundError({ ...NOT_FOUND_ERROR_DETAILS[code], code })
+}
+
+/** A goal the domain rules refuse; `message` is the domain's own pt-BR text. */
+export function createGoalValidationError(
+  failure: Extract<GoalValidation, { ok: false }>,
 ): ValidationError {
-  return new ValidationError({ action, message })
+  return new ValidationError({
+    action: "Revise os dados da meta e tente novamente.",
+    code: failure.code,
+    message: failure.message,
+    params: failure.params,
+  })
+}
+
+/** The goal start date the request carries is unusable (not a date, or in the future). */
+export function createGoalStartDateError(): ValidationError {
+  return new ValidationError({
+    action: "Revise os dados da meta e tente novamente.",
+    code: "INVALID_GOAL_START_DATE",
+    message: "Informe uma data de início válida, que não seja no futuro.",
+  })
+}
+
+export function createCsvFileError(details: {
+  action?: string
+  code: ErrorCode
+  message: string
+  params?: ErrorParams
+}): ValidationError {
+  return new ValidationError({
+    ...details,
+    action: details.action ?? "Revise o arquivo CSV e tente novamente.",
+  })
 }
 
 export function createCsvInvalidRowsError(
@@ -142,16 +169,20 @@ export function createCsvInvalidRowsError(
 ): ValidationError {
   return new ValidationError({
     action: "Corrija o arquivo ou pule as linhas inválidas na importação.",
+    code: "CSV_INVALID_ROWS",
     message:
       invalidRows === 1
         ? "O arquivo tem 1 linha inválida. Nenhuma medida foi importada."
         : `O arquivo tem ${invalidRows} linhas inválidas. Nenhuma medida foi importada.`,
+    params: { count: invalidRows },
   })
 }
 
 export function createApiTokenLimitError(maxTokens: number): ValidationError {
   return new ValidationError({
     action: "Revogue um token para criar outro.",
+    code: "API_TOKEN_LIMIT_REACHED",
     message: `Você já tem ${maxTokens} tokens.`,
+    params: { max: maxTokens },
   })
 }

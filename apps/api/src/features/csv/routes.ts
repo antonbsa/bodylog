@@ -33,6 +33,7 @@ async function readUpload(c: Context<AppEnv>) {
   if (!(file instanceof File)) {
     throw new ValidationError({
       action: "Selecione um arquivo CSV válido e tente novamente.",
+      code: "CSV_FILE_REQUIRED",
       message: "Arquivo CSV obrigatório.",
     })
   }

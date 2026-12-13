@@ -15,6 +15,7 @@ import {
   parseCsvFlag,
   parseCsvNumber,
 } from "../../apps/api/src/features/csv/csv-values"
+import type { AppError } from "../../infra/errors"
 import { serializeMeasurementsCsv } from "../../apps/api/src/features/csv/csv-export"
 
 const NOW = "2026-07-01T12:00:00.000Z"
@@ -412,31 +413,40 @@ describe("row classification", () => {
 })
 
 describe("file-level errors", () => {
-  const message = (text: string) => {
+  const failure = (text: string) => {
     try {
       analyzeMeasurementsCsv(bytes(text), NOW)
     } catch (error) {
-      return (error as Error).message
+      const { code, params } = error as AppError
+
+      return { code, params }
     }
   }
 
   it("names the missing required column", () => {
-    expect(message("Data,Gordura\n1/1/2026,10")).toContain('"Peso"')
-    expect(message("Peso,Gordura\n72,10")).toContain('"Data"')
+    expect(failure("Data,Gordura\n1/1/2026,10")).toEqual({
+      code: "CSV_MISSING_COLUMN",
+      params: { alternative: "weight_kg", column: "Peso" },
+    })
+    expect(failure("Peso,Gordura\n72,10")).toEqual({
+      code: "CSV_MISSING_COLUMN",
+      params: { alternative: "date", column: "Data" },
+    })
   })
 
   it("rejects two headers mapped to the same field, naming both", () => {
-    const text = message("Data,Peso,weight_kg\n1/1/2026,72,72")
-
-    expect(text).toContain('"Peso"')
-    expect(text).toContain('"weight_kg"')
+    expect(failure("Data,Peso,weight_kg\n1/1/2026,72,72")).toEqual({
+      code: "CSV_DUPLICATE_COLUMN",
+      params: { first: "Peso", second: "weight_kg" },
+    })
   })
 
   it("rejects an empty file and an unreadable one", () => {
-    expect(message("  \n")).toBe("O arquivo CSV está vazio.")
-    expect(message('date,weight_kg\n"2026-01-01,72')).toBe(
-      "Não foi possível ler o arquivo CSV.",
-    )
+    expect(failure("  \n")).toEqual({ code: "CSV_EMPTY", params: undefined })
+    expect(failure('date,weight_kg\n"2026-01-01,72')).toEqual({
+      code: "CSV_UNREADABLE",
+      params: undefined,
+    })
   })
 })
 

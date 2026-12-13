@@ -48,6 +48,7 @@ export const handleAppError: ErrorHandler<AppEnv> = (error, c) => {
 export const handleNotFound: NotFoundHandler<AppEnv> = (c) => {
   const error = new NotFoundError({
     action: "Verifique o endereço e tente novamente.",
+    code: "ROUTE_NOT_FOUND",
     message: "Rota não encontrada.",
   })
 

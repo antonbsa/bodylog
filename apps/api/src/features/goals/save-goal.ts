@@ -32,7 +32,7 @@ export async function saveGoal(
   const parsed = validateGoalInput(body, today, minStart, active)
 
   if (!parsed.ok) {
-    throw createGoalValidationError(parsed.message)
+    throw createGoalValidationError(parsed)
   }
 
   const startDate = parsed.value.startDate ?? today
@@ -57,7 +57,7 @@ export async function saveGoal(
   const checked = validateGoalAgainstStart(parsed.value, start)
 
   if (!checked.ok) {
-    throw createGoalValidationError(checked.message)
+    throw createGoalValidationError(checked)
   }
 
   if (start.weightKg === null) {

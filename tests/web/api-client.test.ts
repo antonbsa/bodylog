@@ -42,8 +42,10 @@ describe("request", () => {
       Response.json(
         {
           action: "Revise o nome.",
+          code: "INVALID_API_TOKEN_NAME",
           message: "Nome inválido.",
           name: "ValidationError",
+          params: { max: 40 },
           statusCode: 400,
         },
         { status: 400 },
@@ -57,7 +59,9 @@ describe("request", () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({
       action: "Revise o nome.",
+      code: "INVALID_API_TOKEN_NAME",
       message: "Nome inválido.",
+      params: { max: 40 },
       statusCode: 400,
     })
   })

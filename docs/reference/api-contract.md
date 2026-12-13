@@ -10,11 +10,12 @@ All data is scoped to the signed-in user: each route reads and writes only that 
 
 ## Errors
 
-Every error response is a `SerializedAppError` ([`contracts/http.ts`](../../contracts/http.ts)): `name` (the error class), `statusCode`, `message` and `action`, the last two in Portuguese for the user. An unexpected failure answers a generic 500 that never carries the cause.
+Every error response is a `SerializedAppError` ([`contracts/http.ts`](../../contracts/http.ts)): `name` (the error class), `statusCode`, `code`, optional `params`, `message` and `action`. Clients translate by `code` (and `params`), never by `message`/`action`, which are text for developers and for the user until the clients translate by code. `params` holds raw, locale-neutral values: numbers as numbers, dates as `YYYY-MM-DD` and metrics as stable keys (`bodyFat`, `muscle`, `waist`). An unexpected failure answers a generic 500 that never carries the cause.
 
 ```json
 {
   "action": "Entre novamente para continuar.",
+  "code": "SESSION_INVALID",
   "message": "Sessão inválida ou expirada.",
   "name": "UnauthorizedError",
   "statusCode": 401
@@ -30,11 +31,68 @@ Every error response is a `SerializedAppError` ([`contracts/http.ts`](../../cont
 | 500    | `InternalServerError`   | An unexpected failure.                                                        |
 | 503    | `ServiceError`          | A dependency is unavailable.                                                  |
 
+### Error Codes
+
+Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/http.ts).
+
+| Code                                   | Status | When                                                                                     | Params                  |
+| -------------------------------------- | ------ | ---------------------------------------------------------------------------------------- | ----------------------- |
+| `INTERNAL_ERROR`                       | 500    | An unexpected failure.                                                                   |                         |
+| `SERVICE_UNAVAILABLE`                  | 503    | A dependency is unavailable.                                                             |                         |
+| `METHOD_NOT_ALLOWED`                   | 405    | A method the route doesn't take.                                                         |                         |
+| `VALIDATION_FAILED`                    | 400    | Default of a `ValidationError` raised without a more specific code.                      |                         |
+| `RESOURCE_NOT_FOUND`                   | 404    | Default of a `NotFoundError` raised without a more specific code.                        |                         |
+| `ROUTE_NOT_FOUND`                      | 404    | An unknown route, or the dev login route when it is disabled.                            |                         |
+| `SESSION_INVALID`                      | 401    | The session cookie is missing, unknown or expired.                                       |                         |
+| `API_TOKEN_INVALID`                    | 401    | The `Authorization: Bearer` API token is missing, unknown or revoked.                    |                         |
+| `DUPLICATE_API_TOKEN_NAME`             | 400    | The user already has a token with that name.                                             |                         |
+| `INVALID_API_TOKEN_NAME`               | 400    | The token name is empty, blank, not a string or too long.                                | `max`                   |
+| `API_TOKEN_LIMIT_REACHED`              | 400    | The user already has the maximum number of tokens.                                       | `max`                   |
+| `INVALID_DATE`                         | 400    | A date in the path or query is malformed or not a real calendar date.                    |                         |
+| `INVALID_GOALS_RANGE`                  | 400    | `from` is after `to` in `GET /api/goals`.                                                |                         |
+| `INVALID_GOAL_START_DATE`              | 400    | `GET /api/goal` got a `startDate` that is malformed or after today.                      |                         |
+| `INVALID_MEASUREMENT_ID`               | 400    | The measurement id in the path is malformed.                                             |                         |
+| `INVALID_MEASUREMENT_INPUT`            | 400    | A measurement body breaks a rule.                                                        |                         |
+| `INVALID_MEASUREMENTS_QUERY`           | 400    | The measurement list query breaks a rule.                                                |                         |
+| `INVALID_PROFILE_INPUT`                | 400    | A profile body breaks a rule.                                                            |                         |
+| `INVALID_PUSH_SUBSCRIPTION`            | 400    | A push subscription body is malformed.                                                   |                         |
+| `API_TOKEN_NOT_FOUND`                  | 404    | The token to revoke isn't the caller's or doesn't exist.                                 |                         |
+| `GOAL_NOT_FOUND`                       | 404    | The caller has no active goal to end.                                                    |                         |
+| `MEASUREMENT_NOT_FOUND`                | 404    | The measurement isn't the caller's or doesn't exist.                                     |                         |
+| `CSV_FILE_REQUIRED`                    | 400    | The import request has no `file` field.                                                  |                         |
+| `CSV_EMPTY`                            | 400    | The CSV file is empty.                                                                   |                         |
+| `CSV_UNREADABLE`                       | 400    | The CSV can't be parsed (an unclosed quote).                                             |                         |
+| `CSV_MISSING_COLUMN`                   | 400    | The `date` or weight column is missing.                                                  | `column`, `alternative` |
+| `CSV_DUPLICATE_COLUMN`                 | 400    | Two headers map to the same field.                                                       | `first`, `second`       |
+| `CSV_NO_VALID_ROWS`                    | 400    | Nothing valid is left to write.                                                          |                         |
+| `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.                                 | `count`                 |
+| `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                                               |                         |
+| `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                                             |                         |
+| `GOAL_TARGET_WEIGHT_OUT_OF_RANGE`      | 400    | `targetWeightKg` is outside the weight limits.                                           | `min`, `max`            |
+| `GOAL_TOLERANCE_INVALID`               | 400    | `maintain` without a `toleranceKg` above zero.                                           |                         |
+| `GOAL_MAINTAIN_HAS_PACE`               | 400    | `maintain` with a `deadline` or `weeklyRateKg`.                                          |                         |
+| `GOAL_DEADLINE_AND_RATE_BOTH_SET`      | 400    | Both `deadline` and `weeklyRateKg` are set.                                              |                         |
+| `GOAL_DEADLINE_INVALID`                | 400    | `deadline` isn't a date.                                                                 |                         |
+| `GOAL_DEADLINE_NOT_FUTURE`             | 400    | `deadline` isn't after today (the saved deadline is exempt).                             |                         |
+| `GOAL_DEADLINE_REQUIRED`               | -      | Never answered by the API: the web goal form's own check for a deadline pace left blank. |                         |
+| `GOAL_WEEKLY_RATE_INVALID`             | 400    | `weeklyRateKg` isn't a number above zero.                                                |                         |
+| `GOAL_WEEKLY_RATE_TOO_SMALL`           | 400    | `weeklyRateKg` is below the minimum.                                                     | `min`                   |
+| `GOAL_SECONDARY_TARGET_OUT_OF_RANGE`   | 400    | A secondary target is outside its metric's limits.                                       | `metric`, `min`, `max`  |
+| `GOAL_START_DATE_INVALID`              | 400    | `startDate` isn't a date.                                                                |                         |
+| `GOAL_START_DATE_IN_FUTURE`            | 400    | `startDate` is after today.                                                              |                         |
+| `GOAL_START_BEFORE_FIRST_WEIGHT`       | 400    | `startDate` is before the first weight record.                                           | `date` (earliest start) |
+| `GOAL_START_BEFORE_PREVIOUS_GOAL_END`  | 400    | `startDate` is not after the previous goal's end.                                        | `date` (that end date)  |
+| `GOAL_START_AFTER_DEADLINE`            | 400    | The goal doesn't start before its `deadline`.                                            |                         |
+| `GOAL_NO_WEIGHT_RECORD`                | 400    | There is no weight record up to the start date.                                          |                         |
+| `GOAL_LOSE_TARGET_NOT_BELOW_CURRENT`   | 400    | A `lose` target isn't below the start weight.                                            | `current`               |
+| `GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT`   | 400    | A `gain` target isn't above the start weight.                                            | `current`               |
+| `GOAL_SECONDARY_TARGET_EQUALS_CURRENT` | 400    | A secondary target equals its start reference.                                           | `metric`, `current`     |
+
 An invalid request changes nothing.
 
 ## Endpoints
 
-Auth is `none` (public), `session` (the `bodylog_session` cookie) or `token` (`Authorization: Bearer`). Success bodies are the named contracts; a route without one answers a redirect, HTML, CSV, Markdown or MCP's own protocol. Every error status is a `SerializedAppError`. `OkResponse` is `{ "ok": true }`.
+Auth is `none` (public), `session` (the `bodylog_session` cookie) or `token` (`Authorization: Bearer`). Success bodies are the named contracts; a route without one answers a redirect, HTML, CSV, Markdown or MCP's own protocol. Every error status is a `SerializedAppError` with a `code` from [Error Codes](#error-codes). `OkResponse` is `{ "ok": true }`.
 
 | Route                                 | Auth    | Request                                                    | Response 200                                                       |
 | ------------------------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -167,18 +225,18 @@ Creates the active goal or changes it. `type` is `lose`, `gain` or `maintain`. `
 - `startDate` defaults to today; it is rejected when after today or before `minStart` (see `GET /api/goal`), with a message naming that date and its reason, except the active goal's own start, which stays accepted after its first records are deleted. The server takes the start references on that date: per metric, the average of the 7 calendar days ending on it, else the latest recorded value up to it. With no weight record up to it the goal is rejected.
 - `lose` needs a target below the start weight and `gain` above it. A secondary target must differ from its start reference and needs at least one record of that metric.
 - With no active goal, the goal starts on `startDate`. When `startDate` is not after the active goal's start, or the sent targets and pace are identical to the active goal's, the active goal is overwritten in place with the new start date and references. When the sent targets and pace are identical and `startDate` is absent or equal to the active goal's start, it is returned unchanged, unless it started today: then it is overwritten, so its references pick up the day's records. Otherwise its `endDate` becomes the day before `startDate` and a new goal starts on `startDate`, in one transaction.
-- A rejected request answers 400 with a `ValidationError` whose `message` is the rule that failed, in Portuguese (for example "O prazo precisa ser uma data futura.", "Informe uma tolerância maior que zero." or "Registre uma medida antes de definir uma meta.") and whose `action` is "Revise os dados da meta e tente novamente.".
+- A rejected request answers 400 with a `ValidationError` whose `code` (and `params`) names the rule that failed: one of the `GOAL_*` codes in [Error Codes](#error-codes).
 
 ### DELETE /api/goal
 
-Ends the active goal and keeps it in the history: its `endDate` becomes yesterday. A goal that started today is deleted instead, since it would end before it started. Without an active goal it answers 404 "Você não tem uma meta ativa.".
+Ends the active goal and keeps it in the history: its `endDate` becomes yesterday. A goal that started today is deleted instead, since it would end before it started. Without an active goal it answers 404 `GOAL_NOT_FOUND`.
 
 ### GET /api/goals
 
 Returns the goals whose validity overlaps the range, oldest start first. The MCP tool `list_goals` returns the same body. The optional query params are `from` and `to`.
 
 - A goal overlaps when `startDate <= to` and (`endDate` is `null` or `endDate >= from`), so both bounds are inclusive and the active goal always matches an open or later `to`. An omitted bound is open; with neither, every goal is returned.
-- A malformed or impossible date returns a 400 `ValidationError` with `message` "Data inválida.", and `from` after `to` one with `message` "Período inválido.", unlike the collector, which returns an empty list.
+- A malformed or impossible date returns a 400 `ValidationError` with code `INVALID_DATE`, and `from` after `to` one with `INVALID_GOALS_RANGE`, unlike the collector, which returns an empty list.
 
 ## Push
 
@@ -295,11 +353,11 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 - A row with a date and no recognized value is counted as "no measurement" and skipped; it is not an error.
 - A row with any recognized value (including notes only) is valid only with a valid weight and valid values everywhere else.
 - A date that repeats in the file makes the later row invalid, naming the earlier row.
-- Row errors are `CsvImportRowError`: `row` counts records in the file, 1-based with the header as row 1, `column` is the header as written in the file, `value` the offending cell and `message` Portuguese text.
+- Row errors are `CsvImportRowError`: `row` counts records in the file, 1-based with the header as row 1, `column` is the header as written in the file, `value` the offending cell and `message` Portuguese text (row errors get codes in a later change).
 
 ### File-level Errors
 
-Return 400 with a Portuguese `message` and `action` (the standard error shape) and write nothing: empty or unreadable file, no `date` column, no weight column (the message names the missing column), two headers mapped to one field, and a missing `file` field.
+Return 400 with the standard error shape and write nothing: `CSV_EMPTY`, `CSV_UNREADABLE`, `CSV_MISSING_COLUMN` (`column` names the missing one), `CSV_DUPLICATE_COLUMN` (two headers mapped to one field), `CSV_FILE_REQUIRED` (no `file` field) and, on the write route, `CSV_INVALID_ROWS` and `CSV_NO_VALID_ROWS`.
 
 ### POST /api/import/csv/preview
 
@@ -331,7 +389,7 @@ Returns the token owner's measurements as JSON for external clients and agents (
 
 #### Authentication
 
-`Authorization: Bearer <personal API token>` (scheme case-insensitive), with a token created in Settings (see [Personal API Tokens](#personal-api-tokens)). Each authorized call updates the token's `lastUsedAt`. The session cookie does not authorize this route, and the token authorizes no route besides this one and [`/mcp`](#mcp). A missing, malformed, unknown or revoked token returns an `UnauthorizedError` with status 401 and `message` "Token de API inválido ou ausente.".
+`Authorization: Bearer <personal API token>` (scheme case-insensitive), with a token created in Settings (see [Personal API Tokens](#personal-api-tokens)). Each authorized call updates the token's `lastUsedAt`. The session cookie does not authorize this route, and the token authorizes no route besides this one and [`/mcp`](#mcp). A missing, malformed, unknown or revoked token returns an `UnauthorizedError` with status 401 and code `API_TOKEN_INVALID`.
 
 Non-browser clients must send their own `User-Agent`: production sits behind Cloudflare, which answers a request with the default `urllib` one (`Python-urllib/3.x`) with a 403 `error code: 1010` before it reaches the Worker. Any custom value (`my-client/1.0`) passes, and the same applies to [`/mcp`](#mcp).
 

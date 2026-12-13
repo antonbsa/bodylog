@@ -134,9 +134,8 @@ describe("POST /api/push-subscriptions", () => {
 
     expect(
       await readBody(response, "POST /api/push-subscriptions", 400),
-    ).toEqual({
-      action: "Ative o lembrete de novo e tente outra vez.",
-      message: "Inscrição de notificações inválida.",
+    ).toMatchObject({
+      code: "INVALID_PUSH_SUBSCRIPTION",
       name: "ValidationError",
       statusCode: 400,
     })
@@ -223,9 +222,8 @@ describe("DELETE /api/push-subscriptions", () => {
 
     expect(
       await readBody(response, "DELETE /api/push-subscriptions", 400),
-    ).toEqual({
-      action: "Ative o lembrete de novo e tente outra vez.",
-      message: "Inscrição de notificações inválida.",
+    ).toMatchObject({
+      code: "INVALID_PUSH_SUBSCRIPTION",
       name: "ValidationError",
       statusCode: 400,
     })

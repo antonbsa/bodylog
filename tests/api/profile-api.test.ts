@@ -6,8 +6,7 @@ import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 const invalidProfileBody = {
-  action: "Revise os dados do perfil e tente novamente.",
-  message: "Dados do perfil inválidos.",
+  code: "INVALID_PROFILE_INPUT",
   name: "ValidationError",
   statusCode: 400,
 }
@@ -289,7 +288,7 @@ describe("profile", () => {
 
     const response = await patchMe(ana, body)
 
-    expect(await readBody(response, "PATCH /api/me", 400)).toEqual(
+    expect(await readBody(response, "PATCH /api/me", 400)).toMatchObject(
       invalidProfileBody,
     )
     expect(await session(ana)).toMatchObject({

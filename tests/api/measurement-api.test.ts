@@ -38,9 +38,8 @@ describe("measurement api", () => {
 
     expect(
       await readBody(response, "GET /api/measurements/by-date/:date", 404),
-    ).toEqual({
-      action: "Atualize o histórico e tente novamente.",
-      message: "Medida não encontrada.",
+    ).toMatchObject({
+      code: "MEASUREMENT_NOT_FOUND",
       name: "NotFoundError",
       statusCode: 404,
     })
@@ -194,9 +193,8 @@ describe("measurement api", () => {
 
     expect(
       await readBody(response, "PUT /api/measurements/by-date/:date", 400),
-    ).toEqual({
-      action: "Revise os campos da medida e tente novamente.",
-      message: "Dados da medida inválidos.",
+    ).toMatchObject({
+      code: "INVALID_MEASUREMENT_INPUT",
       name: "ValidationError",
       statusCode: 400,
     })
@@ -302,9 +300,10 @@ describe("measurement api", () => {
       env,
     )
 
-    expect(await readBody(response, "GET /api/measurements", 400)).toEqual({
-      action: "Revise os filtros de listagem e tente novamente.",
-      message: "Parâmetros de listagem inválidos.",
+    expect(
+      await readBody(response, "GET /api/measurements", 400),
+    ).toMatchObject({
+      code: "INVALID_MEASUREMENTS_QUERY",
       name: "ValidationError",
       statusCode: 400,
     })
@@ -347,9 +346,10 @@ describe("measurement api", () => {
       createEnv(),
     )
 
-    expect(await readBody(response, "GET /api/measurements", 400)).toEqual({
-      action: "Revise os filtros de listagem e tente novamente.",
-      message: "Parâmetros de listagem inválidos.",
+    expect(
+      await readBody(response, "GET /api/measurements", 400),
+    ).toMatchObject({
+      code: "INVALID_MEASUREMENTS_QUERY",
       name: "ValidationError",
       statusCode: 400,
     })
@@ -383,9 +383,8 @@ describe("measurement api", () => {
 
     expect(
       await readBody(response, "PUT /api/measurements/by-date/:date", 400),
-    ).toEqual({
-      action: "Revise os campos da medida e tente novamente.",
-      message: "Dados da medida inválidos.",
+    ).toMatchObject({
+      code: "INVALID_MEASUREMENT_INPUT",
       name: "ValidationError",
       statusCode: 400,
     })
@@ -411,7 +410,7 @@ describe("measurement api", () => {
 
     expect(
       await readBody(response, "PUT /api/measurements/by-date/:date", 400),
-    ).toMatchObject({ message: "Data inválida." })
+    ).toMatchObject({ code: "INVALID_DATE" })
   })
 
   it("exports measurements as CSV with documented headers and row values", async () => {
@@ -845,9 +844,8 @@ describe("measurement api", () => {
 
     expect(
       await readBody(response, "DELETE /api/measurements/:id", 404),
-    ).toEqual({
-      action: "Atualize o histórico e tente novamente.",
-      message: "Medida não encontrada.",
+    ).toMatchObject({
+      code: "MEASUREMENT_NOT_FOUND",
       name: "NotFoundError",
       statusCode: 404,
     })

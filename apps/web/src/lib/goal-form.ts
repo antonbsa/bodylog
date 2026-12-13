@@ -228,6 +228,7 @@ export function validateGoalForm(
   if (state.paceChoice === "deadline") {
     if (state.deadline === "") {
       return {
+        code: "GOAL_DEADLINE_REQUIRED",
         field: "deadline",
         message: "Escolha a data do prazo.",
         ok: false,

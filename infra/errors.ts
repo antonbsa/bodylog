@@ -1,4 +1,9 @@
-import type { ErrorStatusCode, SerializedAppError } from "../contracts/http"
+import type {
+  ErrorCode,
+  ErrorParams,
+  ErrorStatusCode,
+  SerializedAppError,
+} from "../contracts/http"
 
 export type ErrorFallback = {
   action: string
@@ -8,11 +13,14 @@ export type ErrorFallback = {
 type AppErrorOptions = {
   action?: string
   cause?: unknown
+  code?: ErrorCode
   message?: string
+  params?: ErrorParams
 }
 
 type AppErrorDefaults = {
   action: string
+  code: ErrorCode
   message: string
   name: string
   statusCode: ErrorStatusCode
@@ -20,6 +28,8 @@ type AppErrorDefaults = {
 
 export class AppError extends Error {
   readonly action: string
+  readonly code: ErrorCode
+  readonly params?: ErrorParams
   readonly statusCode: ErrorStatusCode
 
   constructor(defaults: AppErrorDefaults, options: AppErrorOptions = {}) {
@@ -28,14 +38,18 @@ export class AppError extends Error {
     })
     this.name = defaults.name
     this.action = options.action ?? defaults.action
+    this.code = options.code ?? defaults.code
+    this.params = options.params
     this.statusCode = defaults.statusCode
   }
 
   toJSON(): SerializedAppError {
     return {
       action: this.action,
+      code: this.code,
       message: this.message,
       name: this.name,
+      ...(this.params && { params: this.params }),
       statusCode: this.statusCode,
     }
   }
@@ -46,6 +60,7 @@ export class InternalServerError extends AppError {
     super(
       {
         action: "Tente novamente. Se o problema continuar, revise os logs.",
+        code: "INTERNAL_ERROR",
         message: "Erro interno inesperado.",
         name: "InternalServerError",
         statusCode: 500,
@@ -60,6 +75,7 @@ export class ServiceError extends AppError {
     super(
       {
         action: "Verifique se o serviço está disponível e tente novamente.",
+        code: "SERVICE_UNAVAILABLE",
         message: "Serviço indisponível no momento.",
         name: "ServiceError",
         statusCode: 503,
@@ -74,6 +90,7 @@ export class MethodNotAllowedError extends AppError {
     super(
       {
         action: "Verifique se o método HTTP usado é compatível com a rota.",
+        code: "METHOD_NOT_ALLOWED",
         message: "Método não permitido para este endpoint.",
         name: "MethodNotAllowedError",
         statusCode: 405,
@@ -88,6 +105,7 @@ export class ValidationError extends AppError {
     super(
       {
         action: "Revise os dados enviados e tente novamente.",
+        code: "VALIDATION_FAILED",
         message: "Dados inválidos.",
         name: "ValidationError",
         statusCode: 400,
@@ -102,6 +120,7 @@ export class UnauthorizedError extends AppError {
     super(
       {
         action: "Entre novamente para continuar.",
+        code: "SESSION_INVALID",
         message: "Sessão inválida ou expirada.",
         name: "UnauthorizedError",
         statusCode: 401,
@@ -116,6 +135,7 @@ export class NotFoundError extends AppError {
     super(
       {
         action: "Verifique o identificador e tente novamente.",
+        code: "RESOURCE_NOT_FOUND",
         message: "Recurso não encontrado.",
         name: "NotFoundError",
         statusCode: 404,
@@ -127,12 +147,16 @@ export class NotFoundError extends AppError {
 
 export class ApiError extends Error {
   readonly action: string
+  readonly code: ErrorCode
+  readonly params?: ErrorParams
   readonly statusCode: number
 
   constructor(readonly details: SerializedAppError) {
     super(details.message)
     this.name = details.name
     this.action = details.action
+    this.code = details.code
+    this.params = details.params
     this.statusCode = details.statusCode
   }
 }
