@@ -21,6 +21,7 @@ function projectsFor(file) {
 export default {
   [scripts]: ["eslint --fix", "prettier --write"],
   [`!(${scripts})`]: "prettier --write --ignore-unknown",
+  "apps/web/src/locales/*.json": () => "npm run check-i18n",
   // One function for all projects so each typecheck script runs once per commit.
   "*.{ts,tsx}": (files) => {
     const projects = new Set(
