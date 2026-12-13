@@ -54,28 +54,28 @@ The root package owns shared scripts for installation, typechecking, tests, D1 c
 ### Responsibilities
 
 - Render the authenticated app.
-- Route between the Início, Histórico, Tendências and Ajustes screens behind a bottom tab bar, plus a registration route without the bar.
-- Show the weekly summary on Início and the measurement history on Histórico as weekly cards, paged by week (`GET /api/history/weeks`).
+- Route between the Home, History, Trends and Settings screens behind a bottom tab bar, plus a registration route without the bar.
+- Show the weekly summary on Home and the measurement history on History as weekly cards, paged by week (`GET /api/history/weeks`).
 - Apply the light, dark or system theme before first paint, from the preference stored in the browser.
 - Call API endpoints.
 - Handle CSV import/export UI.
 - Keep the UX mobile-first.
-- Register the push-only service worker (`apps/web/public/service-worker.js`: no `fetch` handler or caching, a new version activates at once, and a push also badges the app icon; Início clears the badge and closes the reminder notification once today is logged) and manage this device's reminder subscription from Ajustes ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
+- Register the push-only service worker (`apps/web/public/service-worker.js`: no `fetch` handler or caching, a new version activates at once, and a push also badges the app icon; Home clears the badge and closes the reminder notification once today is logged) and manage this device's reminder subscription from Settings ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
 
 ### UI Structure
 
 Routes, handled client-side by `react-router`:
 
 ```txt
-/                  Início (tab)
-/historico         Histórico (tab)
-/tendencias        Tendências (tab)
-/ajustes           Ajustes (tab; theme, reminder, visible record fields, CSV export/import, AI agents, logout)
-/registro?data=YYYY-MM-DD   registration, outside the tab layout, no bar
-/privacidade       privacy policy, public: renders signed in or not
+/                          Home (tab)
+/history                   History (tab)
+/trends                    Trends (tab)
+/settings                  Settings (tab; theme, reminder, visible record fields, CSV export/import, AI agents, logout)
+/entry?date=YYYY-MM-DD     registration, outside the tab layout, no bar
+/privacy                   privacy policy, public: renders signed in or not
 ```
 
-The tab screens share a full-height flex layout: a scrolling content area above a bottom tab bar that sits in the layout flow (not fixed), with a central button that opens `/registro` for today (`0033-use-bottom-navigation.md`, [UI direction](../product/ui-direction.md)). Unauthenticated visits show the login screen without the bar, except `/privacidade`, which the login screen links to and Google's consent screen requires as a public page; unknown paths show the not-found screen. The registration route is a full-screen form outside the tab layout: a sticky header with the date bar, a form that scrolls with the document (so iOS scrolls focused fields natively) and a fixed footer that is hidden while the iOS keyboard is open (detected from the visual viewport height). Numeric fields use a right-to-left digit mask, and validation limits, notes normalization and derived values come from `domain/measurement.ts` at the repo root, so the web form and the API share them. Tab switches and opening or closing `/registro` replace the history entry (decided in the tab navigation hook) because the iOS edge swipe follows history; Cancelar returns to the origin path kept in location state. Server data goes through TanStack Query (one client created at app entry, hierarchical keys in the `api/` layer), so screens show cached data while refetching and Registro prefetches the adjacent days; see `0037-use-tanstack-query-for-server-state.md`. Where web source lives and how it is named and imported is decided in [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md).
+The tab screens share a full-height flex layout: a scrolling content area above a bottom tab bar that sits in the layout flow (not fixed), with a central button that opens `/entry` for today (`0033-use-bottom-navigation.md`, [UI direction](../product/ui-direction.md)). Unauthenticated visits show the login screen without the bar, except `/privacy`, which the login screen links to and Google's consent screen requires as a public page; unknown paths show the not-found screen. The registration route is a full-screen form outside the tab layout: a sticky header with the date bar, a form that scrolls with the document (so iOS scrolls focused fields natively) and a fixed footer that is hidden while the iOS keyboard is open (detected from the visual viewport height). Numeric fields use a right-to-left digit mask, and validation limits, notes normalization and derived values come from `domain/measurement.ts` at the repo root, so the web form and the API share them. Tab switches and opening or closing `/entry` replace the history entry (decided in the tab navigation hook) because the iOS edge swipe follows history; Cancelar returns to the origin path kept in location state. Server data goes through TanStack Query (one client created at app entry, hierarchical keys in the `api/` layer), so screens show cached data while refetching and Entry prefetches the adjacent days; see `0037-use-tanstack-query-for-server-state.md`. Where web source lives and how it is named and imported is decided in [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md).
 
 Deep links rely on the Worker's static assets serving `index.html` for unknown paths outside `run_worker_first` (`not_found_handling = "single-page-application"` in `apps/api/wrangler.toml`).
 
@@ -284,7 +284,7 @@ BodyLog is a personal body metrics tracker, not a generic fitness platform.
 Guidelines:
 
 - Prefer small, explicit implementation over broad frameworks or speculative architecture.
-- Do not add multi-user support, account registration, OAuth, charts outside the Tendências screen (`0030-allow-charts-in-trends.md`), offline-first behavior, Google Sheets integration, recommendations, or health interpretation unless scope changes explicitly.
+- Do not add multi-user support, account registration, OAuth, charts outside the Trends screen (`0030-allow-charts-in-trends.md`), offline-first behavior, Google Sheets integration, recommendations, or health interpretation unless scope changes explicitly.
 - Goals are the user's own (`0054-weight-goal-with-optional-secondary-targets.md`): variations take goal-relative color only for metrics with a target of an active goal and stay neutral otherwise (`0031-use-neutral-variation-color.md`).
 - Keep future ideas in [future ideas](../product/future-ideas.md), not in executable work.
 - Let automated tests scale with the risk of the behavior being implemented.
@@ -299,7 +299,7 @@ Guidelines:
 - Make weight the only required body metric.
 - Load an existing record when its date is selected.
 - Make missing optional values clear without blocking the workflow.
-- Favor readable cards and tables; charts are limited to the Tendências screen (`0030-allow-charts-in-trends.md`).
+- Favor readable cards and tables; charts are limited to the Trends screen (`0030-allow-charts-in-trends.md`).
 - Use separate screens behind a bottom tab bar as the authenticated app surface (`0033-use-bottom-navigation.md`).
 - Open measurement creation/editing in a full-screen registration route.
 - Validate mobile usability before considering desktop-specific polish.

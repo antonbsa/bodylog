@@ -16,7 +16,7 @@ _Avoid_: login, provider account (in code)
 
 _Avoid_: token (that's the cookie's value, not the session)
 
-**Personal API token**: A named secret a User creates in Ajustes for an external client or agent, which reads that User's measurements from the collector endpoint or the MCP server and nothing else; shown once at creation and stored only as a hash. A User holds at most three; revoking one deletes it. It never manages tokens, so creating and revoking always need a Session.
+**Personal API token**: A named secret a User creates in Settings for an external client or agent, which reads that User's measurements from the collector endpoint or the MCP server and nothing else; shown once at creation and stored only as a hash. A User holds at most three; revoking one deletes it. It never manages tokens, so creating and revoking always need a Session.
 
 _Avoid_: API key, access token, session token
 
@@ -48,13 +48,27 @@ _Avoid_: score, grade, performance
 
 _Avoid_: goal summary, goal state
 
+## Screens
+
+**Home**: The first tab, at `/`: the weekly summary and the goal overview. Labeled "Início" in pt-BR.
+
+**History**: The tab at `/history` that lists recorded days as week cards, newest first. Labeled "Histórico" in pt-BR.
+
+**Trends**: The tab at `/trends` that charts one metric at a time over a period. Labeled "Tendências" in pt-BR.
+
+**Entry**: The full-screen route at `/entry?date=YYYY-MM-DD`, outside the tab layout, where a Measurement is created or edited. Labeled "Registro" in pt-BR.
+
+_Avoid_: registration screen
+
+**Settings**: The tab at `/settings` (and `/settings/fields`) for theme, reminder, visible fields, CSV export and import, AI agents and logout. Labeled "Ajustes" in pt-BR.
+
 ## Measurements
 
 **Measurement**: The readings recorded for one date: weight (required), and optionally body fat %, muscle %, resting metabolism, waist, sleep hours, disposition (1–5) and notes, plus the body-state fields energy (1–5), alcohol (0–3) and the off-protocol and sick flags, which every account starts with hidden, and joint pain (1–5 per joint picked that day), which every account starts with hidden too. Each User has at most one per date; selecting a date with a Measurement edits it.
 
-_Avoid_: entry, record (in UI copy), weigh-in
+_Avoid_: entry (for the record: Entry is the screen), record (in UI copy), weigh-in
 
-**Joint pain**: The pain of the last 24 hours in the joints the user picks on a Measurement in Registro, from a fixed catalog of 14 (joint plus side, plus neck and lower back), each with a level from 1 (leve) to 5 (forte). A joint without pain is not picked, and a picked joint without a level is not recorded; there is no per-account list of joints (ADR 0058).
+**Joint pain**: The pain of the last 24 hours in the joints the user picks on a Measurement in Entry, from a fixed catalog of 14 (joint plus side, plus neck and lower back), each with a level from 1 (leve) to 5 (forte). A joint without pain is not picked, and a picked joint without a level is not recorded; there is no per-account list of joints (ADR 0058).
 
 _Avoid_: pain field, joint field
 

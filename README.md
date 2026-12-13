@@ -8,9 +8,9 @@
 
 BodyLog replaces a spreadsheet: log the morning's scale readings in a few taps on the phone, then see how this week compares with the last one without calculating anything. It is built for one person, on purpose, and is not a generic fitness platform.
 
-| Início                                   | Registro                                         | Histórico                                      | Tendências                                       |
-| ---------------------------------------- | ------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------ |
-| ![Início screen](docs/images/inicio.png) | ![Registration screen](docs/images/registro.png) | ![Histórico screen](docs/images/historico.png) | ![Tendências screen](docs/images/tendencias.png) |
+| Home                                 | Entry                                  | History                                    | Trends                                   |
+| ------------------------------------ | -------------------------------------- | ------------------------------------------ | ---------------------------------------- |
+| ![Home screen](docs/images/home.png) | ![Entry screen](docs/images/entry.png) | ![History screen](docs/images/history.png) | ![Trends screen](docs/images/trends.png) |
 
 ## Features
 

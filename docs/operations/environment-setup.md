@@ -29,7 +29,7 @@ Locally, the Vite dev server on `http://localhost:5173` proxies `/api` requests 
 - `[env.preview]` mirrors it for worker `bodylog-preview` and its own `bodylog-preview` D1 database, so preview never reads production data; a change to production's vars, assets or bindings is repeated there.
 - Assets stay out of the top level because `wrangler dev` fails when `apps/web/dist` is missing.
 
-`[env.production.assets]` uses `not_found_handling = "single-page-application"` so client routes such as `/historico` get `index.html`, and `run_worker_first = ["/api/*", "/import-format.md", "/mcp"]` so every API request, including unknown ones, reaches the Worker and gets a JSON response; the public `/import-format.md` page and the `/mcp` endpoint are listed because they live outside `/api/*`, where the SPA fallback would otherwise serve `index.html`. `apps/web/public/_headers` is copied into `dist/` and applied by Workers Static Assets, which keeps `Cache-Control: no-cache` on `/` and `/index.html`.
+`[env.production.assets]` uses `not_found_handling = "single-page-application"` so client routes such as `/history` get `index.html`, and `run_worker_first = ["/api/*", "/import-format.md", "/mcp"]` so every API request, including unknown ones, reaches the Worker and gets a JSON response; the public `/import-format.md` page and the `/mcp` endpoint are listed because they live outside `/api/*`, where the SPA fallback would otherwise serve `index.html`. `apps/web/public/_headers` is copied into `dist/` and applied by Workers Static Assets, which keeps `Cache-Control: no-cache` on `/` and `/index.html`.
 
 The web app and the API share one origin, so the session cookie is first-party: `HttpOnly`, `SameSite=Lax` and `Secure` (except on `localhost`). There is no CORS handling and no API base URL. Each provider's `redirect_uri` is derived from the request origin, so each environment's OAuth clients only need its callback URLs to match; there is no var for it.
 
@@ -53,16 +53,16 @@ The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker s
 The cron trigger exists only in production, but `wrangler dev` exposes the `scheduled()` handler over HTTP. The committed `.env.development` carries a dev-only VAPID pair, so a local browser can subscribe.
 
 1. Run `npm run dev` and sign in at `http://localhost:5173` (a browser that supports Web Push; `localhost` counts as a secure context).
-2. In Ajustes, turn on "Lembrar de registrar", grant the permission, and set the time to the current minute in the shown time zone.
+2. In Settings, turn on "Lembrar de registrar", grant the permission, and set the time to the current minute in the shown time zone.
 3. Make sure the date has no measurement, then fire the job: `curl "http://localhost:8787/cdn-cgi/handler/scheduled"`. Add `--test-scheduled` to the `wrangler dev` command if that answers 404.
 
-The notification appears if the time matches the minute of the call and the account has no record for its local date; tapping it opens `/registro`. The subscription points at the browser vendor's push service, so the machine needs internet access.
+The notification appears if the time matches the minute of the call and the account has no record for its local date; tapping it opens `/entry`. The subscription points at the browser vendor's push service, so the machine needs internet access.
 
-On a phone, `dev:lan` serves plain HTTP, which is not a secure context: the browser hides Push, so Ajustes shows the "install the app" message even with the PWA installed (iOS also needs 16.4+ and the home-screen icon). Test on a phone through the preview deploy (HTTPS), which needs `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` set for that environment (`npx wrangler secret list --env preview`).
+On a phone, `dev:lan` serves plain HTTP, which is not a secure context: the browser hides Push, so Settings shows the "install the app" message even with the PWA installed (iOS also needs 16.4+ and the home-screen icon). Test on a phone through the preview deploy (HTTPS), which needs `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` set for that environment (`npx wrangler secret list --env preview`).
 
 ## Non-Secret Variables
 
-Height and time zone are per user, stored on `users` and set from Ajustes and the device (`0046-per-user-height-and-device-time-zone.md`), so the Worker has no variable for them.
+Height and time zone are per user, stored on `users` and set from Settings and the device (`0046-per-user-height-and-device-time-zone.md`), so the Worker has no variable for them.
 
 - `DEV_LOGIN_ENABLED="true"` turns on `POST /api/auth/dev-login`. Only `.env.development` sets it; `wrangler.toml` leaves it out of every environment, so preview and production answer that route with 404.
 

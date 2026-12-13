@@ -32,7 +32,7 @@ Today the desktop experience only needs to stay consistent with mobile.
 
 ## Charts
 
-Charts outside the Tendências screen and advanced chart features; today Tendências shows one line chart at a time (`0030-allow-charts-in-trends.md`).
+Charts outside the Trends screen and advanced chart features; today Trends shows one line chart at a time (`0030-allow-charts-in-trends.md`).
 
 ## Moving Averages
 
