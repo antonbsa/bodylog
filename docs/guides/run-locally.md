@@ -55,7 +55,7 @@ npm run db:query -- "SELECT COUNT(*) AS count FROM measurements"
 npm run dev
 ```
 
-This starts the API Worker on `http://localhost:8787` and the web app on `http://localhost:5173`; Vite proxies `/api` and `/mcp` to the Worker. When another checkout (a worktree, say) already holds either port, both move up by 10 together (5183/8797, then 5193/8807, and so on, skipping the E2E ports 5174/8788), and the first output line names the URL to open; each worktree has its own local D1, so run `npm run db:setup:local` in a new one first. Under `vite serve` the login screen shows **Entrar como dev**, which calls `POST /api/auth/dev-login` and signs in as the local seed user that owns the seeded measurements; it works because the committed `.env.development` sets `DEV_LOGIN_ENABLED="true"`, and production builds leave the button out. **Entrar com GitHub** needs a real GitHub OAuth App ([Environment setup](../operations/environment-setup.md#local-github-sign-in)). If either side exits, the other is stopped too, so a failed API never leaves the web app running on its own. To see loading states (spinners and skeletons) that the local API answers too fast to notice, set `API_THROTTLE_MS` to a number of milliseconds, either in `.env.local` or inline (`API_THROTTLE_MS=1500 npm run dev`); it delays every `/api` call in the Vite dev server only, and unset or `0` turns it off. Keep it out of `.env.development`: Vite gives that file precedence over `.env.local`, so it would silently override your value.
+This starts the API Worker on `http://localhost:8787` and the web app on `http://localhost:5173`; Vite proxies `/api` and `/mcp` to the Worker. When another checkout (a worktree, say) already holds either port, both move up by 10 together (5183/8797, then 5193/8807, and so on, skipping the E2E ports 5174/8788), and the first output line names the URL to open; each worktree has its own local D1, so run `npm run db:setup:local` in a new one first. Under `vite serve` the login screen shows **Entrar como dev**, which calls `POST /api/auth/dev-login` and signs in as the local seed user that owns the seeded measurements; it works because the committed `.env.development` sets `DEV_LOGIN_ENABLED="true"`, and production builds leave the button out. **Entrar com GitHub** needs a real GitHub OAuth App ([Environment setup](../operations/environment-setup.md#local-github-sign-in)). If either side exits, the other is stopped too, so a failed API never leaves the web app running on its own.
 
 To run one side only:
 
@@ -65,6 +65,16 @@ npm run dev:web
 ```
 
 `npm run dev:lan` also exposes the web app on the local network (`--host 0.0.0.0`), for opening it from a phone on the same Wi-Fi; use **Entrar como dev** there, since GitHub sign-in only works from `localhost` ([Environment setup](../operations/environment-setup.md#local-github-sign-in)).
+
+## See Loading States
+
+The local API answers too fast to notice spinners and skeletons. Set `API_THROTTLE_MS` to a number of milliseconds to delay every `/api` call:
+
+```sh
+API_THROTTLE_MS=1500 npm run dev
+```
+
+It only affects the Vite dev server, and unset or `0` turns it off. In a worktree, where `.env.local` is not shared, the inline form is the quickest; to keep it, put `API_THROTTLE_MS=1500` in that worktree's `.env.local`. Keep it out of `.env.development`: Vite gives that file precedence over `.env.local`, so it would silently override your value.
 
 ## Try the MCP Server
 
