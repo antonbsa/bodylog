@@ -15,6 +15,8 @@ import type { TrendPoint } from "@contracts/trends"
 import { filterShownMetrics } from "@/lib/measurement-fields"
 import { JOINT_KEYS, JOINT_PAIN_LABEL } from "@domain/joints"
 import { formatFixed } from "@/lib/number-format"
+import { useUnits } from "@/hooks/use-units"
+import type { Units } from "@/lib/units"
 import {
   JOINT_PAIN_SELECTION,
   TREND_METRICS,
@@ -55,9 +57,10 @@ function formatLastValue(
   key: Exclude<TrendSelection, typeof JOINT_PAIN_SELECTION>,
   points: TrendPoint[] | undefined,
   unit: TrendUnit,
+  units: Units,
 ): string {
-  const metric = getTrendMetric(key, unit)
-  const value = points ? getLastValue(points, key, unit) : null
+  const metric = getTrendMetric(key, unit, units)
+  const value = points ? getLastValue(points, key, unit, units) : null
 
   return value === null
     ? "—"
@@ -73,6 +76,7 @@ export function TrendMetricSheet({
   unit,
 }: TrendMetricSheetProps) {
   const { language } = useLanguage()
+  const units = useUnits()
   const [open, setOpen] = useState(false)
   const recordedJoints = getRecordedJoints(points)
   const items: Array<{ key: TrendSelection; label: string }> = [
@@ -113,7 +117,7 @@ export function TrendMetricSheet({
             const summary =
               item.key === JOINT_PAIN_SELECTION
                 ? `${recordedJoints.length} de ${JOINT_KEYS.length}`
-                : formatLastValue(language, item.key, points, unit)
+                : formatLastValue(language, item.key, points, unit, units)
             const isCurrent = item.key === selection
 
             return (

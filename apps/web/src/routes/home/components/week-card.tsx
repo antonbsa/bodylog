@@ -7,7 +7,7 @@ import { useGoal } from "@/hooks/use-goal"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { VariationBadge } from "@/components/variation-badge"
 import {
-  WEEKLY_METRICS,
+  weeklyMetricsIn,
   getJointWeeklyMetrics,
   getWeeklyAverage,
   WEEKLY_TARGET_DAYS,
@@ -21,6 +21,8 @@ import {
   filterShownMetrics,
 } from "@/lib/measurement-fields"
 import { formatOneDecimal } from "@/lib/number-format"
+import { toDisplayValueOrNull } from "@/lib/units"
+import { useUnits } from "@/hooks/use-units"
 import type { WeeklyDashboard } from "@contracts/dashboard"
 
 const MISSING = "—"
@@ -33,8 +35,9 @@ const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
 
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
   const { language } = useLanguage()
+  const units = useUnits()
   const metrics = filterShownMetrics(
-    [...WEEKLY_METRICS, ...getJointWeeklyMetrics(dashboard)],
+    [...weeklyMetricsIn(units), ...getJointWeeklyMetrics(dashboard)],
     enabledMeasurementFields(useSessionUser().data),
   )
   // A goal that is loading or failed to load leaves every chip neutral.
@@ -47,11 +50,17 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
           dashboard?.current.averages,
           metric.key,
         )
+        const previous = getWeeklyAverage(
+          dashboard?.previous.averages,
+          metric.key,
+        )
+        const shown = toDisplayValueOrNull(metric.key, average, units)
+        // Compared in the account's units so the chip agrees with the two values it sits between.
         const chip = dashboard
           ? getVariationChip(
               language,
-              average,
-              getWeeklyAverage(dashboard.previous.averages, metric.key),
+              shown,
+              toDisplayValueOrNull(metric.key, previous, units),
               metric.changeUnit,
             )
           : null
@@ -70,12 +79,12 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                 {dashboard === null ? (
                   // 24px block plus 4px margin: the 28px line of the loaded value.
                   <Skeleton className="mb-1 h-6 w-3/4" />
-                ) : average === null ? (
+                ) : shown === null ? (
                   <span className="tabular-nums">{MISSING}</span>
                 ) : (
                   <>
                     <span className="tabular-nums">
-                      {formatOneDecimal(language, average)}
+                      {formatOneDecimal(language, shown)}
                     </span>
                     <span className="ml-1 text-xs font-medium text-muted-foreground">
                       {metric.unit}
@@ -92,10 +101,7 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                   chip,
                   {
                     current: average,
-                    previous: getWeeklyAverage(
-                      dashboard?.previous.averages,
-                      metric.key,
-                    ),
+                    previous,
                   },
                   goal,
                 )}

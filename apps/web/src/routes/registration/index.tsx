@@ -41,6 +41,7 @@ import {
   NUMERIC_FIELDS,
   NUMERIC_FIELD_ORDER,
   buildMeasurementInput,
+  numericFieldConfig,
   deriveFromForm,
   formFromMeasurement,
   isSameForm,
@@ -55,6 +56,8 @@ import {
   isFieldVisible,
 } from "@/lib/measurement-fields"
 import { formatOneDecimal, getDecimalSeparator } from "@/lib/number-format"
+import { toDisplayValueOrNull, type Units } from "@/lib/units"
+import { useUnits } from "@/hooks/use-units"
 import { formatMaskedDigits, numberToMaskedDigits } from "@/lib/numeric-mask"
 import type { ListedMeasurement } from "@contracts/measurements"
 
@@ -92,8 +95,9 @@ function formatPreviousValue(
   language: Language,
   previous: ListedMeasurement | null,
   key: NumericFieldKey,
+  units: Units,
 ): string {
-  const value = previous?.[key] ?? null
+  const value = toDisplayValueOrNull(key, previous?.[key], units)
 
   if (value === null) {
     return ""
@@ -106,6 +110,7 @@ function formatPreviousValue(
 
 export function RegistrationScreen() {
   const { language } = useLanguage()
+  const units = useUnits()
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const { navigate, replace } = useTabNavigate()
@@ -154,12 +159,12 @@ export function RegistrationScreen() {
       data !== null && syncedData !== null && data.date === syncedData.date
     const hasEdits =
       syncedData !== null &&
-      !isSameForm(form, formFromMeasurement(syncedData.measurement))
+      !isSameForm(form, formFromMeasurement(syncedData.measurement, units))
 
     setSyncedData(data)
 
     if (!isSameDate || !hasEdits) {
-      setForm(formFromMeasurement(data?.measurement ?? null))
+      setForm(formFromMeasurement(data?.measurement ?? null, units))
       setTouched({})
       changedFields.current.clear()
       setShowAllErrors(false)
@@ -167,19 +172,19 @@ export function RegistrationScreen() {
   }
 
   const baseline = useMemo(
-    () => formFromMeasurement(data?.measurement ?? null),
-    [data],
+    () => formFromMeasurement(data?.measurement ?? null, units),
+    [data, units],
   )
   const isDirty = data !== null && !isSameForm(form, baseline)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
   const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
-  const errors = validateForm(form)
+  const errors = validateForm(form, units)
   const previous = data?.previous ?? null
   const showDerived = isEditing
   const derived = isEditing
-    ? deriveFromForm(form, data?.heightCm ?? null)
+    ? deriveFromForm(form, data?.heightCm ?? null, units)
     : null
 
   // The stored record decides, so a field doesn't vanish while its value is being cleared.
@@ -250,10 +255,10 @@ export function RegistrationScreen() {
 
   function fieldProps(key: NumericFieldKey) {
     return {
-      config: NUMERIC_FIELDS[key],
+      config: numericFieldConfig(key, units),
       digits: form.digits[key],
       error: visibleError(key),
-      hint: formatPreviousValue(language, previous, key),
+      hint: formatPreviousValue(language, previous, key, units),
       id: `field-${key}`,
       inputRef: (element: HTMLInputElement | null) => {
         inputRefs.current[key] = element
@@ -287,7 +292,7 @@ export function RegistrationScreen() {
       return
     }
 
-    const input = buildMeasurementInput(form)
+    const input = buildMeasurementInput(form, units, data?.measurement ?? null)
 
     if (!input) {
       return
@@ -412,8 +417,12 @@ export function RegistrationScreen() {
                           Gordura
                         </span>
                         <DerivedValue
-                          unit="kg"
-                          value={derived?.bodyFatKg ?? null}
+                          unit={units.weight}
+                          value={toDisplayValueOrNull(
+                            "bodyFatKg",
+                            derived?.bodyFatKg,
+                            units,
+                          )}
                         />
                       </div>
                     ) : null}
@@ -423,8 +432,12 @@ export function RegistrationScreen() {
                           Músculo
                         </span>
                         <DerivedValue
-                          unit="kg"
-                          value={derived?.muscleKg ?? null}
+                          unit={units.weight}
+                          value={toDisplayValueOrNull(
+                            "muscleKg",
+                            derived?.muscleKg,
+                            units,
+                          )}
                         />
                       </div>
                     ) : null}

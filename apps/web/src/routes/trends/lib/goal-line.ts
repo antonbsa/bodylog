@@ -5,6 +5,7 @@ import {
   goalMetricOf,
   targetOf,
 } from "@domain/goal"
+import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 import {
   hasUnitChoice,
   type MetricPoint,
@@ -17,7 +18,7 @@ export type GoalLineSegment = { goalId: string; points: MetricPoint[] }
 
 /**
  * The goal line for the charted metric between `start` and `end`, one segment per goal version in force there: the expected path to the target, then the target, or the target alone without a pace or for Manter.
- * Empty for metrics a goal can't target, including body fat and muscle in kg, since their targets are percentages.
+ * Values are in the account's units. Empty for metrics a goal can't target, including body fat and muscle as a mass, since their targets are percentages.
  */
 export function getGoalLine(
   goals: readonly Goal[],
@@ -25,10 +26,11 @@ export function getGoalLine(
   unit: TrendUnit,
   start: string,
   end: string,
+  units: Units = METRIC_UNITS,
 ): GoalLineSegment[] {
   const metric = goalMetricOf(key)
 
-  if (!metric || (unit === "kg" && hasUnitChoice(key))) {
+  if (!metric || (unit === "mass" && hasUnitChoice(key))) {
     return []
   }
 
@@ -55,7 +57,11 @@ export function getGoalLine(
         // No expected value means no path to draw (no pace, Manter, or no start reference), so the line holds the target
         points: dates.map((date) => ({
           date,
-          value: expectedValue(goal, metric, date) ?? target,
+          value: toDisplayValue(
+            key,
+            expectedValue(goal, metric, date) ?? target,
+            units,
+          ),
         })),
       },
     ]

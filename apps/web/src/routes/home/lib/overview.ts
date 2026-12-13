@@ -11,10 +11,12 @@ import { formatDayMonth } from "@/lib/date-format"
 import { getStatusTone, type GoalTone } from "@/lib/goal-tone"
 import {
   METRIC_CATALOG,
+  withAccountUnits,
   type CatalogEntry,
   type CatalogMetricKey,
 } from "@/lib/metric-catalog"
 import { formatOneDecimal } from "@/lib/number-format"
+import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 
 export const OVERVIEW_MISSING = "—"
 
@@ -84,17 +86,20 @@ function clampFraction(value: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
+/** Formats a stored kg or cm value of the row's metric in the account's units. */
+type ShowValue = (value: number) => string
+
 function buildTrack(
   language: Language,
   config: CatalogEntry,
+  show: ShowValue,
   metric: GoalMetric,
   goal: Goal,
   target: number,
   current: number,
   expected: number | null,
 ): OverviewTrack | null {
-  const format = (value: number) =>
-    `${formatOneDecimal(language, value)} ${config.unit}`
+  const format = (value: number) => `${show(value)} ${config.unit}`
 
   if (goal.type === "maintain") {
     const range = maintainRange(goal, metric)
@@ -113,7 +118,7 @@ function buildTrack(
           ? `Máximo ${format(max ?? target)}`
           : max === null
             ? `Mínimo ${format(min)}`
-            : `Faixa de ${formatOneDecimal(language, min)} a ${format(max)}`,
+            : `Faixa de ${show(min)} a ${format(max)}`,
       end: max === null ? 1 : fraction(max),
       kind: "band",
       position: fraction(current),
@@ -143,13 +148,13 @@ function buildTrack(
 }
 
 function buildTargetLabel(
-  language: Language,
   config: CatalogEntry,
+  show: ShowValue,
   metric: GoalMetric,
   goal: Goal,
   target: number,
 ): string {
-  const value = `${formatOneDecimal(language, target)} ${config.unit}`
+  const value = `${show(target)} ${config.unit}`
   const range = goal.type === "maintain" ? maintainRange(goal, metric) : null
 
   if (range?.min === null) {
@@ -167,35 +172,44 @@ function buildRow(
   language: Language,
   progress: GoalMetricProgress,
   goal: Goal | null,
+  units: Units,
 ): OverviewRow {
   const { current, expected, metric, remaining, status, target } = progress
-  const config = METRIC_CATALOG[OVERVIEW_CATALOG_KEYS[metric]]
+  const key = OVERVIEW_CATALOG_KEYS[metric]
+  const config = withAccountUnits(key, METRIC_CATALOG[key], units)
+  const show: ShowValue = (value) =>
+    formatOneDecimal(language, toDisplayValue(key, value, units))
   const label = status ? STATUS_LABEL[status] : undefined
 
   return {
-    average:
-      current === null ? OVERVIEW_MISSING : formatOneDecimal(language, current),
+    average: current === null ? OVERVIEW_MISSING : show(current),
     label: config.label,
     metric,
     remaining:
       remaining === null
         ? null
-        : `Faltam ${formatOneDecimal(language, remaining)} ${config.changeUnit}`,
+        : `Faltam ${show(remaining)} ${config.changeUnit}`,
     status:
       status && label
         ? { kind: status, label, tone: getStatusTone(status) }
         : null,
-    target:
-      target === null
-        ? null
-        : `${formatOneDecimal(language, target)} ${config.unit}`,
+    target: target === null ? null : `${show(target)} ${config.unit}`,
     targetLabel:
       goal && target !== null
-        ? buildTargetLabel(language, config, metric, goal, target)
+        ? buildTargetLabel(config, show, metric, goal, target)
         : null,
     track:
       goal && status && target !== null && current !== null
-        ? buildTrack(language, config, metric, goal, target, current, expected)
+        ? buildTrack(
+            language,
+            config,
+            show,
+            metric,
+            goal,
+            target,
+            current,
+            expected,
+          )
         : null,
     unit: config.unit,
   }
@@ -207,12 +221,15 @@ export function buildOverview(
   records: readonly GoalRecord[],
   goal: Goal | null,
   today: string,
+  units: Units = METRIC_UNITS,
 ): Overview {
   const progress = goalProgress(records, goal, today)
 
   return {
     emptyAccount: records.length === 0,
-    secondary: progress.secondary.map((row) => buildRow(language, row, goal)),
-    weight: buildRow(language, progress.weight, goal),
+    secondary: progress.secondary.map((row) =>
+      buildRow(language, row, goal, units),
+    ),
+    weight: buildRow(language, progress.weight, goal, units),
   }
 }

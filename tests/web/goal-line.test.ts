@@ -184,7 +184,7 @@ describe("getGoalLine", () => {
     for (const [key, unit] of [
       ["waistCm", "%"],
       ["sleepHours", "%"],
-      ["bodyFatPercentage", "kg"],
+      ["bodyFatPercentage", "mass"],
     ] as const) {
       expect(
         getGoalLine([targeted], key, unit, "2026-01-01", "2026-01-20"),

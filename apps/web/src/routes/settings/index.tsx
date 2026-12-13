@@ -51,6 +51,7 @@ import {
 } from "@/lib/calendar-week-start"
 import { formatImportResultMessage } from "@/routes/settings/lib/csv-import-summary"
 import { formatHeight } from "@/routes/settings/lib/height"
+import { useUnits } from "@/hooks/use-units"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import type { MessageKey } from "@/lib/language"
 
@@ -65,6 +66,7 @@ export function SettingsScreen() {
   const { language, t } = useLanguage()
   const toast = useToast()
   const user = useSessionUser().data ?? null
+  const units = useUnits()
   const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
   const saveHeight = useSaveHeight()
   const isSavingHeight = saveHeight.isPending
@@ -233,7 +235,9 @@ export function SettingsScreen() {
             {t("settings.height.label")}
           </SettingsRowText>
           <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-            {user ? formatHeight(language, user.heightCm, t) : "—"}
+            {user
+              ? formatHeight(language, user.heightCm, t, units.length)
+              : "—"}
             <CaretRight aria-hidden size={20} weight="bold" />
           </span>
         </button>
@@ -329,6 +333,7 @@ export function SettingsScreen() {
       <HeightDialog
         heightCm={user?.heightCm ?? null}
         isSaving={isSavingHeight}
+        lengthUnit={units.length}
         onOpenChange={handleHeightDialogOpenChange}
         onSave={handleSaveHeight}
         open={isHeightDialogOpen}
