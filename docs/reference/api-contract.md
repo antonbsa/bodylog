@@ -196,7 +196,7 @@ Lists measurements. The optional query params are `from` and `to` (dates) and `l
 
 ### GET /api/measurements/by-date/:date
 
-Finds a measurement by date. `heightCm` is the user's height, or `null` while unset, so the registration screen can recompute the BMI live while editing. An invalid date answers 400 `INVALID_DATE`, and a date without a record 404 "Medida não encontrada.".
+Finds a measurement by date. `heightCm` is the user's height, or `null` while unset, so the Entry screen can recompute the BMI live while editing. An invalid date answers 400 `INVALID_DATE`, and a date without a record 404 "Medida não encontrada.".
 
 ### PUT /api/measurements/by-date/:date
 

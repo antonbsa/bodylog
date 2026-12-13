@@ -28,7 +28,7 @@ References: a minimal body measurements app (neutral near-black surfaces, a sing
 
 ### What Changed
 
-- A bottom tab bar (Home, History, Trends, Settings) with a central add button replaced the single dashboard (`0033-use-bottom-navigation.md`), and registration became a full-screen route with a calendar bottom sheet (`0038-use-react-day-picker-for-registration-calendar.md`).
+- A bottom tab bar (Home, History, Trends, Settings) with a central add button replaced the single dashboard (`0033-use-bottom-navigation.md`), and Entry became a full-screen route with a calendar bottom sheet (`0038-use-react-day-picker-for-registration-calendar.md`).
 - Light, dark and system themes (`0034-support-light-dark-and-system-themes.md`) and one neutral tone for every variation (`0031-use-neutral-variation-color.md`).
 - New optional fields: waist, sleep, disposition and notes (`0032-add-waist-sleep-disposition-and-notes-fields.md`).
 - A 7-day weekly target with real day dots replaced the Baixa/Média/Alta reliability label (`0035-use-seven-day-weekly-target.md`).

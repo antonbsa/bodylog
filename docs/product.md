@@ -45,7 +45,7 @@ The app succeeds when:
 
 ## Core Flows
 
-The authenticated app has four screens behind a bottom tab bar (Home, History, Trends, Settings) and a full-screen registration route (`0033-use-bottom-navigation.md`).
+The authenticated app has four screens behind a bottom tab bar (Home, History, Trends, Settings) and a full-screen Entry route (`0033-use-bottom-navigation.md`).
 
 ### Log In
 
@@ -66,7 +66,7 @@ The authenticated app has four screens behind a bottom tab bar (Home, History, T
 ### Create a Daily Measurement
 
 1. The user taps the central add button.
-2. The registration screen opens with today's date selected.
+2. The Entry screen opens with today's date selected.
 3. The system checks whether a record already exists for the selected date.
 4. If no record exists, the form is empty.
 5. The user enters at least weight.
@@ -77,7 +77,7 @@ The authenticated app has four screens behind a bottom tab bar (Home, History, T
 
 ### Edit a Measurement by Date
 
-1. The user opens the registration screen from a History row, from "Editar" on Home, or by changing the date on the registration screen.
+1. The user opens the Entry screen from a History row, from "Editar" on Home, or by changing the date on the Entry screen.
 2. The system checks whether a record exists for that date.
 3. If a record exists, the form is populated with existing values.
 4. The user changes values.
@@ -206,7 +206,7 @@ The system must display recorded measurements.
 - The chosen view is kept on the device, and a storage failure falls back to Simples without an error.
 - A day row shows a note icon when the record has notes, unless the account hid Notas.
 - A day row also shows a flag icon when the record is marked off-protocol and a thermometer icon when it is marked sick, next to the note marker in both views, unless the account hid that flag (ADR 0053).
-- Derived values (BMI, body fat mass, muscle mass) are not listed in History; BMI appears only in the registration screen in edit mode, and body fat and muscle mass appear there and in Trends (as kg).
+- Derived values (BMI, body fat mass, muscle mass) are not listed in History; BMI appears only in the Entry screen in edit mode, and body fat and muscle mass appear there and in Trends (as kg).
 - The list is usable on mobile.
 
 ---
@@ -454,7 +454,7 @@ The data access layer should be isolated enough to support a future migration fr
 
 - Personal body metrics tracker; each account keeps its own data.
 - Mobile-first interface.
-- Separate screens (Home, History, Trends, Settings) behind a bottom tab bar, and registration as a full-screen route (`0033-use-bottom-navigation.md`).
+- Separate screens (Home, History, Trends, Settings) behind a bottom tab bar, and Entry as a full-screen route (`0033-use-bottom-navigation.md`).
 
 ### Measurements
 
