@@ -42,7 +42,7 @@ describe("translate", () => {
   it("returns the message in the requested language", () => {
     expect(translate("en", "settings.title")).toBe("Settings")
     expect(translate("pt-BR", "settings.title")).toBe("Ajustes")
-    expect(translate("es", "settings.title")).toBe("Settings")
+    expect(translate("es", "settings.title")).toBe("Ajustes")
   })
 })
 
