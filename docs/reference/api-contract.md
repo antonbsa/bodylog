@@ -189,19 +189,20 @@ Deletes the session row, so replaying the old cookie answers 401, and clears the
 
 ### GET /api/auth/session
 
-Returns the signed-in user with the profile the app needs at start. `heightCm` is null until the user sets it in Settings, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows (`OptionalMeasurementField`), in canonical order; until the user changes it in Settings it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
+Returns the signed-in user with the profile the app needs at start. `heightCm` is null until the user sets it in Settings, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows (`OptionalMeasurementField`), in canonical order; until the user changes it in Settings it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. `language` is `en`, `pt-BR` or `es`: the language of the account's screens, `pt-BR` for every account that existed before it was added ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). `measurementFields` only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
 
 ## Profile
 
 ### PATCH /api/me
 
-Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, or any of them, and answers with the updated session user. The web app sends `timeZone` on start when the device's zone differs from the stored one.
+Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, language, or any of them, and answers with the updated session user. The web app sends `timeZone` on start when the device's zone differs from the stored one.
 
-- At least one of the four fields; an absent field keeps its stored value.
+- At least one of the five fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
 - `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
 - `measurementFields` replaces the whole list. Every item must be an `OptionalMeasurementField` key; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
+- `language` is `en`, `pt-BR` or `es`; it is the language the account's screens are shown in, shared by every device ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). Any other value, including `null`, is refused.
 - An invalid body answers 400 "Dados do perfil inválidos." and changes nothing.
 
 ## Goals

@@ -63,6 +63,7 @@ describe("auth session", () => {
         id: "u1",
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+        language: "pt-BR",
         timeZone: null,
       },
     })
@@ -269,6 +270,7 @@ describe("dev login", () => {
         id: expect.any(String),
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+        language: "pt-BR",
         timeZone: null,
       },
     })

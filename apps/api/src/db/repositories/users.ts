@@ -5,7 +5,10 @@ import {
   isOptionalMeasurementField,
   normalizeMeasurementFields,
 } from "../../../../../domain/measurement-fields"
-import type { OptionalMeasurementField } from "../../../../../contracts/auth"
+import type {
+  Language,
+  OptionalMeasurementField,
+} from "../../../../../contracts/auth"
 import { columnsWithout, createDb, type Db } from "../client"
 import { userIdentities, users } from "../schema"
 
@@ -17,6 +20,7 @@ export type User = {
   timeZone: string | null
   reminderTime: string | null
   measurementFields: OptionalMeasurementField[]
+  language: Language
 }
 
 /** The fields `PATCH /api/me` may change; an absent key keeps the stored value. */
@@ -25,6 +29,7 @@ export type ProfileUpdate = {
   timeZone?: string
   reminderTime?: string | null
   measurementFields?: OptionalMeasurementField[]
+  language?: Language
 }
 
 /** What a provider says about the person signing in; `email` is set only when the provider verified it. */
@@ -74,6 +79,7 @@ export class UserRepository {
         heightCm: update.heightCm,
         timeZone: update.timeZone,
         reminderTime: update.reminderTime,
+        language: update.language,
         measurementFields:
           update.measurementFields &&
           JSON.stringify(normalizeMeasurementFields(update.measurementFields)),
@@ -84,8 +90,11 @@ export class UserRepository {
     return row ? mapUserRow(row) : null
   }
 
-  /** Returns the identity's user with its display name and email refreshed; a new identity joins the user owning its verified email, or creates one. */
-  async upsertFromProfile(profile: ProviderProfile): Promise<User> {
+  /** Returns the identity's user with its display name and email refreshed; a new identity joins the user owning its verified email, or creates one. `language` applies to a created user only. */
+  async upsertFromProfile(
+    profile: ProviderProfile,
+    language: Language,
+  ): Promise<User> {
     const timestamp = this.now().toISOString()
     const identity = and(
       eq(userIdentities.provider, profile.provider),
@@ -180,6 +189,7 @@ export class UserRepository {
         id,
         displayName: profile.displayName,
         email: profile.email,
+        language,
         createdAt: timestamp,
         updatedAt: timestamp,
       }),
@@ -194,6 +204,7 @@ export class UserRepository {
       timeZone: null,
       reminderTime: null,
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+      language,
     }
   }
 }

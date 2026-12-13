@@ -141,7 +141,10 @@ export function createOAuthRoutes(provider: OAuthProvider) {
       )
 
       const profile = await provider.fetchProfile(tokens)
-      const user = await new UserRepository(c.env.DB).upsertFromProfile(profile)
+      const user = await new UserRepository(c.env.DB).upsertFromProfile(
+        profile,
+        "pt-BR",
+      )
 
       await startSession(c, user.id)
     } catch (error) {

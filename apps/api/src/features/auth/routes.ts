@@ -36,12 +36,15 @@ authRoutes.post("/dev-login", async (c) => {
     })
   }
 
-  const user = await new UserRepository(c.env.DB).upsertFromProfile({
-    displayName: "Dev",
-    email: null,
-    provider: "dev",
-    providerUserId: "dev",
-  })
+  const user = await new UserRepository(c.env.DB).upsertFromProfile(
+    {
+      displayName: "Dev",
+      email: null,
+      provider: "dev",
+      providerUserId: "dev",
+    },
+    "pt-BR",
+  )
 
   await startSession(c, user.id)
 

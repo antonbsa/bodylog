@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm"
+import { LANGUAGES } from "../../../../domain/language"
 import {
   check,
   index,
@@ -21,6 +22,8 @@ export const users = sqliteTable("users", {
   timeZone: text(),
   reminderTime: text(),
   measurementFields: text(),
+  // The default backfills accounts that existed before the column; every insert sets it explicitly.
+  language: text({ enum: LANGUAGES }).notNull().default("pt-BR"),
 })
 
 export const userIdentities = sqliteTable(

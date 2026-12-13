@@ -1,5 +1,6 @@
 import * as z from "zod"
 
+import { LANGUAGES } from "../domain/language"
 import { isWithinHeightLimit } from "../domain/measurement"
 import { isReminderTime } from "../domain/reminder"
 
@@ -20,12 +21,16 @@ export const OptionalMeasurementField = z.enum([
 ])
 export type OptionalMeasurementField = z.infer<typeof OptionalMeasurementField>
 
+/** The language the account's screens are shown in. */
+export const Language = z.enum(LANGUAGES)
+export type Language = z.infer<typeof Language>
+
 export const SessionUser = z.strictObject({
   id: z.string(),
   displayName: z.string(),
   /** The provider's verified email, or null when it had none verified. */
   email: z.string().nullable(),
-  /** Null until the user sets it in Ajustes; BMI is null meanwhile. */
+  /** Null until the user sets it in Settings; BMI is null meanwhile. */
   heightCm: z.number().nullable(),
   /** The IANA zone the device last reported; null until the first sync. */
   timeZone: z.string().nullable(),
@@ -33,6 +38,8 @@ export const SessionUser = z.strictObject({
   reminderTime: z.string().nullable(),
   /** The optional fields the account shows, in canonical order; screens hide the rest (ADR 0052). */
   measurementFields: z.array(OptionalMeasurementField),
+  /** The language the account's screens are shown in. */
+  language: Language,
 })
 export type SessionUser = z.infer<typeof SessionUser>
 
@@ -67,6 +74,7 @@ export const UpdateProfileRequest = z
     timeZone: z.string().refine(isTimeZone).optional(),
     reminderTime: z.string().refine(isReminderTime).nullable().optional(),
     measurementFields: z.array(OptionalMeasurementField).optional(),
+    language: Language.optional(),
   })
   // A field sent as null is present, so this counts keys rather than values.
   .refine((update) => Object.keys(update).length > 0)
