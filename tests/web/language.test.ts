@@ -46,6 +46,31 @@ describe("translate", () => {
   })
 })
 
+describe("Spanish catalog", () => {
+  const read = (file: string): Record<string, string> =>
+    JSON.parse(readFileSync(`apps/web/src/locales/${file}.json`, "utf8"))
+
+  // Words spelled the same in Spanish, or technical values kept as the CSV headers.
+  const SAME_AS_ENGLISH = new Set([
+    "settings.fields.field.alcohol",
+    "settings.csvFormat.requiredDate",
+    "settings.csvFormat.requiredWeight",
+    "settings.import.result",
+    "settings.import.resultWithSkipped",
+    "settings.tokens.tokenLabel",
+  ])
+
+  it("translates every key instead of mirroring English", () => {
+    const en = read("en")
+    const es = read("es")
+    const untranslated = Object.keys(en).filter(
+      (key) => es[key] === en[key] && !SAME_AS_ENGLISH.has(key),
+    )
+
+    expect(untranslated).toEqual([])
+  })
+})
+
 describe("createTranslator", () => {
   const t = createTranslator({
     en: { greeting: "Hello {name}", only: "Only in English" },

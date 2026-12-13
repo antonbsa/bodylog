@@ -78,19 +78,24 @@ describe("header aliases", () => {
     ["Dor · Joelho direito", "jointPain:kneeRight"],
     ["joint_pain_lower_back", "jointPain:lowerBack"],
     ["notas", "notes"],
+    ["Fecha", "date"],
+    ["Peso", "weightKg"],
+    ["Grasa corporal", "bodyFatPercentage"],
+    ["Cintura", "waistCm"],
+    ["Sueño", "sleepHours"],
+    ["Ánimo", "disposition"],
+    ["Estado de ánimo", "disposition"],
+    ["Energía", "energy"],
+    ["Fuera de protocolo", "offProtocol"],
+    ["Enfermo", "sick"],
+    ["Notas", "notes"],
     ["created_at", "createdAt"],
   ])("maps %s to %s", (header, field) => {
     expect(findCsvField(header)).toBe(field)
   })
 
   it("matches exactly, with no substring or fuzzy matching", () => {
-    for (const header of [
-      "IMC",
-      "Peso ideal",
-      "Gordura corporal",
-      "pesos",
-      "Datas",
-    ]) {
+    for (const header of ["IMC", "Peso ideal", "Grasa", "pesos", "Datas"]) {
       expect(findCsvField(header)).toBeUndefined()
     }
   })
