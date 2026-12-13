@@ -371,6 +371,6 @@ Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/go
 
 #### Prompt `convert_spreadsheet`
 
-No arguments. Returns two user messages: the agent prompt text (the one Ajustes copies, pointing at the embedded format instead of the URL) and the import format as an embedded resource.
+No arguments. Returns two user messages: the agent prompt text (the one Settings copies, pointing at the embedded format instead of the URL) and the import format as an embedded resource.
 
-Titles and descriptions shown to the user are pt-BR; names, the URI and JSON keys are English.
+Titles and descriptions are English, like the rest of the MCP text (ADR 0056); the tool error texts come from the API errors.

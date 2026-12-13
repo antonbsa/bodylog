@@ -22,25 +22,25 @@ export function createMcpServer(
     name: "bodylog",
     title: "BodyLog",
     description:
-      "Consulta, somente leitura, das medidas corporais registradas no BodyLog.",
+      "Read-only access to the body measurements recorded in BodyLog.",
     version: "1.0.0",
   })
 
   server.registerTool(
     "list_measurements",
     {
-      title: "Listar medidas",
+      title: "List measurements",
       description:
-        "Lista as medidas corporais do usuário em ordem crescente de data, com os valores derivados (IMC, gordura e músculo em kg). Sem filtros, devolve todas.",
+        "Lists the user's body measurements in ascending date order, with the derived values (BMI, fat and muscle in kg). Without filters, returns all of them.",
       inputSchema: z.object({
         from: z
           .string()
           .optional()
-          .describe("Data inicial, inclusiva, no formato YYYY-MM-DD."),
+          .describe("Start date, inclusive, in YYYY-MM-DD format."),
         to: z
           .string()
           .optional()
-          .describe("Data final, inclusiva, no formato YYYY-MM-DD."),
+          .describe("End date, inclusive, in YYYY-MM-DD format."),
       }),
       outputSchema: CollectorMeasurementsResponse,
       annotations: { readOnlyHint: true },
@@ -79,18 +79,18 @@ export function createMcpServer(
   server.registerTool(
     "list_goals",
     {
-      title: "Listar metas",
+      title: "List goals",
       description:
-        "Lista as metas de peso do usuário em vigor no período, em ordem crescente de início, com os alvos, o ritmo, as referências iniciais e o período de validade de cada uma. Sem filtros, devolve todas.",
+        "Lists the user's weight goals in force over the period, in ascending start order, with each goal's targets, pace, starting references and validity period. Without filters, returns all of them.",
       inputSchema: z.object({
         from: z
           .string()
           .optional()
-          .describe("Data inicial, inclusiva, no formato YYYY-MM-DD."),
+          .describe("Start date, inclusive, in YYYY-MM-DD format."),
         to: z
           .string()
           .optional()
-          .describe("Data final, inclusiva, no formato YYYY-MM-DD."),
+          .describe("End date, inclusive, in YYYY-MM-DD format."),
       }),
       outputSchema: GoalListResponse,
       annotations: { readOnlyHint: true },
@@ -126,9 +126,9 @@ export function createMcpServer(
     "import-format",
     IMPORT_FORMAT_URI,
     {
-      title: "Formato de importação",
+      title: "Import format",
       description:
-        "Instruções do formato de CSV que o BodyLog importa, para converter uma planilha.",
+        "Instructions for the CSV format BodyLog imports, for converting a spreadsheet.",
       mimeType: "text/markdown",
     },
     () => ({
@@ -145,9 +145,9 @@ export function createMcpServer(
   server.registerPrompt(
     "convert_spreadsheet",
     {
-      title: "Converter planilha",
+      title: "Convert spreadsheet",
       description:
-        "Converte a planilha do usuário em um CSV no formato de importação do BodyLog.",
+        "Converts the user's spreadsheet into a CSV in the BodyLog import format.",
     },
     () => ({
       messages: [
@@ -155,9 +155,7 @@ export function createMcpServer(
           role: "user",
           content: {
             type: "text",
-            text: buildImportAgentPrompt(
-              "do formato de importação incluído abaixo",
-            ),
+            text: buildImportAgentPrompt("in the import format included below"),
           },
         },
         {
