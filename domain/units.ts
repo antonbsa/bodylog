@@ -44,7 +44,7 @@ export function feetInchesToCm(feet: number, inches: number): number {
   return Math.round((feet * IN_PER_FT + inches) * CM_PER_IN)
 }
 
-/** A height in cm as feet and whole inches; it round-trips through `feetInchesToCm`. */
+/** A height in cm as feet and whole inches; feet and inches typed and saved read back unchanged, though two neighboring cm can share one pair. */
 export function cmToFeetInches(cm: number): FeetInches {
   const totalInches = Math.round(cm / CM_PER_IN)
 
