@@ -10,6 +10,7 @@ import type { AppEnv } from "../../types"
 import { githubAuthRoutes } from "./github"
 import { googleAuthRoutes } from "./google"
 import { endSession, startSession } from "./session"
+import { parseSignInLanguage } from "./sign-in-language"
 
 export const authRoutes = new Hono<AppEnv>()
 
@@ -43,7 +44,7 @@ authRoutes.post("/dev-login", async (c) => {
       provider: "dev",
       providerUserId: "dev",
     },
-    "pt-BR",
+    parseSignInLanguage(c.req.query("language")),
   )
 
   await startSession(c, user.id)

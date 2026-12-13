@@ -7,6 +7,7 @@ import {
   UserRepository,
 } from "../../db/repositories/users"
 import type { AppBindings, AppEnv } from "../../types"
+import { parseSignInLanguage } from "./sign-in-language"
 import { getCookieSecurityOptions, startSession } from "./session"
 
 const FLOW_MAX_AGE_SECONDS = 10 * 60
@@ -80,8 +81,10 @@ export function createOAuthRoutes(provider: OAuthProvider) {
       state,
     }).toString()
 
-    // Both values are base64url, so "." can't occur inside either.
-    setCookie(c, flowCookieName, `${state}.${codeVerifier}`, {
+    // The state and verifier are base64url and the language is one of three fixed values, so "." can't occur inside any of them.
+    const language = parseSignInLanguage(c.req.query("language"))
+
+    setCookie(c, flowCookieName, `${state}.${codeVerifier}.${language}`, {
       ...getCookieSecurityOptions(c.req.url),
       maxAge: FLOW_MAX_AGE_SECONDS,
       path: flowCookiePath,
@@ -92,7 +95,7 @@ export function createOAuthRoutes(provider: OAuthProvider) {
 
   routes.get("/callback", async (c) => {
     const flowCookie = getCookie(c, flowCookieName)
-    const [state, codeVerifier] = flowCookie?.split(".") ?? []
+    const [state, codeVerifier, language] = flowCookie?.split(".") ?? []
     const fail = (error: SignInError) => c.redirect(`/?error=${error}`, 302)
 
     deleteCookie(c, flowCookieName, {
@@ -143,7 +146,7 @@ export function createOAuthRoutes(provider: OAuthProvider) {
       const profile = await provider.fetchProfile(tokens)
       const user = await new UserRepository(c.env.DB).upsertFromProfile(
         profile,
-        "pt-BR",
+        parseSignInLanguage(language),
       )
 
       await startSession(c, user.id)
