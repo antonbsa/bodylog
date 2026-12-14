@@ -3,19 +3,12 @@ import { useState } from "react"
 import { useLanguage } from "@/hooks/use-language"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import {
-  HistoryWeekCard,
-  WeekAverages,
-  WeekTitle,
-  getHistoryColumns,
-  rowClass,
-} from "@/routes/history/components/history-week-card"
+import { HistoryPlaceholderWeek } from "@/routes/history/components/history-placeholder-week"
+import { HistoryWeekCard } from "@/routes/history/components/history-week-card"
 import { Button } from "@/components/busy-button"
-import { Skeleton } from "@/components/skeleton"
 import { PageTitle } from "@/components/page-title"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
-import type { OptionalMeasurementField } from "@contracts/auth"
 import { useHistoryWeeks } from "@/routes/history/hooks/use-history-weeks"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
@@ -28,102 +21,6 @@ import {
 
 const switchOptionClass = "grid h-full place-items-center rounded-md px-2"
 const switchOnClass = "bg-segment-on text-foreground shadow-xs dark:shadow-none"
-
-// Placeholder rows besides the average; a typical week card has about this many records.
-const PLACEHOLDER_ROWS = 5
-
-/** Stands in for a week card while loading or after a failed load, so the screen keeps its height. */
-function PlaceholderWeek({
-  enabled,
-  error,
-  onRetry,
-  view,
-}: {
-  enabled: readonly OptionalMeasurementField[]
-  error: string | null
-  onRetry: () => void
-  view: HistoryView
-}) {
-  const { t } = useLanguage()
-  const detailed = view === "detailed"
-  const columns = getHistoryColumns(enabled)
-
-  return (
-    <section aria-busy={error === null} aria-label={t("history.week")}>
-      <WeekTitle>
-        {error === null ? (
-          <>
-            <Skeleton className="h-4 w-field" />
-            <Skeleton className="h-4 w-8" />
-          </>
-        ) : (
-          <>
-            <span>—</span>
-            <span className="tabular-nums">—</span>
-          </>
-        )}
-      </WeekTitle>
-      <Card
-        className={cn(
-          "px-0 py-1",
-          detailed ? "min-h-history-list-detailed" : "min-h-history-list",
-        )}
-        data-slot="history-list"
-      >
-        {error !== null ? (
-          <div
-            className="grid h-full justify-items-start gap-3 px-4 py-3 text-base"
-            role="alert"
-          >
-            <p>{error}</p>
-            <Button onClick={onRetry} type="button" variant="secondary">
-              {t("common.retry")}
-            </Button>
-          </div>
-        ) : (
-          <>
-            <WeekAverages averages={null} enabled={enabled} view={view} />
-            <div className="divide-y divide-border">
-              {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) =>
-                detailed ? (
-                  <div
-                    className={cn(rowClass, "grid px-1")}
-                    data-slot="history-row"
-                    data-view="detailed"
-                    key={index}
-                    style={columns.detailedStyle}
-                  >
-                    <Skeleton className="h-4 w-full" />
-                    {columns.detailed.map((column) => (
-                      <Skeleton className="h-4 w-full" key={column.key} />
-                    ))}
-                  </div>
-                ) : (
-                  <div
-                    className={cn(rowClass, "grid gap-x-1")}
-                    data-slot="history-row"
-                    data-view="simple"
-                    key={index}
-                    style={columns.simpleStyle}
-                  >
-                    <Skeleton className="h-4 w-1/2" />
-                    {Array.from(
-                      { length: 1 + columns.simple.length },
-                      (_, i) => (
-                        <Skeleton className="h-6 w-full" key={i} />
-                      ),
-                    )}
-                    <span />
-                  </div>
-                ),
-              )}
-            </div>
-          </>
-        )}
-      </Card>
-    </section>
-  )
-}
 
 export function HistoryScreen() {
   const { t } = useLanguage()
@@ -206,7 +103,7 @@ export function HistoryScreen() {
               />
             ))
           ) : (
-            <PlaceholderWeek
+            <HistoryPlaceholderWeek
               enabled={enabled}
               error={state.message}
               onRetry={reload}
