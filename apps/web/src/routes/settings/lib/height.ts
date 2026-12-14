@@ -13,7 +13,7 @@ import { formatDisplayNumber } from "@/lib/number-format"
 
 export const HEIGHT_FIELD: NumericFieldConfig = {
   decimals: 0,
-  label: "Altura",
+  label: "settings.height.label",
   maxDigits: 3,
   unit: "cm",
 }

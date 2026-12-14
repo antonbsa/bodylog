@@ -68,7 +68,7 @@ export function GoalSection() {
         )}
 
         {goal &&
-          goalSummaryRows(language, goal, units).map((row) => (
+          goalSummaryRows(language, goal, t, units).map((row) => (
             <div
               className="flex min-h-control items-center justify-between gap-3 py-2 text-base"
               key={row.label}

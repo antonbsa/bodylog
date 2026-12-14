@@ -138,17 +138,17 @@ describe("goal form in lb", () => {
 
   it("summarizes and previews in lb", () => {
     expect(
-      goalSummaryRows("en", goal({ weeklyRateKg: 0.23 }), IMPERIAL),
+      goalSummaryRows("en", goal({ weeklyRateKg: 0.23 }), t, IMPERIAL),
     ).toEqual([
-      { label: "Objetivo", value: "Perder · 160.0 lb" },
-      { label: "Ritmo", value: "0.5 lb por semana" },
+      { label: "Objective", value: "Lose · 160.0 lb" },
+      { label: "Pace", value: "0.5 lb per week" },
     ])
 
     const state = { ...emptyGoalForm(TODAY), weightDigits: "1600" }
 
-    expect(goalPreview("en", state, 80, IMPERIAL)).toMatchObject({
+    expect(goalPreview("en", state, 80, t, IMPERIAL)).toMatchObject({
       current: "176.4",
-      detail: "16.4 lb até o alvo",
+      detail: "16.4 lb to target",
       target: "160.0",
     })
   })
@@ -161,7 +161,7 @@ describe("goal form in lb", () => {
       weightDigits: "1500",
     }
 
-    expect(maintainBandHint("en", state, 80, IMPERIAL)).toContain("176.4 lb")
+    expect(maintainBandHint("en", state, 80, t, IMPERIAL)).toContain("176.4 lb")
   })
 
   it("states limits and current values of the errors in the account's units", () => {

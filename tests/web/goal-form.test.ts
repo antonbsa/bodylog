@@ -15,7 +15,10 @@ import {
   validateGoalForm,
   type GoalFormState,
 } from "../../apps/web/src/lib/goal-form"
+import { translate, type Translate } from "../../apps/web/src/lib/language"
 import type { Goal } from "../../contracts/goals"
+
+const t: Translate = (key, params) => translate("pt-BR", key, params)
 
 const TODAY = "2026-06-10"
 
@@ -140,12 +143,12 @@ describe("goal form state", () => {
   })
 
   it("shows the current value under a secondary target", () => {
-    expect(currentValueHint("pt-BR", 24.06, 1)).toBe("atual: 24,1")
-    expect(currentValueHint("pt-BR", null, 1)).toBe("")
+    expect(currentValueHint("pt-BR", 24.06, 1, t)).toBe("atual: 24,1")
+    expect(currentValueHint("pt-BR", null, 1, t)).toBe("")
   })
 
   it("previews the distance to the target, or Manter's band", () => {
-    expect(goalPreview("pt-BR", form(), 80.25)).toEqual({
+    expect(goalPreview("pt-BR", form(), 80.25, t)).toEqual({
       current: "80,3",
       detail: "8,3 kg até o alvo",
       target: "72,0",
@@ -155,15 +158,16 @@ describe("goal form state", () => {
         "pt-BR",
         form({ toleranceDigits: "10", type: "maintain" }),
         72,
+        t,
       ),
     ).toMatchObject({ detail: "Faixa de 71,0 a 73,0 kg" })
-    expect(goalPreview("pt-BR", form({ weightDigits: "" }), null)).toEqual({
+    expect(goalPreview("pt-BR", form({ weightDigits: "" }), null, t)).toEqual({
       current: "—",
       detail: null,
       target: "—",
     })
     expect(
-      goalPreview("pt-BR", form({ type: "maintain" }), 72).detail,
+      goalPreview("pt-BR", form({ type: "maintain" }), 72, t).detail,
     ).toBeNull()
   })
 })
@@ -230,6 +234,7 @@ describe("start date", () => {
       goalStartHint(
         active,
         validateGoalForm(form({ ...goalToForm(active), ...overrides }), TODAY),
+        t,
       )
 
     expect(hint({ startDate: "2026-06-05", weightDigits: "700" })).toBe(
@@ -241,13 +246,16 @@ describe("start date", () => {
       goalStartHint(
         null,
         validateGoalForm(form({ startDate: "2026-06-05" }), TODAY),
+        t,
       ),
     ).toBeNull()
   })
 
   it("labels the preview's reference Atual today and Em DD/MM otherwise", () => {
-    expect(startReferenceLabel("pt-BR", TODAY, TODAY)).toBe("Atual")
-    expect(startReferenceLabel("pt-BR", "2026-06-03", TODAY)).toBe("Em 03/06")
+    expect(startReferenceLabel("pt-BR", TODAY, TODAY, t)).toBe("Atual")
+    expect(startReferenceLabel("pt-BR", "2026-06-03", TODAY, t)).toBe(
+      "Em 03/06",
+    )
   })
 })
 
@@ -345,21 +353,21 @@ describe("validateGoalForm", () => {
   it("suggests Perder or Ganhar when the current weight is outside Manter's band", () => {
     const maintain = form({ toleranceDigits: "10", type: "maintain" })
 
-    expect(maintainBandHint("pt-BR", maintain, 72.5)).toBeNull()
-    expect(maintainBandHint("pt-BR", maintain, 73)).toBeNull()
-    expect(maintainBandHint("pt-BR", maintain, 74.2)).toBe(
+    expect(maintainBandHint("pt-BR", maintain, 72.5, t)).toBeNull()
+    expect(maintainBandHint("pt-BR", maintain, 73, t)).toBeNull()
+    expect(maintainBandHint("pt-BR", maintain, 74.2, t)).toBe(
       "Atual: 74,2 kg, fora da faixa. Use Perder.",
     )
-    expect(maintainBandHint("pt-BR", maintain, 70)).toBe(
+    expect(maintainBandHint("pt-BR", maintain, 70, t)).toBe(
       "Atual: 70 kg, fora da faixa. Use Ganhar.",
     )
     expect(
-      maintainBandHint("pt-BR", { ...maintain, type: "lose" }, 80),
+      maintainBandHint("pt-BR", { ...maintain, type: "lose" }, 80, t),
     ).toBeNull()
     expect(
-      maintainBandHint("pt-BR", { ...maintain, toleranceDigits: "" }, 80),
+      maintainBandHint("pt-BR", { ...maintain, toleranceDigits: "" }, 80, t),
     ).toBeNull()
-    expect(maintainBandHint("pt-BR", maintain, null)).toBeNull()
+    expect(maintainBandHint("pt-BR", maintain, null, t)).toBeNull()
   })
 
   it("flags a chosen pace left empty, while an empty secondary target is none", () => {
@@ -386,6 +394,7 @@ describe("goal summary", () => {
           targetBodyFatPercentage: 15,
           targetWaistCm: 85,
         }),
+        t,
       ),
     ).toEqual([
       { label: "Objetivo", value: "Perder · 72,0 kg" },
@@ -400,6 +409,7 @@ describe("goal summary", () => {
       goalSummaryRows(
         "pt-BR",
         goal({ targetWeightKg: 75, toleranceKg: 1, type: "maintain" }),
+        t,
       ),
     ).toEqual([
       { label: "Objetivo", value: "Manter · 75,0 kg" },
@@ -408,15 +418,15 @@ describe("goal summary", () => {
   })
 
   it("formats the three paces", () => {
-    expect(formatGoalPace("pt-BR", goal({ weeklyRateKg: 0.5 }))).toBe(
+    expect(formatGoalPace("pt-BR", goal({ weeklyRateKg: 0.5 }), t)).toBe(
       "0,5 kg por semana",
     )
-    expect(formatGoalPace("pt-BR", goal({ weeklyRateKg: 0.25 }))).toBe(
+    expect(formatGoalPace("pt-BR", goal({ weeklyRateKg: 0.25 }), t)).toBe(
       "0,25 kg por semana",
     )
-    expect(formatGoalPace("pt-BR", goal())).toBe("Sem prazo")
+    expect(formatGoalPace("pt-BR", goal(), t)).toBe("Sem prazo")
     expect(
-      goalSummaryRows("pt-BR", goal({ targetWeightKg: 90, type: "gain" }))[0]
+      goalSummaryRows("pt-BR", goal({ targetWeightKg: 90, type: "gain" }), t)[0]
         .value,
     ).toBe("Ganhar · 90,0 kg")
   })

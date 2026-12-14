@@ -101,7 +101,7 @@ export function LoginScreen() {
 
         <p className="text-sm">
           <Link className={linkClass} to="/privacy">
-            Política de privacidade
+            {t("privacy.title")}
           </Link>
         </p>
       </section>

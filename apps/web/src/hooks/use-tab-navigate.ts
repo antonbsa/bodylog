@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router"
 
-/** Location state that `/entry` receives so Cancelar can return to where the user came from. */
+/** Location state that `/entry` receives so Cancel can return to where the user came from. */
 export type OriginState = { from: string }
 
 /** Reads the origin path from location state; anything but an in-app absolute path falls back to Home. */

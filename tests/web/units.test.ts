@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { translate, type Translate } from "../../apps/web/src/lib/language"
 import {
   buildMeasurementInput,
   deriveFromForm,
@@ -22,6 +23,7 @@ import { withAccountUnits } from "../../apps/web/src/lib/metric-catalog"
 import type { Measurement } from "../../contracts/measurements"
 
 const IMPERIAL: Units = { length: "in", weight: "lb" }
+const t: Translate = (key, params) => translate("pt-BR", key, params)
 
 function formWith(digits: Partial<FormValues["digits"]>): FormValues {
   return { ...EMPTY_FORM, digits: { ...EMPTY_FORM.digits, ...digits } }
@@ -124,17 +126,20 @@ describe("entry form in imperial units", () => {
 
   it("checks the limits in lb and names them in the message", () => {
     expect(
-      validateField("weightKg", formWith({ weightKg: "440" }), IMPERIAL),
+      validateField("weightKg", formWith({ weightKg: "440" }), t, IMPERIAL),
     ).toBe("Use um valor entre 44.1 e 661.3 lb.")
-    expect(validateForm(formWith({ weightKg: "441" }), IMPERIAL)).toEqual({})
-    expect(validateForm(formWith({ weightKg: "6613" }), IMPERIAL)).toEqual({})
-    expect(validateForm(formWith({ weightKg: "6614" }), IMPERIAL)).toEqual({
+    expect(validateForm(formWith({ weightKg: "441" }), t, IMPERIAL)).toEqual({})
+    expect(validateForm(formWith({ weightKg: "6613" }), t, IMPERIAL)).toEqual(
+      {},
+    )
+    expect(validateForm(formWith({ weightKg: "6614" }), t, IMPERIAL)).toEqual({
       weightKg: "Use um valor entre 44.1 e 661.3 lb.",
     })
     expect(
       validateField(
         "waistCm",
         formWith({ waistCm: "118", weightKg: "1805" }),
+        t,
         IMPERIAL,
       ),
     ).toBe("Use um valor entre 11.9 e 98.4 in.")
