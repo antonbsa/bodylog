@@ -1,4 +1,5 @@
 import { expect, type Page, signedInEnglishSession, test } from "./fixtures"
+import { expectEntryLoaded } from "./open-entry"
 
 const THEME_STORAGE_KEY = "bodylog-theme"
 
@@ -231,6 +232,7 @@ test("changing the date keeps the origin for Cancel", async ({ page }) => {
   await mockApi(page)
   await page.goto("/trends")
   await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
   await page.getByRole("button", { name: "Previous day" }).click()
   await page.waitForURL(
     (url) =>
