@@ -59,7 +59,7 @@
   "settings.csvFormat.requiredAnd": "y",
   "settings.csvFormat.requiredWeight": "weight_kg",
   "settings.csvFormat.dates": "Fechas como DD/MM/YYYY o YYYY-MM-DD.",
-  "settings.csvFormat.recognized": "Las columnas se reconocen por el nombre del encabezado: date, weight_kg, body_fat_percentage, muscle_percentage, resting_metabolism_kcal, waist_cm, sleep_hours, disposition y notes. También funcionan los nombres en portugués y los del archivo que exporta la app.",
+  "settings.csvFormat.recognized": "Las columnas se reconocen por el nombre del encabezado: date, weight_kg, body_fat_percentage, muscle_percentage, resting_metabolism_kcal, waist_cm, sleep_hours, disposition y notes. También funcionan los nombres en portugués, los nombres en español y los del archivo que exporta la app.",
   "settings.csvFormat.numbers": "Números con punto o coma decimal, sin unidades (72.5, no 72.5 kg). El punto de miles solo es válido para el metabolismo en reposo (1.696). El separador puede ser coma o punto y coma.",
   "settings.csvFormat.ignored": "Las columnas desconocidas, como IMC, se ignoran. Las columnas ausentes y las celdas vacías conservan el valor ya guardado.",
   "settings.csvFormat.preview": "Antes de guardar, la app muestra una vista previa para que la confirmes.",

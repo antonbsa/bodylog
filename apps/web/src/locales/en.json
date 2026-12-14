@@ -59,7 +59,7 @@
   "settings.csvFormat.requiredAnd": "and",
   "settings.csvFormat.requiredWeight": "weight_kg",
   "settings.csvFormat.dates": "Dates as DD/MM/YYYY or YYYY-MM-DD.",
-  "settings.csvFormat.recognized": "Columns are recognized by header name: date, weight_kg, body_fat_percentage, muscle_percentage, resting_metabolism_kcal, waist_cm, sleep_hours, disposition and notes. The Portuguese names and the ones in the file the app exports also work.",
+  "settings.csvFormat.recognized": "Columns are recognized by header name: date, weight_kg, body_fat_percentage, muscle_percentage, resting_metabolism_kcal, waist_cm, sleep_hours, disposition and notes. The Portuguese and Spanish names and the ones in the file the app exports also work.",
   "settings.csvFormat.numbers": "Numbers with a decimal point or comma, without units (72.5, not 72.5 kg). A thousands dot is only valid for resting metabolism (1.696). The separator can be a comma or a semicolon.",
   "settings.csvFormat.ignored": "Unknown columns, such as BMI, are ignored. Missing columns and empty cells keep the value already saved.",
   "settings.csvFormat.preview": "Before saving, the app shows a preview for you to confirm.",
