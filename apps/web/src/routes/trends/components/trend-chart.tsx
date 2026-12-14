@@ -1,11 +1,11 @@
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
+import { useHoldToInspect } from "@/hooks/use-hold-to-inspect"
 import { useLanguage } from "@/hooks/use-language"
 import { formatAxisDate, formatRowDate } from "@/lib/date-format"
 import { addDays, daysBetween } from "@domain/date"
@@ -27,8 +27,6 @@ const FALLBACK_WIDTH = 326
 const LONG_RANGE_DAYS = 200
 const MAX_WEEKLY_DOTS = 20
 const DENSE_POINTS = 120
-// A touch held this long inspects the chart; a quicker vertical drag still scrolls the page.
-const HOLD_MS = 250
 
 type TrendChartProps = {
   end: string
@@ -52,8 +50,7 @@ export function TrendChart({
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
-  const holdingRef = useRef(false)
-  const holdTimerRef = useRef<number | undefined>(undefined)
+  const hold = useHoldToInspect(hostRef)
   const { decimals, unit } = metric
 
   useLayoutEffect(() => {
@@ -73,43 +70,6 @@ export function TrendChart({
 
     return () => observer.disconnect()
   }, [])
-
-  useEffect(() => {
-    const host = hostRef.current
-
-    if (!host) {
-      return
-    }
-
-    // touch-action can't change mid-gesture, so a held touch cancels the scroll on touchmove (must be non-passive).
-    const keepHeldTouchFromScrolling = (event: TouchEvent) => {
-      if (holdingRef.current && event.cancelable) {
-        event.preventDefault()
-      }
-    }
-
-    host.addEventListener("touchmove", keepHeldTouchFromScrolling, {
-      passive: false,
-    })
-
-    return () => {
-      host.removeEventListener("touchmove", keepHeldTouchFromScrolling)
-      window.clearTimeout(holdTimerRef.current)
-    }
-  }, [])
-
-  function startHold() {
-    holdingRef.current = false
-    window.clearTimeout(holdTimerRef.current)
-    holdTimerRef.current = window.setTimeout(() => {
-      holdingRef.current = true
-    }, HOLD_MS)
-  }
-
-  function endHold() {
-    window.clearTimeout(holdTimerRef.current)
-    holdingRef.current = false
-  }
 
   // The goal line widens the axis, so a target away from the data stays in view
   const axis = getYAxis([
@@ -199,13 +159,13 @@ export function TrendChart({
           })}
           data-testid="trend-chart"
           height={HEIGHT}
-          onPointerCancel={endHold}
+          onPointerCancel={hold.end}
           onPointerDown={(event) => {
-            startHold()
+            hold.start()
             select(event)
           }}
           onPointerMove={select}
-          onPointerUp={endHold}
+          onPointerUp={hold.end}
           role="img"
           viewBox={`0 0 ${width} ${HEIGHT}`}
           width={width}
