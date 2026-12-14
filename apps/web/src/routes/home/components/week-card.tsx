@@ -24,6 +24,7 @@ import {
 import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
+import { getWeekCardState } from "@/routes/home/lib/week-card-state"
 import type { WeeklyDashboard } from "@contracts/dashboard"
 
 const MISSING = "—"
@@ -126,9 +127,11 @@ export function WeekCard({
   today: string
 }) {
   const { language, t } = useLanguage()
-  const days = dashboard ? getWeekDays(dashboard.current, today) : null
-  const count = dashboard?.current.measurementCount
-  const loading = dashboard === null && error === null
+  const state = getWeekCardState(dashboard, error)
+  const ready = state.status === "ready" ? state.dashboard : null
+  const loading = state.status === "loading"
+  const days = ready ? getWeekDays(ready.current, today) : null
+  const count = ready?.current.measurementCount
 
   return (
     <Card
@@ -163,41 +166,44 @@ export function WeekCard({
           className="mt-4 mb-2 grid grid-cols-7 text-center"
           role="img"
         >
-          {days
-            ? days.map((day, index) => (
-                <div
-                  className={dayClass}
-                  data-slot="week-day"
-                  data-status={day.status}
-                  data-today={day.isToday ? "" : undefined}
-                  key={index}
+          {/* Letters stay while loading or after a failed load, so the dots row keeps its size. */}
+          {DAY_LETTER_KEYS.map((letterKey, index) => {
+            const day = days?.[index]
+
+            return (
+              <div
+                className={dayClass}
+                data-slot="week-day"
+                data-status={day?.status}
+                data-today={day?.isToday ? "" : undefined}
+                key={letterKey}
+              >
+                <span
+                  className={
+                    day
+                      ? cn(day.isToday && "font-bold text-primary")
+                      : undefined
+                  }
                 >
-                  <span className={cn(day.isToday && "font-bold text-primary")}>
-                    {t(day.letterKey)}
-                  </span>
+                  {t(letterKey)}
+                </span>
+                {loading ? (
+                  <Skeleton className="size-4 rounded-full" />
+                ) : (
                   <span
                     className={cn(
                       dotClass,
-                      day.status === "recorded" &&
+                      day?.status === "recorded" &&
                         "border-foreground bg-foreground",
-                      day.status === "future" && "opacity-30",
-                      day.isToday &&
+                      day?.status === "future" && "opacity-30",
+                      day?.isToday &&
                         "ring-2 ring-primary ring-offset-2 ring-offset-card",
                     )}
                   />
-                </div>
-              ))
-            : // Letters stay while loading or after a failed load, so the dots row keeps its size.
-              DAY_LETTER_KEYS.map((letterKey) => (
-                <div className={dayClass} data-slot="week-day" key={letterKey}>
-                  <span>{t(letterKey)}</span>
-                  {loading ? (
-                    <Skeleton className="size-4 rounded-full" />
-                  ) : (
-                    <span className={dotClass} />
-                  )}
-                </div>
-              ))}
+                )}
+              </div>
+            )
+          })}
         </div>
 
         <p
@@ -206,13 +212,13 @@ export function WeekCard({
         >
           {loading ? (
             <Skeleton className="h-4 w-1/2" />
-          ) : dashboard ? (
+          ) : ready ? (
             t("home.week.vs", {
-              count: dashboard.previous.measurementCount,
+              count: ready.previous.measurementCount,
               range: formatWeekRange(
                 language,
-                dashboard.previous.weekStartDate,
-                dashboard.previous.weekEndDate,
+                ready.previous.weekStartDate,
+                ready.previous.weekEndDate,
               ),
               total: WEEKLY_TARGET_DAYS,
             })
@@ -221,18 +227,18 @@ export function WeekCard({
           )}
         </p>
 
-        {error !== null && dashboard === null ? (
+        {state.status === "error" ? (
           <div
             className="grid min-h-week-rows content-start justify-items-start gap-3 border-t border-border pt-3 text-base"
             role="alert"
           >
-            <p>{error}</p>
+            <p>{state.message}</p>
             <Button onClick={onRetry} type="button" variant="secondary">
               {t("common.retry")}
             </Button>
           </div>
         ) : (
-          <WeekRows dashboard={dashboard} />
+          <WeekRows dashboard={ready} />
         )}
       </section>
     </Card>
