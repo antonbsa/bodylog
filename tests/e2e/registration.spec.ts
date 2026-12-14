@@ -306,7 +306,7 @@ test("creates a measurement for today and returns to Home", async ({
   const state = await mockApi(page, { records: [previousMeasurement] })
 
   await page.goto("/")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
+  await page.getByRole("link", { name: "Log measurement" }).click()
 
   await expect(page).toHaveURL(`/entry?date=${getToday()}`)
   await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
@@ -314,9 +314,9 @@ test("creates a measurement for today and returns to Home", async ({
   await expect(
     page.getByRole("button", { name: "Delete measurement" }),
   ).toHaveCount(0)
-  await expect(
-    page.getByRole("link", { name: "Registrar medida" }),
-  ).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "Log measurement" })).toHaveCount(
+    0,
+  )
   await expect(field(page, "Weight")).toHaveValue("")
   await expect(field(page, "Sleep")).toHaveValue("")
 
@@ -367,10 +367,10 @@ test("Home shows the updated 7-day average right after saving, without a stale f
   })
 
   await page.goto("/")
-  await expect(
-    page.getByRole("region", { name: "Últimos 7 dias" }),
-  ).toContainText("72.6")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
+  await expect(page.getByRole("region", { name: "Last 7 days" })).toContainText(
+    "72.6",
+  )
+  await page.getByRole("link", { name: "Log measurement" }).click()
   // The delayed lookup resets the form when it lands, so type only after it.
   await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
   await field(page, "Weight").pressSequentially("724")
@@ -379,7 +379,7 @@ test("Home shows the updated 7-day average right after saving, without a stale f
   await expect(page).toHaveURL("/")
   // A one-shot read: web-first assertions would retry until the refetch lands and hide the stale frame.
   const overview = await page
-    .getByLabel("Últimos 7 dias", { exact: true })
+    .getByLabel("Last 7 days", { exact: true })
     .innerText()
 
   // The 7-day average now includes the new record (72,6 and 72,4).
@@ -768,7 +768,7 @@ test("saving offline fails at once with the error toast instead of staying busy"
 test("cancel without changes leaves immediately", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
+  await page.getByRole("link", { name: "Log measurement" }).click()
   await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
@@ -786,7 +786,7 @@ test("cancel on a deep link goes to Home", async ({ page }) => {
 test("cancel with changes asks before discarding", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
+  await page.getByRole("link", { name: "Log measurement" }).click()
   await field(page, "Weight").pressSequentially("725")
 
   const cancel = page.getByRole("button", { name: "Cancel" })
@@ -1262,7 +1262,7 @@ test("choosing a day in the date sheet with unsaved changes asks to discard", as
 
 const centralButton = (page: Page) =>
   page
-    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link")
     .nth(2)
 
@@ -1274,7 +1274,7 @@ test("the central button edits today's record when it exists", async ({
 
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Editar medida de hoje",
+    "Edit today's measurement",
   )
   await expect(centralButton(page)).toHaveAttribute(
     "href",
@@ -1293,11 +1293,11 @@ test("the central button registers while today's lookup is pending", async ({
 
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Registrar medida",
+    "Log measurement",
   )
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Editar medida de hoje",
+    "Edit today's measurement",
   )
 })
 
@@ -1308,7 +1308,7 @@ test("the central button follows creating and deleting today's record", async ({
   await page.goto("/")
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Registrar medida",
+    "Log measurement",
   )
 
   await centralButton(page).click()
@@ -1317,7 +1317,7 @@ test("the central button follows creating and deleting today's record", async ({
   await expect(page).toHaveURL("/")
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Editar medida de hoje",
+    "Edit today's measurement",
   )
 
   await centralButton(page).click()
@@ -1329,7 +1329,7 @@ test("the central button follows creating and deleting today's record", async ({
   await expect(page).toHaveURL("/")
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Registrar medida",
+    "Log measurement",
   )
 })
 

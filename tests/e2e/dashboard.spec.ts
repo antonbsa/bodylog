@@ -230,7 +230,7 @@ test("an account without records shows Log today and opens today's registration"
   await overviewCard(page).getByRole("button", { name: "Log today" }).click()
 
   await expect(page).toHaveURL(`/entry?date=${TODAY}`)
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
+  await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
 })
 
 test("with records and no goal the card shows the 7-day average and Set a goal opens the goal page", async ({

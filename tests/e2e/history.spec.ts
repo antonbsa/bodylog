@@ -231,9 +231,9 @@ test("rows are at least 44px tall buttons that open edit mode", async ({
   await row.click()
 
   await expect(page).toHaveURL("/entry?date=2026-11-11")
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible()
 
-  await page.getByRole("button", { name: "Cancelar" }).click()
+  await page.getByRole("button", { name: "Cancel" }).click()
   await expect(page).toHaveURL("/history")
 })
 
@@ -277,7 +277,7 @@ test("empty history offers Log today", async ({ page }) => {
   await page.getByRole("button", { name: "Log today" }).click()
 
   await expect(page).toHaveURL("/entry?date=2026-11-13")
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
+  await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
 })
 
 test("a failed load shows the error with retry and keeps the height", async ({

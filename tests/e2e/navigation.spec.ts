@@ -177,11 +177,11 @@ test("central button opens the registration route without the bar", async ({
   await page.getByRole("link", { name: "Log measurement" }).click()
 
   await expect(page).toHaveURL(`/entry?date=${getToday()}`)
-  await expect(page.getByLabel("Peso")).toBeVisible()
+  await expect(page.getByLabel("Weight")).toBeVisible()
   await expect(mainNav(page)).toHaveCount(0)
 
   await page.reload()
-  await expect(page.getByLabel("Peso")).toBeVisible()
+  await expect(page.getByLabel("Weight")).toBeVisible()
   await expect(mainNav(page)).toHaveCount(0)
 })
 
@@ -189,7 +189,7 @@ test("registration cancel returns to the previous screen", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
   await page.getByRole("link", { name: "Log measurement" }).click()
-  await page.getByRole("button", { name: "Cancelar" }).click()
+  await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page).toHaveURL("/history")
 })
@@ -222,21 +222,21 @@ test("registration opened from History returns there without growing history", a
   await expect(page).toHaveURL(/\/entry/)
   expect(await historyLength(page)).toBe(before)
 
-  await page.getByRole("button", { name: "Cancelar" }).click()
+  await page.getByRole("button", { name: "Cancel" }).click()
   await expect(page).toHaveURL("/history")
   expect(await historyLength(page)).toBe(before)
 })
 
-test("changing the date keeps the origin for Cancelar", async ({ page }) => {
+test("changing the date keeps the origin for Cancel", async ({ page }) => {
   await mockApi(page)
   await page.goto("/trends")
   await page.getByRole("link", { name: "Log measurement" }).click()
-  await page.getByRole("button", { name: "Dia anterior" }).click()
+  await page.getByRole("button", { name: "Previous day" }).click()
   await page.waitForURL(
     (url) =>
       url.pathname === "/entry" && url.searchParams.get("date") !== getToday(),
   )
-  await page.getByRole("button", { name: "Cancelar" }).click()
+  await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page).toHaveURL("/trends")
 })
