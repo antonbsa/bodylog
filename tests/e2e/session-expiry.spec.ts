@@ -1,5 +1,6 @@
 import { UnauthorizedError } from "../../infra/errors"
 import { expect, type Page, signedInSession, test } from "./fixtures"
+import { openEntry } from "./open-entry"
 
 async function signedIn(page: Page) {
   await page.route("**/api/auth/session", (route) =>
@@ -41,7 +42,7 @@ test("a 401 on a write returns to the login screen", async ({ page }) => {
           status: 404,
         }),
   )
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
   await page.getByLabel("Peso", { exact: true }).pressSequentially("725")
   await page.getByRole("button", { name: "Salvar" }).click()

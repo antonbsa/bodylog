@@ -1,4 +1,5 @@
 import { expect, type Page, signedInEnglishSession, test } from "./fixtures"
+import { expectEntryLoaded } from "./open-entry"
 
 const THEME_STORAGE_KEY = "bodylog-theme"
 
@@ -189,6 +190,7 @@ test("registration cancel returns to the previous screen", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
   await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
   await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page).toHaveURL("/history")
@@ -219,6 +221,7 @@ test("registration opened from History returns there without growing history", a
   const before = await historyLength(page)
 
   await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
   await expect(page).toHaveURL(/\/entry/)
   expect(await historyLength(page)).toBe(before)
 
@@ -231,6 +234,7 @@ test("changing the date keeps the origin for Cancel", async ({ page }) => {
   await mockApi(page)
   await page.goto("/trends")
   await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
   await page.getByRole("button", { name: "Previous day" }).click()
   await page.waitForURL(
     (url) =>

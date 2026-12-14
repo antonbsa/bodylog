@@ -5,6 +5,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import { openEntry } from "./open-entry"
 
 const CSV_HEADER =
   "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal"
@@ -316,7 +317,7 @@ test("the calendar week start choice changes the date picker's first column and 
 
   const firstWeekday = page.getByRole("dialog").locator("th").first()
 
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
   await expect(
     page.getByRole("dialog", { name: "Escolher data" }),
@@ -333,7 +334,7 @@ test("the calendar week start choice changes the date picker's first column and 
   await sundayStart.click()
   await expect(sundayStart).toHaveAttribute("aria-checked", "true")
 
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
   await expect(
     page.getByRole("dialog", { name: "Escolher data" }),
