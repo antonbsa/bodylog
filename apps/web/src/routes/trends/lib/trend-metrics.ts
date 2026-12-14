@@ -1,4 +1,5 @@
 import type { Language } from "@contracts/auth"
+import type { MessageKey, Translate } from "@/lib/language"
 import {
   jointCatalogEntry,
   METRIC_CATALOG,
@@ -40,7 +41,7 @@ export type TrendMetric = {
   changeUnit: string
   decimals: number
   key: TrendMetricKey
-  label: string
+  label: (t: Translate) => string
   /** Unit shown next to values. */
   unit: string
 }
@@ -60,7 +61,7 @@ export const TREND_METRICS: TrendMetric[] = (
 
 export const JOINT_PAIN_SELECTION = "jointPain"
 
-/** What the Métrica picker selects: a metric, or the joint pain group whose joint is picked apart. */
+/** What the metric picker selects: a metric, or the joint pain group whose joint is picked apart. */
 export type TrendSelection =
   | Exclude<TrendMetricKey, JointMetricKey>
   | typeof JOINT_PAIN_SELECTION
@@ -110,12 +111,15 @@ export function getTrendMetric(
 
 export type TrendPeriod = "14" | "30" | "90" | "365" | "all"
 
-export const TREND_PERIODS: Array<{ label: string; value: TrendPeriod }> = [
-  { label: "14d", value: "14" },
-  { label: "30d", value: "30" },
-  { label: "90d", value: "90" },
-  { label: "1 ano", value: "365" },
-  { label: "Tudo", value: "all" },
+export const TREND_PERIODS: Array<{
+  labelKey: MessageKey
+  value: TrendPeriod
+}> = [
+  { labelKey: "trends.period.14", value: "14" },
+  { labelKey: "trends.period.30", value: "30" },
+  { labelKey: "trends.period.90", value: "90" },
+  { labelKey: "trends.period.365", value: "365" },
+  { labelKey: "trends.period.all", value: "all" },
 ]
 
 /** Fewer in-window points than this show the "not enough data" card. */
@@ -265,7 +269,7 @@ export function getPeriodAverage(points: MetricPoint[]): number {
   return average(points.map((point) => point.value)) as number
 }
 
-/** Last week's average against the first; "Sem comparação" with fewer than two weeks. */
+/** Last week's average against the first; "No comparison" with fewer than two weeks. */
 export function getWindowChip(
   language: Language,
   weeks: WeeklyAverage[],

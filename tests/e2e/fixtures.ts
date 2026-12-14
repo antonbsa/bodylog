@@ -5,6 +5,7 @@ import {
   normalizeMeasurementFields,
 } from "../../domain/measurement-fields"
 import type {
+  Language,
   OptionalMeasurementField,
   SessionResponse,
 } from "../../contracts/auth"
@@ -44,16 +45,23 @@ export const signedInSession: SessionResponse = {
   },
 }
 
+/** `signedInSession` for an account in English, the language of the screens whose specs select by English text. */
+export const signedInEnglishSession: SessionResponse = {
+  user: { ...signedInSession.user, language: "en" },
+}
+
 /** Answers the session with the default fields minus `hidden`; call after the spec's own mock so it takes precedence. */
 export async function hideMeasurementFields(
   page: Page,
   hidden: OptionalMeasurementField[],
+  language: Language = signedInSession.user.language,
 ) {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
       body: JSON.stringify({
         user: {
           ...signedInSession.user,
+          language,
           measurementFields: DEFAULT_MEASUREMENT_FIELDS.filter(
             (field) => !hidden.includes(field),
           ),
@@ -68,12 +76,14 @@ export async function hideMeasurementFields(
 export async function showMeasurementFields(
   page: Page,
   shown: OptionalMeasurementField[],
+  language: Language = signedInSession.user.language,
 ) {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
       body: JSON.stringify({
         user: {
           ...signedInSession.user,
+          language,
           measurementFields: normalizeMeasurementFields([
             ...DEFAULT_MEASUREMENT_FIELDS,
             ...shown,

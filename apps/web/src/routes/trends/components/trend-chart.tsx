@@ -45,7 +45,7 @@ export function TrendChart({
   start,
   weeks,
 }: TrendChartProps) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -134,20 +134,24 @@ export function TrendChart({
             <span className="tabular-nums">
               {formatFixed(language, selected.value, decimals)} {unit}
             </span>{" "}
-            · média da semana{" "}
+            · {t("trends.chart.weekAverage")}{" "}
             <span className="tabular-nums">
               {formatFixed(language, selectedWeek.average, decimals)}
             </span>
           </>
         ) : (
-          "Toque no gráfico para ver os valores."
+          t("trends.chart.hint")
         )}
       </div>
 
       <div className="relative h-chart touch-pan-y" ref={hostRef}>
         <svg
           className="block h-chart w-full"
-          aria-label={`Gráfico de ${metric.label}, média ${formatFixed(language, average, decimals)} ${unit}`}
+          aria-label={t("trends.chart.label", {
+            metric: metric.label(t),
+            unit,
+            value: formatFixed(language, average, decimals),
+          })}
           data-testid="trend-chart"
           height={HEIGHT}
           onPointerDown={select}
@@ -281,12 +285,12 @@ export function TrendChart({
         </span>
         <span>
           <i className="mr-2 inline-block h-1 w-4 rounded-sm bg-primary align-middle" />
-          Média semanal
+          {t("trends.legend.weekly")}
         </span>
         {goalLine.length > 0 ? (
           <span>
             <i className="mr-2 inline-block w-4 border-t-2 border-dashed border-goal align-middle" />
-            Meta
+            {t("trends.legend.goal")}
           </span>
         ) : null}
       </div>

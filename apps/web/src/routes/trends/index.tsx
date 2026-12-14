@@ -10,7 +10,6 @@ import {
   formatWeekRange,
   getTodayIsoDate,
 } from "@/lib/date-format"
-import { JOINT_LABELS } from "@domain/joints"
 import type { JointKey } from "@contracts/measurements"
 import { getGoalLine } from "@/routes/trends/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
@@ -64,7 +63,7 @@ import { TrendChart } from "@/routes/trends/components/trend-chart"
 import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
 
 export function TrendsScreen() {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const [selected, setSelection] = useState<TrendSelection>("weightKg")
   const [selectedJoint, setJoint] = useState<JointKey>()
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
@@ -113,7 +112,7 @@ export function TrendsScreen() {
 
   return (
     <>
-      <PageTitle>Tendências</PageTitle>
+      <PageTitle>{t("trends.title")}</PageTitle>
 
       <div className="grid gap-3">
         <TrendMetricSheet
@@ -129,13 +128,13 @@ export function TrendsScreen() {
             onValueChange={(value) => setJoint(value as JointKey)}
             value={joint}
           >
-            <SelectTrigger aria-label="Articulação">
+            <SelectTrigger aria-label={t("trends.joint")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {recordedJoints.map((item) => (
                 <SelectItem key={item} value={item}>
-                  {JOINT_LABELS[item]}
+                  {t(`joint.${item}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -144,7 +143,7 @@ export function TrendsScreen() {
 
         {hasUnitChoice(metricKey) ? (
           <SegmentedControl
-            aria-label="Unidade"
+            aria-label={t("trends.unit")}
             onValueChange={(value) => setUnit(value as TrendUnit)}
             value={unit}
           >
@@ -157,13 +156,13 @@ export function TrendsScreen() {
         ) : null}
 
         <SegmentedControl
-          aria-label="Período"
+          aria-label={t("trends.period")}
           onValueChange={(value) => setPeriod(value as TrendPeriod)}
           value={period}
         >
           {TREND_PERIODS.map((item) => (
             <SegmentedControlItem key={item.value} value={item.value}>
-              {item.label}
+              {t(item.labelKey)}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
@@ -171,7 +170,7 @@ export function TrendsScreen() {
         {points === undefined ? (
           <Card
             aria-busy={!query.isError}
-            aria-label="Tendência"
+            aria-label={t("trends.card.trend")}
             asChild
             className={cn(
               "min-h-trend py-4",
@@ -190,7 +189,7 @@ export function TrendsScreen() {
                     type="button"
                     variant="secondary"
                   >
-                    Tentar de novo
+                    {t("common.retry")}
                   </Button>
                 </div>
               ) : (
@@ -202,17 +201,23 @@ export function TrendsScreen() {
             </section>
           </Card>
         ) : !hasEnough ? (
-          <Card aria-label="Sem dados suficientes" asChild className="py-4">
+          <Card
+            aria-label={t("trends.card.notEnough")}
+            asChild
+            className="py-4"
+          >
             <section>
               <div className="grid h-chart place-items-center px-3 text-center text-base text-muted-foreground">
                 <div>
-                  Ainda não há dados suficientes para este período.
+                  {t("trends.notEnough")}
                   {window.firstDate ? (
                     <>
                       <br />
                       <span className="text-sm">
-                        {metric.label} tem registros desde{" "}
-                        {formatDayMonth(language, window.firstDate)}.
+                        {t("trends.notEnough.since", {
+                          date: formatDayMonth(language, window.firstDate),
+                          metric: metric.label(t),
+                        })}
                       </span>
                     </>
                   ) : null}
@@ -222,12 +227,16 @@ export function TrendsScreen() {
           </Card>
         ) : (
           <>
-            <Card aria-label="Resumo do período" asChild className="py-4">
+            <Card
+              aria-label={t("trends.card.summary")}
+              asChild
+              className="py-4"
+            >
               <section>
                 <div className="flex items-end justify-between gap-3">
                   <div>
                     <span className="mb-1 block text-xs text-muted-foreground">
-                      Média no período
+                      {t("trends.periodAverage")}
                     </span>
                     <span className="text-2xl font-semibold tracking-tight">
                       <span className="tabular-nums">
@@ -244,7 +253,7 @@ export function TrendsScreen() {
                   </div>
                   <div className="text-right">
                     <span className="mb-1 block text-xs text-muted-foreground">
-                      1ª vs última semana
+                      {t("trends.firstVsLast")}
                     </span>
                     <VariationBadge chip={chip} />
                   </div>
@@ -252,7 +261,7 @@ export function TrendsScreen() {
               </section>
             </Card>
 
-            <Card aria-label="Gráfico" asChild className="py-4">
+            <Card aria-label={t("trends.card.chart")} asChild className="py-4">
               <section>
                 <TrendChart
                   end={window.end}
@@ -265,9 +274,10 @@ export function TrendsScreen() {
                 />
                 {window.clipped && window.firstDate ? (
                   <p className="mt-3 text-xs text-muted-foreground">
-                    {metric.label} só tem registros desde{" "}
-                    {formatDayMonth(language, window.firstDate)}; períodos
-                    maiores mostram o mesmo trecho.
+                    {t("trends.clipped", {
+                      date: formatDayMonth(language, window.firstDate),
+                      metric: metric.label(t),
+                    })}
                   </p>
                 ) : null}
               </section>
@@ -276,7 +286,7 @@ export function TrendsScreen() {
             <Card data-slot="weekly-table">
               <Collapsible>
                 <CollapsibleTrigger className="group flex min-h-tap w-full items-center justify-between px-1 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                  Ver médias semanais como tabela
+                  {t("trends.table.toggle")}
                   <CaretDown
                     aria-hidden="true"
                     className="transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
@@ -289,13 +299,13 @@ export function TrendsScreen() {
                     <thead>
                       <tr>
                         <th className={cn(cellClass, headClass)} scope="col">
-                          Semana
+                          {t("trends.table.week")}
                         </th>
                         <th className={cn(cellClass, headClass)} scope="col">
-                          Média
+                          {t("trends.table.average")}
                         </th>
                         <th className={cn(cellClass, headClass)} scope="col">
-                          Dias
+                          {t("trends.table.days")}
                         </th>
                       </tr>
                     </thead>

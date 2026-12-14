@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { translatorFor } from "../../apps/web/src/lib/language"
 import { formatFixed } from "../../apps/web/src/lib/number-format"
 import { getVariationChip } from "../../apps/web/src/lib/dashboard-summary"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
@@ -88,7 +89,9 @@ describe("getMetricPoints", () => {
 
 describe("metrics and units", () => {
   it("offers the metrics in screen order, the body-state scales last and no flag", () => {
-    expect(TREND_METRICS.map((item) => item.label)).toEqual([
+    expect(
+      TREND_METRICS.map((item) => item.label(translatorFor("pt-BR"))),
+    ).toEqual([
       "Peso",
       "Gordura",
       "Músculo",
@@ -480,9 +483,12 @@ describe("joint pain trends", () => {
     expect(getMetricPoints(points, "jointPain:kneeRight")).toEqual(
       values(["2026-11-01", 2], ["2026-11-02", 4]),
     )
-    expect(getTrendMetric("jointPain:kneeRight", "%").label).toBe(
-      "Dor · Joelho direito",
-    )
+    expect(
+      getTrendMetric("jointPain:kneeRight", "%").label(translatorFor("pt-BR")),
+    ).toBe("Dor · Joelho direito")
+    expect(
+      getTrendMetric("jointPain:kneeRight", "%").label(translatorFor("en")),
+    ).toBe("Pain · Right knee")
   })
 
   it("shows the joint metrics only when the joint pain field is enabled", () => {

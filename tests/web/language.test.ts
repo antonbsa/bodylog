@@ -58,6 +58,8 @@ describe("Spanish catalog", () => {
     "settings.import.result",
     "settings.import.resultWithSkipped",
     "settings.tokens.tokenLabel",
+    "week.day.sat",
+    "overview.target.reach",
   ])
 
   it("translates every key instead of mirroring English", () => {

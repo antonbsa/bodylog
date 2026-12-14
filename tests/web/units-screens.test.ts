@@ -203,7 +203,7 @@ describe("screens in lb and in", () => {
     expect(overview.weight.unit).toBe("lb")
     expect(overview.weight.average).toBe("180.5")
     expect(overview.weight.target).toBe("160.0 lb")
-    expect(overview.weight.remaining).toBe("Faltam 20.5 lb")
+    expect(overview.weight.remaining).toBe("20.5 lb to go")
   })
 
   const points: TrendPoint[] = [

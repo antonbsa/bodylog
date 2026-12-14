@@ -30,8 +30,8 @@ const DETAILED_FLAG_ICON_SIZE = 12
 
 /** The flags History marks on a day, in display order. */
 const FLAG_MARKERS = [
-  { key: "offProtocol", label: "Pesagem fora do padrão", Icon: Flag },
-  { key: "sick", label: "Doente", Icon: Thermometer },
+  { Icon: Flag, key: "offProtocol", labelKey: "history.flag.offProtocol" },
+  { key: "sick", labelKey: "history.flag.sick", Icon: Thermometer },
 ] as const
 
 type FlagMarker = (typeof FLAG_MARKERS)[number]
@@ -56,8 +56,8 @@ function Cell({ unit, value }: { unit: string; value: number | null }) {
 }
 
 const SIMPLE_OPTIONAL_COLUMNS = [
-  { key: "bodyFatPercentage", label: "Gordura" },
-  { key: "musclePercentage", label: "Músculo" },
+  { key: "bodyFatPercentage", labelKey: "metric.bodyFatPercentage" },
+  { key: "musclePercentage", labelKey: "metric.musclePercentage" },
 ] as const
 
 /** The columns the account sees in each view, with the grid that fits them. */
@@ -119,7 +119,7 @@ function DetailedValue({
   )
 }
 
-/** Pinned "Média" block; it carries the column headings so they stay next to their values while scrolling. `averages` null means loading: values become skeletons. */
+/** Pinned average block; it carries the column headings so they stay next to their values while scrolling. `averages` null means loading: values become skeletons. */
 export function WeekAverages({
   averages,
   enabled,
@@ -129,6 +129,7 @@ export function WeekAverages({
   enabled: readonly OptionalMeasurementField[]
   view: HistoryView
 }) {
+  const { t } = useLanguage()
   const detailed = view === "detailed"
   const units = useUnits()
   const columns = getHistoryColumns(enabled, units)
@@ -160,7 +161,7 @@ export function WeekAverages({
                   className="text-right font-medium whitespace-nowrap"
                   key={column.key}
                 >
-                  {column.label}
+                  {column.label(t)}
                   <small className="block text-xs font-normal opacity-80">
                     {column.unit}
                   </small>
@@ -170,10 +171,10 @@ export function WeekAverages({
           ) : (
             <>
               <span />
-              <span className="text-right">Peso</span>
+              <span className="text-right">{t("metric.weightKg")}</span>
               {columns.simple.map((column) => (
                 <span className="text-right" key={column.key}>
-                  {column.label}
+                  {t(column.labelKey)}
                 </span>
               ))}
               <span />
@@ -196,7 +197,7 @@ export function WeekAverages({
               detailed ? "text-xs" : "text-sm",
             )}
           >
-            Média
+            {t("history.average")}
           </span>
           {detailed
             ? columns.detailed.map((column) =>
@@ -257,7 +258,7 @@ function DetailedDate({
   flags: readonly FlagMarker[]
   hasNotes: boolean
 }) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const [weekday, dayMonth] = formatRowDate(language, date).split(" ")
 
   return (
@@ -272,13 +273,13 @@ function DetailedDate({
               className="ml-1 inline-block size-1 rounded-full bg-muted-foreground"
               data-slot="note-dot"
             />
-            <span className="sr-only">Com anotação</span>
+            <span className="sr-only">{t("history.hasNote")}</span>
           </>
         ) : null}
-        {flags.map(({ Icon, label }) => (
-          <span className="ml-0.5 inline-block align-middle" key={label}>
+        {flags.map(({ Icon, labelKey }) => (
+          <span className="ml-0.5 inline-block align-middle" key={labelKey}>
             <Icon aria-hidden size={DETAILED_FLAG_ICON_SIZE} />
-            <span className="sr-only">{label}</span>
+            <span className="sr-only">{t(labelKey)}</span>
           </span>
         ))}
       </small>
@@ -301,7 +302,7 @@ export function HistoryWeekCard({
   view: HistoryView
   week: HistoryWeek
 }) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const units = useUnits()
   const { averages, measurementCount, weekEndDate, weekStartDate } =
     week.summary
@@ -316,7 +317,10 @@ export function HistoryWeekCard({
           {formatWeekRange(language, weekStartDate, weekEndDate)}
         </h2>
         <span
-          aria-label={`${measurementCount} de ${WEEKLY_TARGET_DAYS} dias registrados`}
+          aria-label={t("week.recordedDays", {
+            count: measurementCount,
+            total: WEEKLY_TARGET_DAYS,
+          })}
           className="font-medium text-muted-foreground tabular-nums"
           data-slot="history-week-count"
         >
@@ -389,12 +393,14 @@ export function HistoryWeekCard({
                       {measurement.notes ? (
                         <>
                           <Note aria-hidden size={MARKER_ICON_SIZE} />
-                          <span className="sr-only">Com anotação</span>
+                          <span className="sr-only">
+                            {t("history.hasNote")}
+                          </span>
                         </>
                       ) : null}
                     </span>
                   ) : null}
-                  {columns.flags.map(({ Icon, key, label }) => (
+                  {columns.flags.map(({ Icon, key, labelKey }) => (
                     <span
                       className="grid size-4.5 place-items-center"
                       key={key}
@@ -402,7 +408,7 @@ export function HistoryWeekCard({
                       {measurement[key] ? (
                         <>
                           <Icon aria-hidden size={MARKER_ICON_SIZE} />
-                          <span className="sr-only">{label}</span>
+                          <span className="sr-only">{t(labelKey)}</span>
                         </>
                       ) : null}
                     </span>

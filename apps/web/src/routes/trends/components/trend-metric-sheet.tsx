@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet"
 import type { TrendPoint } from "@contracts/trends"
 import { filterShownMetrics } from "@/lib/measurement-fields"
-import { JOINT_KEYS, JOINT_PAIN_LABEL } from "@domain/joints"
+import { JOINT_KEYS } from "@domain/joints"
 import { formatFixed } from "@/lib/number-format"
 import { useUnits } from "@/hooks/use-units"
 import type { Units } from "@/lib/units"
@@ -75,28 +75,33 @@ export function TrendMetricSheet({
   selection,
   unit,
 }: TrendMetricSheetProps) {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const units = useUnits()
   const [open, setOpen] = useState(false)
   const recordedJoints = getRecordedJoints(points)
   const items: Array<{ key: TrendSelection; label: string }> = [
     ...TREND_METRICS.map(({ key, label }) => ({
       key: key as TrendSelection,
-      label,
+      label: label(t),
     })),
     ...(recordedJoints.length > 0
-      ? [{ key: JOINT_PAIN_SELECTION, label: JOINT_PAIN_LABEL } as const]
+      ? [
+          {
+            key: JOINT_PAIN_SELECTION,
+            label: t("metric.jointPain"),
+          } as const,
+        ]
       : []),
   ]
   const currentLabel =
-    items.find((item) => item.key === selection)?.label ?? "Peso"
+    items.find((item) => item.key === selection)?.label ?? t("metric.weightKg")
 
   return (
     <Sheet onOpenChange={setOpen} open={open}>
       <SheetTrigger asChild>
         <button
           aria-haspopup="dialog"
-          aria-label={`Métrica: ${currentLabel}`}
+          aria-label={t("trends.sheet.current", { metric: currentLabel })}
           className="flex min-h-control w-full items-center gap-3 rounded-xl border border-border bg-card pr-3 pl-4 text-left text-base font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           type="button"
         >
@@ -105,9 +110,9 @@ export function TrendMetricSheet({
         </button>
       </SheetTrigger>
       <SheetContent aria-describedby={undefined}>
-        <SheetTitle>Métrica</SheetTitle>
+        <SheetTitle>{t("trends.sheet.title")}</SheetTitle>
         <div
-          aria-label="Métrica"
+          aria-label={t("trends.sheet.title")}
           className="flex flex-col gap-1"
           onKeyDown={moveFocus}
           role="radiogroup"
@@ -116,7 +121,10 @@ export function TrendMetricSheet({
             // Joint pain summarizes how many joints have a level instead of one value.
             const summary =
               item.key === JOINT_PAIN_SELECTION
-                ? `${recordedJoints.length} de ${JOINT_KEYS.length}`
+                ? t("trends.sheet.jointCount", {
+                    count: recordedJoints.length,
+                    total: JOINT_KEYS.length,
+                  })
                 : formatLastValue(language, item.key, points, unit, units)
             const isCurrent = item.key === selection
 
@@ -150,7 +158,7 @@ export function TrendMetricSheet({
           })}
         </div>
         <p className="mx-3 text-right text-xs text-muted-foreground">
-          Último registro
+          {t("trends.sheet.lastRecord")}
         </p>
       </SheetContent>
     </Sheet>
