@@ -13,7 +13,7 @@ People who weigh themselves on a bioimpedance scale most days and want a private
 ## Alternatives
 
 - **The spreadsheet.** Storage and formulas work, but logging and reading the week on a phone are slow, which is why BodyLog replaces it. Its history imports from CSV, so nothing is lost by switching.
-- **The scale's own app.** It records readings, but it keeps them inside the vendor's account, shows them day by day instead of as weekly averages against the previous week, and has no export the user controls.
+- **The scale's own app.** It records readings, but it keeps them inside the vendor's account and is built around single readings rather than weekly averages against the previous week.
 - **Doing nothing.** Without a record there is no trend, only the number on today's screen.
 
 ## Value Proposition
@@ -105,7 +105,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 ### Goals
 
-- An account has at most one active goal. Maintain takes a tolerance and no deadline or pace; Lose and Gain take no pace, a deadline or a weekly rate, never both. The app never suggests a target, deadline or rate.
+- An account has at most one active goal. Maintain takes a tolerance and no deadline or pace; Lose and Gain take no pace, a deadline or a weekly rate, but never a deadline and a rate together. The app never suggests a target, deadline or rate.
 - A goal can't be created before the account has a weight record, because its start reference is the 7-day average ending on the start date.
 - Changing a goal's targets with a later start closes the active goal the day before and opens a new one, so the history of past goals is kept; ending a goal also keeps it.
 
