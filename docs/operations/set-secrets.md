@@ -29,8 +29,7 @@ Use this page to create or rotate the Worker secrets of a deployed environment. 
    npx wrangler secret put VAPID_PRIVATE_KEY --env <env>
    ```
 
-5. **Preview's redirect URIs.** For preview, the GitHub callback is the preview Worker's `workers.dev` URL plus `/api/auth/github/callback`, and the Google redirect URI that URL plus `/api/auth/google/callback`. For production they are `https://bodylog.antonbsa.dev/api/auth/github/callback` and `.../google/callback`.
-6. **Retire old secrets.** `APP_PASSWORD` and `SESSION_SECRET` are no longer read. Once the release that removes them is deployed, delete them:
+5. **Retire old secrets.** `APP_PASSWORD` and `SESSION_SECRET` are no longer read. Once the release that removes them is deployed, delete them (**destructive:** the secret is gone for good):
 
    ```sh
    npx wrangler secret delete <NAME> --env <env>

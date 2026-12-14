@@ -52,7 +52,7 @@ The six secrets are required in preview and production: each deploy runs `npm ru
 | `B2_ENDPOINT`           | variable | `backup-d1.yaml`            | The bucket's S3 endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com` | as above                                                      |
 | `B2_REGION`             | variable | `backup-d1.yaml`            | The region part of the endpoint, such as `us-west-004`                                     | as above                                                      |
 
-The backup's `age` private key is not a GitHub or Cloudflare secret: it lives only in the owner's password manager, and only its public key is committed, in `infra/backups/age-recipient.txt`. Losing the private key makes every dump unreadable.
+The backup's `age` private key is not a GitHub or Cloudflare secret: it lives only in the owner's password manager, and only its public key is committed, in `infra/backups/age-recipient.txt`. Losing the private key makes every dump unreadable. To rotate it, commit the new public key; dumps made before the change still need the old private key until the bucket's 30-day retention drops them.
 
 ## Wrangler Configuration
 
@@ -60,6 +60,7 @@ The backup's `age` private key is not a GitHub or Cloudflare secret: it lives on
 
 - The top level is local dev only: worker `bodylog-dev`, and the `bodylog-dev` D1 binding with a placeholder `database_id`, so an accidental `--remote` without `--env` cannot reach deployed data. Assets stay out of it because `wrangler dev` fails when `apps/web/dist` is missing.
 - `[env.production]` and `[env.preview]` each re-declare everything they need (name, observability, D1 binding, assets), because named environments don't inherit vars or bindings. A change to one's vars, assets or bindings is repeated in the other.
+- The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker derives OAuth callbacks from the Vite origin even though it listens on 8787.
 - The cron trigger (`* * * * *`, the daily reminder job) exists only in production.
 - `[env.e2e]` is never deployed: `npm run test:e2e:api` runs it locally.
 - `not_found_handling = "single-page-application"` serves `index.html` for client routes such as `/history`. `run_worker_first = ["/api/*", "/import-format.md", "/mcp"]` sends every API request, including unknown ones, to the Worker for a JSON answer; the last two live outside `/api/*`, where the SPA fallback would otherwise win. `apps/web/public/_headers` keeps `Cache-Control: no-cache` on `/` and `/index.html`.

@@ -26,7 +26,7 @@ flowchart LR
 
 ### Backups
 
-- A scheduled workflow exports production every day, imports the dump into a throwaway database to prove it is not empty, encrypts it to a public key and uploads it to a private Backblaze bucket, which deletes each dump after 30 days ([ADR 0042](../decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md)).
+- A scheduled workflow exports production every day at 06:17 UTC (03:17 in São Paulo; it can also be dispatched by hand, and runs never overlap), imports the dump into a throwaway database to prove it is not empty, encrypts it to a public key and uploads it to a private Backblaze bucket, which deletes each dump after 30 days ([ADR 0042](../decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md)).
 - Two recovery objectives follow: a bad write or migration recovers to the minute with D1 Time Travel, and losing the database or the Cloudflare account recovers to at most 24 hours back. Preview is not backed up.
 - Users have a third copy of their own: the CSV export.
 

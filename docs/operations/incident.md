@@ -11,10 +11,10 @@ Use this page when production is broken, wrong or losing data. It leads with the
 
 Stop the damage first; find the cause afterwards.
 
-1. **A bad release.** Publish a new release whose tag points at the last good commit ([Cut a release](cut-a-release.md)). The release deploy re-runs the checks, so this takes minutes. If the release also ran a migration that damaged data, do step 3 as well.
-2. **The daily reminder misfires.** Disable the cron: set `crons = []` under `[env.production.triggers]` in `apps/api/wrangler.toml` and deploy by hand ([Deploy manually](deploy-manually.md)). The trigger exists only in production. Restore the line afterwards.
+1. **A bad release.** Publish a new release, with the next patch version, whose target is the last good commit ([Cut a release](cut-a-release.md)). The release deploy re-runs the checks, so this takes minutes. If the release also ran a migration that damaged data, do step 3 as well.
+2. **The daily reminder misfires.** Disable the cron: set `crons = []` under `[env.production.triggers]` in `apps/api/wrangler.toml` and deploy by hand ([Deploy manually](deploy-manually.md)). Restore the line afterwards.
 3. **Data is wrong or missing.** Restore the database to just before the damage: [Restore to a point in time](restore-to-a-point-in-time.md) within 30 days, [Undo a bad migration](undo-a-bad-migration.md) after a bad release, or [Restore from the off-site dump](restore-from-the-off-site-dump.md) when the database or the account is gone.
-4. **A secret leaked.** Create a new value at the provider, then set it with `npx wrangler secret put <NAME> --env production` ([Set an environment's secrets](set-secrets.md)). Rotating an OAuth client secret signs nobody out, since sessions live in D1; changing `VAPID_PUBLIC_KEY` invalidates every reminder subscription.
+4. **A secret leaked.** Create a new value at the provider, then set it with `npx wrangler secret put <NAME> --env production` ([Set an environment's secrets](set-secrets.md)). What each rotation affects is in the Check of that page.
 5. **Look where it broke.**
 
    | Look at                                                                            | Shows                                                  |

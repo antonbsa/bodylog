@@ -24,7 +24,7 @@ Use this page when the production database is deleted or the Cloudflare account 
    npx wrangler d1 create bodylog-prod
    ```
 
-4. **Import.** From `apps/api`. The dump includes `d1_migrations`, so a later `npx wrangler d1 migrations apply DB --env production --remote` applies only the migrations newer than the dump.
+4. **Import.** **Writes to production:** it fills the new database. From `apps/api`. The dump includes `d1_migrations`, so a later `npx wrangler d1 migrations apply DB --env production --remote` applies only the migrations newer than the dump.
 
    ```sh
    npx wrangler d1 execute DB --remote --env production --file=dump.sql
