@@ -1,9 +1,10 @@
 # Documentation
 
-Pick the page that matches what you're doing.
+The [case study](case-study.md) covers BodyLog on one page; every page below goes deeper on one part of it. Pick the one that matches what you're doing.
 
 ## Understand
 
+- **[Case study](case-study.md)**: the whole project in ten minutes; start here to judge it as a whole.
 - **[Product](product.md)**: why BodyLog exists, who it is for, how it behaves, what it deliberately doesn't do and how it keeps running.
 - **[UI direction](product/ui-direction.md)**: how each screen looks and behaves, with the approved [prototype](product/prototype/mobile-redesign.html) as the visual reference.
 - **[Architecture](architecture/overview.md)**: how the app works end to end and why: constraints, stack, components, the main paths, trade-offs, limits, security and recovery.

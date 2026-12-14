@@ -21,6 +21,17 @@ BodyLog replaces a spreadsheet: log the morning's scale readings in a few taps o
 - CSV import from the old spreadsheet and CSV export for backup.
 - Installable PWA with GitHub and Google sign-in and a private history per account, served by one Cloudflare Worker with D1.
 
+In use. Try it at [bodylog.antonbsa.dev](https://bodylog.antonbsa.dev).
+
+## Engineering Highlights
+
+- One Cloudflare Worker serves the API and the web app, so there is one origin, no CORS and a first-party session cookie.
+- Sign-in is OAuth only, with sessions in D1 and every query bound to one account, because sign-up is open and the data is personal.
+- Merges deploy to a preview environment and only a published release reaches production, with a daily encrypted off-site backup.
+- An AI agent can read an account's data through a read-only MCP server and collector route behind personal tokens.
+
+The [case study](docs/case-study.md) covers the problem, the constraints, the design and its trade-offs on one page.
+
 ## Quickstart
 
 ```sh
@@ -36,11 +47,14 @@ Open `http://localhost:5173` and tap **Sign in as dev** to sign in as the local 
 
 ## Documentation
 
+- [Case study](docs/case-study.md): the whole project on one page
 - [Product](docs/product.md): what it is for, how it behaves, what it deliberately doesn't do and how it keeps running
 - [Architecture](docs/architecture/overview.md): how it works end to end and why, with a page per subsystem
 - [All documentation](docs/README.md): guides, operations, reference, decisions and history
 
-Executable work is tracked as GitHub issues; conventions for coding agents live in [`AGENTS.md`](AGENTS.md).
+## Contributing
+
+BodyLog is maintained by [@antonbsa](https://github.com/antonbsa). Issues are welcome; pull requests are best discussed in an issue first. Executable work is tracked as GitHub issues and described in [how the project is run](docs/architecture/project-process.md); conventions for coding agents live in [`AGENTS.md`](AGENTS.md).
 
 ## License
 
