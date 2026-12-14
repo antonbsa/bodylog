@@ -15,7 +15,7 @@ Releases are tagged `vMAJOR.MINOR.PATCH`, starting at `v0.2.0`; the tag is the v
 
 1. Check that the `main` commit to ship deployed to preview and works there.
 2. Pick the next version: patch for fixes only, minor for new behavior or a migration.
-3. In `CHANGELOG.md`, rename `Unreleased` to the version and today's date, add a new empty `Unreleased` above it and update the compare links at the bottom. Entries are added by each user-visible PR, so this step only renames; fix any entry that is missing or reads as a commit subject.
+3. In `CHANGELOG.md`, rename `Unreleased` to the version and today's date, re-add an empty `Unreleased` heading above it and update the compare links at the bottom. Entries are added by each user-visible PR, so this step only renames; fix any entry that is missing or reads as a commit subject.
 4. Draft the release on that commit, with notes generated from the merged PRs:
 
    ```sh
