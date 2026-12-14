@@ -44,7 +44,7 @@ GITHUB_CLIENT_SECRET="..."
 
 For Google, add `http://localhost:5173/api/auth/google/callback` as an **Authorized redirect URI** of an OAuth client and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` the same way.
 
-`wrangler dev` loads `.env.local` after `.env.development`, so these replace the placeholders. Without them, **Entrar com GitHub** reaches GitHub with a placeholder client id and GitHub rejects it.
+`wrangler dev` loads `.env.local` after `.env.development`, so these replace the placeholders. Without them, **Sign in with GitHub** reaches GitHub with a placeholder client id and GitHub rejects it.
 
 The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker sees the Vite origin and derives that callback even though it listens on 8787. Vite runs with `strictPort`, so the port only changes when `npm run dev` moves an extra instance to 5183 and up, where GitHub and Google sign-in fail on the unregistered callback: use **Sign in as dev** there. GitHub sign-in doesn't work from a phone via `dev:lan` (the callback stays on localhost): use **Sign in as dev** there and test GitHub sign-in on preview.
 
