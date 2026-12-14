@@ -24,7 +24,7 @@ Pick the page that matches what you're doing.
 - **[API contract](reference/api-contract.md)**: the HTTP surface: auth rules, error shape and an endpoint table pointing to each route's contracts.
 - **[Database](reference/database.md)**: the D1 tables, how they relate, their unique keys and the session lifecycle.
 - **[Measurements](reference/measurements.md)**: the measurement fields and limits, the derived values, the weekly average and comparison rules, and the CSV format.
-- **[Glossary](../GLOSSARY.md)**: the domain terms: Measurement, Derived values, Week, Current week, Comparison week, Variation, Percentage points.
+- **[Glossary](../GLOSSARY.md)**: the domain terms, grouped as accounts, reminders, goals, screens, measurements, weeks and changes.
 - **[Project history](history.md)**: how the app got to its current shape: the spreadsheet replacement and the mobile redesign.
 
 ## Record

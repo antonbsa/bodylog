@@ -41,4 +41,4 @@ An interactive HTML prototype with fake data, now [`product/prototype/mobile-red
 
 ## Since Then
 
-Parent issue #32 aligns delivery and the repo workflow with `antonbsa/twitch-radar`: the API Worker serves the web app (`0040-serve-the-web-app-from-the-api-worker.md`), CI split into reusable workflows, nested `AGENTS.md` files with guard hooks, these docs organized by reader moment, and, still ahead, a preview environment with release-gated production deploys and daily encrypted D1 backups.
+Parent issue #32 aligns delivery and the repo workflow with `antonbsa/twitch-radar`: the API Worker serves the web app (`0040-serve-the-web-app-from-the-api-worker.md`), CI split into reusable workflows, nested `AGENTS.md` files with guard hooks, these docs organized by reader moment, a preview environment with release-gated production deploys (`0041-release-gated-production-deploys-with-a-preview-environment.md`) and daily encrypted D1 backups (`0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md`).

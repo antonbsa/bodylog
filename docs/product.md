@@ -1,6 +1,6 @@
 # Product
 
-BodyLog is a personal, mobile-first PWA for logging daily bioimpedance scale readings and reading weekly progress at a glance. It replaces a Google Sheets spreadsheet for one user, the project owner. How the screens look is in [UI direction](product/ui-direction.md); ideas outside the current scope are in [future ideas](product/future-ideas.md).
+BodyLog is a personal, mobile-first PWA for logging daily bioimpedance scale readings and reading weekly progress at a glance. It replaces a Google Sheets spreadsheet. How the screens look is in [UI direction](product/ui-direction.md); ideas outside the current scope are in [future ideas](product/future-ideas.md).
 
 ## The Problem
 
@@ -10,7 +10,7 @@ The owner records bioimpedance scale measurements under similar daily conditions
 
 ## Who It's For
 
-The initial and only target user is the project owner. The app does not support multiple users.
+The app was built for its owner, who tracked daily bioimpedance readings in a spreadsheet; anyone can now sign in and keep a private history of their own.
 
 ## Goal
 
@@ -59,7 +59,7 @@ The authenticated app has four screens behind a bottom tab bar (Home, History, T
 ### Read the Week on Home
 
 1. The authenticated user opens the app on Home.
-2. The "Últimos 7 dias" card shows the 7-day weight average and, with an active goal, the remaining distance, the status and a progress track from the start to the target; without a goal it offers "Definir meta", and an account with no record offers "Registrar hoje".
+2. The "Last 7 days" card shows the 7-day weight average and, with an active goal, the remaining distance, the status and a progress track from the start to the target; without a goal it offers "Set goal", and an account with no record offers "Log today".
 3. The "Esta semana" block shows the current week averages and their variation against the previous full week, in a neutral tone, or green and amber against an active goal (`0031-use-neutral-variation-color.md`, ADR 0054).
 4. Its header shows the recorded days as seven day dots and the count against the 7-day target, plus the comparison week and its count (`0035-use-seven-day-weekly-target.md`).
 
@@ -77,7 +77,7 @@ The authenticated app has four screens behind a bottom tab bar (Home, History, T
 
 ### Edit a Measurement by Date
 
-1. The user opens the Entry screen from a History row, from "Editar" on Home, or by changing the date on the Entry screen.
+1. The user opens the Entry screen from a History row, from "Edit" on Home, or by changing the date on the Entry screen.
 2. The system checks whether a record exists for that date.
 3. If a record exists, the form is populated with existing values.
 4. The user changes values.
@@ -128,11 +128,11 @@ The authenticated app has four screens behind a bottom tab bar (Home, History, T
 
 ### Set a Weight Goal
 
-1. The user opens the "Meta" section in Settings and taps "Definir meta", which opens the goal page.
-2. The user picks Perder, Ganhar or Manter and a target weight; Manter also takes a tolerance and starts with the current weight as its target, and Perder and Ganhar can take no pace, a deadline (picked in the same calendar as Entry, future days only, though an expired deadline can be kept when editing) or a weekly rate.
+1. The user opens the "Goal" section in Settings and taps "Set goal", which opens the goal page.
+2. The user picks Lose, Gain or Maintain and a target weight; Maintain also takes a tolerance and starts with the current weight as its target, and Lose and Gain can take no pace, a deadline (picked in the same calendar as Entry, future days only, though an expired deadline can be kept when editing) or a weekly rate.
 3. The user can fill optional secondary targets for body fat, muscle and waist; an empty one is no target.
 4. On saving, the system takes the 7-day average of each targeted metric as the start reference; with no measurement yet it asks the user to log one first, while a secondary target never needs a record of its metric.
-5. The goal starts today unless the user picks an earlier "Início da meta" (from the first weight record and after the previous goal ended); editing a goal keeps its start by default and opens a new version only when its targets change and it starts later, and "Encerrar meta" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
+5. The goal starts today unless the user picks an earlier "Goal start" (from the first weight record and after the previous goal ended); editing a goal keeps its start by default and opens a new version only when its targets change and it starts later, and "End goal" ends the goal after a confirmation, keeping its history (`0054-weight-goal-with-optional-secondary-targets.md`).
 
 ### Receive the Daily Reminder
 
@@ -278,8 +278,8 @@ The system must provide a dashboard as the main screen.
 - The dashboard shows current week averages for weight and for each of body fat, muscle, waist, sleep, disposition, energy and alcohol that the account shows (ADR 0052, ADR 0053).
 - If the current week has no records yet, the dashboard summary cards show empty values (`-`) instead of another week's metrics.
 - The dashboard shows comparison against the previous week.
-- The dashboard opens with the "Últimos 7 dias" card: the weight average over today and the six days before it (a dash when none is recorded). With an active goal it adds the remaining distance, the status (Adiantado, No ritmo, Atrasado, Na faixa, Fora da faixa, Prazo encerrado, Meta atingida, or the distance alone) with an icon, in green, amber or neutral, and a track from the start to the target marking the average and today's expected value (Manter: the tolerance band; a Manter secondary is a floor for muscle or a ceiling for body fat and waist), plus a compact row per secondary target (gordura, músculo, cintura) with its own 7-day average, target, small track and status icon; without a goal it shows a discreet "Definir meta" link to the goal page (ADR 0054).
-- An account with no record at all sees a message and a "Registrar hoje" button in that card; otherwise the measurement form opens from the central add button.
+- The dashboard opens with the "Last 7 days" card: the weight average over today and the six days before it (a dash when none is recorded). With an active goal it adds the remaining distance, the status (Ahead, On pace, Behind, In range, Out of range, Deadline passed, Goal reached, or the distance alone) with an icon, in green, amber or neutral, and a track from the start to the target marking the average and today's expected value (Maintain: the tolerance band; a Maintain secondary is a floor for muscle or a ceiling for body fat and waist), plus a compact row per secondary target (body fat, muscle, waist) with its own 7-day average, target, small track and status icon; without a goal it shows a discreet "Set goal" link to the goal page (ADR 0054).
+- An account with no record at all sees a message and a "Log today" button in that card; otherwise the measurement form opens from the central add button.
 - The dashboard is mobile-first.
 - The authenticated app uses separate screens (Home, History, Trends, Settings) with a bottom tab bar (ADR 0033).
 - The measurement form is a full-screen route opened from the central add button or from a history row.
@@ -344,7 +344,7 @@ The system must be installable as a basic PWA.
 - The app has a manifest.
 - The app has basic icons.
 - The app can be installed on a smartphone.
-- Offline-first support is not required.
+- Offline use is intended and pending #157; the app does not work offline yet.
 
 ---
 
@@ -359,7 +359,7 @@ The system must present the interface using the documented UI direction.
 - Settings lets the user start the date picker calendar on Monday (default) or Sunday; the choice is kept on the device and does not change how weeks are calculated.
 - Numbers and dates use `Intl` formatting for the UI language (`72.4` and `MM/DD/YYYY` in English, `72,4` and `DD/MM/YYYY` in pt-BR and es), and weight and lengths display in the account's units, kg or lb and cm or in (ADR 0056, ADR 0057).
 - Empty summary values display `-`.
-- The history screen displays a "Nenhuma medida ainda." message with a "Registrar hoje" action when no records exist.
+- The history screen displays a "No measurements yet." message with a "Log today" action when no records exist.
 - The UI includes loading, empty, error, disabled, and submitting states where applicable.
 - The UI avoids strong gradients, heavy glassmorphism, gamified fitness visuals, floating AI assistant patterns, and generic motivational copy.
 
@@ -407,16 +407,16 @@ The system must let the user define one weight goal with optional secondary targ
 
 #### Acceptance Criteria
 
-- Settings has a "Meta" section: without a goal it offers "Definir meta"; with one it shows the type, target, tolerance or pace and secondary targets, with "Editar" and "Encerrar meta" after a confirmation. "Definir meta" and "Editar" open the goal page (`/meta`).
-- The goal type is Perder, Ganhar or Manter, with a required target weight. Manter takes a tolerance greater than zero and has no deadline or rate; Perder and Ganhar take no pace, a deadline or a weekly rate, never both.
+- Settings has a "Goal" section: without a goal it offers "Set goal"; with one it shows the type, target, tolerance or pace and secondary targets, with "Edit" and "End goal" after a confirmation. "Set goal" and "Edit" open the goal page (`/meta`).
+- The goal type is Lose, Gain or Maintain, with a required target weight. Maintain takes a tolerance greater than zero and has no deadline or rate; Lose and Gain take no pace, a deadline or a weekly rate, never both.
 - Secondary targets for body fat, muscle and waist are optional fields, each showing the current value; each inherits the deadline and takes its direction from the start reference vs the target.
-- The goal has an "Início da meta" date, today by default, never in the future, never before the first weight record and never before the previous goal ended; the start reference is the 7-day calendar average ending on it, falling back to the latest record; with no measurement a goal can't be created, and the message says so; a secondary metric with no record up to the start takes its first record after it, and a secondary target never recorded is accepted and shows only the remaining distance.
+- The goal has an "Goal start" date, today by default, never in the future, never before the first weight record and never before the previous goal ended; the start reference is the 7-day calendar average ending on it, falling back to the latest record; with no measurement a goal can't be created, and the message says so; a secondary metric with no record up to the start takes its first record after it, and a secondary target never recorded is accepted and shows only the remaining distance.
 - Invalid goals are rejected with stable error codes, which the web translates, by the same validation in the form and in the API; the form also checks the target's side against the start reference, and shows each error under its field in place of the hint; an API error shows as a toast and keeps the page open.
-- Choosing Manter fills the target weight with the current weight (the start reference), and a Manter band that leaves out the current weight shows a hint suggesting Perder or Ganhar.
-- Saving a change with a later start closes the active goal the day before it and opens a new one from there; a start that is not after the active goal's, or a change of the start alone, overwrites it. Editing keeps the active goal's start by default. "Encerrar meta" ends the goal and keeps its history.
+- Choosing Maintain fills the target weight with the current weight (the start reference), and a Maintain band that leaves out the current weight shows a hint suggesting Lose or Gain.
+- Saving a change with a later start closes the active goal the day before it and opens a new one from there; a start that is not after the active goal's, or a change of the start alone, overwrites it. Editing keeps the active goal's start by default. "End goal" ends the goal and keeps its history.
 - A user has at most one active goal and never reads or changes another user's goals.
 - `GET /api/goals?from&to` and the MCP tool `list_goals` return the goals in force over the range. The collector endpoint and CSV carry no goals.
-- The Home goal overview and goal-relative colors are in place (ADR 0054, FR-008); the Trends target line arrives with the follow-up work, so Trends is unchanged until then.
+- The Home goal overview and goal-relative colors are in place (ADR 0054, FR-008).
 
 ## Non-Functional Requirements
 
@@ -496,7 +496,6 @@ The app does not provide:
 
 - password or email sign-in, sharing data between accounts, or role-based access control;
 - Google Sheets integration or push sync to external services; a read-only pull of a user's measurements with a personal token, through the collector endpoint or the MCP server, is allowed (`0047-read-only-collector-endpoint-authorized-by-personal-tokens.md`, `0048-read-only-mcp-server-authorized-by-personal-tokens.md`);
-- offline-first behavior;
 - charts outside the Trends screen and advanced chart features (`0030-allow-charts-in-trends.md`);
 - automatic recommendations, health diagnosis or body composition interpretation, including suggesting a target, deadline or weekly rate for a goal (`0054-weight-goal-with-optional-secondary-targets.md`);
 - training or diet tracking (except alcohol intake as a measurement-noise explainer, `0053-body-state-measurement-fields.md`);
@@ -505,7 +504,7 @@ The app does not provide:
 - notifications other than the daily logging reminder, such as a weekly progress summary (`0050-daily-logging-reminder-via-web-push.md`);
 - serverless Postgres, a planned later migration.
 
-Ideas outside this scope, such as optional measurement time, offline-first logging, Google Sheets backup, moving averages or goal phases (goals themselves are in scope, FR-017), are in [future ideas](product/future-ideas.md).
+Ideas outside this scope, such as optional measurement time, Google Sheets backup, moving averages or goal phases (goals themselves are in scope, FR-017), are in [future ideas](product/future-ideas.md).
 
 ## Scope Rule
 

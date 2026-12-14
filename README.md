@@ -19,7 +19,7 @@ BodyLog replaces a spreadsheet: log the morning's scale readings in a few taps o
 - The partial current week compared with the previous full week (Monday to Sunday), with neutral up/down/stable variations and percentage metrics in percentage points; no health advice or judgment.
 - History grouped by week, one trend chart at a time, light and dark themes.
 - CSV import from the old spreadsheet and CSV export for backup.
-- Installable PWA with GitHub sign-in and a private history per account, served by one Cloudflare Worker with D1.
+- Installable PWA with GitHub and Google sign-in and a private history per account, served by one Cloudflare Worker with D1.
 
 ## Quickstart
 
@@ -32,7 +32,7 @@ npm run db:setup
 npm run dev
 ```
 
-Open `http://localhost:5173` and tap **Entrar como dev** to sign in as the local seed user. The [run locally guide](docs/guides/run-locally.md) covers seeding, tests and the other scripts.
+Open `http://localhost:5173` and tap **Sign in as dev** to sign in as the local seed user. The [run locally guide](docs/guides/run-locally.md) covers seeding, tests and the other scripts.
 
 ## Documentation
 

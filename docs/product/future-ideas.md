@@ -18,12 +18,6 @@ Automatically back up records to Google Sheets.
 
 CSV export covers backups today.
 
-## Offline-first Logging
-
-Allow measurements to be recorded without an active connection and synced later.
-
-This is valuable because the daily logging flow should be fast and resilient, but it adds complexity.
-
 ## Desktop-friendly Dashboard
 
 Improve desktop layout for deeper analysis.

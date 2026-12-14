@@ -14,7 +14,7 @@ Hono API on Cloudflare Workers
 Cloudflare D1
 ```
 
-The application is designed for one user, mobile-first usage, and simple weekly analysis of body metrics.
+The application is designed for mobile-first usage, and simple weekly analysis of body metrics.
 
 ## Repository Structure
 
@@ -76,7 +76,7 @@ Routes, handled client-side by `react-router`:
 /privacy                   privacy policy, public: renders signed in or not
 ```
 
-The tab screens share a full-height flex layout: a scrolling content area above a bottom tab bar that sits in the layout flow (not fixed), with a central button that opens `/entry` for today (`0033-use-bottom-navigation.md`, [UI direction](../product/ui-direction.md)). Unauthenticated visits show the login screen without the bar, except `/privacy`, which the login screen links to and Google's consent screen requires as a public page; unknown paths show the not-found screen. The Entry route is a full-screen form outside the tab layout: a sticky header with the date bar, a form that scrolls with the document (so iOS scrolls focused fields natively) and a fixed footer that is hidden while the iOS keyboard is open (detected from the visual viewport height). Numeric fields use a right-to-left digit mask, and validation limits, notes normalization and derived values come from `domain/measurement.ts` at the repo root, so the web form and the API share them. Tab switches and opening or closing `/entry` replace the history entry (decided in the tab navigation hook) because the iOS edge swipe follows history; Cancelar returns to the origin path kept in location state. Server data goes through TanStack Query (one client created at app entry, hierarchical keys in the `api/` layer), so screens show cached data while refetching and Entry prefetches the adjacent days; see `0037-use-tanstack-query-for-server-state.md`. Where web source lives and how it is named and imported is decided in [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md).
+The tab screens share a full-height flex layout: a scrolling content area above a bottom tab bar that sits in the layout flow (not fixed), with a central button that opens `/entry` for today (`0033-use-bottom-navigation.md`, [UI direction](../product/ui-direction.md)). Unauthenticated visits show the login screen without the bar, except `/privacy`, which the login screen links to and Google's consent screen requires as a public page; unknown paths show the not-found screen. The Entry route is a full-screen form outside the tab layout: a sticky header with the date bar, a form that scrolls with the document (so iOS scrolls focused fields natively) and a fixed footer that is hidden while the iOS keyboard is open (detected from the visual viewport height). Numeric fields use a right-to-left digit mask, and validation limits, notes normalization and derived values come from `domain/measurement.ts` at the repo root, so the web form and the API share them. Tab switches and opening or closing `/entry` replace the history entry (decided in the tab navigation hook) because the iOS edge swipe follows history; Cancel returns to the origin path kept in location state. Server data goes through TanStack Query (one client created at app entry, hierarchical keys in the `api/` layer), so screens show cached data while refetching and Entry prefetches the adjacent days; see `0037-use-tanstack-query-for-server-state.md`. Where web source lives and how it is named and imported is decided in [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md).
 
 Deep links rely on the Worker's static assets serving `index.html` for unknown paths outside `run_worker_first` (`not_found_handling = "single-page-application"` in `apps/api/wrangler.toml`).
 
@@ -181,7 +181,6 @@ The architecture does not need to support:
 - Vercel deployment;
 - data sharing between accounts;
 - roles or admin authorization;
-- offline-first behavior;
 - native mobile deployment;
 - desktop-optimized dashboards;
 - advanced analytics pipelines.
@@ -286,7 +285,8 @@ BodyLog is a personal body metrics tracker, not a generic fitness platform.
 Guidelines:
 
 - Prefer small, explicit implementation over broad frameworks or speculative architecture.
-- Do not add multi-user support, account registration, OAuth, charts outside the Trends screen (`0030-allow-charts-in-trends.md`), offline-first behavior, Google Sheets integration, recommendations, or health interpretation unless scope changes explicitly.
+- Offline use is intended (`0029-include-offline-first-logging-in-v2.md`) and pending #157; the app does not support it yet.
+- Do not add charts outside the Trends screen (`0030-allow-charts-in-trends.md`), Google Sheets integration, recommendations, or health interpretation unless scope changes explicitly.
 - Goals are the user's own (`0054-weight-goal-with-optional-secondary-targets.md`): variations take goal-relative color only for metrics with a target of an active goal and stay neutral otherwise (`0031-use-neutral-variation-color.md`).
 - Keep future ideas in [future ideas](../product/future-ideas.md), not in executable work.
 - Let automated tests scale with the risk of the behavior being implemented.
