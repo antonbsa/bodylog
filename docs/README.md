@@ -25,6 +25,7 @@ Pick the page that matches what you're doing.
 - **[Database](reference/database.md)**: the D1 tables, how they relate, their unique keys and the session lifecycle.
 - **[Measurements](reference/measurements.md)**: the measurement fields and limits, the derived values, the weekly average and comparison rules, and the CSV format.
 - **[Glossary](../GLOSSARY.md)**: the domain terms, grouped as accounts, reminders, goals, screens, measurements, weeks and changes.
+- **[Changelog](../CHANGELOG.md)**: what each release added, changed and fixed, in user terms.
 - **[Project history](history.md)**: how the app got to its current shape: the spreadsheet replacement and the mobile redesign.
 
 ## Record

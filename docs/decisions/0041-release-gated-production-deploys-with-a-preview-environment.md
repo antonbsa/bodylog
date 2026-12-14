@@ -1,7 +1,7 @@
 ---
 status: Accepted
 area: delivery
-amended-by: ["0044"]
+amended-by: ["0044", "0062"]
 ---
 
 # 0041 — Release-gated Production Deploys with a Preview Environment
@@ -37,3 +37,7 @@ Two gates between a merge and production were considered: a GitHub Environment w
 ## Update — GitHub OAuth secrets (ADR 0044)
 
 The required secrets are now `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`; `APP_PASSWORD` and `SESSION_SECRET` are no longer used or checked.
+
+## Update — Changelog file (ADR 0062)
+
+The repo now has a `CHANGELOG.md`; the "no CHANGELOG file" part no longer holds.

@@ -1,0 +1,104 @@
+# Changelog
+
+All notable changes to BodyLog are listed here, newest release first, following [Keep a Changelog](https://keepachangelog.com/). Each user-visible pull request adds its entry under Unreleased; the release renames that section to the version and date ([Cutting a Release](docs/operations/deploying.md#cutting-a-release)).
+
+## [Unreleased]
+
+## [0.5.0] - 2026-12-13
+
+### Added
+
+- The app icon shows a badge for the daily reminder until today's measurement is logged, and the reminder notification closes once it is.
+- The Trends chart draws your goal line.
+
+### Changed
+
+- Updates to the app are applied without fully closing it first.
+- Writes made while offline fail right away instead of waiting indefinitely.
+- When your session expires, the app returns to the login screen.
+
+### Fixed
+
+- Unexpected server errors are logged with their cause, which makes problems easier to diagnose.
+
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- A daily logging reminder: turn it on in Ajustes, pick a time, and get a push notification on days you haven't logged yet.
+- A weight goal in Ajustes, with a start date you can set in the past and optional targets for body fat, muscle and waist.
+- Início's Today card becomes a 7-day overview with goal progress, and weekly chips turn green or amber against the active goal.
+- Tendências draws the goal line on the chart.
+- Registro records energy, alcohol, off-protocol weigh-ins, sick days and pain from 1 to 5 per joint; Início and Tendências show their averages, and CSV export and import carry them.
+- Ajustes can turn off optional measurement fields you don't track, hiding them across Registro, Início, Tendências and Histórico.
+- AI agents connected over MCP can read your goals.
+
+### Changed
+
+- A refreshed look across the app: the Manrope font, a softer background, borderless cards, larger buttons and reworked dialogs and sheets.
+- Copying the MCP URL confirms with a toast.
+
+### Fixed
+
+- The arrow keys no longer pick a metric and close the Tendências metric sheet.
+- The Histórico view switch is centered in Safari.
+
+## [0.3.1] - 2026-11-30
+
+### Fixed
+
+- Production deploys run again after the 0.3.0 deploy failed at startup, so this is the first release to ship the 0.3.0 changes.
+
+## [0.3.0] - 2026-11-30
+
+Its production deploy failed at startup; the changes below shipped with 0.3.1.
+
+### Added
+
+- AI agents can read your measurements through a read-only MCP server, authorized by a personal API token; Ajustes has a guide showing how to connect each client.
+- Ajustes can copy ready-made instructions for an AI agent to turn your data into an importable CSV, backed by a public page describing the import format.
+- Histórico has a simple and a detailed view; the detailed one is a compact table.
+- Tendências lets you pick the metric from a sheet, and shows body fat and muscle in kg as well as %.
+- Ajustes can start the date picker calendar on Sunday.
+- Screens show skeletons while they load, and buttons show a spinner while they work.
+
+### Changed
+
+- An empty cell in an imported CSV now keeps the stored value instead of clearing it, and a row without weight is accepted for a date that already has a record.
+- Registro shows its mode (new or editing) in the header, hints the calendar on the date label, and moves to the next field when a number reaches its digit limit.
+- Atualizar stays disabled until the record differs from the stored one, and the central button shows a pencil when today already has a record.
+- The calendar and import sheets slide down when closed.
+
+## [0.2.0] - 2026-11-22
+
+### Added
+
+- Sign in with GitHub or Google; each account has its own data, and accounts sharing a verified email are linked.
+- Height and time zone are set per account.
+- Ajustes can create named personal API tokens.
+- A collector endpoint accepts measurements authorized by a personal API token.
+- CSV import matches columns by name and shows a validated preview before saving.
+
+### Changed
+
+- Sign-in is by account instead of a single shared password.
+
+## [0.1.0] - 2026-11-19
+
+### Added
+
+- Log daily bioimpedance measurements, with derived values and a weekly summary on the dashboard.
+- History of the last 30 measurements, with deletion behind a confirmation.
+- CSV import and export.
+- Single-user password sign-in that keeps its session in an installed iOS app.
+- A mobile layout with bottom navigation and a Trends screen.
+- Installable as a PWA, refreshing its data when reopened.
+- A new app icon and a not-found page.
+
+[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/antonbsa/bodylog/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/antonbsa/bodylog/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/antonbsa/bodylog/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/antonbsa/bodylog/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/antonbsa/bodylog/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/antonbsa/bodylog/releases/tag/v0.1.0

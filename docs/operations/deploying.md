@@ -11,17 +11,18 @@ Both use the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repository secre
 
 ## Cutting a Release
 
-Releases are tagged `vMAJOR.MINOR.PATCH`, starting at `v0.2.0`; the tag is the version of record, the `package.json` versions are not bumped, and there is no CHANGELOG file.
+Releases are tagged `vMAJOR.MINOR.PATCH`, starting at `v0.2.0`; the tag is the version of record, the `package.json` versions are not bumped, and [`CHANGELOG.md`](../../CHANGELOG.md) lists what each release changed for users ([ADR 0062](../decisions/0062-keep-a-changelog-file-and-use-it-for-release-notes.md)).
 
 1. Check that the `main` commit to ship deployed to preview and works there.
 2. Pick the next version: patch for fixes only, minor for new behavior or a migration.
-3. Draft the release on that commit, with notes generated from the merged PRs:
+3. In `CHANGELOG.md`, rename `Unreleased` to the version and today's date, add a new empty `Unreleased` above it and update the compare links at the bottom. Entries are added by each user-visible PR, so this step only renames; fix any entry that is missing or reads as a commit subject.
+4. Draft the release on that commit, with notes generated from the merged PRs:
 
    ```sh
    gh release create v0.2.0 --target <commit-sha> --generate-notes --draft
    ```
 
-4. Review the draft on GitHub (the notes follow the categories in `.github/release.yml`; PRs labeled `skip-changelog` are left out), call out any migration in the notes, then publish it. Publishing starts the production deploy.
+5. Review the draft on GitHub (the notes follow the categories in `.github/release.yml`; PRs labeled `skip-changelog` are left out), paste the changelog section above the generated list, call out any migration in the notes, then publish it. Publishing starts the production deploy.
 
 ## Undoing a Bad Migration
 
