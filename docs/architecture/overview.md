@@ -288,7 +288,6 @@ Guidelines:
 - Offline use is intended (`0029-include-offline-first-logging-v2.md`) and pending #157; the app does not support it yet.
 - Do not add charts outside the Trends screen (`0030-allow-charts-in-trends.md`), Google Sheets integration, recommendations, or health interpretation unless scope changes explicitly.
 - Goals are the user's own (`0054-weight-goal-with-optional-secondary-targets.md`): variations take goal-relative color only for metrics with a target of an active goal and stay neutral otherwise (`0031-use-neutral-variation-color.md`).
-- Keep future ideas in [future ideas](../product/future-ideas.md), not in executable work.
 - Let automated tests scale with the risk of the behavior being implemented.
 
 ### Mobile Usability

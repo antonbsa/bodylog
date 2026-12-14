@@ -36,7 +36,7 @@ Open `http://localhost:5173` and tap **Sign in as dev** to sign in as the local 
 
 ## Documentation
 
-- [Product](docs/product.md): what it is for, the core flows, the requirements and what it deliberately doesn't do
+- [Product](docs/product.md): what it is for, how it behaves, what it deliberately doesn't do and how it keeps running
 - [Architecture](docs/architecture/overview.md): how it works end to end and why
 - [All documentation](docs/README.md): guides, operations, reference, decisions and history
 

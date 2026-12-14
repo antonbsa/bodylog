@@ -4,7 +4,7 @@ Pick the page that matches what you're doing.
 
 ## Understand
 
-- **[Product](product.md)**: what BodyLog is for, the core flows, the requirements and what the app deliberately doesn't do.
+- **[Product](product.md)**: why BodyLog exists, who it is for, how it behaves, what it deliberately doesn't do and how it keeps running.
 - **[UI direction](product/ui-direction.md)**: how each screen looks and behaves, with the approved [prototype](product/prototype/mobile-redesign.html) as the visual reference.
 - **[Architecture](architecture/overview.md)**: how the app works end to end and why: the stack, the frontend and backend layout, and the cross-cutting rules every change follows.
 
@@ -31,6 +31,5 @@ Pick the page that matches what you're doing.
 ## Record
 
 - **[Architecture decisions](decisions/README.md)**: the reasoning behind each decision, one ADR per decision; some are superseded by later ones.
-- **[Future ideas](product/future-ideas.md)**: ideas outside the current scope, kept as context, not as planned work.
 
 Executable work is tracked as GitHub issues. Agent and contributor conventions live in [`AGENTS.md`](../AGENTS.md), the API's in [`apps/api/AGENTS.md`](../apps/api/AGENTS.md) and, wherever a check can hold them, in lint rules, tests and hooks.
