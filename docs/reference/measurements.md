@@ -128,3 +128,7 @@ In the export a set flag is `1` and an unset one is an empty cell. The 14 `joint
 CSV export uses this full canonical format and omits the internal `id` field. CSV import identifies columns by header name (the canonical names and the spreadsheet aliases), requires only `date` and `weight_kg`, and upserts the signed-in user's records by `date`; the format and the overwrite rules are in the [API contract](api-contract.md#csv-import). The agent-facing version, rendered from the importer's aliases and limits, is the public page `/import-format.md` ([API contract](api-contract.md#import-format)).
 
 Imported values are validated against the same limits as the form; dates must be real calendar dates, such as `2026-02-28` or `28/02/2026`, never `2026-02-30`.
+
+## Changing This
+
+A new measurement field or a changed limit updates, in the same change: the Fields table and the limits here, the schema and a migration ([Database](database.md#changing-the-schema)), the contracts and the [API contract](api-contract.md), the CSV headers and the importer's aliases (which `/import-format.md` renders), the export, and the weekly average and comparison rules when the field is averaged or compared. A changed rule also updates the product's behavior rules and the `CHANGELOG.md` entry.
