@@ -10,4 +10,4 @@ BodyLog is a personal, mobile-first tracker for daily bioimpedance records and w
 
 ## Documentation
 
-Human docs (README, `docs/`, `CHANGELOG.md`, `GLOSSARY.md`) follow the standard in the private `antonbsa/templates` repo, read with `gh api repos/antonbsa/templates/contents/documentation/README.md -H "Accept: application/vnd.github.raw"`. Read it before creating, updating or auditing them, and read a page's spec before writing that page. After any change, check its "Which Pages A Change Updates" table and update the listed docs in the same pull request. This project is in the Full tier.
+Human docs (README, `docs/`, `CHANGELOG.md`, `GLOSSARY.md`) follow the standard in the private antonbsa templates repo, read with `gh api repos/antonbsa/templates/contents/documentation/README.md -H "Accept: application/vnd.github.raw"`. Read it before creating, updating or auditing them, and read a page's spec before writing that page. After any change, check its "Which Pages A Change Updates" table and update the listed docs in the same pull request. This project is in the Full tier.

@@ -10,7 +10,7 @@ The Hono Worker in `apps/api/src`, backed by D1. Request and response schemas li
 - Parse request input with `parseBody`, `parseQuery` or `parseInput` from `apps/api/src/http/request-validation.ts`; a failure throws `createValidationError(code)`, which keeps zod issues out of the response.
 - API tests read bodies with `readBody(response, route, status)` from `tests/api/contracts.ts`; a bare `response.json()` skips the contract check.
 - Read rows with `columnsWithout` so internal columns stay out of responses.
-- Routes handle HTTP only (parsing, guards, status codes), product behavior sits in the feature's service functions, and SQL stays in `src/db/` repositories. Lint holds only the SQL boundary, so a rule written inside a route passes every check and then can't be reused by the collector or MCP, which call the service; extract it when a route grows one.
+- Routes handle HTTP only (parsing, guards, status codes), product behavior sits in the feature's service functions, and SQL stays in `apps/api/src/db/` repositories. Lint holds only the SQL boundary, so a rule written inside a route passes every check and then can't be reused by the collector or MCP, which call the service; extract it when a route grows one.
 
 ## Database
 
