@@ -147,7 +147,7 @@ As of 2026-12 the owner is the only user, so no usage figures exist and the orde
 ## Recovery
 
 - **Repairs itself:** an expired session is deleted on its next use; a push subscription the push service refuses is removed; a failed reminder for one device never stops the others.
-- **Needs a restore:** a bad write or migration is undone with D1 Time Travel to the minute within 30 days; losing the database or the Cloudflare account is restored from the daily encrypted export, at most 24 hours old. Both are runbooks in [backup and restore](../operations/backup-and-restore.md).
+- **Needs a restore:** a bad write or migration is undone with D1 Time Travel to the minute within 30 days; losing the database or the Cloudflare account is restored from the daily encrypted export, at most 24 hours old. Both are runbooks: [restore to a point in time](../operations/restore-to-a-point-in-time.md) and [restore from the off-site dump](../operations/restore-from-the-off-site-dump.md).
 - **Needs a human:** a failed backup run (GitHub emails the failure), a missing deploy secret (the deploy stops before it migrates), a revoked or leaked personal token, and a bad release, which is fixed by shipping a new one.
 
 ## Where To Go Next

@@ -1,6 +1,6 @@
 # Delivery
 
-How a change reaches users and how the data is kept safe: checks, preview and production deploys, migrations and backups. Part of the [architecture overview](overview.md). The runbooks are in [deploying](../operations/deploying.md) and [backup and restore](../operations/backup-and-restore.md).
+How a change reaches users and how the data is kept safe: checks, preview and production deploys, migrations and backups. Part of the [architecture overview](overview.md). The runbooks are in [Cut a release](../operations/cut-a-release.md), [Incident](../operations/incident.md) and the other pages under [operations](../README.md#operate).
 
 ## Responsibility
 

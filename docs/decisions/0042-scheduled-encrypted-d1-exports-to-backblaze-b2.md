@@ -29,7 +29,7 @@ Mechanism:
 - **Off-site storage.** The encrypted dump is uploaded as `bodylog-prod-<UTC timestamp>.sql.age` through B2's S3-compatible API to a private bucket in a different provider from the database. The application key is limited to that bucket and lives only as a GitHub Actions secret. A lifecycle rule deletes each dump 30 days after upload.
 - **Cost guard.** The dump is a few kilobytes, far inside B2's free 10 GB. Daily caps on the account make an overrun fail with `403` instead of billing.
 - **Notification.** A failed step fails the run, and GitHub's workflow-failure email is the alert.
-- **Rehearsal.** A restore of the latest dump into the preview environment is repeated every few months, following [backup and restore](../operations/backup-and-restore.md).
+- **Rehearsal.** A restore of the latest dump into the preview environment is repeated every few months, following [rehearse a restore](../operations/rehearse-a-restore.md).
 
 ## Consequences
 

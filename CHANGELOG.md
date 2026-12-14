@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to BodyLog are listed here, newest release first, following [Keep a Changelog](https://keepachangelog.com/). How it is kept current is in [Cutting a Release](docs/operations/deploying.md#cutting-a-release).
+All notable changes to BodyLog are listed here, newest release first, following [Keep a Changelog](https://keepachangelog.com/). How it is kept current is in [Cut a release](docs/operations/cut-a-release.md).
 
 ## [Unreleased]
 

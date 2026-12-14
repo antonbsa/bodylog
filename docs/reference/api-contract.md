@@ -433,3 +433,7 @@ Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/go
 No arguments. Returns two user messages: the agent prompt text (the one Settings copies, pointing at the embedded format instead of the URL) and the import format as an embedded resource.
 
 Titles and descriptions are English, like the rest of the MCP text (ADR 0056); the tool error texts come from the API errors.
+
+## Changing This
+
+A new route, a changed request or response shape or a new error code updates, in the same change: the schema in `contracts/`, its registration in `tests/api/contracts.ts`, the endpoint table and any section of this page that describes the route, the `ErrorCode` enum and the Error Codes table, and the `en`, `pt-BR` and `es` catalogs in `apps/web/src/locales/` for a new `code`. A route that is public or outside `/api/*` also updates `run_worker_first` in `apps/api/wrangler.toml` ([configuration](configuration.md#wrangler-configuration)). The route's rules in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md) say how to add one.

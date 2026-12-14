@@ -16,17 +16,31 @@ Pick the page that matches what you're doing.
 
 ## Do
 
-- **[Run locally](guides/run-locally.md)**: installing, preparing the local database, starting the app and running the checks.
+- **[Run locally](guides/run-locally.md)**: installing, preparing the local database and starting the app.
+- **[Run the checks](guides/run-the-checks.md)**: typechecking, linting and the unit and end-to-end tests.
+- **[Seed and reset local data](guides/seed-and-reset-local-data.md)**: reseeding, wiping and querying the local database.
+- **[Sign in with GitHub or Google locally](guides/sign-in-with-oauth-locally.md)**: registering a local OAuth app to try the real sign-in.
+- **[Test the daily reminder locally](guides/test-the-daily-reminder-locally.md)**: subscribing a browser and firing the scheduled job.
+- **[Try the MCP server](guides/try-the-mcp-server.md)**: connecting an MCP client to the local server with a personal token.
+- **[See loading states](guides/see-loading-states.md)**: delaying API calls so spinners and skeletons show.
 
 ## Operate
 
-- **[Deploying](operations/deploying.md)**: how a merge reaches preview and a release reaches production, cutting a release, undoing a migration, or deploying by hand.
-- **[Environment setup](operations/environment-setup.md)**: what a Cloudflare environment is made of: Worker, D1, Wrangler config, non-secret vars, CI credentials.
-- **[Secrets](operations/secrets.md)**: the GitHub OAuth App and its credentials per environment, and where local placeholders live.
-- **[Backup and restore](operations/backup-and-restore.md)**: the daily encrypted D1 export to Backblaze B2, restoring from it or from Time Travel, and rehearsing a restore.
+- **[Incident](operations/incident.md)**: the fastest way to stop the damage in production (roll back a release, disable the cron, restore the database), then where to look.
+- **[Cut a release](operations/cut-a-release.md)**: tagging, writing the changelog and publishing, which deploys production.
+- **[Undo a bad migration](operations/undo-a-bad-migration.md)**: rolling the database back to the bookmark recorded before the release.
+- **[Deploy manually](operations/deploy-manually.md)**: deploying a Worker from a shell, and checking the configuration with a dry run.
+- **[Apply a migration](operations/apply-a-migration.md)**: applying pending migrations to a deployed database by hand.
+- **[Set up preview](operations/set-up-preview.md)**: the preview database, Worker and repository credentials.
+- **[Set an environment's secrets](operations/set-secrets.md)**: the OAuth apps, the VAPID pair and the Worker secrets of an environment.
+- **[Set up the off-site backup](operations/set-up-backups.md)**: the encryption key, the Backblaze bucket and the workflow's credentials.
+- **[Restore to a point in time](operations/restore-to-a-point-in-time.md)**: undoing a bad write with D1 Time Travel.
+- **[Restore from the off-site dump](operations/restore-from-the-off-site-dump.md)**: rebuilding the database from the encrypted export.
+- **[Rehearse a restore](operations/rehearse-a-restore.md)**: proving the latest dump restores, into preview.
 
 ## Look Up
 
+- **[Configuration](reference/configuration.md)**: every environment variable and secret, per environment, and the runbook that sets it.
 - **[API contract](reference/api-contract.md)**: the HTTP surface: auth rules, error shape and an endpoint table pointing to each route's contracts.
 - **[Database](reference/database.md)**: the D1 tables, how they relate, their unique keys and the session lifecycle.
 - **[Measurements](reference/measurements.md)**: the measurement fields and limits, the derived values, the weekly average and comparison rules, and the CSV format.

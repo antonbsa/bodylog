@@ -38,11 +38,11 @@ jobs:
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
-            echo "::error::Missing GitHub secrets or variables:$missing (see docs/operations/backup-and-restore.md)"
+            echo "::error::Missing GitHub secrets or variables:$missing (see docs/operations/set-up-backups.md)"
             exit 1
           fi
           if ! grep -qE '^age1[0-9a-z]+$' infra/backups/age-recipient.txt; then
-            echo "::error::infra/backups/age-recipient.txt has no age1... public key yet (see docs/operations/backup-and-restore.md)"
+            echo "::error::infra/backups/age-recipient.txt has no age1... public key yet (see docs/operations/set-up-backups.md)"
             exit 1
           fi
 
