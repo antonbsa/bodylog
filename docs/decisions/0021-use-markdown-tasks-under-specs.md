@@ -19,9 +19,9 @@ The useful part of the previous task structure is the content shape: task title,
 
 ## Decision
 
-Use plain markdown files under `specs/v1/tasks/` for executable V1 tasks.
+Use plain markdown files under [`specs/v1/tasks/`](https://github.com/antonbsa/bodylog/tree/v0.5.0/specs/v1/tasks) for executable V1 tasks.
 
-Keep `docs/` for durable product, technical, and architectural knowledge. Keep `specs/v1/` as the version-level package containing the V1 spec, acceptance criteria, implementation plan, open questions, and tasks.
+Keep `docs/` for durable product, technical, and architectural knowledge. Keep [`specs/v1/`](https://github.com/antonbsa/bodylog/tree/v0.5.0/specs/v1) as the version-level package containing the V1 spec, acceptance criteria, implementation plan, open questions, and tasks.
 
 ## Consequences
 
