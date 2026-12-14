@@ -144,9 +144,12 @@ export function TrendChart({
         )}
       </div>
 
-      <div className="relative h-chart touch-pan-y" ref={hostRef}>
+      <div
+        className="relative h-chart touch-pan-y select-none touch-callout-none"
+        ref={hostRef}
+      >
         <svg
-          className="block h-chart w-full"
+          className="block h-chart w-full select-none touch-callout-none"
           aria-label={t("trends.chart.label", {
             metric: metric.label(t),
             unit,

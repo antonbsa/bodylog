@@ -413,6 +413,20 @@ test("the marker snaps to the nearest day and shows its value and week average",
   await expect(page.getByTestId("trend-marker")).toHaveCount(1)
 })
 
+test("the chart area is not text-selectable, so a long press only moves the marker", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.goto("/trends")
+
+  const chart = page.getByTestId("trend-chart")
+  const userSelect = (locator: typeof chart) =>
+    locator.evaluate((el) => getComputedStyle(el).userSelect)
+
+  expect(await userSelect(chart)).toBe("none")
+  expect(await userSelect(chart.locator(".."))).toBe("none")
+})
+
 test("lists the weekly averages in an accessible table, newest week first", async ({
   page,
 }) => {
