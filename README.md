@@ -54,7 +54,7 @@ Open `http://localhost:5173` and tap **Sign in as dev** to sign in as the local 
 
 ## Contributing
 
-BodyLog is maintained by [@antonbsa](https://github.com/antonbsa). Issues are welcome; pull requests are best discussed in an issue first. Executable work is tracked as GitHub issues and described in [how the project is run](docs/architecture/project-process.md); conventions for coding agents live in [`AGENTS.md`](AGENTS.md).
+BodyLog is maintained by [@antonbsa](https://github.com/antonbsa). Issues are welcome. Executable work is tracked as GitHub issues and described in [how the project is run](docs/architecture/project-process.md); conventions for coding agents live in [`AGENTS.md`](AGENTS.md).
 
 ## License
 

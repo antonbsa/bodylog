@@ -6,7 +6,7 @@ BodyLog on one page: the problem, the constraints, how it works, the decisions t
 
 - **What:** a personal, mobile-first PWA for logging daily bioimpedance readings and reading how this week compares with the last ([product](product.md)).
 - **Built with:** TypeScript, React, Hono, Cloudflare Workers and D1 ([stack](architecture/overview.md#stack)).
-- **Status:** in use by its owner since 2026-05, with open sign-up through GitHub and Google ([history](history.md)).
+- **Status:** in use by its owner, work began 2026-05-24, with open sign-up through GitHub and Google ([history](history.md)).
 
 | Home                            | Entry                             | History                               | Trends                              |
 | ------------------------------- | --------------------------------- | ------------------------------------- | ----------------------------------- |
@@ -19,7 +19,7 @@ Daily scale readings lived in a spreadsheet that was slow to fill on a phone and
 ## Constraints
 
 - **Free to run and one maintainer**, so the design favors one small deployable and a tool used directly over portability ([constraints](architecture/overview.md#constraints-that-shape-the-design)).
-- **Phone first**: daily logging happens on an installed iPhone app, which brings the platform's PWA and cookie limits ([UI direction](product/ui-direction.md)).
+- **Phone first**: daily logging happens on an installed iPhone app, which brings the platform's PWA and cookie limits ([auth and sessions](architecture/auth-and-sessions.md), [UI direction](product/ui-direction.md)).
 - **Personal health data with open sign-up**, so one account must never see another's rows ([security](architecture/overview.md#security)).
 
 ## How It Works
@@ -40,19 +40,18 @@ The phone loads the app and talks to the API on the same origin, signed in throu
 
 - **One Worker serves the API and the web app.** One origin means no CORS and a first-party session cookie, at the cost of one deployment unit for everything ([ADR 0040](decisions/0040-serve-the-web-app-from-the-api-worker.md)).
 - **OAuth only, with sessions in D1.** No passwords to keep and a logout that really ends a session, at the cost of one read per request and no sign-in without a GitHub or Google account ([ADR 0044](decisions/0044-multi-user-accounts-with-oauth-sign-in.md)).
-- **Weekly numbers are computed, never stored, and never judged.** The partial current week is compared with the previous full week, with neutral variations ([ADR 0011](decisions/0011-compare-partial-current-week-to-previous-full-week.md), [ADR 0012](decisions/0012-use-neutral-variation-interpretation.md)).
+- **Weekly numbers are computed, never stored, and never judged.** The partial current week is compared with the previous full week, with neutral variations, at the cost of recomputing them on every read ([ADR 0011](decisions/0011-compare-partial-current-week-to-previous-full-week.md), [ADR 0012](decisions/0012-use-neutral-variation-interpretation.md)).
 - **Releases gate production, with a preview environment.** A merge never changes production by itself, at the cost of a second set of secrets and OAuth apps ([ADR 0041](decisions/0041-release-gated-production-deploys-with-a-preview-environment.md)).
 - **A daily encrypted export to another provider.** A copy survives the loss of the Cloudflare account, at most a day old ([ADR 0042](decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md)).
 - **Read-only doors for agents, behind personal tokens.** Chat clients speak MCP and scripts speak JSON; tokens have no scopes or expiry ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
-- **SQL stays in one layer.** The database is expected to move from D1 to Postgres, so queries live only in per-account repositories ([ADR 0017](decisions/0017-plan-serverless-postgres-migration-v2.md), [ADR 0060](decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
-- **Web Push from a cron trigger for the reminder.** A browser cannot schedule a notification itself, and the sender is hand-written, so the project owns its crypto ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
-- **Tasks are GitHub issues only.** The spec files stopped matching the code, so they were removed ([ADR 0036](decisions/0036-track-tasks-only-as-github-issues.md)).
+- **SQL stays in one layer.** The database is expected to move from D1 to Postgres, so queries live only in per-account repositories, at the cost of no database-specific shortcuts outside them ([ADR 0017](decisions/0017-plan-serverless-postgres-migration-v2.md), [ADR 0060](decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
+- **Web Push from a cron trigger for the reminder.** A browser cannot schedule a notification itself, and the sender is hand-written, so the project owns the encryption and signing code ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
 
 ## What Was Hard
 
 - **WebKit dropped the session cookie after sign-in.** A cookie set on a redirect that ends a cross-site chain never reached the installed iPhone app, so the callback now answers with a page that sets the cookie and redirects on the client ([auth and sessions](architecture/auth-and-sessions.md), [ADR 0044](decisions/0044-multi-user-accounts-with-oauth-sign-in.md)).
-- **The first mobile redesign stalled.** Its design system was built from tokens outward with no real brief, and the logging flow was still not practical. The second attempt started from the daily ritual and a written brief, tested as a prototype on the phone before any code ([history](history.md#mobile-redesign), [ADR 0051](decisions/0051-adopt-tailwind-and-shadcn-ui-design-system.md)).
-- **The V1 and V2 plans stopped matching the code.** Task files drifted once work moved to issues, so they were deleted and their remaining scope tracked as issues ([history](history.md#replacing-the-spreadsheet)).
+- **The first mobile redesign stalled.** Its design system was built from tokens outward with no real brief. The second attempt started from the daily ritual and a written brief, tested as a prototype on the phone before any code ([history](history.md#mobile-redesign), [ADR 0051](decisions/0051-adopt-tailwind-and-shadcn-ui-design-system.md)).
+- **The V1 and V2 plans stopped matching the code.** Task files drifted once work moved to issues, so they were deleted and their remaining scope tracked as issues ([ADR 0036](decisions/0036-track-tasks-only-as-github-issues.md), [history](history.md#replacing-the-spreadsheet)).
 
 ## Results
 
