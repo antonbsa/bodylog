@@ -148,17 +148,17 @@ test("the login screen links to a privacy policy that opens without signing in",
   await mockSession(page, false)
   await page.goto("/")
 
-  await page.getByRole("link", { name: "Política de privacidade" }).click()
+  await page.getByRole("link", { name: "Privacy policy" }).click()
 
   await expect(page).toHaveURL("/privacy")
   await expect(
-    page.getByRole("heading", { name: "Política de privacidade" }),
+    page.getByRole("heading", { name: "Privacy policy" }),
   ).toBeVisible()
   await expect(
     page.getByRole("link", { name: "antonbsa.dev@gmail.com" }),
   ).toHaveAttribute("href", "mailto:antonbsa.dev@gmail.com")
 
-  await page.getByRole("link", { name: "Voltar ao BodyLog" }).click()
+  await page.getByRole("link", { name: "Back to BodyLog" }).click()
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
 })
 
@@ -178,7 +178,7 @@ test("the privacy policy renders while the session check is still pending", asyn
   await page.goto("/privacy")
 
   await expect(
-    page.getByRole("heading", { name: "Política de privacidade" }),
+    page.getByRole("heading", { name: "Privacy policy" }),
   ).toBeVisible()
 })
 

@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 
 type ConfirmationDialogVariant = "primary" | "secondary" | "danger"
 
@@ -28,7 +29,7 @@ type ConfirmationDialogProps = {
 }
 
 export function ConfirmationDialog({
-  cancelLabel = "Cancelar",
+  cancelLabel,
   confirmLabel,
   confirmVariant = "danger",
   confirmingLabel,
@@ -39,6 +40,7 @@ export function ConfirmationDialog({
   open,
   title,
 }: ConfirmationDialogProps) {
+  const { t } = useLanguage()
   const openerRef = useRef<HTMLElement | null>(null)
 
   // The dialog is opened from state, not a Trigger, so Radix has no element to
@@ -65,7 +67,7 @@ export function ConfirmationDialog({
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
             <Button disabled={isConfirming} type="button" variant="secondary">
-              {cancelLabel}
+              {cancelLabel ?? t("common.cancel")}
             </Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>

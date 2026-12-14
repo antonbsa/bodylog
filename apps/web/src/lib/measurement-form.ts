@@ -4,6 +4,7 @@ import {
   calculateDerivedValues,
   normalizeNotes,
 } from "@domain/measurement"
+import type { MessageKey, Translate } from "@/lib/language"
 import { lengthLimit, weightLimit } from "@domain/units"
 import { maskedDigitsToNumber, numberToMaskedDigits } from "@/lib/numeric-mask"
 import {
@@ -31,7 +32,7 @@ export type NumericFieldKey =
 
 export type NumericFieldConfig = {
   decimals: number
-  label: string
+  label: MessageKey
   maxDigits: number
   unit: string
 }
@@ -48,25 +49,40 @@ export const NUMERIC_FIELD_ORDER: readonly NumericFieldKey[] = [
 export const NUMERIC_FIELDS: Record<NumericFieldKey, NumericFieldConfig> = {
   bodyFatPercentage: {
     decimals: 1,
-    label: "Gordura",
+    label: "settings.fields.field.bodyFatPercentage",
     maxDigits: 3,
     unit: "%",
   },
   musclePercentage: {
     decimals: 1,
-    label: "Músculo",
+    label: "settings.fields.field.musclePercentage",
     maxDigits: 3,
     unit: "%",
   },
   restingMetabolismKcal: {
     decimals: 0,
-    label: "Metabolismo",
+    label: "settings.fields.field.restingMetabolismKcal",
     maxDigits: 4,
     unit: "kcal",
   },
-  sleepHours: { decimals: 1, label: "Sono", maxDigits: 3, unit: "h" },
-  waistCm: { decimals: 1, label: "Cintura", maxDigits: 4, unit: "cm" },
-  weightKg: { decimals: 1, label: "Peso", maxDigits: 4, unit: "kg" },
+  sleepHours: {
+    decimals: 1,
+    label: "settings.fields.field.sleepHours",
+    maxDigits: 3,
+    unit: "h",
+  },
+  waistCm: {
+    decimals: 1,
+    label: "settings.fields.field.waistCm",
+    maxDigits: 4,
+    unit: "cm",
+  },
+  weightKg: {
+    decimals: 1,
+    label: "settings.fields.field.weightKg",
+    maxDigits: 4,
+    unit: "kg",
+  },
 }
 
 /** The field's config with the account's unit for weight and waist. */
@@ -234,22 +250,44 @@ export function getFieldNumber(
   return maskedDigitsToNumber(values.digits[key], NUMERIC_FIELDS[key].decimals)
 }
 
-/** Returns the error message for a field, or an empty string when it is valid. */
-export function validateField(
+/** Why a field is invalid; an empty optional field is valid. */
+function fieldFailure(
   key: NumericFieldKey,
   values: FormValues,
   units: Units = METRIC_UNITS,
-): string {
+): "required" | "range" | null {
   const value = getFieldNumber(values, key)
 
   if (value === null) {
-    return key === "weightKg" ? "Informe o peso." : ""
+    return key === "weightKg" ? "required" : null
   }
 
   const { max, min } = limitIn(key, units)
 
-  if (value < min || value > max) {
-    return `Use um valor entre ${min} e ${max} ${numericFieldConfig(key, units).unit}.`
+  return value < min || value > max ? "range" : null
+}
+
+/** Returns the error message for a field, or an empty string when it is valid. */
+export function validateField(
+  key: NumericFieldKey,
+  values: FormValues,
+  t: Translate,
+  units: Units = METRIC_UNITS,
+): string {
+  const failure = fieldFailure(key, values, units)
+
+  if (failure === "required") {
+    return t("entry.error.weightRequired")
+  }
+
+  if (failure === "range") {
+    const { max, min } = limitIn(key, units)
+
+    return t("entry.error.range", {
+      max,
+      min,
+      unit: numericFieldConfig(key, units).unit,
+    })
   }
 
   return ""
@@ -257,12 +295,13 @@ export function validateField(
 
 export function validateForm(
   values: FormValues,
+  t: Translate,
   units: Units = METRIC_UNITS,
 ): FormErrors {
   const errors: FormErrors = {}
 
   for (const key of NUMERIC_FIELD_ORDER) {
-    const message = validateField(key, values, units)
+    const message = validateField(key, values, t, units)
 
     if (message) {
       errors[key] = message
@@ -329,7 +368,7 @@ export function deriveFromForm(
   heightCm: number | null,
   units: Units = METRIC_UNITS,
 ): MeasurementDerivedValues | null {
-  if (validateField("weightKg", values, units) !== "") {
+  if (fieldFailure("weightKg", values, units) !== null) {
     return null
   }
 
@@ -343,8 +382,8 @@ export function deriveFromForm(
 
   return calculateDerivedValues(
     {
-      bodyFatPercentage: validPercentage(values, "bodyFatPercentage"),
-      musclePercentage: validPercentage(values, "musclePercentage"),
+      bodyFatPercentage: validPercentage(values, "bodyFatPercentage", units),
+      musclePercentage: validPercentage(values, "musclePercentage", units),
       weightKg,
     },
     heightCm,
@@ -354,8 +393,11 @@ export function deriveFromForm(
 function validPercentage(
   values: FormValues,
   key: "bodyFatPercentage" | "musclePercentage",
+  units: Units,
 ): number | null {
-  return validateField(key, values) === "" ? getFieldNumber(values, key) : null
+  return fieldFailure(key, values, units) === null
+    ? getFieldNumber(values, key)
+    : null
 }
 
 /**

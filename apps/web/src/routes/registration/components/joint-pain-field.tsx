@@ -12,7 +12,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
-import { JOINT_KEYS, JOINT_LABELS, JOINT_PAIN_LABEL } from "@domain/joints"
+import { JOINT_KEYS } from "@domain/joints"
+import { useLanguage } from "@/hooks/use-language"
 import type {
   JointKey,
   JointPain,
@@ -28,8 +29,6 @@ import {
   type ScaleOption,
 } from "@/routes/registration/components/scale-field"
 
-const SHEET_TITLE = "Articulações com dor"
-
 const LEVEL_OPTIONS: ScaleOption[] = [1, 2, 3, 4, 5].map((value) => ({
   label: String(value),
   value,
@@ -37,17 +36,18 @@ const LEVEL_OPTIONS: ScaleOption[] = [1, 2, 3, 4, 5].map((value) => ({
 
 type JointPainFieldProps = {
   onChange: (jointPain: JointPainInput) => void
-  /** The previous record's levels, for the "anterior" hint. */
+  /** The previous record's levels, for the "previous" hint. */
   previous: JointPain | undefined
   value: JointPainInput
 }
 
-/** "Dor articular": a sheet picks any number of joints, and each picked joint gets its own 1–5 scale (ADR 0058). */
+/** Joint pain: a sheet picks any number of joints, and each picked joint gets its own 1–5 scale (ADR 0058). */
 export function JointPainField({
   onChange,
   previous,
   value,
 }: JointPainFieldProps) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const picked = pickedJoints(value)
 
@@ -56,15 +56,15 @@ export function JointPainField({
       <div className="flex min-h-control items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <span className="text-base font-medium text-foreground">
-            {JOINT_PAIN_LABEL}
+            {t("settings.fields.field.jointPain")}
           </span>
-          <FieldDescription>últimas 24h</FieldDescription>
+          <FieldDescription>{t("entry.caption.jointPain")}</FieldDescription>
         </div>
         <Sheet onOpenChange={setOpen} open={open}>
           <SheetTrigger asChild>
             <Button
               aria-haspopup="dialog"
-              aria-label="Escolher articulações"
+              aria-label={t("entry.joint.choose")}
               type="button"
               variant="secondary"
             >
@@ -73,13 +73,13 @@ export function JointPainField({
               ) : (
                 <Plus aria-hidden size={18} />
               )}
-              {picked.length > 0 ? "Editar" : "Adicionar"}
+              {picked.length > 0 ? t("common.edit") : t("common.add")}
             </Button>
           </SheetTrigger>
           <SheetContent aria-describedby={undefined}>
-            <SheetTitle>{SHEET_TITLE}</SheetTitle>
+            <SheetTitle>{t("entry.joint.sheetTitle")}</SheetTitle>
             <div
-              aria-label={SHEET_TITLE}
+              aria-label={t("entry.joint.sheetTitle")}
               className="grid grid-cols-2 gap-2"
               role="group"
             >
@@ -102,13 +102,13 @@ export function JointPainField({
                     type="button"
                     variant={isPicked ? "primary" : "secondary"}
                   >
-                    {JOINT_LABELS[joint]}
+                    {t(`joint.${joint}`)}
                   </Button>
                 )
               })}
             </div>
             <SheetClose asChild>
-              <Button type="button">Pronto</Button>
+              <Button type="button">{t("common.done")}</Button>
             </SheetClose>
           </SheetContent>
         </Sheet>
@@ -119,13 +119,18 @@ export function JointPainField({
           {picked.map((joint: JointKey) => (
             <ScaleField
               className="py-0 not-first:border-t-0 [&_[data-slot=field-label]]:text-sm"
-              endLabels={{ high: "Forte", low: "Leve" }}
+              endLabels={{
+                high: t("entry.joint.strong"),
+                low: t("entry.joint.mild"),
+              }}
               hint={
-                previous?.[joint] != null ? `anterior: ${previous[joint]}` : ""
+                previous?.[joint] != null
+                  ? t("entry.previous", { value: previous[joint] })
+                  : ""
               }
               id={`joint-pain-${joint}`}
               key={joint}
-              label={JOINT_LABELS[joint]}
+              label={t(`joint.${joint}`)}
               onChange={(level) => onChange(withJointPain(value, joint, level))}
               options={LEVEL_OPTIONS}
               value={value[joint] ?? null}

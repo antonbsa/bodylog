@@ -9,6 +9,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { inputClass } from "@/components/ui/input"
+import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { MaskedNumberInput } from "@/components/masked-number-input"
 import type { NumericFieldConfig } from "@/lib/measurement-form"
@@ -45,6 +46,7 @@ export function NumberField({
   onDigitsChange,
   onStep,
 }: NumberFieldProps) {
+  const { t } = useLanguage()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
 
@@ -52,7 +54,7 @@ export function NumberField({
     <Field className="gap-0 py-2 not-first:border-t not-first:border-border">
       <div className="flex min-h-control items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <FieldLabel htmlFor={id}>{config.label}</FieldLabel>
+          <FieldLabel htmlFor={id}>{t(config.label)}</FieldLabel>
           {caption ? (
             <FieldDescription className="min-h-4">{caption}</FieldDescription>
           ) : null}
@@ -78,7 +80,7 @@ export function NumberField({
         <div className="flex items-center gap-1">
           {onStep ? (
             <button
-              aria-label="Diminuir 0,5 hora"
+              aria-label={t("entry.sleep.decrease")}
               className={stepClass}
               onMouseDown={keepInputFocus}
               onPointerDown={keepInputFocus}
@@ -106,7 +108,7 @@ export function NumberField({
           />
           {onStep ? (
             <button
-              aria-label="Aumentar 0,5 hora"
+              aria-label={t("entry.sleep.increase")}
               className={stepClass}
               onMouseDown={keepInputFocus}
               onPointerDown={keepInputFocus}
