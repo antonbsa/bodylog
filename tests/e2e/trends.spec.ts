@@ -413,9 +413,7 @@ test("the marker snaps to the nearest day and shows its value and week average",
   await expect(page.getByTestId("trend-marker")).toHaveCount(1)
 })
 
-test("the chart area is not text-selectable, so a long press only moves the marker", async ({
-  page,
-}) => {
+test("the chart host and svg are not text-selectable", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/trends")
 
