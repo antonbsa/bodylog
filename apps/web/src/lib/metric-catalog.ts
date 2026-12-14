@@ -1,6 +1,7 @@
 import type { JointKey } from "@contracts/measurements"
 import { jointMetricLabel } from "@domain/joints"
 import { DISPLAYED_DECIMALS } from "@domain/week-comparison"
+import { unitOfMetric, type Units } from "@/lib/units"
 
 export type CatalogEntry = {
   /** Unit of the Variation chip. */
@@ -48,4 +49,21 @@ export function jointCatalogEntry(joint: JointKey): CatalogEntry {
     label: jointMetricLabel(joint),
     unit: "/5",
   }
+}
+
+/** The entry with the units of the account for a weight or a length metric; any other entry is returned as it is. */
+export function withAccountUnits<T extends { unit: string }>(
+  key: string,
+  entry: T,
+  units: Units,
+): T {
+  const unit = unitOfMetric(key, units)
+
+  if (unit === null) {
+    return entry
+  }
+
+  return "changeUnit" in entry
+    ? { ...entry, changeUnit: unit, unit }
+    : { ...entry, unit }
 }

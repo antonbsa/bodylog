@@ -5,6 +5,8 @@ import {
   type ReactNode,
   type SubmitEvent,
 } from "react"
+import { useUnits } from "@/hooks/use-units"
+import { toDisplayValueOrNull } from "@/lib/units"
 import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
@@ -40,14 +42,15 @@ import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
 import {
   GOAL_PACE_HINTS,
   GOAL_PACE_OPTIONS,
-  GOAL_RATE_FIELD,
-  GOAL_TOLERANCE_FIELD,
   GOAL_TYPE_OPTIONS,
-  GOAL_WEIGHT_FIELD,
-  SECONDARY_TARGETS,
+  goalRateField,
+  goalToleranceField,
+  goalWeightField,
+  secondaryTargets,
   currentValueHint,
   earliestStart,
   emptyGoalForm,
+  goalErrorParams,
   goalPreview,
   goalStartHint,
   goalToForm,
@@ -147,11 +150,12 @@ function GoalEditor({
   startReference: GoalMetricValues
 }) {
   const { language, t } = useLanguage()
+  const units = useUnits()
   const toast = useToast()
   const { navigate } = useTabNavigate()
   const today = getTodayIsoDate()
   const [initial] = useState<GoalFormState>(() =>
-    goal ? goalToForm(goal) : emptyGoalForm(today),
+    goal ? goalToForm(goal, units) : emptyGoalForm(today),
   )
   const [state, setState] = useState(initial)
   const referenceQuery = useGoalAtStart(
@@ -172,15 +176,23 @@ function GoalEditor({
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const footerRef = useRef<HTMLElement | null>(null)
   const currentWeightKg = startReference?.weightKg ?? null
-  const result = validateGoalForm(state, today, startReference, minStart, goal)
+  const result = validateGoalForm(
+    state,
+    today,
+    startReference,
+    minStart,
+    goal,
+    units,
+  )
   const errorFor = (field: GoalField) =>
     showErrors && !result.ok && result.field === field
-      ? resolveErrorText(language, result.code, result.params).message
+      ? resolveErrorText(language, result.code, goalErrorParams(result, units))
+          .message
       : ""
   const startHint = goalStartHint(goal, result, t)
   const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
   const isUnchangedEdit = goal !== null && !isDirty
-  const preview = goalPreview(language, state, currentWeightKg, t)
+  const preview = goalPreview(language, state, currentWeightKg, t, units)
 
   useKeyboardOpenFlag(footerRef)
 
@@ -253,6 +265,7 @@ function GoalEditor({
             <div className="flex items-end justify-between gap-3">
               <PreviewValue
                 label={startReferenceLabel(language, state.startDate, today, t)}
+                unit={units.weight}
                 value={preview.current}
               />
               <ArrowRight
@@ -264,6 +277,7 @@ function GoalEditor({
               <PreviewValue
                 align="end"
                 label={t("goal.preview.target")}
+                unit={units.weight}
                 value={preview.target}
               />
             </div>
@@ -280,7 +294,9 @@ function GoalEditor({
             <SegmentedControl
               aria-labelledby="goal-type-label"
               onValueChange={(value) =>
-                setState(setGoalType(state, value as GoalType, currentWeightKg))
+                setState(
+                  setGoalType(state, value as GoalType, currentWeightKg, units),
+                )
               }
               value={state.type}
             >
@@ -298,10 +314,13 @@ function GoalEditor({
           <Card>
             <NumberField
               {...numberFieldProps}
-              config={GOAL_WEIGHT_FIELD}
+              config={goalWeightField(units)}
               digits={state.weightDigits}
               error={errorFor("targetWeightKg")}
-              hint={maintainBandHint(language, state, currentWeightKg, t) ?? ""}
+              hint={
+                maintainBandHint(language, state, currentWeightKg, t, units) ??
+                ""
+              }
               id="goal-weight"
               onDigitsChange={(weightDigits) =>
                 setState({ ...state, weightDigits })
@@ -310,7 +329,7 @@ function GoalEditor({
             {state.type === "maintain" ? (
               <NumberField
                 {...numberFieldProps}
-                config={GOAL_TOLERANCE_FIELD}
+                config={goalToleranceField(units)}
                 digits={state.toleranceDigits}
                 error={errorFor("toleranceKg")}
                 hint={t("goal.tolerance.hint")}
@@ -362,10 +381,10 @@ function GoalEditor({
                 {state.paceChoice === "rate" ? (
                   <NumberField
                     {...numberFieldProps}
-                    config={GOAL_RATE_FIELD}
+                    config={goalRateField(units)}
                     digits={state.rateDigits}
                     error={errorFor("weeklyRateKg")}
-                    hint={t("goal.rate.hint")}
+                    hint={t("goal.rate.hint", { unit: units.weight })}
                     id="goal-rate"
                     onDigitsChange={(rateDigits) =>
                       setState({ ...state, rateDigits })
@@ -398,7 +417,7 @@ function GoalEditor({
             {t("goal.others.hint")}
           </p>
           <Card>
-            {SECONDARY_TARGETS.map(({ field, goalField, key }) => (
+            {secondaryTargets(units).map(({ field, goalField, key }) => (
               <NumberField
                 {...numberFieldProps}
                 config={field}
@@ -406,7 +425,7 @@ function GoalEditor({
                 error={errorFor(goalField)}
                 hint={currentValueHint(
                   language,
-                  startReference?.[key],
+                  toDisplayValueOrNull(key, startReference?.[key], units),
                   field.decimals,
                   t,
                 )}
@@ -484,10 +503,12 @@ function GoalPage({
 function PreviewValue({
   align = "start",
   label,
+  unit,
   value,
 }: {
   align?: "start" | "end"
   label: string
+  unit: string
   value: string
 }) {
   return (
@@ -495,7 +516,9 @@ function PreviewValue({
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="text-xl font-semibold tabular-nums">
         {value}{" "}
-        <span className="text-xs font-normal text-muted-foreground">kg</span>
+        <span className="text-xs font-normal text-muted-foreground">
+          {unit}
+        </span>
       </span>
     </div>
   )

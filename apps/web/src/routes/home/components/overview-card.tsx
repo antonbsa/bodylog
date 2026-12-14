@@ -16,6 +16,7 @@ import { useGoal } from "@/hooks/use-goal"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useSevenDayRecords } from "@/hooks/use-measurements"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { useUnits } from "@/hooks/use-units"
 import type { GoalStatusKind } from "@contracts/goals"
 import type { GoalTone } from "@/lib/goal-tone"
 import {
@@ -250,7 +251,13 @@ function SecondaryGoal({ row }: { row: OverviewRow }) {
 }
 
 /** `average` null while loading. */
-function WeightHero({ average }: { average: string | null }) {
+function WeightHero({
+  average,
+  unit,
+}: {
+  average: string | null
+  unit: string
+}) {
   return (
     <div className="mt-2 mb-3 flex h-control items-baseline">
       {average === null ? (
@@ -265,7 +272,7 @@ function WeightHero({ average }: { average: string | null }) {
           </span>
           {average === OVERVIEW_MISSING ? null : (
             <span className="ml-1 text-base font-medium text-muted-foreground">
-              kg
+              {unit}
             </span>
           )}
         </>
@@ -276,6 +283,7 @@ function WeightHero({ average }: { average: string | null }) {
 
 export function OverviewCard({ today }: { today: string }) {
   const { language } = useLanguage()
+  const units = useUnits()
   const records = useSevenDayRecords(today)
   const goal = useGoal()
   const { navigate } = useTabNavigate()
@@ -296,7 +304,7 @@ export function OverviewCard({ today }: { today: string }) {
     !failed && (records.data === undefined || goal.data === undefined)
   const overview =
     records.data && goal.data
-      ? buildOverview(language, records.data, goal.data.goal, today)
+      ? buildOverview(language, records.data, goal.data.goal, today, units)
       : null
 
   return (
@@ -316,6 +324,7 @@ export function OverviewCard({ today }: { today: string }) {
                 ? OVERVIEW_MISSING
                 : null
           }
+          unit={units.weight}
         />
         {failed ? (
           <div

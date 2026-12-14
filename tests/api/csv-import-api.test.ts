@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { app } from "../../apps/api/src/app"
 import { MeasurementRepository } from "../../apps/api/src/db/repositories/measurements"
 import { FIELD_ALIASES } from "../../apps/api/src/features/csv/csv-columns"
+import { renderImportFormat } from "../../apps/api/src/features/import-format/render-import-format"
 import { MEASUREMENT_LIMITS } from "../../domain/measurement"
 import { readBody } from "./contracts"
 import {
@@ -112,6 +113,49 @@ describe("POST /api/import/csv/preview", () => {
     })
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toMatchObject({ weight_kg: 80 })
+  })
+
+  it("previews a spreadsheet with Spanish headers like its English equivalent", async () => {
+    const spanish = [
+      "Fecha,Peso,Grasa corporal,Músculo,Metabolismo basal,Cintura,Sueño,Ánimo,Notas",
+      "2026-06-28,72.5,14.2,43.1,1696,81.5,7.5,4,Bien",
+    ].join("\n")
+    const english = [
+      "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,notes",
+      "2026-06-28,72.5,14.2,43.1,1696,81.5,7.5,4,Bien",
+    ].join("\n")
+    const preview = async (content: string) =>
+      readBody(
+        await post(setup().env, "/api/import/csv/preview", content),
+        "POST /api/import/csv/preview",
+        200,
+      )
+
+    const result = await preview(spanish)
+
+    expect(result).toEqual(await preview(english))
+    expect(result).toMatchObject({
+      counts: { created: 1, invalid: 0 },
+      ignoredColumns: [],
+    })
+  })
+
+  it("imports a spreadsheet with Spanish headers", async () => {
+    const { env, rows } = setup()
+    const response = await post(
+      env,
+      "/api/import/csv",
+      "Fecha,Peso,Grasa corporal,Sueño,Notas\n2026-06-28,72.5,14.2,7.5,Bien",
+    )
+
+    await readBody(response, "POST /api/import/csv", 200)
+    expect(rows()[0]).toMatchObject({
+      body_fat_percentage: 14.2,
+      date: "2026-06-28",
+      notes: "Bien",
+      sleep_hours: 7.5,
+      weight_kg: 72.5,
+    })
   })
 
   it("previews empty cells as updates that keep stored values, and an empty weight as invalid only on a new date", async () => {
@@ -579,5 +623,15 @@ describe("GET /import-format.md", () => {
     const body = await readBody(response, "POST /api/import/csv/preview", 200)
 
     expect(body.counts).toMatchObject({ created: 3, invalid: 0 })
+  })
+})
+
+describe("import format page", () => {
+  it("lists the Spanish headers as accepted aliases", () => {
+    const page = renderImportFormat()
+
+    for (const header of ["Fecha", "Grasa corporal", "Sueño", "Ánimo"]) {
+      expect(page).toContain(`\`${header}\``)
+    }
   })
 })

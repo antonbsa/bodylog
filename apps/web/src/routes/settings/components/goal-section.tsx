@@ -6,6 +6,7 @@ import { formatApiErrorMessage } from "@/lib/error-text"
 import { LoadingText } from "@/components/loading-text"
 import { useEndGoal, useGoal } from "@/hooks/use-goal"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { goalSummaryRows } from "@/lib/goal-form"
@@ -21,6 +22,7 @@ export function GoalSection() {
   const { language, t } = useLanguage()
   const goalQuery = useGoal()
   const goal = goalQuery.data?.goal ?? null
+  const units = useUnits()
   const { navigate } = useTabNavigate()
   const [isEndDialogOpen, setIsEndDialogOpen] = useState(false)
   const endMutation = useEndGoal()
@@ -66,7 +68,7 @@ export function GoalSection() {
         )}
 
         {goal &&
-          goalSummaryRows(language, goal, t).map((row) => (
+          goalSummaryRows(language, goal, t, units).map((row) => (
             <div
               className="flex min-h-control items-center justify-between gap-3 py-2 text-base"
               key={row.label}

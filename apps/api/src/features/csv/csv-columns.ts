@@ -47,21 +47,33 @@ const JOINT_ALIASES = Object.fromEntries(
   ]),
 ) as Record<JointCsvField, string[]>
 
-/** Canonical English, pt-BR snake_case and spreadsheet header of each field; the first one names the field in messages. */
+/** Canonical English, pt-BR snake_case and pt-BR/es spreadsheet header of each field; the first one names the field in messages. */
 export const FIELD_ALIASES: Record<CsvField, string[]> = {
   ...JOINT_ALIASES,
-  date: ["date", "data"],
+  date: ["date", "data", "Fecha"],
   weightKg: ["weight_kg", "peso_kg", "Peso"],
-  bodyFatPercentage: ["body_fat_percentage", "gordura_percentual", "Gordura"],
+  bodyFatPercentage: [
+    "body_fat_percentage",
+    "gordura_percentual",
+    "Gordura",
+    "Grasa corporal",
+  ],
   musclePercentage: ["muscle_percentage", "musculo_percentual", "Músculo"],
   restingMetabolismKcal: [
     "resting_metabolism_kcal",
     "metabolismo_basal_kcal",
     "Metabolismo basal",
+    "Metabolismo",
   ],
   waistCm: ["waist_cm", "cintura_cm", "Cintura"],
-  sleepHours: ["sleep_hours", "sono_horas", "Sono"],
-  disposition: ["disposition", "disposicao", "Disposição"],
+  sleepHours: ["sleep_hours", "sono_horas", "Sono", "Sueño"],
+  disposition: [
+    "disposition",
+    "disposicao",
+    "Disposição",
+    "Ánimo",
+    "Estado de ánimo",
+  ],
   energy: ["energy", "energia", "Energia"],
   alcohol: ["alcohol", "alcool", "Álcool"],
   offProtocol: [
@@ -69,8 +81,10 @@ export const FIELD_ALIASES: Record<CsvField, string[]> = {
     "fora_do_padrao",
     "fora_do_protocolo",
     "Fora do padrão",
+    "Fuera de protocolo",
+    "Pesaje fuera de protocolo",
   ],
-  sick: ["sick", "doente", "Doente"],
+  sick: ["sick", "doente", "Doente", "Enfermo"],
   notes: ["notes", "notas"],
   createdAt: ["created_at"],
   updatedAt: ["updated_at"],
