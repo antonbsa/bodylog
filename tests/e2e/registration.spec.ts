@@ -769,6 +769,7 @@ test("cancel without changes leaves immediately", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
   await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
   await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page.getByRole("alertdialog")).toHaveCount(0)

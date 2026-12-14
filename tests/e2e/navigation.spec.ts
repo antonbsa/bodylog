@@ -190,6 +190,7 @@ test("registration cancel returns to the previous screen", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
   await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
   await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page).toHaveURL("/history")
@@ -220,6 +221,7 @@ test("registration opened from History returns there without growing history", a
   const before = await historyLength(page)
 
   await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
   await expect(page).toHaveURL(/\/entry/)
   expect(await historyLength(page)).toBe(before)
 
