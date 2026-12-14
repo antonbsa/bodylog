@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
+import { useHoldToInspect } from "@/hooks/use-hold-to-inspect"
 import { useLanguage } from "@/hooks/use-language"
 import { formatAxisDate, formatRowDate } from "@/lib/date-format"
 import { addDays, daysBetween } from "@domain/date"
@@ -49,6 +50,7 @@ export function TrendChart({
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const hold = useHoldToInspect(hostRef)
   const { decimals, unit } = metric
 
   useLayoutEffect(() => {
@@ -144,9 +146,12 @@ export function TrendChart({
         )}
       </div>
 
-      <div className="relative h-chart touch-pan-y" ref={hostRef}>
+      <div
+        className="relative h-chart touch-pan-y select-none touch-callout-none"
+        ref={hostRef}
+      >
         <svg
-          className="block h-chart w-full"
+          className="block h-chart w-full select-none touch-callout-none"
           aria-label={t("trends.chart.label", {
             metric: metric.label(t),
             unit,
@@ -154,8 +159,13 @@ export function TrendChart({
           })}
           data-testid="trend-chart"
           height={HEIGHT}
-          onPointerDown={select}
+          onPointerCancel={hold.end}
+          onPointerDown={(event) => {
+            hold.start()
+            select(event)
+          }}
           onPointerMove={select}
+          onPointerUp={hold.end}
           role="img"
           viewBox={`0 0 ${width} ${HEIGHT}`}
           width={width}

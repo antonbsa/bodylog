@@ -38,6 +38,11 @@
   padding-left: max(var(--spacing-2), env(safe-area-inset-left, 0px));
 }
 
+/* Suppresses the iOS long-press callout (Tailwind has no utility for it). */
+@utility touch-callout-none {
+  -webkit-touch-callout: none;
+}
+
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {

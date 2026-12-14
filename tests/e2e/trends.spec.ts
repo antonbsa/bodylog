@@ -413,6 +413,74 @@ test("the marker snaps to the nearest day and shows its value and week average",
   await expect(page.getByTestId("trend-marker")).toHaveCount(1)
 })
 
+test("the chart host and svg are not text-selectable", async ({ page }) => {
+  await mockTrends(page)
+  await page.goto("/trends")
+
+  const chart = page.getByTestId("trend-chart")
+  const userSelect = (locator: typeof chart) =>
+    locator.evaluate((el) => getComputedStyle(el).userSelect)
+
+  expect(await userSelect(chart)).toBe("none")
+  expect(await userSelect(chart.locator(".."))).toBe("none")
+})
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true, viewport: { height: 600, width: 390 } })
+
+  async function dragVertically(page: Page, holdMs: number) {
+    const box = await page.getByTestId("trend-chart").boundingBox()
+    const x = (box?.x ?? 0) + (box?.width ?? 300) / 2
+    const y = (box?.y ?? 0) + 100
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", dy: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        touchPoints: type === "touchEnd" ? [] : [{ x, y: y - dy }],
+        type,
+      })
+
+    await touch("touchStart", 0)
+    await page.waitForTimeout(holdMs)
+    for (const dy of [10, 30, 60, 90]) {
+      await touch("touchMove", dy)
+      await page.waitForTimeout(30)
+    }
+    await touch("touchEnd", 0)
+  }
+
+  test("a vertical drag after holding the chart does not scroll the tab", async ({
+    page,
+  }) => {
+    await mockTrends(page)
+    await page.goto("/trends")
+    await expect(page.getByTestId("trend-chart")).toBeVisible()
+
+    await dragVertically(page, 500)
+
+    expect(
+      await page.evaluate(
+        () => document.querySelector("main")?.scrollTop ?? -1,
+      ),
+    ).toBe(0)
+  })
+
+  test("a quick vertical swipe over the chart still scrolls the tab", async ({
+    page,
+  }) => {
+    await mockTrends(page)
+    await page.goto("/trends")
+    await expect(page.getByTestId("trend-chart")).toBeVisible()
+
+    await dragVertically(page, 0)
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.querySelector("main")?.scrollTop ?? -1),
+      )
+      .toBeGreaterThan(0)
+  })
+})
+
 test("lists the weekly averages in an accessible table, newest week first", async ({
   page,
 }) => {
