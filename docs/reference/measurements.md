@@ -33,6 +33,15 @@ There is at most one measurement per date per user (`UNIQUE (user_id, date)`).
 
 Hard validation limits that block saving: weight 20–300 kg, body fat and muscle 1–80%, resting metabolism 500–5000 kcal, waist 30–250 cm, sleep 0–24 h, disposition integer 1–5 (`0032-add-waist-sleep-disposition-and-notes-fields.md`), energy integer 1–5, joint pain integer 1–5 per joint (`0058-joint-pain-per-joint.md`), alcohol integer 0–3 (`0053-body-state-measurement-fields.md`). The limits live in `domain/measurement.ts`.
 
+## Units
+
+Storage, the API, CSV and MCP use kg and cm. Each account picks how the app shows and collects them ([ADR 0057](../decisions/0057-per-account-weight-and-length-units.md)): `weightUnit` (`kg` or `lb`) for weight, fat mass and muscle mass, and `lengthUnit` (`cm` or `in`) for waist and height. Conversions live in `domain/units.ts`:
+
+- Input in lb or in is stored as kg or cm rounded to 2 decimals; height typed as feet and inches is stored as whole cm.
+- lb and in are shown with 1 decimal and height as feet and whole inches. A value typed and saved reads back unchanged.
+- The hard limits above are shown converted, narrowed inward to 1 decimal (weight 44.1–661.3 lb, waist 11.9–98.4 in, height 1 ft 8 in to 8 ft 2 in), so any value inside them stores within the kg and cm limits.
+- BMI is always computed from kg and m.
+
 The new fields carry no "previous day" prefix in their names, like `sleepHours`; the "ontem" meaning is in the Entry captions. Flags are `true` or `null`: the API accepts `false` and stores it as `null`, the database holds 1 or `NULL`, and a flag can't be turned off through a CSV import (an empty cell keeps the stored value). The four fields are off by default for every account, so they show only after the user turns them on in Settings (`0052-hideable-optional-measurement-fields.md`).
 
 ## Derived Values

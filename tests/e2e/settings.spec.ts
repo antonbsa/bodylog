@@ -1428,3 +1428,87 @@ async function clearHeight(input: import("@playwright/test").Locator) {
     await input.press("Backspace")
   }
 }
+
+test("the weight and length rows show the account's units and each sheet saves its own choice", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  const patches: unknown[] = []
+
+  await page.route("**/api/me", (route) => {
+    patches.push(route.request().postDataJSON())
+
+    return json(route, {
+      user: { ...signedInSession.user, language: "en", weightUnit: "lb" },
+    })
+  })
+  await page.goto("/settings")
+
+  const region = page.getByRole("region", { name: "Language & units" })
+
+  await expect(region.getByRole("button", { name: /Weight/ })).toContainText(
+    "Kilograms (kg)",
+  )
+  await expect(region.getByRole("button", { name: /Lengths/ })).toContainText(
+    "Centimeters (cm)",
+  )
+
+  await region.getByRole("button", { name: /Weight/ }).click()
+  await page.getByRole("radio", { name: "Pounds (lb)" }).click()
+
+  await expect(region.getByRole("button", { name: /Weight/ })).toContainText(
+    "Pounds (lb)",
+  )
+  expect(patches).toEqual([{ weightUnit: "lb" }])
+})
+
+test("the height sheet takes feet and inches for an account in inches", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  const patches: unknown[] = []
+
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: {
+        ...signedInSession.user,
+        heightCm: 175,
+        language: "en",
+        lengthUnit: "in",
+      },
+    }),
+  )
+  await page.route("**/api/me", (route) => {
+    patches.push(route.request().postDataJSON())
+
+    return json(route, {
+      user: {
+        ...signedInSession.user,
+        heightCm: 152,
+        language: "en",
+        lengthUnit: "in",
+      },
+    })
+  })
+  await page.goto("/settings")
+
+  await expect(page.getByRole("button", { name: /Height/ })).toContainText(
+    "5′ 9″",
+  )
+  await page.getByRole("button", { name: /Height/ }).click()
+  await expect(
+    page.getByRole("textbox", { name: "Height", exact: true }),
+  ).toHaveValue("5")
+  await expect(
+    page.getByRole("textbox", { name: "Height, inches" }),
+  ).toHaveValue("9")
+
+  await page.getByRole("textbox", { name: "Height, inches" }).press("Backspace")
+  await page.getByRole("button", { name: "Save" }).click()
+
+  await expect.poll(() => patches).toEqual([{ heightCm: 152 }])
+})

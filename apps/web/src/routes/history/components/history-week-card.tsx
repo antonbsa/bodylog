@@ -18,6 +18,9 @@ import {
 } from "@/routes/history/lib/history-view"
 import { filterShownMetrics, isMetricShown } from "@/lib/measurement-fields"
 import { formatFixed, formatOneDecimal } from "@/lib/number-format"
+import { withAccountUnits } from "@/lib/metric-catalog"
+import { useUnits } from "@/hooks/use-units"
+import { METRIC_UNITS, toDisplayValueOrNull, type Units } from "@/lib/units"
 import type { OptionalMeasurementField } from "@contracts/auth"
 import type { HistoryWeek } from "@contracts/history"
 
@@ -60,8 +63,14 @@ const SIMPLE_OPTIONAL_COLUMNS = [
 /** The columns the account sees in each view, with the grid that fits them. */
 export function getHistoryColumns(
   enabled: readonly OptionalMeasurementField[],
+  units: Units = METRIC_UNITS,
 ) {
-  const detailed = filterShownMetrics(DETAILED_COLUMNS, enabled)
+  const detailed = filterShownMetrics(
+    DETAILED_COLUMNS.map((column) =>
+      withAccountUnits(column.key, column, units),
+    ),
+    enabled,
+  )
   const simple = filterShownMetrics(SIMPLE_OPTIONAL_COLUMNS, enabled)
   const flags = FLAG_MARKERS.filter((flag) => isMetricShown(enabled, flag.key))
   // The last simple column keeps one slot per shown marker, so icons line up across days.
@@ -121,7 +130,8 @@ export function WeekAverages({
   view: HistoryView
 }) {
   const detailed = view === "detailed"
-  const columns = getHistoryColumns(enabled)
+  const units = useUnits()
+  const columns = getHistoryColumns(enabled, units)
   const gridStyle = detailed ? columns.detailedStyle : columns.simpleStyle
   const gridClass = detailed ? "" : "gap-x-1"
   // Pads so the values line up with the day rows below (the rows pad 8px detailed, 16px simple).
@@ -194,7 +204,11 @@ export function WeekAverages({
                   <DetailedValue
                     decimals={column.averageDecimals}
                     key={column.key}
-                    value={averages[column.key]}
+                    value={toDisplayValueOrNull(
+                      column.key,
+                      averages[column.key],
+                      units,
+                    )}
                   />
                 ) : (
                   <Skeleton className="h-4 bg-card" key={column.key} />
@@ -202,7 +216,15 @@ export function WeekAverages({
               )
             : averages
               ? [
-                  <Cell key="w" unit="kg" value={averages.weightKg} />,
+                  <Cell
+                    key="w"
+                    unit={units.weight}
+                    value={toDisplayValueOrNull(
+                      "weightKg",
+                      averages.weightKg,
+                      units,
+                    )}
+                  />,
                   ...columns.simple.map((column) => (
                     <Cell
                       key={column.key}
@@ -280,10 +302,11 @@ export function HistoryWeekCard({
   week: HistoryWeek
 }) {
   const { language } = useLanguage()
+  const units = useUnits()
   const { averages, measurementCount, weekEndDate, weekStartDate } =
     week.summary
   const titleId = `history-week-${weekStartDate}`
-  const columns = getHistoryColumns(enabled)
+  const columns = getHistoryColumns(enabled, units)
   const showNotes = isMetricShown(enabled, "notes")
 
   return (
@@ -324,7 +347,11 @@ export function HistoryWeekCard({
                     bold={index === 0}
                     decimals={column.dayDecimals}
                     key={column.key}
-                    value={measurement[column.key]}
+                    value={toDisplayValueOrNull(
+                      column.key,
+                      measurement[column.key],
+                      units,
+                    )}
                   />
                 ))}
               </button>
@@ -341,7 +368,14 @@ export function HistoryWeekCard({
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {formatRowDate(language, measurement.date)}
                 </span>
-                <Cell unit="kg" value={measurement.weightKg} />
+                <Cell
+                  unit={units.weight}
+                  value={toDisplayValueOrNull(
+                    "weightKg",
+                    measurement.weightKg,
+                    units,
+                  )}
+                />
                 {columns.simple.map((column) => (
                   <Cell
                     key={column.key}

@@ -1,5 +1,10 @@
 import type { Language } from "@contracts/auth"
-import { jointCatalogEntry, METRIC_CATALOG } from "@/lib/metric-catalog"
+import {
+  jointCatalogEntry,
+  METRIC_CATALOG,
+  withAccountUnits,
+} from "@/lib/metric-catalog"
+import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 import { getVariationChip, type VariationChip } from "@/lib/dashboard-summary"
 import {
   JOINT_KEYS,
@@ -22,10 +27,10 @@ export type TrendMetricKey =
     >
   | JointMetricKey
 
-/** Unit for body fat and muscle: share of the weight, or the mass it adds up to. */
-export type TrendUnit = "%" | "kg"
+/** Unit for body fat and muscle: share of the weight, or the mass it adds up to, in the account's weight unit. */
+export type TrendUnit = "%" | "mass"
 
-/** Metrics that can be shown in kg as well as in %. */
+/** Metrics that can be shown as a mass as well as in %. */
 export function hasUnitChoice(key: TrendMetricKey): boolean {
   return key === "bodyFatPercentage" || key === "musclePercentage"
 }
@@ -83,10 +88,11 @@ function jointTrendMetric(joint: JointKey): TrendMetric {
   return { ...jointCatalogEntry(joint), key: jointMetricKey(joint) }
 }
 
-/** The metric as shown for the unit; kg only applies to body fat and muscle. */
+/** The metric as shown for the unit; mass only applies to body fat and muscle. */
 export function getTrendMetric(
   key: TrendMetricKey,
   unit: TrendUnit,
+  units: Units = METRIC_UNITS,
 ): TrendMetric {
   const joint = jointOfMetricKey(key)
 
@@ -97,9 +103,9 @@ export function getTrendMetric(
   const metric =
     TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]
 
-  return unit === "kg" && hasUnitChoice(key)
-    ? { ...metric, changeUnit: "kg", unit: "kg" }
-    : metric
+  return unit === "mass" && hasUnitChoice(key)
+    ? { ...metric, changeUnit: units.weight, unit: units.weight }
+    : withAccountUnits(key, metric, units)
 }
 
 export type TrendPeriod = "14" | "30" | "90" | "365" | "all"
@@ -141,13 +147,14 @@ function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
-/** Points that have a value for the metric, oldest first as received; in kg, days without weight or the percentage are left out. */
+/** Points that have a value for the metric in the account's units, oldest first as received; as a mass, days without weight or the percentage are left out. */
 export function getMetricPoints(
   points: TrendPoint[],
   metric: TrendMetricKey,
   unit: TrendUnit = "%",
+  units: Units = METRIC_UNITS,
 ): MetricPoint[] {
-  if (unit === "kg" && hasUnitChoice(metric)) {
+  if (unit === "mass" && hasUnitChoice(metric)) {
     return points.flatMap((point) => {
       if (point.weightKg === null) {
         return []
@@ -164,7 +171,14 @@ export function getMetricPoints(
       const value =
         metric === "bodyFatPercentage" ? derived.bodyFatKg : derived.muscleKg
 
-      return value === null ? [] : [{ date: point.date, value }]
+      return value === null
+        ? []
+        : [
+            {
+              date: point.date,
+              value: toDisplayValue("weightKg", value, units),
+            },
+          ]
     })
   }
 
@@ -173,7 +187,9 @@ export function getMetricPoints(
       ? (point.jointPain[jointOfMetricKey(metric)] ?? null)
       : point[metric]
 
-    return value === null ? [] : [{ date: point.date, value }]
+    return value === null
+      ? []
+      : [{ date: point.date, value: toDisplayValue(metric, value, units) }]
   })
 }
 
@@ -182,8 +198,9 @@ export function getLastValue(
   points: TrendPoint[],
   metric: TrendMetricKey,
   unit: TrendUnit,
+  units: Units = METRIC_UNITS,
 ): number | null {
-  return getMetricPoints(points, metric, unit).at(-1)?.value ?? null
+  return getMetricPoints(points, metric, unit, units).at(-1)?.value ?? null
 }
 
 /** Window ending today; clipped to the first record when the history is shorter than the period. */

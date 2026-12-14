@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { LANGUAGES } from "../../../../domain/language"
+import { LENGTH_UNITS, WEIGHT_UNITS } from "../../../../domain/units"
 import {
   check,
   index,
@@ -24,6 +25,8 @@ export const users = sqliteTable("users", {
   measurementFields: text(),
   // The default backfills accounts that existed before the column; every insert sets it explicitly.
   language: text({ enum: LANGUAGES }).notNull().default("pt-BR"),
+  weightUnit: text({ enum: WEIGHT_UNITS }).notNull().default("kg"),
+  lengthUnit: text({ enum: LENGTH_UNITS }).notNull().default("cm"),
 })
 
 export const userIdentities = sqliteTable(

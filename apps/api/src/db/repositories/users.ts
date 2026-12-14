@@ -7,7 +7,9 @@ import {
 } from "../../../../../domain/measurement-fields"
 import type {
   Language,
+  LengthUnit,
   OptionalMeasurementField,
+  WeightUnit,
 } from "../../../../../contracts/auth"
 import { columnsWithout, createDb, type Db } from "../client"
 import { userIdentities, users } from "../schema"
@@ -21,6 +23,8 @@ export type User = {
   reminderTime: string | null
   measurementFields: OptionalMeasurementField[]
   language: Language
+  weightUnit: WeightUnit
+  lengthUnit: LengthUnit
 }
 
 /** The fields `PATCH /api/me` may change; an absent key keeps the stored value. */
@@ -30,6 +34,8 @@ export type ProfileUpdate = {
   reminderTime?: string | null
   measurementFields?: OptionalMeasurementField[]
   language?: Language
+  weightUnit?: WeightUnit
+  lengthUnit?: LengthUnit
 }
 
 /** What a provider says about the person signing in; `email` is set only when the provider verified it. */
@@ -80,6 +86,8 @@ export class UserRepository {
         timeZone: update.timeZone,
         reminderTime: update.reminderTime,
         language: update.language,
+        weightUnit: update.weightUnit,
+        lengthUnit: update.lengthUnit,
         measurementFields:
           update.measurementFields &&
           JSON.stringify(normalizeMeasurementFields(update.measurementFields)),
@@ -205,6 +213,8 @@ export class UserRepository {
       reminderTime: null,
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
       language,
+      weightUnit: "kg",
+      lengthUnit: "cm",
     }
   }
 }

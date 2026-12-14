@@ -1,4 +1,7 @@
-import type { OptionalMeasurementField } from "../../contracts/auth"
+import type {
+  OptionalMeasurementField,
+  SessionUser,
+} from "../../contracts/auth"
 import type { JointPain } from "../../contracts/measurements"
 import {
   expect,
@@ -92,6 +95,7 @@ async function mockApi(
     measurementFields?: OptionalMeasurementField[]
     putDelayMs?: number
     records?: StoredMeasurement[]
+    units?: Pick<SessionUser, "lengthUnit" | "weightUnit">
   } = {},
 ): Promise<ApiState> {
   const state: ApiState = { deletedIds: [], listQueries: [], puts: [] }
@@ -100,6 +104,7 @@ async function mockApi(
     ...signedInSession.user,
     measurementFields:
       options.measurementFields ?? signedInSession.user.measurementFields,
+    ...options.units,
   }
 
   await page.route("**/api/auth/session", (route) =>
@@ -450,6 +455,48 @@ test("masks typing, deleting and pasting in numeric fields", async ({
 
   await sleep.pressSequentially("2405")
   await expect(sleep).toHaveValue("24,0")
+})
+
+test("an account in lb and in enters a measurement in them and reads it back unchanged", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    records: [],
+    units: { lengthUnit: "in", weightUnit: "lb" },
+  })
+
+  await page.goto(`/entry?date=${EXISTING_DATE}`)
+
+  await field(page, "Peso").pressSequentially("1805")
+  await expect(field(page, "Peso")).toHaveValue("180,5")
+  await expect(page.getByText("lb", { exact: true })).toBeVisible()
+  await field(page, "Cintura").pressSequentially("325")
+  await expect(page.getByText("in", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Salvar" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts).toMatchObject([
+    { body: { waistCm: 82.55, weightKg: 81.87 }, date: EXISTING_DATE },
+  ])
+
+  await page.goto(`/entry?date=${EXISTING_DATE}`)
+
+  await expect(field(page, "Peso")).toHaveValue("180,5")
+  await expect(field(page, "Cintura")).toHaveValue("32,5")
+})
+
+test("an out-of-range weight in lb names the limits in lb", async ({
+  page,
+}) => {
+  await mockApi(page, { units: { lengthUnit: "cm", weightUnit: "lb" } })
+  await page.goto(`/entry?date=${EXISTING_DATE}`)
+
+  await field(page, "Peso").pressSequentially("400")
+  await field(page, "Peso").blur()
+
+  await expect(
+    page.getByText("Use um valor entre 44.1 e 661.3 lb."),
+  ).toBeVisible()
 })
 
 test("loads a past date for editing with calculated values and previous hints", async ({

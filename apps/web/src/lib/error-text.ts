@@ -85,7 +85,10 @@ export function resolveErrorText(
 ): ErrorText {
   const known = hasMessage(`error.${code}.message`)
   const prefix = known ? `error.${code}` : "error.GENERIC_ERROR"
-  const formatted = known ? formatParams(language, params) : {}
+  // The server states weights in kg; the web passes `unit` when it shows another one.
+  const formatted = known
+    ? { unit: "kg", ...formatParams(language, params) }
+    : {}
 
   return {
     action: translate(language, `${prefix}.action` as MessageKey, formatted),
