@@ -103,11 +103,11 @@ Every minute a scheduled job asks D1 for accounts with a reminder time and at le
 
 ### Agent access
 
-An agent presents a personal token to the collector route or to the MCP server; the token resolves to one account and both doors return that account's measurements and goals, read-only. [Agent access](agent-access.md) has the detail.
+An agent presents a personal token to the collector route or to the MCP server; the token resolves to one account and the collector route returns that account's measurements while the MCP server also returns its goals, both read-only. [Agent access](agent-access.md) has the detail.
 
 ## Data Model
 
-An account (a user) owns everything: its provider identities, sessions, measurements, personal tokens, push subscriptions and goals. A measurement is one row per account and date, with the optional metrics as nullable columns and joint pain in a child table. Derived values (BMI, body fat and muscle in kg), the weekly averages and a goal's progress are computed from stored rows and never stored. All data access goes through repositories built for one account, which filter every statement by it; the one deliberate exception is the reminder job, which reads across accounts. The tables, keys and lifecycles are in [Database](../reference/database.md), and the measurement rules in [Measurements](../reference/measurements.md).
+An account (a user) owns everything: its provider identities, sessions, measurements, personal tokens, push subscriptions and goals. A measurement is one row per account and date, with the optional metrics as nullable columns and joint pain in a child table. Derived values (BMI, body fat and muscle in kg), the weekly averages and a goal's progress are computed from stored rows and never stored. All data access goes through repositories built for one account, which filter every statement by it; the one deliberate exception is the reminder job, which reads across accounts. SQL stays inside those repositories so the planned move from D1 to Postgres touches only them ([ADR 0017](../decisions/0017-plan-serverless-postgres-migration-v2.md), [ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)). The tables, keys and lifecycles are in [Database](../reference/database.md), and the measurement rules in [Measurements](../reference/measurements.md).
 
 ## Trade-offs
 

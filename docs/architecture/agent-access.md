@@ -11,7 +11,7 @@ Let a user hand an external client read-only access to their own measurements an
 - **Personal tokens.** In Settings a user creates a named token, shown once; only its SHA-256 and its last four characters are stored. A user holds at most three, with unique names. Creating and revoking need a browser session: a token can never manage tokens.
 - **One guard.** Both doors accept only `Authorization: Bearer <token>`. The token's hash finds its row, which gives the account and records when it was last used. A missing, malformed, unknown or revoked token gets the same 401, so the response never says which case it was ([ADR 0047](../decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md)).
 - **Collector route.** A JSON listing of the account's measurements, optionally between two dates, oldest first, with an explicit field list so the contract changes only on purpose.
-- **MCP server.** Served over Streamable HTTP on the same Worker, stateless: each request builds a fresh server for the token's account, with no session store. It offers a listing tool backed by the same function as the collector route, so both return the same data, plus the CSV format description as a resource and a prompt that converts a spreadsheet ([ADR 0048](../decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
+- **MCP server.** Served over Streamable HTTP on the same Worker, stateless: each request builds a fresh server for the token's account, with no session store. It offers a tool that lists measurements, backed by the same function as the collector route so both return the same data, a tool that lists goals, plus the CSV format description as a resource and a prompt that converts a spreadsheet ([ADR 0048](../decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
 - **Separation from the session.** The session cookie does not authorize either door, and a token authorizes no other route, so export, import, writes and token management stay behind the session.
 
 ```mermaid
@@ -24,7 +24,7 @@ sequenceDiagram
     alt unknown, malformed or revoked
         W-->>G: 401, the same for every case
     else valid
-        W->>D: Reads the token owner's measurements and goals
+        W->>D: Reads the token owner's data
         W-->>G: JSON, or an MCP result
     end
 ```
