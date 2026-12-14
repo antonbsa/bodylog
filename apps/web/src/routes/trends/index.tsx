@@ -5,11 +5,7 @@ import { formatApiErrorMessage } from "@/lib/error-text"
 import { useGoalHistory } from "@/hooks/use-goal"
 import { useTrends } from "@/hooks/use-measurements"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
-import {
-  formatDayMonth,
-  formatWeekRange,
-  getTodayIsoDate,
-} from "@/lib/date-format"
+import { formatDayMonth, getTodayIsoDate } from "@/lib/date-format"
 import type { JointKey } from "@contracts/measurements"
 import { getGoalLine } from "@/routes/trends/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
@@ -30,13 +26,7 @@ import {
   type TrendPeriod,
   type TrendUnit,
 } from "@/routes/trends/lib/trend-metrics"
-import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Card } from "@/components/ui/card"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
 import {
   Select,
   SelectContent,
@@ -44,10 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
 import { useSessionUser } from "@/hooks/use-session-user"
@@ -59,8 +45,13 @@ import {
 import { Skeleton } from "@/components/skeleton"
 import { PageTitle } from "@/components/page-title"
 import { VariationBadge } from "@/components/variation-badge"
+import { ChoiceControl } from "@/routes/trends/components/choice-control"
+import { WeeklyAveragesTable } from "@/routes/trends/components/weekly-averages-table"
+import { getTrendsState } from "@/routes/trends/lib/trends-state"
 import { TrendChart } from "@/routes/trends/components/trend-chart"
 import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
+
+const UNIT_OPTIONS = ["%", "mass"] as const satisfies readonly TrendUnit[]
 
 export function TrendsScreen() {
   const { language, t } = useLanguage()
@@ -100,6 +91,11 @@ export function TrendsScreen() {
   const window = getTrendWindow(metricPoints, period, getTodayIsoDate())
   const hasEnough = window.points.length >= MIN_TREND_POINTS
   const weeks = hasEnough ? getWeeklyAverages(window.points, window.start) : []
+  const state = getTrendsState({
+    hasEnough,
+    hasPoints: points !== undefined,
+    isError: query.isError,
+  })
   const chip = getWindowChip(language, weeks, metric)
   const goalLine = getGoalLine(
     goalQuery.data ?? [],
@@ -110,64 +106,11 @@ export function TrendsScreen() {
     units,
   )
 
-  return (
-    <>
-      <PageTitle>{t("trends.title")}</PageTitle>
-
-      <div className="grid gap-3">
-        <TrendMetricSheet
-          enabledFields={enabledFields}
-          onSelect={setSelection}
-          points={points}
-          selection={selection}
-          unit={unit}
-        />
-
-        {selection === JOINT_PAIN_SELECTION ? (
-          <Select
-            onValueChange={(value) => setJoint(value as JointKey)}
-            value={joint}
-          >
-            <SelectTrigger aria-label={t("trends.joint")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {recordedJoints.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {t(`joint.${item}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
-
-        {hasUnitChoice(metricKey) ? (
-          <SegmentedControl
-            aria-label={t("trends.unit")}
-            onValueChange={(value) => setUnit(value as TrendUnit)}
-            value={unit}
-          >
-            {(["%", "mass"] as const).map((item) => (
-              <SegmentedControlItem key={item} value={item}>
-                {item === "mass" ? units.weight : item}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        ) : null}
-
-        <SegmentedControl
-          aria-label={t("trends.period")}
-          onValueChange={(value) => setPeriod(value as TrendPeriod)}
-          value={period}
-        >
-          {TREND_PERIODS.map((item) => (
-            <SegmentedControlItem key={item.value} value={item.value}>
-              {t(item.labelKey)}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-
-        {points === undefined ? (
+  function renderBody() {
+    switch (state) {
+      case "loading":
+      case "error":
+        return (
           <Card
             aria-busy={!query.isError}
             aria-label={t("trends.card.trend")}
@@ -178,7 +121,7 @@ export function TrendsScreen() {
             )}
           >
             <section>
-              {query.isError ? (
+              {state === "error" ? (
                 <div
                   className="grid justify-items-start gap-3 text-base"
                   role="alert"
@@ -200,7 +143,9 @@ export function TrendsScreen() {
               )}
             </section>
           </Card>
-        ) : !hasEnough ? (
+        )
+      case "not-enough":
+        return (
           <Card
             aria-label={t("trends.card.notEnough")}
             asChild
@@ -225,7 +170,9 @@ export function TrendsScreen() {
               </div>
             </section>
           </Card>
-        ) : (
+        )
+      case "ready":
+        return (
           <>
             <Card
               aria-label={t("trends.card.summary")}
@@ -283,69 +230,69 @@ export function TrendsScreen() {
               </section>
             </Card>
 
-            <Card data-slot="weekly-table">
-              <Collapsible>
-                <CollapsibleTrigger className="group flex min-h-tap w-full items-center justify-between px-1 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                  {t("trends.table.toggle")}
-                  <CaretDown
-                    aria-hidden="true"
-                    className="transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
-                    size={16}
-                    weight="bold"
-                  />
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <table className="w-full border-collapse text-sm">
-                    <thead>
-                      <tr>
-                        <th className={cn(cellClass, headClass)} scope="col">
-                          {t("trends.table.week")}
-                        </th>
-                        <th className={cn(cellClass, headClass)} scope="col">
-                          {t("trends.table.average")}
-                        </th>
-                        <th className={cn(cellClass, headClass)} scope="col">
-                          {t("trends.table.days")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[...weeks].reverse().map((week) => (
-                        <tr key={week.weekStartDate}>
-                          <th
-                            className={cn(cellClass, "font-normal")}
-                            scope="row"
-                          >
-                            {formatWeekRange(
-                              language,
-                              week.weekStartDate,
-                              week.weekEndDate,
-                            )}
-                          </th>
-                          <td className={cn(cellClass, "tabular-nums")}>
-                            {formatFixed(
-                              language,
-                              week.average,
-                              metric.decimals,
-                            )}{" "}
-                            {metric.unit}
-                          </td>
-                          <td className={cn(cellClass, "tabular-nums")}>
-                            {week.count}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </CollapsibleContent>
-              </Collapsible>
-            </Card>
+            <WeeklyAveragesTable metric={metric} weeks={weeks} />
           </>
-        )}
+        )
+    }
+  }
+
+  return (
+    <>
+      <PageTitle>{t("trends.title")}</PageTitle>
+
+      <div className="grid gap-3">
+        <TrendMetricSheet
+          enabledFields={enabledFields}
+          onSelect={setSelection}
+          points={points}
+          selection={selection}
+          unit={unit}
+        />
+
+        {selection === JOINT_PAIN_SELECTION ? (
+          <Select
+            onValueChange={(value) =>
+              setJoint(recordedJoints.find((item) => item === value))
+            }
+            value={joint}
+          >
+            <SelectTrigger aria-label={t("trends.joint")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {recordedJoints.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {t(`joint.${item}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
+
+        {hasUnitChoice(metricKey) ? (
+          <ChoiceControl
+            label={t("trends.unit")}
+            onChange={setUnit}
+            options={UNIT_OPTIONS.map((item) => ({
+              label: item === "mass" ? units.weight : item,
+              value: item,
+            }))}
+            value={unit}
+          />
+        ) : null}
+
+        <ChoiceControl
+          label={t("trends.period")}
+          onChange={setPeriod}
+          options={TREND_PERIODS.map((item) => ({
+            label: t(item.labelKey),
+            value: item.value,
+          }))}
+          value={period}
+        />
+
+        {renderBody()}
       </div>
     </>
   )
 }
-
-const cellClass = "border-t border-border px-1 py-2 text-right first:text-left"
-const headClass = "font-medium text-muted-foreground"
