@@ -1,318 +1,161 @@
 # Architecture Overview
 
-How BodyLog works end to end and why. What it does for the user is in [Product](../product.md); the HTTP surface, the tables and the measurement rules are in [API contract](../reference/api-contract.md), [Database](../reference/database.md) and [Measurements](../reference/measurements.md); the reasoning behind each choice is in the [decisions](../decisions/README.md).
+How BodyLog works end to end and why. This page is the map; each subsystem has its own page, and every decision links the ADR behind it. For what the product does see [product](../product.md).
 
-## In Short
+## In 30 Seconds
 
-BodyLog is a small Cloudflare-based web application.
+BodyLog is an installable web app, served by one Cloudflare Worker, that stores each account's daily bioimpedance readings in a D1 database and shows how each week compares with the last. The phone-first React app and the HTTP API live behind one origin; accounts sign in with GitHub or Google and every row belongs to one account. Two read-only doors let an AI agent read an account's data with a personal token, a minutely cron job sends the daily logging reminder, and a daily encrypted export copies the database off-site.
 
-```txt
-React/Vite PWA
-      ↓
-Hono API on Cloudflare Workers
-      ↓
-Cloudflare D1
+## Constraints That Shape The Design
+
+- **Free to run.** The app is a personal and portfolio project funded by nobody, so it has to fit the free allowances of its providers ([product](../product.md#cost-to-run)).
+- **One maintainer.** A small, understandable implementation beats flexibility; a tool is picked once and used directly instead of being abstracted for portability.
+- **Phone first.** Daily logging happens on a phone, installed as an app; desktop only has to stay consistent with it.
+- **Personal health data.** Body measurements belong to one account each and must not leak to another; sign-up is open, so isolation is a design property, not an operating habit.
+- **Online only today.** Offline logging is intended and pending [#157](https://github.com/antonbsa/bodylog/issues/157) ([ADR 0029](../decisions/0029-include-offline-first-logging-v2.md)); the service worker carries no cache.
+- **A later database move.** The database is expected to move from D1 to serverless Postgres ([ADR 0017](../decisions/0017-plan-serverless-postgres-migration-v2.md)), so SQL stays in one layer.
+
+## Stack
+
+| Piece        | Choice                                                                     | Why                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language     | TypeScript on both sides, in one npm workspace                             | One language and shared rules between the app and the API ([ADR 0013](../decisions/0013-use-typescript-everywhere.md), [ADR 0023](../decisions/0023-use-npm-workspaces-project-structure.md))                                 |
+| Client       | React and Vite, installable as a PWA                                       | A mobile-first app that installs on a phone without a store ([ADR 0018](../decisions/0018-include-basic-pwa-v1.md))                                                                                                           |
+| UI           | Tailwind CSS and shadcn/ui on Radix                                        | Accessible primitives with tokens owned by the project ([ADR 0051](../decisions/0051-adopt-tailwind-and-shadcn-ui-design-system.md), [ADR 0026](../decisions/0026-use-radix-ui-components.md))                                |
+| Server state | TanStack Query                                                             | A shared cache, so screens show cached data while refetching ([ADR 0037](../decisions/0037-use-tanstack-query-for-server-state.md))                                                                                           |
+| API          | Hono on Cloudflare Workers                                                 | Small, typed and native to the host ([ADR 0014](../decisions/0014-use-hono-api-framework.md))                                                                                                                                 |
+| Hosting      | One Worker serving the API and the built app                               | One origin: no CORS and a first-party session cookie ([ADR 0040](../decisions/0040-serve-the-web-app-from-the-api-worker.md))                                                                                                 |
+| Database     | Cloudflare D1 through Drizzle                                              | Native to the host; one schema definition generates the migrations ([ADR 0016](../decisions/0016-use-cloudflare-d1-v1.md), [ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md))                  |
+| Sign-in      | GitHub and Google OAuth, sessions in D1                                    | No passwords to keep, and a logout that really ends a session ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md))                                                                                       |
+| Reminder     | Web Push from a Cron Trigger                                               | A browser cannot schedule a notification by itself ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md))                                                                                                     |
+| Agent access | A read-only collector route and an MCP server, both behind personal tokens | Chat clients speak MCP, scripts speak JSON ([ADR 0047](../decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](../decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)) |
+| Backups      | Daily encrypted D1 export to Backblaze B2                                  | A copy outside the provider that holds the database ([ADR 0042](../decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md))                                                                                         |
+| Delivery     | GitHub Actions: preview on merge, production on release                    | A merge never changes production by itself ([ADR 0041](../decisions/0041-release-gated-production-deploys-with-a-preview-environment.md))                                                                                     |
+| Languages    | English source with pt-BR and es catalogs                                  | Per-account interface language ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md))                                                                                                        |
+
+## Components
+
+```mermaid
+flowchart LR
+    user([User on a phone])
+    agent([AI agent or script])
+    push([Browser push services])
+    idp([GitHub and Google])
+
+    subgraph worker[Cloudflare Worker]
+        app[Static web app]
+        api[HTTP API]
+        mcp[MCP server]
+        cron[Scheduled reminder job]
+    end
+
+    d1[(D1 database)]
+    b2[(Backblaze B2 bucket)]
+    ci[GitHub Actions]
+
+    user -->|loads the app| app
+    user -->|session cookie| api
+    user -->|sign-in| idp
+    api -->|OAuth code exchange| idp
+    agent -->|personal token| api
+    agent -->|personal token| mcp
+    api --> d1
+    mcp --> d1
+    cron --> d1
+    cron -->|Web Push| push
+    push -->|notification| user
+    ci -->|daily export, encrypted| b2
+    ci -->|reads| d1
+    ci -->|deploys| worker
 ```
 
-The application is designed for mobile-first usage and simple weekly analysis of body metrics.
+The Worker is one deployable that plays four roles: it serves the built client, answers the HTTP API, answers MCP requests and runs the scheduled job. Everything persistent is in D1. [Delivery](delivery.md) covers the pipeline around it.
 
-## Repository Structure
+## Paths Through The System
 
-The repository uses npm workspaces.
+### Signing in
 
-```txt
-apps/
-  api/      Hono Worker API
-  web/      React/Vite frontend
-tests/
-  api/      API and backend behavior tests
-  web/      web unit tests
-  e2e/      Playwright E2E tests with the API mocked
-  e2e-api/  Playwright E2E tests against the real API and a local D1
-infra/
-  migrations/ Cloudflare D1 migrations
-  scripts/    local infrastructure and docs tooling
-  errors.ts   shared structured error definitions
-contracts/  zod schemas and inferred types of the API wire shapes (web imports types only)
-domain/     shared pure measurement rules (limits, notes, derived values, week range, summary and comparison)
+The client sends the browser to GitHub or Google, which returns it to the API with a code. The API checks the flow's state, exchanges the code, creates or finds the account and sets the session cookie. Every later request carries that cookie, which the API resolves to one account. [Auth and sessions](auth-and-sessions.md) has the sequence and its edge cases.
+
+### Logging a measurement
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as Client
+    participant A as API
+    participant D as D1
+    U->>C: Fills Entry and saves
+    C->>C: Validates with the shared rules
+    C->>A: Saves the day's measurement
+    A->>A: Resolves the session to an account and validates again
+    A->>D: Upserts the row for that account and date
+    A-->>C: The saved measurement
+    C->>C: Refreshes cached measurements and weekly data
+    C-->>U: Returns to Home with a confirmation
 ```
 
-The root package owns shared scripts for installation, typechecking, tests, D1 commands, and deployment entry points.
+The client and the API apply the same limits and derived-value rules from one shared module, so the form and the server cannot disagree. The week averages and comparison on Home are computed from the stored days, never stored. See [the client](client.md).
 
-## Frontend
+### The daily reminder
 
-### Stack
+Every minute a scheduled job asks D1 for accounts with a reminder time and at least one subscribed device, keeps those whose local time matches and who have not logged today, and sends one push per device. [Daily reminder](daily-reminder.md) has the sequence.
 
-- React
-- Vite
-- TypeScript
-- react-router (declarative mode)
-- Phosphor icons
-- Tailwind CSS 4 and shadcn/ui on Radix primitives (`0051-adopt-tailwind-and-shadcn-ui-design-system.md`)
-- PWA basics
+### Agent access
 
-### Responsibilities
+An agent presents a personal token to the collector route or to the MCP server; the token resolves to one account and both doors return that account's measurements and goals, read-only. [Agent access](agent-access.md) has the detail.
 
-- Render the authenticated app.
-- Route between the Home, History, Trends and Settings screens behind a bottom tab bar, plus a Entry route without the bar.
-- Show the weekly summary on Home and the measurement history on History as weekly cards, paged by week (`GET /api/history/weeks`).
-- Apply the light, dark or system theme before first paint, from the preference stored in the browser.
-- Call API endpoints.
-- Handle CSV import/export UI.
-- Keep the UX mobile-first.
-- Show every user-visible string from a language catalog ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)): one flat JSON file per language in `apps/web/src/locales` (`en`, `pt-BR`, `es`), with English as source and fallback, read through `t()` from `LanguageProvider`. The active language is the account's (`users.language`, set in Settings) once signed in; before that it is the stored choice, then `navigator.language` by prefix, then `en`. Numbers, dates and the day picker format through `Intl` for that language, and API errors are shown from the catalog by their `code`. `npm run check-i18n` keeps the catalogs in step.
-- Register the push-only service worker (`apps/web/public/service-worker.js`: no `fetch` handler or caching, a new version activates at once, and a push also badges the app icon; Home clears the badge and closes the reminder notification once today is logged) and manage this device's reminder subscription from Settings ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
+## Data Model
 
-### UI Structure
+An account (a user) owns everything: its provider identities, sessions, measurements, personal tokens, push subscriptions and goals. A measurement is one row per account and date, with the optional metrics as nullable columns and joint pain in a child table. Derived values (BMI, body fat and muscle in kg), the weekly averages and a goal's progress are computed from stored rows and never stored. All data access goes through repositories built for one account, which filter every statement by it; the one deliberate exception is the reminder job, which reads across accounts. The tables, keys and lifecycles are in [Database](../reference/database.md), and the measurement rules in [Measurements](../reference/measurements.md).
 
-Routes, handled client-side by `react-router`:
+## Trade-offs
 
-```txt
-/                          Home (tab)
-/history                   History (tab)
-/trends                    Trends (tab)
-/settings                  Settings (tab; theme, reminder, visible record fields, CSV export/import, AI agents, logout)
-/entry?date=YYYY-MM-DD     Entry, outside the tab layout, no bar
-/privacy                   privacy policy, public: renders signed in or not
-```
+- **One Worker for everything** gives one origin and one deploy, at the price of the reminder job, the API and the static assets sharing one deployment unit and one set of limits ([ADR 0040](../decisions/0040-serve-the-web-app-from-the-api-worker.md)).
+- **Sessions in D1** make logout real and let a stolen cookie be revoked, at the price of one database read per authenticated request ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)).
+- **OAuth only** means no password to protect or reset, but a person without a GitHub or Google account cannot sign in.
+- **Linking accounts by verified email** is convenient across providers, and a recycled mailbox could open an old account; ADR 0044 records the risk.
+- **A hand-written push sender** avoids a dependency that needs Node crypto, and the project then owns the encryption and signing code ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
+- **A minutely cron** allows any reminder time, and costs one D1 query a minute whether or not anyone is due.
+- **A read-only agent door with static tokens** is simple to connect, and anyone holding a token reads that account's data until it is revoked; there are no scopes or expiry ([ADR 0047](../decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md)).
+- **A separate preview environment** exercises each merge on a real Worker and D1, at the price of a second set of secrets and OAuth apps ([ADR 0041](../decisions/0041-release-gated-production-deploys-with-a-preview-environment.md)).
+- **No offline support yet** keeps the service worker trivial and the app dependent on the network.
 
-The tab screens share a full-height flex layout: a scrolling content area above a bottom tab bar that sits in the layout flow (not fixed), with a central button that opens `/entry` for today (`0033-use-bottom-navigation.md`, [UI direction](../product/ui-direction.md)). Unauthenticated visits show the login screen without the bar, except `/privacy`, which the login screen links to and Google's consent screen requires as a public page; unknown paths show the not-found screen. The Entry route is a full-screen form outside the tab layout: a sticky header with the date bar, a form that scrolls with the document (so iOS scrolls focused fields natively) and a fixed footer that is hidden while the iOS keyboard is open (detected from the visual viewport height). Numeric fields use a right-to-left digit mask, and validation limits, notes normalization and derived values come from `domain/measurement.ts` at the repo root, so the web form and the API share them. Tab switches and opening or closing `/entry` replace the history entry (decided in the tab navigation hook) because the iOS edge swipe follows history; Cancel returns to the origin path kept in location state. Server data goes through TanStack Query (one client created at app entry, hierarchical keys in the `api/` layer), so screens show cached data while refetching and Entry prefetches the adjacent days; see `0037-use-tanstack-query-for-server-state.md`. Where web source lives and how it is named and imported is decided in [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md).
+## Scaling Limits
 
-Deep links rely on the Worker's static assets serving `index.html` for unknown paths outside `run_worker_first` (`not_found_handling = "single-page-application"` in `apps/api/wrangler.toml`).
+As of 2026-12 the owner is the only user, so no usage figures exist and the order below is reasoned from the design, not measured.
 
-Colors are CSS custom properties in the tokens stylesheet, which is also the Tailwind `@theme` source (ADR 0051). The theme preference (`system`, `light` or `dark`) is stored in `localStorage` and applied as `data-theme` on `<html>` by an inline script in `apps/web/index.html`, with a theme module that reads and writes it. `system` leaves `data-theme` unset so the `prefers-color-scheme` media query decides. The font is Manrope, bundled through `@fontsource-variable/manrope`.
+| Limit                                       | Consumed by                                          | What happens at it                                                                                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-up without a rate limit                | Anyone creating accounts                             | Empty accounts cost storage and nothing else, since each sees only its own rows ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md))           |
+| The reminder job's sequential sends         | Accounts due in the same minute, times their devices | The job sends one push at a time inside one scheduled run, so a crowd at one popular time could run past the run's time budget and miss the minute; nothing retries |
+| The D1 query that reads reminder candidates | Every minute, whether or not anyone is due           | It reads every account with a reminder, so it grows with the number of accounts that turned the reminder on                                                         |
+| Worker and D1 free-plan allowances          | Requests, scheduled runs and rows read or written    | An overrun is refused by the provider instead of billed, and the app stops serving until the allowance resets; the paid step has not been measured                  |
+| D1 database size                            | Measurements (a few hundred bytes a day per account) | Writes fail at the plan's size cap; the data is small enough that this binds last                                                                                   |
+| A query's bound-parameter limit             | Queries that list ids                                | A query over many rows must filter by range or join instead of listing ids, or it fails; the code follows this already                                              |
 
-## Backend
+## Security
 
-### Stack
+- **Browser to API.** The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and holds a random id whose hash is stored server-side, so a database leak does not yield usable cookies. See [auth and sessions](auth-and-sessions.md).
+- **Account to account.** Every query on user data goes through a repository bound to one account, and tests assert that another account's rows never appear. The isolation rule is in the repository's agent instructions.
+- **Agent to API.** A personal token reads measurements and goals and nothing else; the session cookie does not work on those doors and a token does not work on any other route. See [agent access](agent-access.md).
+- **Secrets.** OAuth credentials, push keys and deployment credentials live only as Worker or GitHub secrets, never in the repository; a deploy fails before migrating when one is missing. See [delivery](delivery.md).
+- **Logs.** Logs never hold OAuth codes, tokens, session ids, CSV contents or measurement values.
+- **Backups.** Dumps are encrypted before they leave the pipeline, with the private key held only in the owner's password manager. See [delivery](delivery.md#backups).
+- **Local sign-in and test hooks** exist only in local and end-to-end builds; the deployed bundles never include them.
 
-- Hono
-- TypeScript
-- Cloudflare Workers
+## Recovery
 
-### Responsibilities
+- **Repairs itself:** an expired session is deleted on its next use; a push subscription the push service refuses is removed; a failed reminder for one device never stops the others.
+- **Needs a restore:** a bad write or migration is undone with D1 Time Travel to the minute within 30 days; losing the database or the Cloudflare account is restored from the daily encrypted export, at most 24 hours old. Both are runbooks in [backup and restore](../operations/backup-and-restore.md).
+- **Needs a human:** a failed backup run (GitHub emails the failure), a missing deploy secret (the deploy stops before it migrates), a revoked or leaked personal token, and a bad release, which is fixed by shipping a new one.
 
-- Authentication endpoints.
-- Measurement CRUD endpoints.
-- Weekly dashboard endpoint.
-- CSV import/export endpoints.
-- Validation.
-- Derived metric calculations.
-- Data access through repository/service layers.
-- The daily logging reminder: push subscription routes and a scheduled job that sends it.
+## Where To Go Next
 
-### Source Layout
-
-The API is organized by feature: each feature owns its routes and services, repositories hold all D1 access, and a small set of HTTP helpers covers request validation, the session and API-token guards, the user's height and time zone, and secret hashing. Request and response schemas, pure domain rules and the error classes are shared with the web app from the repo root. The conventions lint and tests do not enforce are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md).
-
-Public routes are the auth flow, the health check and the import-format page. The collector route sits behind the personal-API-token guard, which accepts only a token in `Authorization: Bearer` and resolves it to its owner (ADR 0047); `/mcp` is guarded the same way for every method and builds one MCP server per request for that user (ADR 0048). Every other feature router is mounted under its own `/api/<prefix>` behind the session guard, which resolves the request's user and gives handlers that user's repositories. A new data router gets the guard by being added to the mount list, and unknown `/api/*` paths still answer 404 rather than 401.
-
-### Daily Reminder
-
-A `* * * * *` Cron Trigger in `[env.production]` only (preview sends nothing) calls the Worker's `scheduled` handler every minute, which runs the daily reminder job ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). One query reads every user with a reminder time and at least one push subscription. A user is due when `now` falls in their reminder-time minute on their local clock (the user's stored time zone, else `America/Sao_Paulo`), and is skipped when a measurement already exists for their local date. Each device then gets one Web Push from the WebCrypto sender (RFC 8291 encryption, RFC 8292 VAPID). A 404 or 410 from the push service deletes that subscription; any other failure is logged with a `daily-reminder` job tag and not retried, and never stops the other users. A local time the zone skips on its spring-forward day has no reminder that day, and one it repeats on the fall-back day sends twice, which the notification's fixed `tag` collapses on the device.
-
-## Database
-
-Cloudflare D1 today, with a planned later migration to serverless Postgres. The app avoids spreading database-specific logic across handlers. SQL and persistence details should be isolated behind repositories, which query D1 through Drizzle ORM from one schema, with migrations generated from it, and the conventions are in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md#database) ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
-
-## Suggested Layers
-
-```txt
-api routes
-  ↓
-use cases / services
-  ↓
-repositories
-  ↓
-D1
-```
-
-### Routes
-
-Handle HTTP concerns:
-
-- request parsing;
-- response formatting;
-- auth guard;
-- status codes.
-
-### Services / Use Cases
-
-Handle product behavior:
-
-- create or update measurement by date;
-- calculate weekly summaries;
-- import CSV;
-- export CSV.
-
-### Repositories
-
-Handle persistence:
-
-- SQL queries;
-- D1 bindings;
-- database row mapping.
-
-## Authentication
-
-Accounts sign in with GitHub or Google OAuth; the full decision is `0044-multi-user-accounts-with-oauth-sign-in.md`.
-
-- The sign-in flow runs the authorization code flow with PKCE through `oauth4webapi` for each provider. `GET /api/auth/<provider>` keeps `state` and `code_verifier` in a short-lived cookie scoped to that path and redirects to the provider; the callback validates them, exchanges the code, reads the profile, and creates or refreshes the user and its identity in `users` and `user_identities`. GitHub's profile comes from `/user` and `/user/emails`, Google's from the ID token.
-- `GET /api/auth/<provider>` and `POST /api/auth/dev-login` take the device's `language`; a new account is created with it (`en` when absent or unknown) and an existing one keeps its own. The OAuth flow cookie carries it to the callback.
-- A new identity is linked to the user that already has an identity with the same verified email; otherwise a user is created.
-- The callback sets the session cookie on a 200 page that redirects to `/` client-side, because WebKit drops a `Set-Cookie` on a redirect that ends a cross-site chain. Failures redirect to `/?error=<code>` without a session.
-- Sessions live in D1: the `bodylog_session` cookie holds a random id, the `sessions` table stores its SHA-256, and the session guard resolves it to the user, renewing it in its last week and deleting it once expired. Each new sign-in sweeps expired rows.
-- Every query on user data goes through a repository built for one user id, which filters each statement by it.
-- `POST /api/auth/dev-login` signs in as a local seed user only when `DEV_LOGIN_ENABLED="true"` (set only in `.env.development`).
-- `POST /api/test/session` exists only in the e2e Worker entry of the local-only `[env.e2e]`; preview and production bundle the main entry, which never imports it.
-
-## Deployment
-
-The whole app deploys to Cloudflare.
-
-- One Worker serves the API under `/api/*`, the public `/import-format.md` page and `/mcp` (all in `run_worker_first`) and the built web app through Workers Static Assets, on one origin (`0040-serve-the-web-app-from-the-api-worker.md`).
-- Production also has the minutely Cron Trigger above.
-- One Wrangler config covers every environment; the deployed environments are `[env.preview]` (every merge to `main`) and `[env.production]` (each published release, `0041-release-gated-production-deploys-with-a-preview-environment.md`). The runbook is [Deploying](../operations/deploying.md).
-
-## Non-Goals
-
-The architecture does not need to support:
-
-- Vercel deployment;
-- data sharing between accounts;
-- roles or admin authorization;
-- native mobile deployment;
-- desktop-optimized dashboards;
-- advanced analytics pipelines.
-
-## Key Risks
-
-### D1 to Postgres Migration
-
-D1 suits the app on Cloudflare, but a migration to serverless Postgres is planned.
-
-Mitigation:
-
-- isolate data access;
-- keep domain types independent from D1-specific types;
-- version migrations;
-- avoid D1-specific behavior outside repositories.
-
-### CSV Import Compatibility
-
-The current spreadsheet export format may not match the canonical CSV format.
-
-Mitigation:
-
-- start with a canonical CSV format;
-- validate rows clearly;
-- add mapping only after seeing real CSV exports.
-
-### Sign-up Abuse
-
-Sign-up is open to any GitHub or Google account, with no rate limit. Every account starts empty and sees only its own rows, so abuse costs storage, not privacy.
-
-## Cross-Cutting Concerns
-
-Standing guidance for implementation, reviews and future ADRs; a concrete decision made from one of these becomes an ADR under [decisions](../decisions/README.md).
-
-### Dependency Boundaries
-
-BodyLog intentionally uses React, Vite, Hono, Cloudflare Workers, and Cloudflare D1.
-
-The project should not abstract every selected tool just to remain theoretically portable. The priority is delivery with a small, understandable implementation.
-
-However, product and domain behavior should not be tightly coupled to infrastructure details when a future migration is already plausible.
-
-Guidelines:
-
-- Keep HTTP concerns in routes and middleware.
-- Keep product behavior in services or use cases.
-- Keep SQL, D1 bindings, and row mapping inside repositories.
-- Keep domain types independent from D1-specific types.
-- Isolate authentication/session mechanics behind small helpers instead of spreading cookie and secret handling across routes.
-- Introduce provider-style abstractions only when there is a concrete boundary to protect, such as persistence, sessions, or deployment-specific integrations.
-
-### Security and Privacy
-
-BodyLog stores personal body metrics for several accounts, so every data path is scoped to the signed-in user.
-
-Guidelines:
-
-- Store OAuth client secrets and deployment credentials only in environment variables or Cloudflare secrets.
-- Protect all data routes with authentication.
-- Use secure session handling appropriate for Cloudflare Workers.
-- Avoid logging OAuth codes or tokens, session ids, CSV contents, or measurement values.
-- Treat CSV import/export as sensitive data movement.
-- Do not commit real personal data, exported CSV backups, secrets, or production database files.
-- Avoid health interpretation, diagnosis, recommendations, or motivational value judgments.
-- Scope every new query on user data to the session's user, and cover it in the user-isolation tests ([API conventions](../../apps/api/AGENTS.md#rules-no-check-enforces)).
-
-### Data Correctness
-
-The app replaces a spreadsheet workflow, so trust depends on correct calculations and predictable data handling.
-
-Guidelines:
-
-- Store at most one measurement per date.
-- Treat `YYYY-MM-DD` dates consistently across API, database, and CSV.
-- Display and accept dates in the UI as `DD/MM/YYYY` for `pt-BR`.
-- Keep week calculations aligned with Monday-start weeks.
-- Compare partial current week against the previous full week.
-- Display percentage metric changes in percentage points.
-- Treat a weekly change as stable when it rounds to zero at the displayed precision, decided in the UI.
-- Ignore missing optional values when calculating averages for that metric.
-- Keep derived calculations covered by focused automated tests.
-- Document assumptions when date, rounding, tolerance, or import behavior is ambiguous but not blocking.
-
-### Data Ownership and Recovery
-
-The user should be able to keep and move their data without depending on the application forever.
-
-Guidelines:
-
-- Preserve CSV export as the primary backup path.
-- Keep the documented CSV format stable unless a migration note is added.
-- Validate CSV import clearly and avoid silent data loss.
-- Upsert imported records by date.
-- Version database migrations.
-- Keep future D1-to-Postgres migration awareness in repository and migration design.
-
-### Scope Discipline
-
-BodyLog is a personal body metrics tracker, not a generic fitness platform.
-
-Guidelines:
-
-- Prefer small, explicit implementation over broad frameworks or speculative architecture.
-- Offline use is intended (`0029-include-offline-first-logging-v2.md`) and pending #157; the app does not support it yet.
-- Do not add charts outside the Trends screen (`0030-allow-charts-in-trends.md`), Google Sheets integration, recommendations, or health interpretation unless scope changes explicitly.
-- Goals are the user's own (`0054-weight-goal-with-optional-secondary-targets.md`): variations take goal-relative color only for metrics with a target of an active goal and stay neutral otherwise (`0031-use-neutral-variation-color.md`).
-- Let automated tests scale with the risk of the behavior being implemented.
-
-### Mobile Usability
-
-The primary usage context is fast daily logging from a smartphone.
-
-Guidelines:
-
-- Keep forms short and easy to complete.
-- Make weight the only required body metric.
-- Load an existing record when its date is selected.
-- Make missing optional values clear without blocking the workflow.
-- Favor readable cards and tables; charts are limited to the Trends screen (`0030-allow-charts-in-trends.md`).
-- Use separate screens behind a bottom tab bar as the authenticated app surface (`0033-use-bottom-navigation.md`).
-- Open measurement creation/editing in a full-screen Entry route.
-- Validate mobile usability before considering desktop-specific polish.
-
-### Operational Safety
-
-The app should remain easy to deploy and maintain as a personal project.
-
-Guidelines:
-
-- Keep deployment Cloudflare-only.
-- Run automated checks before deployment.
-- Document required secrets without committing their values.
-- Keep deployment and environment assumptions current in technical docs.
-- Avoid operational complexity that does not directly support delivery.
+- [Auth and sessions](auth-and-sessions.md): sign-in with GitHub and Google, sessions and account isolation.
+- [The client](client.md): the PWA, routing, server state, languages and the service worker.
+- [Daily reminder](daily-reminder.md): the scheduled job and the Web Push path.
+- [Agent access](agent-access.md): personal tokens, the collector route and the MCP server.
+- [Delivery](delivery.md): checks, preview and production deploys, migrations and backups.
+- [How the project is run](project-process.md): issues, reviews, releases and coding agents.
+- [Database](../reference/database.md), [Measurements](../reference/measurements.md) and [API contract](../reference/api-contract.md): the lookups behind this page.

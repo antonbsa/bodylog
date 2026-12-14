@@ -1,0 +1,50 @@
+# Delivery
+
+How a change reaches users and how the data is kept safe: checks, preview and production deploys, migrations and backups. Part of the [architecture overview](overview.md). The runbooks are in [deploying](../operations/deploying.md) and [backup and restore](../operations/backup-and-restore.md).
+
+## Responsibility
+
+Turn a merged change into a running Worker without a manual step, make production change only on a deliberate release, and keep a copy of the data outside the provider that holds it.
+
+## How It Works
+
+- **Checks.** Every pull request runs lint and formatting, typechecking, the web build, the documentation link check, the translation catalogs check and the automated tests (unit, and end-to-end against a mocked and a real API). Draft pull requests skip them, and a docs-only change skips the test jobs. A new push to the same pull request cancels the superseded run.
+- **Two environments.** Preview and production are separate Workers, each with its own D1 database, secrets and OAuth apps ([ADR 0041](../decisions/0041-release-gated-production-deploys-with-a-preview-environment.md)). Each Worker serves the API and the built client on one origin ([ADR 0040](../decisions/0040-serve-the-web-app-from-the-api-worker.md)).
+
+```mermaid
+flowchart LR
+    pr[Pull request] -->|checks| main[main]
+    main -->|merge| prev[Preview deploy]
+    main -->|owner publishes a release| rel[Production deploy]
+    prev --> m1[Check secrets, apply migrations, deploy]
+    rel --> m2[Re-run checks on the tag, check secrets, record a Time Travel bookmark, apply migrations, deploy]
+```
+
+- **Preview** deploys on every merge to `main`. A commit that arrives through a merged pull request skips the checks it already passed; a direct push runs them first.
+- **Production** deploys when a GitHub release is published. The tag's commit re-runs every check, then the pipeline records a database bookmark in its summary, applies pending migrations and deploys. Migrations are generated from the schema and applied by the pipeline in each environment ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md), [ADR 0045](../decisions/0045-timestamp-prefixed-d1-migrations.md)).
+- **A deploy never half-runs.** A failed check, a missing secret or a failed migration stops the job before the deploy; deploys of one environment queue and are never cancelled mid-run.
+
+### Backups
+
+- A scheduled workflow exports production every day, imports the dump into a throwaway database to prove it is not empty, encrypts it to a public key and uploads it to a private Backblaze bucket, which deletes each dump after 30 days ([ADR 0042](../decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md)).
+- Two recovery objectives follow: a bad write or migration recovers to the minute with D1 Time Travel, and losing the database or the Cloudflare account recovers to at most 24 hours back. Preview is not backed up.
+- Users have a third copy of their own: the CSV export.
+
+## Failure Modes
+
+| Failure                                         | What handles it                                                                                 |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| A check fails on a pull request                 | The merge is blocked                                                                            |
+| A secret is missing in an environment           | The secret check fails the deploy before any migration                                          |
+| A migration fails or damages data               | The deploy stops; production is rolled back with the bookmark recorded before migrating         |
+| The backup export, verification or upload fails | The run fails and GitHub emails the owner; the previous dumps stay in the bucket                |
+| The backup cap on the bucket is hit             | The upload is refused instead of billed, which fails the run                                    |
+| A bad release                                   | A new release on a fixed commit; the next release re-applies every migration the database lacks |
+
+## Known Limits
+
+- Production moves only when the owner publishes a release, which is intended friction for one maintainer.
+- A migration must work against the data already in each database, because CI applies it in both environments.
+- The export makes the database briefly unavailable, so it runs at night in the owner's time zone.
+- A restore from the off-site copy loses up to 24 hours; the encrypted dump is safe only while its private key is, and the key exists only in the owner's password manager.
+- Preview's data is disposable and used to rehearse restores every few months.

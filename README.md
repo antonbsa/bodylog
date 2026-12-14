@@ -37,7 +37,7 @@ Open `http://localhost:5173` and tap **Sign in as dev** to sign in as the local 
 ## Documentation
 
 - [Product](docs/product.md): what it is for, how it behaves, what it deliberately doesn't do and how it keeps running
-- [Architecture](docs/architecture/overview.md): how it works end to end and why
+- [Architecture](docs/architecture/overview.md): how it works end to end and why, with a page per subsystem
 - [All documentation](docs/README.md): guides, operations, reference, decisions and history
 
 Executable work is tracked as GitHub issues; conventions for coding agents live in [`AGENTS.md`](AGENTS.md).

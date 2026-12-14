@@ -34,7 +34,7 @@ V1 excludes:
 - Architecture: `docs/architecture/overview.md`
 - API contract: `docs/reference/api-contract.md`
 - Database model: `docs/reference/database.md`
-- Cross-cutting concerns: `docs/architecture/overview.md#cross-cutting-concerns`
+- Cross-cutting concerns: `docs/architecture/overview.md`
 - Technical decisions: `docs/decisions/`
 
 ## Success Criteria
