@@ -14,7 +14,12 @@ import type {
   WeekSummary,
 } from "@contracts/dashboard"
 import { translatorFor, type MessageKey, type Translate } from "@/lib/language"
-import { jointCatalogEntry, METRIC_CATALOG } from "@/lib/metric-catalog"
+import {
+  jointCatalogEntry,
+  METRIC_CATALOG,
+  withAccountUnits,
+} from "@/lib/metric-catalog"
+import type { Units } from "@/lib/units"
 import { formatFixed } from "@/lib/number-format"
 
 export const WEEKLY_TARGET_DAYS = 7
@@ -56,6 +61,13 @@ export const WEEKLY_METRICS: WeeklyMetric[] = (
 
   return { changeUnit, key, label, unit }
 })
+
+/** The weekly rows with the weight and waist units of the account. */
+export function weeklyMetricsIn(units: Units): WeeklyMetric[] {
+  return WEEKLY_METRICS.map((metric) =>
+    withAccountUnits(metric.key, metric, units),
+  )
+}
 
 /** A week's average for a scalar metric or a joint's row; null when the week has none. */
 export function getWeeklyAverage(

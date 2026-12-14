@@ -51,6 +51,7 @@ import {
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
 import { useSessionUser } from "@/hooks/use-session-user"
+import { useUnits } from "@/hooks/use-units"
 import {
   enabledMeasurementFields,
   isMetricShown,
@@ -91,8 +92,11 @@ export function TrendsScreen() {
     goalQuery.refetch()
   })
 
-  const metric = getTrendMetric(metricKey, unit)
-  const metricPoints = points ? getMetricPoints(points, metric.key, unit) : []
+  const units = useUnits()
+  const metric = getTrendMetric(metricKey, unit, units)
+  const metricPoints = points
+    ? getMetricPoints(points, metric.key, unit, units)
+    : []
   const window = getTrendWindow(metricPoints, period, getTodayIsoDate())
   const hasEnough = window.points.length >= MIN_TREND_POINTS
   const weeks = hasEnough ? getWeeklyAverages(window.points, window.start) : []
@@ -103,6 +107,7 @@ export function TrendsScreen() {
     unit,
     window.start,
     window.end,
+    units,
   )
 
   return (
@@ -142,9 +147,9 @@ export function TrendsScreen() {
             onValueChange={(value) => setUnit(value as TrendUnit)}
             value={unit}
           >
-            {(["%", "kg"] as const).map((item) => (
+            {(["%", "mass"] as const).map((item) => (
               <SegmentedControlItem key={item} value={item}>
-                {item}
+                {item === "mass" ? units.weight : item}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>

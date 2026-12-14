@@ -142,7 +142,7 @@ describe("metrics and units", () => {
       changeUnit: "p.p.",
       unit: "%",
     })
-    expect(getTrendMetric("musclePercentage", "kg")).toMatchObject({
+    expect(getTrendMetric("musclePercentage", "mass")).toMatchObject({
       changeUnit: "kg",
       decimals: 1,
       unit: "kg",
@@ -150,7 +150,7 @@ describe("metrics and units", () => {
   })
 
   it("ignores the kg unit for the other metrics", () => {
-    expect(getTrendMetric("waistCm", "kg")).toMatchObject({
+    expect(getTrendMetric("waistCm", "mass")).toMatchObject({
       changeUnit: "cm",
       unit: "cm",
     })
@@ -167,17 +167,17 @@ describe("kg series", () => {
   ]
 
   it("is weight times percentage over 100 per day", () => {
-    expect(getMetricPoints(points, "bodyFatPercentage", "kg")).toEqual(
+    expect(getMetricPoints(points, "bodyFatPercentage", "mass")).toEqual(
       values(["2026-11-01", 16], ["2026-11-09", 14.82]),
     )
-    expect(getMetricPoints(points, "musclePercentage", "kg")).toEqual(
+    expect(getMetricPoints(points, "musclePercentage", "mass")).toEqual(
       values(["2026-11-04", 28.35]),
     )
   })
 
   it("drops days missing the weight or the percentage", () => {
     expect(
-      getMetricPoints(points, "bodyFatPercentage", "kg").map(
+      getMetricPoints(points, "bodyFatPercentage", "mass").map(
         (item) => item.date,
       ),
     ).toEqual(["2026-11-01", "2026-11-09"])
@@ -190,9 +190,9 @@ describe("kg series", () => {
   })
 
   it("averages weeks and compares them in kg", () => {
-    const metric = getTrendMetric("bodyFatPercentage", "kg")
+    const metric = getTrendMetric("bodyFatPercentage", "mass")
     const weeks = getWeeklyAverages(
-      getMetricPoints(points, "bodyFatPercentage", "kg"),
+      getMetricPoints(points, "bodyFatPercentage", "mass"),
       "2026-11-01",
     )
 
@@ -217,12 +217,12 @@ describe("getLastValue", () => {
   })
 
   it("uses the last day that has both weight and percentage in kg", () => {
-    expect(getLastValue(points, "bodyFatPercentage", "kg")).toBe(16)
+    expect(getLastValue(points, "bodyFatPercentage", "mass")).toBe(16)
   })
 
   it("is null without data", () => {
     expect(getLastValue(points, "waistCm", "%")).toBeNull()
-    expect(getLastValue(points, "musclePercentage", "kg")).toBeNull()
+    expect(getLastValue(points, "musclePercentage", "mass")).toBeNull()
     expect(getLastValue([], "weightKg", "%")).toBeNull()
   })
 })

@@ -64,6 +64,8 @@ describe("auth session", () => {
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         language: "pt-BR",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         timeZone: null,
       },
     })
@@ -271,6 +273,8 @@ describe("dev login", () => {
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
         language: "en",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         timeZone: null,
       },
     })
