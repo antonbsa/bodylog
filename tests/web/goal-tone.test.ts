@@ -75,22 +75,6 @@ describe("getChipTone", () => {
     expect(tone("weightKg", 79, 80, gain)).toBe("away")
   })
 
-  it("takes a secondary direction from its start and target", () => {
-    const down = goal({
-      startBodyFatPercentage: 25,
-      targetBodyFatPercentage: 18,
-    })
-    const up = goal({
-      startMusclePercentage: 38,
-      targetMusclePercentage: 42,
-    })
-
-    expect(tone("bodyFatPercentage", 24, 25, down)).toBe("toward")
-    expect(tone("bodyFatPercentage", 26, 25, down)).toBe("away")
-    expect(tone("musclePercentage", 39, 38, up)).toBe("toward")
-    expect(tone("musclePercentage", 37, 38, up)).toBe("away")
-  })
-
   it("compares the distance to the target for Manter weight", () => {
     const maintain = goal({
       type: "maintain",
@@ -105,22 +89,25 @@ describe("getChipTone", () => {
     expect(tone("weightKg", 74, 77, maintain)).toBe("toward")
   })
 
-  it("tones a Manter secondary by the side of its limit, whatever its start", () => {
-    // Starts past the limit's side: a ceiling above the start, a floor below it
-    const maintain = goal({
-      type: "maintain",
-      targetWeightKg: 75,
-      targetWaistCm: 85,
-      startWaistCm: 80,
-      targetMusclePercentage: 42,
-      startMusclePercentage: 42.76,
-    })
+  it.each(["lose", "gain", "maintain"] as const)(
+    "tones a %s secondary by the side of its limit, whatever its start",
+    (type) => {
+      // Starts past the limit's side: a ceiling above the start, a floor below it
+      const maintain = goal({
+        type,
+        targetWeightKg: 75,
+        targetWaistCm: 85,
+        startWaistCm: 80,
+        targetMusclePercentage: 42,
+        startMusclePercentage: 42.76,
+      })
 
-    expect(tone("waistCm", 81, 80, maintain)).toBe("away")
-    expect(tone("waistCm", 79, 80, maintain)).toBe("toward")
-    expect(tone("musclePercentage", 42.5, 42.7, maintain)).toBe("away")
-    expect(tone("musclePercentage", 42.9, 42.7, maintain)).toBe("toward")
-  })
+      expect(tone("waistCm", 81, 80, maintain)).toBe("away")
+      expect(tone("waistCm", 79, 80, maintain)).toBe("toward")
+      expect(tone("musclePercentage", 42.5, 42.7, maintain)).toBe("away")
+      expect(tone("musclePercentage", 42.9, 42.7, maintain)).toBe("toward")
+    },
+  )
 })
 
 describe("getStatusTone", () => {

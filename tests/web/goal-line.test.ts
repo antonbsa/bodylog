@@ -139,6 +139,24 @@ describe("getGoalLine", () => {
     ])
   })
 
+  it("holds a secondary limit already met at the start instead of drawing a path to it", () => {
+    const met = goal({
+      deadline: "2026-01-11",
+      targetMusclePercentage: 42,
+      startMusclePercentage: 42.76,
+    })
+
+    expect(
+      getGoalLine(
+        [met],
+        "musclePercentage",
+        "%",
+        "2026-01-01",
+        "2026-01-20",
+      )[0].points.map((point) => point.value),
+    ).toEqual([42, 42, 42])
+  })
+
   it("splits at each version boundary and leaves out the days without a goal", () => {
     const line = getGoalLine(
       [

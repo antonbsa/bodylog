@@ -106,6 +106,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Goals
 
 - An account has at most one active goal. Maintain takes a tolerance and no deadline or pace; Lose and Gain take no pace, a deadline or a weekly rate, but never a deadline and a rate together. The app never suggests a target, deadline or rate.
+- Secondary targets are limits in every goal type: muscle is a floor, body fat and waist are ceilings, so one already met at the start reads as reached while it holds ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - A goal can't be created before the account has a weight record, because its start reference is the 7-day average ending on the start date.
 - Changing a goal's targets with a later start closes the active goal the day before and opens a new one, so the history of past goals is kept; ending a goal also keeps it.
 

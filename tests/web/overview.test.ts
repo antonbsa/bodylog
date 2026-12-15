@@ -257,6 +257,7 @@ describe("buildOverview", () => {
       average: "19,0",
       remaining: "Faltam 3,0 p.p.",
       target: "16,0 %",
+      targetLabel: "máx. 16,0 %",
       track: { kind: "path", position: 0.5 },
     })
     expect(secondary[1]).toMatchObject({
@@ -350,6 +351,28 @@ describe("buildOverview", () => {
       remaining: "Faltam 5,5 cm",
       status: null,
       targetLabel: "máx. 78,0 cm",
+    })
+  })
+
+  it("reads a Perder secondary met at the start as a limit on a band track", () => {
+    const muscle = (value: number) =>
+      buildOverview(
+        "pt-BR",
+        [record(76, { musclePercentage: value })],
+        goal({ startMusclePercentage: 42.76, targetMusclePercentage: 42 }),
+        TODAY,
+      ).secondary[0]
+
+    expect(muscle(42.6)).toMatchObject({
+      remaining: null,
+      status: { kind: "reached", label: "Meta atingida", tone: "toward" },
+      targetLabel: "mín. 42,0 %",
+      track: { caption: "Mínimo 42,0 %", end: 1, kind: "band", start: 0.5 },
+    })
+    expect(muscle(41.9)).toMatchObject({
+      remaining: "Faltam 0,1 p.p.",
+      status: null,
+      track: { kind: "band", start: 0.5 },
     })
   })
 
