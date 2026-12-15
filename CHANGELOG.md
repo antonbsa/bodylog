@@ -4,8 +4,24 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
+### Added
+
+- BodyLog is available in English, Portuguese (pt-BR) and Spanish; you pick the language in Settings, and new accounts start in your device's language.
+- Weight and lengths can be shown and entered in kg and cm or in lb and inches, chosen per account in Settings.
+- Numbers, dates and error messages follow the language you chose.
+- CSV import accepts Spanish column headers.
+
+### Changed
+
+- Screen addresses are now in English (for example /entry, /history, /trends and /settings), so old bookmarks to the Portuguese addresses no longer open the screen.
+- The text of the MCP server, the CSV import format page and the import agent prompt is now in English.
+- API error responses carry a stable error code, and their text is in English.
+
 ### Fixed
 
+- Holding a finger on the Trends chart no longer scrolls the page or selects text.
 - In a Lose or Gain goal, a muscle target is a minimum and body fat and waist targets a maximum, so a target you already meet shows as reached instead of behind.
 
 ## [0.5.0] - 2026-12-13
@@ -98,7 +114,8 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/antonbsa/bodylog/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/antonbsa/bodylog/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/antonbsa/bodylog/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/antonbsa/bodylog/compare/v0.3.0...v0.3.1
