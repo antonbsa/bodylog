@@ -4,6 +4,10 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Fixed
+
+- In a Lose or Gain goal, a muscle target is a minimum and body fat and waist targets a maximum, so a target you already meet shows as reached instead of behind.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

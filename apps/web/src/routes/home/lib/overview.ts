@@ -1,7 +1,10 @@
 import {
+  GOAL_MARGIN,
   effectiveDeadline,
+  goalDirection,
   maintainRange,
   startOf,
+  startsWithinLimit,
   type GoalRecord,
 } from "@domain/goal"
 import { goalProgress, type GoalMetricProgress } from "@domain/goal-progress"
@@ -31,7 +34,7 @@ export type OverviewTrack =
       from: string
       to: string
     }
-  /** Manter: the accepted range from `start` to `end`; the track spans three margins (weight: tolerances) each side of the target, so a two-sided range fills the middle third. */
+  /** Manter, or a Perder or Ganhar secondary that met its limit at the start: the accepted range from `start` to `end`; the track spans three margins (weight: tolerances) each side of the target, so a two-sided range fills the middle third. */
   | {
       kind: "band"
       position: number
@@ -53,7 +56,7 @@ export type OverviewRow = {
   status: { kind: GoalStatusKind; label: string; tone: GoalTone } | null
   /** Formatted target with its unit, null without a goal target. */
   target: string | null
-  /** How a secondary row states its target: "→ 12.0 %", or for a maintain goal "min. 43.0 %" or "max. 18.0 %"; null without a goal target. */
+  /** How a row states its target: "→ 72.0 kg" for weight, "min. 43.0 %" for muscle, "max. 18.0 %" for body fat and waist; null without a goal target. */
   targetLabel: string | null
   /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
   track: OverviewTrack | null
@@ -87,6 +90,27 @@ function clampFraction(value: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
+/** The band of a Manter metric, or of a Perder or Ganhar secondary that met its limit at the start, which is not eased by the margin; null for a path. */
+function bandRange(
+  goal: Goal,
+  metric: GoalMetric,
+  target: number,
+): ReturnType<typeof maintainRange> {
+  if (goal.type === "maintain") {
+    return maintainRange(goal, metric)
+  }
+
+  if (metric === "weight" || !startsWithinLimit(goal, metric)) {
+    return null
+  }
+
+  const margin = GOAL_MARGIN[metric]
+
+  return goalDirection(goal, metric) === "up"
+    ? { min: target, max: null, margin }
+    : { min: null, max: target, margin }
+}
+
 /** Formats a stored kg or cm value of the row's metric in the account's units. */
 type ShowValue = (value: number) => string
 
@@ -102,13 +126,13 @@ function buildTrack(
 ): OverviewTrack | null {
   const format = (value: number) => `${show(value)} ${config.unit}`
 
-  if (goal.type === "maintain") {
-    const range = maintainRange(goal, metric)
+  const range = bandRange(goal, metric, target)
 
-    if (!range) {
-      return null
-    }
+  if (goal.type === "maintain" && !range) {
+    return null
+  }
 
+  if (range) {
     const { margin, max, min } = range
     const fraction = (value: number) =>
       clampFraction(0.5 + (value - target) / (2 * BAND_SPAN * margin))
@@ -162,15 +186,12 @@ function buildTargetLabel(
   target: number,
 ): string {
   const value = `${show(target)} ${config.unit}`
-  const range = goal.type === "maintain" ? maintainRange(goal, metric) : null
   const t = translatorFor(language)
 
-  if (range?.min === null) {
-    return t("overview.target.max", { value })
-  }
-
-  if (range?.max === null) {
-    return t("overview.target.min", { value })
+  if (metric !== "weight") {
+    return goalDirection(goal, metric) === "up"
+      ? t("overview.target.min", { value })
+      : t("overview.target.max", { value })
   }
 
   return t("overview.target.reach", { value })

@@ -32,7 +32,7 @@ _Avoid_: alert, notification (for this feature in general), alarm
 
 _Avoid_: objective, plan, diet
 
-**Secondary target**: A target value for body fat (%), muscle (%) or waist (cm) inside a Goal. It inherits the Goal's deadline and takes its direction from the Start reference vs the target.
+**Secondary target**: A target value for body fat (%), muscle (%) or waist (cm) inside a Goal. It inherits the Goal's deadline and is a limit in every goal type: a floor for muscle, a ceiling for body fat and waist.
 
 _Avoid_: sub-goal, extra goal
 
@@ -40,7 +40,7 @@ _Avoid_: sub-goal, extra goal
 
 _Avoid_: baseline, initial weight
 
-**Pace status**: How the current 7-day average compares with the value expected today on the line to the target: "Adiantado", "No ritmo" (within ±0.3 kg, ±0.3 p.p. or ±0.5 cm) or "Atrasado". Manter uses "Na faixa" / "Fora da faixa" (a secondary target there is a limit eased by the same margin: a floor for muscle, a ceiling for body fat and waist); "Prazo encerrado" and "Meta atingida" take precedence.
+**Pace status**: How the current 7-day average compares with the value expected today on the line to the target: "Adiantado", "No ritmo" (within ±0.3 kg, ±0.3 p.p. or ±0.5 cm) or "Atrasado". A Secondary target already within its limit at the start has no pace. Manter uses "Na faixa" / "Fora da faixa" (a secondary target there is eased by the same margin); "Prazo encerrado" and "Meta atingida" take precedence.
 
 _Avoid_: score, grade, performance
 

@@ -7,7 +7,6 @@ import {
   goalDirection,
   keptStartReference,
   goalMetricStatus,
-  secondaryDirection,
   sevenDayAverage,
   startReference,
   validateGoalAgainstStart,
@@ -549,35 +548,30 @@ describe("expected line", () => {
 })
 
 describe("directions", () => {
-  it("takes the weight direction from the type and a secondary one from start vs target", () => {
+  it("takes the weight direction from the type", () => {
     expect(goalDirection(goal(), "weight")).toBe("down")
     expect(goalDirection(goal({ type: "gain" }), "weight")).toBe("up")
     expect(goalDirection(goal({ type: "maintain" }), "weight")).toBeNull()
-    expect(
-      goalDirection(
-        goal({ startMusclePercentage: 38, targetMusclePercentage: 42 }),
-        "muscle",
-      ),
-    ).toBe("up")
     expect(goalDirection(goal(), "waist")).toBeNull()
-    expect(secondaryDirection(22, 18)).toBe("down")
   })
 
-  it("gives a Manter secondary the side of its limit, even without a start", () => {
-    const maintain = goal({
-      type: "maintain",
-      targetBodyFatPercentage: 16.5,
-      startBodyFatPercentage: 16.15,
-      targetMusclePercentage: 42,
-      startMusclePercentage: 42.76,
-      targetWaistCm: 78,
-    })
+  it.each(["lose", "gain", "maintain"] as const)(
+    "gives a %s secondary the side of its limit, whatever its start or without one",
+    (type) => {
+      const g = goal({
+        type,
+        targetBodyFatPercentage: 16.5,
+        startBodyFatPercentage: 16.15,
+        targetMusclePercentage: 42,
+        startMusclePercentage: 42.76,
+        targetWaistCm: 78,
+      })
 
-    expect(goalDirection(maintain, "bodyFat")).toBe("down")
-    expect(goalDirection(maintain, "muscle")).toBe("up")
-    expect(goalDirection(maintain, "waist")).toBe("down")
-    expect(secondaryDirection(18, 22)).toBe("up")
-  })
+      expect(goalDirection(g, "bodyFat")).toBe("down")
+      expect(goalDirection(g, "muscle")).toBe("up")
+      expect(goalDirection(g, "waist")).toBe("down")
+    },
+  )
 })
 
 describe("goalMetricStatus", () => {
@@ -735,5 +729,56 @@ describe("goalMetricStatus", () => {
         day,
       )?.status,
     ).toBe("in_band")
+  })
+})
+
+describe("Perder and Ganhar secondary limits", () => {
+  const day = "2026-01-06"
+  // Muscle is a floor and waist a ceiling, already met at the start
+  const met = goal({
+    deadline: "2026-01-11",
+    targetMusclePercentage: 42,
+    startMusclePercentage: 42.76,
+    targetWaistCm: 85,
+    startWaistCm: 84,
+  })
+
+  it("reads a limit already met at the start as reached while it holds", () => {
+    expect(goalMetricStatus(met, "muscle", 42.6, day)).toEqual({
+      status: "reached",
+      remaining: 0,
+      expected: null,
+    })
+    expect(goalMetricStatus(met, "muscle", 42, day)?.status).toBe("reached")
+    expect(goalMetricStatus(met, "waist", 84.5, day)?.status).toBe("reached")
+  })
+
+  it("has no pace for a limit met at the start, only the distance once crossed, even past the deadline", () => {
+    expect(expectedValue(met, "muscle", day)).toBeNull()
+    expect(goalMetricStatus(met, "muscle", 41.9, day)).toEqual({
+      status: "distance_only",
+      remaining: 0.1,
+      expected: null,
+    })
+    expect(goalMetricStatus(met, "waist", 86, "2026-02-01")).toEqual({
+      status: "distance_only",
+      remaining: 1,
+      expected: null,
+    })
+  })
+
+  it("keeps the pace toward a limit not yet met at the start", () => {
+    const g = goal({
+      type: "gain",
+      targetWeightKg: 90,
+      deadline: "2026-01-11",
+      targetBodyFatPercentage: 18,
+      startBodyFatPercentage: 20,
+    })
+
+    expect(expectedValue(g, "bodyFat", day)).toBe(19)
+    expect(goalMetricStatus(g, "bodyFat", 19.2, day)?.status).toBe("on_pace")
+    expect(goalMetricStatus(g, "bodyFat", 19.5, day)?.status).toBe("behind")
+    expect(goalMetricStatus(g, "bodyFat", 17.9, day)?.status).toBe("reached")
   })
 })

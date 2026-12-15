@@ -311,7 +311,7 @@ test("with a goal the card shows remaining, status, the track and secondary rows
 
   await expect(secondary).toHaveCount(1)
   await expect(secondary).toContainText("Body fat")
-  await expect(secondary).toContainText("→ 12.0 %")
+  await expect(secondary).toContainText("max. 12.0 %")
   await expect(secondary).toContainText("14.5")
   await expect(secondary).toContainText("2.5 p.p. to go")
   await expect(secondary.locator('[data-slot="overview-status"]')).toHaveText(
