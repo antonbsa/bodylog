@@ -66,6 +66,9 @@ describe("auth session", () => {
         language: "pt-BR",
         weightUnit: "kg",
         lengthUnit: "cm",
+        waterEnabled: false,
+        waterStopTime: null,
+        waterTargetMl: null,
         timeZone: null,
       },
     })
@@ -275,6 +278,9 @@ describe("dev login", () => {
         language: "en",
         weightUnit: "kg",
         lengthUnit: "cm",
+        waterEnabled: false,
+        waterStopTime: null,
+        waterTargetMl: null,
         timeZone: null,
       },
     })

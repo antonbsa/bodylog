@@ -239,6 +239,9 @@ describe("GET /api/auth/github/callback", () => {
         language: "en",
         weightUnit: "kg",
         lengthUnit: "cm",
+        waterEnabled: false,
+        waterStopTime: null,
+        waterTargetMl: null,
         timeZone: null,
       },
     })

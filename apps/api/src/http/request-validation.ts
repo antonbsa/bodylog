@@ -5,6 +5,11 @@ import type { ErrorCode, ErrorParams } from "../../../../contracts/http"
 import type { GoalErrorCode, GoalValidation } from "../../../../domain/goal"
 import { NotFoundError, ValidationError } from "../../../../infra/errors"
 import { API_TOKEN_NAME_MAX_LENGTH } from "../../../../domain/api-token"
+import {
+  WATER_CONTAINERS_MAX,
+  WATER_LOG_MAX_AGE_DAYS,
+  WATER_LOG_MAX_AHEAD_MINUTES,
+} from "../../../../domain/water"
 
 type ErrorDetails = {
   action: string
@@ -22,11 +27,20 @@ export type ValidationErrorCode =
   | "INVALID_MEASUREMENTS_QUERY"
   | "INVALID_PROFILE_INPUT"
   | "INVALID_PUSH_SUBSCRIPTION"
+  | "INVALID_WATER_CONTAINER"
+  | "INVALID_WATER_LOG"
+  | "INVALID_WATER_WINDOW"
+  | "WATER_CONTAINER_LIMIT_REACHED"
+  | "WATER_CONTAINER_NAME_TAKEN"
+  | "WATER_LAST_CONTAINER"
+  | "WATER_LOG_TIME_OUT_OF_RANGE"
 
 type NotFoundErrorCode =
   | "API_TOKEN_NOT_FOUND"
   | "GOAL_NOT_FOUND"
   | "MEASUREMENT_NOT_FOUND"
+  | "WATER_CONTAINER_NOT_FOUND"
+  | "WATER_LOG_NOT_FOUND"
 
 const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   DUPLICATE_API_TOKEN_NAME: {
@@ -66,6 +80,39 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
     action: "Enable the reminder again and retry.",
     message: "Invalid push subscription.",
   },
+  INVALID_WATER_CONTAINER: {
+    action: "Use a name of 1 to 30 characters and 10 to 3,000 ml.",
+    message: "Invalid container data.",
+  },
+  INVALID_WATER_LOG: {
+    action: "Use an id of 1 to 64 characters and 10 to 3,000 ml.",
+    message: "Invalid water log.",
+  },
+  INVALID_WATER_WINDOW: {
+    action: "Set the stop time after the reminder time.",
+    message: "The stop time must be after the reminder time.",
+  },
+  WATER_CONTAINER_LIMIT_REACHED: {
+    action: "Delete a container to create another.",
+    message: `The container limit of ${WATER_CONTAINERS_MAX} was reached.`,
+    params: { max: WATER_CONTAINERS_MAX },
+  },
+  WATER_CONTAINER_NAME_TAKEN: {
+    action: "Choose another container name.",
+    message: "A container with that name already exists.",
+  },
+  WATER_LAST_CONTAINER: {
+    action: "Create another container first.",
+    message: "The last container can't be deleted.",
+  },
+  WATER_LOG_TIME_OUT_OF_RANGE: {
+    action: "Log the drink again from the current time.",
+    message: `A log's time must be within the last ${WATER_LOG_MAX_AGE_DAYS} days and at most ${WATER_LOG_MAX_AHEAD_MINUTES} minutes ahead.`,
+    params: {
+      maxAgeDays: WATER_LOG_MAX_AGE_DAYS,
+      maxAheadMinutes: WATER_LOG_MAX_AHEAD_MINUTES,
+    },
+  },
 }
 
 const NOT_FOUND_ERROR_DETAILS: Record<NotFoundErrorCode, ErrorDetails> = {
@@ -80,6 +127,14 @@ const NOT_FOUND_ERROR_DETAILS: Record<NotFoundErrorCode, ErrorDetails> = {
   MEASUREMENT_NOT_FOUND: {
     action: "Refresh the history and try again.",
     message: "Measurement not found.",
+  },
+  WATER_CONTAINER_NOT_FOUND: {
+    action: "Refresh the containers and try again.",
+    message: "Container not found.",
+  },
+  WATER_LOG_NOT_FOUND: {
+    action: "Refresh today's water and try again.",
+    message: "Water log not found.",
   },
 }
 

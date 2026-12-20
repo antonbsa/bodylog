@@ -28,6 +28,12 @@ import {
 } from "../../contracts/measurements"
 import { VapidPublicKeyResponse } from "../../contracts/push"
 import { TrendsResponse } from "../../contracts/trends"
+import {
+  WaterContainerListResponse,
+  WaterContainerResponse,
+  WaterLogResponse,
+  WaterTodayResponse,
+} from "../../contracts/water"
 
 /**
  * The JSON body contract of each success status of every route of `app`; an error status of any route is a `SerializedAppError`.
@@ -63,6 +69,14 @@ export const RESPONSE_CONTRACTS = {
   "GET /api/push/vapid-public-key": { 200: VapidPublicKeyResponse },
   "POST /api/push-subscriptions": { 200: OkResponse },
   "DELETE /api/push-subscriptions": { 200: OkResponse },
+  "GET /api/water/containers": { 200: WaterContainerListResponse },
+  "POST /api/water/containers": { 201: WaterContainerResponse },
+  "PATCH /api/water/containers/:id": { 200: WaterContainerResponse },
+  "DELETE /api/water/containers/:id": { 200: OkResponse },
+  "PUT /api/water/containers/:id/default": { 200: OkResponse },
+  "PUT /api/water/logs/:id": { 200: WaterLogResponse },
+  "DELETE /api/water/logs/:id": { 200: OkResponse },
+  "GET /api/water/today": { 200: WaterTodayResponse },
   "GET /api/tokens": { 200: ApiTokenListResponse },
   "POST /api/tokens": { 201: CreateApiTokenResponse },
   "DELETE /api/tokens/:id": { 200: OkResponse },

@@ -27,6 +27,10 @@ export const users = sqliteTable("users", {
   language: text({ enum: LANGUAGES }).notNull().default("pt-BR"),
   weightUnit: text({ enum: WEIGHT_UNITS }).notNull().default("kg"),
   lengthUnit: text({ enum: LENGTH_UNITS }).notNull().default("cm"),
+  // The target and stop time stay null until Water is first turned on; turning it off keeps them (ADR 0064).
+  waterEnabled: integer({ mode: "boolean" }).notNull().default(false),
+  waterTargetMl: integer(),
+  waterStopTime: text(),
 })
 
 export const userIdentities = sqliteTable(
@@ -169,5 +173,47 @@ export const measurementJointPain = sqliteTable(
       "measurement_joint_pain_level_check",
       sql`${table.level} BETWEEN 1 AND 5`,
     ),
+  ],
+)
+
+export const waterContainers = sqliteTable(
+  "water_containers",
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    capacityMl: integer().notNull(),
+    isDefault: integer({ mode: "boolean" }).notNull(),
+    createdAt: text().notNull(),
+    updatedAt: text().notNull(),
+  },
+  (table) => [
+    unique().on(table.userId, table.name),
+    // Exactly one default per user is kept by the repository; this index refuses a second one.
+    uniqueIndex("water_containers_one_default_per_user")
+      .on(table.userId)
+      .where(sql`${table.isDefault} = 1`),
+  ],
+)
+
+// The id is made by the client, so it is unique per user rather than globally: another user's id must never reach this row.
+export const waterLogs = sqliteTable(
+  "water_logs",
+  {
+    id: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    amountMl: integer().notNull(),
+    loggedAt: text().notNull(),
+    // The local date in the account's time zone when the log was written; never recomputed.
+    date: text().notNull(),
+    createdAt: text().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    index("water_logs_user_id_date_idx").on(table.userId, table.date),
   ],
 )

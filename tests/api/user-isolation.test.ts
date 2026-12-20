@@ -439,4 +439,51 @@ describe("per-user data", () => {
       ["2026-06-09", 91],
     ])
   })
+
+  it("keeps water containers and logs apart, even under the same ids", async () => {
+    const { ana, bia, request } = setup()
+    const send = (
+      cookie: string,
+      method: string,
+      path: string,
+      body?: unknown,
+    ) =>
+      request(cookie, path, {
+        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+        method,
+      })
+    const log = { amountMl: 500, loggedAt: "2026-06-10T11:00:00.000Z" }
+
+    await send(ana, "PATCH", "/api/me", { waterEnabled: true })
+    await send(ana, "PUT", "/api/water/logs/same-id", log)
+
+    const biaToday = async () =>
+      readBody(
+        await request(bia, "/api/water/today"),
+        "GET /api/water/today",
+        200,
+      )
+    const biaContainers = await readBody(
+      await request(bia, "/api/water/containers"),
+      "GET /api/water/containers",
+      200,
+    )
+
+    expect(biaContainers.items).toEqual([])
+    expect((await biaToday()).logs).toEqual([])
+
+    // The same id is Bia's own log, and deleting hers leaves Ana's.
+    await send(bia, "PUT", "/api/water/logs/same-id", { ...log, amountMl: 200 })
+    await send(bia, "DELETE", "/api/water/logs/same-id")
+
+    const anaToday = await readBody(
+      await request(ana, "/api/water/today"),
+      "GET /api/water/today",
+      200,
+    )
+
+    expect(anaToday.totalMl).toBe(500)
+    expect((await biaToday()).totalMl).toBe(0)
+  })
 })

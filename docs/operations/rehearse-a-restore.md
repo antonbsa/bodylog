@@ -14,7 +14,7 @@ Use this page every few months, and after changing the backup process, to prove 
 2. Reset preview. **Destructive, preview only:** this drops every app table, child tables before `users` because D1 enforces foreign keys.
 
    ```sh
-   npx wrangler d1 execute DB --remote --env preview --command "DROP TABLE IF EXISTS measurement_joint_pain; DROP TABLE IF EXISTS measurements; DROP TABLE IF EXISTS goals; DROP TABLE IF EXISTS push_subscriptions; DROP TABLE IF EXISTS api_tokens; DROP TABLE IF EXISTS sessions; DROP TABLE IF EXISTS user_identities; DROP TABLE IF EXISTS users; DROP TABLE IF EXISTS d1_migrations"
+   npx wrangler d1 execute DB --remote --env preview --command "DROP TABLE IF EXISTS water_logs; DROP TABLE IF EXISTS water_containers; DROP TABLE IF EXISTS measurement_joint_pain; DROP TABLE IF EXISTS measurements; DROP TABLE IF EXISTS goals; DROP TABLE IF EXISTS push_subscriptions; DROP TABLE IF EXISTS api_tokens; DROP TABLE IF EXISTS sessions; DROP TABLE IF EXISTS user_identities; DROP TABLE IF EXISTS users; DROP TABLE IF EXISTS d1_migrations"
    ```
 
    The list matches the tables in [Database](../reference/database.md#tables); when the schema gains one, add it here, children first.

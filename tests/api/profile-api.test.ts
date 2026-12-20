@@ -62,6 +62,9 @@ describe("profile", () => {
       language: "pt-BR",
       weightUnit: "kg",
       lengthUnit: "cm",
+      waterEnabled: false,
+      waterStopTime: null,
+      waterTargetMl: null,
       reminderTime: null,
       timeZone: null,
     })
@@ -84,6 +87,9 @@ describe("profile", () => {
         language: "pt-BR",
         weightUnit: "kg",
         lengthUnit: "cm",
+        waterEnabled: false,
+        waterStopTime: null,
+        waterTargetMl: null,
         reminderTime: null,
         timeZone: "Asia/Tokyo",
       },
@@ -126,12 +132,18 @@ describe("profile", () => {
 
     expect(await session(ana)).toMatchObject({
       lengthUnit: "cm",
+      waterEnabled: false,
+      waterStopTime: null,
+      waterTargetMl: null,
       weightUnit: "kg",
     })
 
     await patchMe(ana, { weightUnit: "lb" })
     expect(await session(ana)).toMatchObject({
       lengthUnit: "cm",
+      waterEnabled: false,
+      waterStopTime: null,
+      waterTargetMl: null,
       weightUnit: "lb",
     })
 
@@ -168,6 +180,9 @@ describe("profile", () => {
 
     expect(await session(ana)).toMatchObject({
       lengthUnit: "cm",
+      waterEnabled: false,
+      waterStopTime: null,
+      waterTargetMl: null,
       weightUnit: "kg",
     })
   })
@@ -403,6 +418,9 @@ describe("profile", () => {
       language: "pt-BR",
       weightUnit: "kg",
       lengthUnit: "cm",
+      waterEnabled: false,
+      waterStopTime: null,
+      waterTargetMl: null,
       reminderTime: null,
       timeZone: null,
     })

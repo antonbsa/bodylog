@@ -25,6 +25,9 @@ export type User = {
   language: Language
   weightUnit: WeightUnit
   lengthUnit: LengthUnit
+  waterEnabled: boolean
+  waterTargetMl: number | null
+  waterStopTime: string | null
 }
 
 /** The fields `PATCH /api/me` may change; an absent key keeps the stored value. */
@@ -36,6 +39,9 @@ export type ProfileUpdate = {
   language?: Language
   weightUnit?: WeightUnit
   lengthUnit?: LengthUnit
+  waterEnabled?: boolean
+  waterTargetMl?: number
+  waterStopTime?: string
 }
 
 /** What a provider says about the person signing in; `email` is set only when the provider verified it. */
@@ -88,6 +94,9 @@ export class UserRepository {
         language: update.language,
         weightUnit: update.weightUnit,
         lengthUnit: update.lengthUnit,
+        waterEnabled: update.waterEnabled,
+        waterTargetMl: update.waterTargetMl,
+        waterStopTime: update.waterStopTime,
         measurementFields:
           update.measurementFields &&
           JSON.stringify(normalizeMeasurementFields(update.measurementFields)),
@@ -215,6 +224,9 @@ export class UserRepository {
       language,
       weightUnit: "kg",
       lengthUnit: "cm",
+      waterEnabled: false,
+      waterTargetMl: null,
+      waterStopTime: null,
     }
   }
 }

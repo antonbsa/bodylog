@@ -147,6 +147,18 @@ export class MeasurementRepository {
     return row?.date ?? null
   }
 
+  /** The weight of the user's latest record, null when there is none. */
+  async latestWeightKg(): Promise<number | null> {
+    const [row] = await this.db
+      .select({ weightKg: measurements.weightKg })
+      .from(measurements)
+      .where(eq(measurements.userId, this.userId))
+      .orderBy(desc(measurements.date))
+      .limit(1)
+
+    return row?.weightKg ?? null
+  }
+
   async listDates(): Promise<string[]> {
     const rows = await this.db
       .select({ date: measurements.date })

@@ -18,6 +18,7 @@ import { meRoutes } from "./features/me/routes"
 import { measurementRoutes } from "./features/measurements/routes"
 import { trendsRoutes } from "./features/trends/routes"
 import { pushRoutes, pushSubscriptionRoutes } from "./features/push/routes"
+import { waterRoutes } from "./features/water/routes"
 import { requireSession } from "./http/require-session"
 import type { OkResponse, SerializedAppError } from "../../../contracts/http"
 import type { AppEnv } from "./types"
@@ -86,6 +87,7 @@ for (const [prefix, routes] of [
   ["/push", pushRoutes],
   ["/push-subscriptions", pushSubscriptionRoutes],
   ["/tokens", apiTokenRoutes],
+  ["/water", waterRoutes],
 ] as const) {
   protectedApi.use(`${prefix}/*`, requireSession)
   protectedApi.route(prefix, routes)

@@ -35,57 +35,66 @@ Every error response is a `SerializedAppError` ([`contracts/http.ts`](../../cont
 
 Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/http.ts).
 
-| Code                                   | Status | When                                                                  | Params                  |
-| -------------------------------------- | ------ | --------------------------------------------------------------------- | ----------------------- |
-| `INTERNAL_ERROR`                       | 500    | An unexpected failure.                                                |                         |
-| `SERVICE_UNAVAILABLE`                  | 503    | A dependency is unavailable.                                          |                         |
-| `METHOD_NOT_ALLOWED`                   | 405    | A method the route doesn't take.                                      |                         |
-| `VALIDATION_FAILED`                    | 400    | Default of a `ValidationError` raised without a more specific code.   |                         |
-| `RESOURCE_NOT_FOUND`                   | 404    | Default of a `NotFoundError` raised without a more specific code.     |                         |
-| `ROUTE_NOT_FOUND`                      | 404    | An unknown route, or the dev login route when it is disabled.         |                         |
-| `SESSION_INVALID`                      | 401    | The session cookie is missing, unknown or expired.                    |                         |
-| `API_TOKEN_INVALID`                    | 401    | The `Authorization: Bearer` API token is missing, unknown or revoked. |                         |
-| `DUPLICATE_API_TOKEN_NAME`             | 400    | The user already has a token with that name.                          |                         |
-| `INVALID_API_TOKEN_NAME`               | 400    | The token name is empty, blank, not a string or too long.             | `max`                   |
-| `API_TOKEN_LIMIT_REACHED`              | 400    | The user already has the maximum number of tokens.                    | `max`                   |
-| `INVALID_DATE`                         | 400    | A date in the path or query is malformed or not a real calendar date. |                         |
-| `INVALID_GOALS_RANGE`                  | 400    | `from` is after `to` in `GET /api/goals`.                             |                         |
-| `INVALID_GOAL_START_DATE`              | 400    | `GET /api/goal` got a `startDate` that is malformed or after today.   |                         |
-| `INVALID_MEASUREMENT_ID`               | 400    | The measurement id in the path is malformed.                          |                         |
-| `INVALID_MEASUREMENT_INPUT`            | 400    | A measurement body breaks a rule.                                     |                         |
-| `INVALID_MEASUREMENTS_QUERY`           | 400    | The measurement list query breaks a rule.                             |                         |
-| `INVALID_PROFILE_INPUT`                | 400    | A profile body breaks a rule.                                         |                         |
-| `INVALID_PUSH_SUBSCRIPTION`            | 400    | A push subscription body is malformed.                                |                         |
-| `API_TOKEN_NOT_FOUND`                  | 404    | The token to revoke isn't the caller's or doesn't exist.              |                         |
-| `GOAL_NOT_FOUND`                       | 404    | The caller has no active goal to end.                                 |                         |
-| `MEASUREMENT_NOT_FOUND`                | 404    | The measurement isn't the caller's or doesn't exist.                  |                         |
-| `CSV_FILE_REQUIRED`                    | 400    | The import request has no `file` field.                               |                         |
-| `CSV_EMPTY`                            | 400    | The CSV file is empty.                                                |                         |
-| `CSV_UNREADABLE`                       | 400    | The CSV can't be parsed (an unclosed quote).                          |                         |
-| `CSV_MISSING_COLUMN`                   | 400    | The `date` or weight column is missing.                               | `column`, `alternative` |
-| `CSV_DUPLICATE_COLUMN`                 | 400    | Two headers map to the same field.                                    | `first`, `second`       |
-| `CSV_NO_VALID_ROWS`                    | 400    | Nothing valid is left to write.                                       |                         |
-| `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.              | `count`                 |
-| `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                            |                         |
-| `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                          |                         |
-| `GOAL_TARGET_WEIGHT_OUT_OF_RANGE`      | 400    | `targetWeightKg` is outside the weight limits.                        | `min`, `max`            |
-| `GOAL_TOLERANCE_INVALID`               | 400    | `maintain` without a `toleranceKg` above zero.                        |                         |
-| `GOAL_MAINTAIN_HAS_PACE`               | 400    | `maintain` with a `deadline` or `weeklyRateKg`.                       |                         |
-| `GOAL_DEADLINE_AND_RATE_BOTH_SET`      | 400    | Both `deadline` and `weeklyRateKg` are set.                           |                         |
-| `GOAL_DEADLINE_INVALID`                | 400    | `deadline` isn't a date.                                              |                         |
-| `GOAL_DEADLINE_NOT_FUTURE`             | 400    | `deadline` isn't after today (the saved deadline is exempt).          |                         |
-| `GOAL_WEEKLY_RATE_INVALID`             | 400    | `weeklyRateKg` isn't a number above zero.                             |                         |
-| `GOAL_WEEKLY_RATE_TOO_SMALL`           | 400    | `weeklyRateKg` is below the minimum.                                  | `min`                   |
-| `GOAL_SECONDARY_TARGET_OUT_OF_RANGE`   | 400    | A secondary target is outside its metric's limits.                    | `metric`, `min`, `max`  |
-| `GOAL_START_DATE_INVALID`              | 400    | `startDate` isn't a date.                                             |                         |
-| `GOAL_START_DATE_IN_FUTURE`            | 400    | `startDate` is after today.                                           |                         |
-| `GOAL_START_BEFORE_FIRST_WEIGHT`       | 400    | `startDate` is before the first weight record.                        | `date` (earliest start) |
-| `GOAL_START_BEFORE_PREVIOUS_GOAL_END`  | 400    | `startDate` is not after the previous goal's end.                     | `date` (that end date)  |
-| `GOAL_START_AFTER_DEADLINE`            | 400    | The goal doesn't start before its `deadline`.                         |                         |
-| `GOAL_NO_WEIGHT_RECORD`                | 400    | There is no weight record up to the start date.                       |                         |
-| `GOAL_LOSE_TARGET_NOT_BELOW_CURRENT`   | 400    | A `lose` target isn't below the start weight.                         | `current`               |
-| `GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT`   | 400    | A `gain` target isn't above the start weight.                         | `current`               |
-| `GOAL_SECONDARY_TARGET_EQUALS_CURRENT` | 400    | A secondary target equals its start reference.                        | `metric`, `current`     |
+| Code                                   | Status | When                                                                   | Params                          |
+| -------------------------------------- | ------ | ---------------------------------------------------------------------- | ------------------------------- |
+| `INTERNAL_ERROR`                       | 500    | An unexpected failure.                                                 |                                 |
+| `SERVICE_UNAVAILABLE`                  | 503    | A dependency is unavailable.                                           |                                 |
+| `METHOD_NOT_ALLOWED`                   | 405    | A method the route doesn't take.                                       |                                 |
+| `VALIDATION_FAILED`                    | 400    | Default of a `ValidationError` raised without a more specific code.    |                                 |
+| `RESOURCE_NOT_FOUND`                   | 404    | Default of a `NotFoundError` raised without a more specific code.      |                                 |
+| `ROUTE_NOT_FOUND`                      | 404    | An unknown route, or the dev login route when it is disabled.          |                                 |
+| `SESSION_INVALID`                      | 401    | The session cookie is missing, unknown or expired.                     |                                 |
+| `API_TOKEN_INVALID`                    | 401    | The `Authorization: Bearer` API token is missing, unknown or revoked.  |                                 |
+| `DUPLICATE_API_TOKEN_NAME`             | 400    | The user already has a token with that name.                           |                                 |
+| `INVALID_API_TOKEN_NAME`               | 400    | The token name is empty, blank, not a string or too long.              | `max`                           |
+| `API_TOKEN_LIMIT_REACHED`              | 400    | The user already has the maximum number of tokens.                     | `max`                           |
+| `INVALID_DATE`                         | 400    | A date in the path or query is malformed or not a real calendar date.  |                                 |
+| `INVALID_GOALS_RANGE`                  | 400    | `from` is after `to` in `GET /api/goals`.                              |                                 |
+| `INVALID_GOAL_START_DATE`              | 400    | `GET /api/goal` got a `startDate` that is malformed or after today.    |                                 |
+| `INVALID_MEASUREMENT_ID`               | 400    | The measurement id in the path is malformed.                           |                                 |
+| `INVALID_MEASUREMENT_INPUT`            | 400    | A measurement body breaks a rule.                                      |                                 |
+| `INVALID_MEASUREMENTS_QUERY`           | 400    | The measurement list query breaks a rule.                              |                                 |
+| `INVALID_PROFILE_INPUT`                | 400    | A profile body breaks a rule.                                          |                                 |
+| `INVALID_PUSH_SUBSCRIPTION`            | 400    | A push subscription body is malformed.                                 |                                 |
+| `INVALID_WATER_CONTAINER`              | 400    | A container body breaks a rule (name, capacity or no field to change). |                                 |
+| `INVALID_WATER_LOG`                    | 400    | A water log id or body breaks a rule (id, amount or `loggedAt`).       |                                 |
+| `INVALID_WATER_WINDOW`                 | 400    | With Water on, the stop time is at or before the reminder time.        |                                 |
+| `WATER_CONTAINER_LIMIT_REACHED`        | 400    | The user already has 6 containers.                                     | `max`                           |
+| `WATER_CONTAINER_NAME_TAKEN`           | 400    | The user already has a container with that name, ignoring case.        |                                 |
+| `WATER_LAST_CONTAINER`                 | 400    | The last container can't be deleted.                                   |                                 |
+| `WATER_LOG_TIME_OUT_OF_RANGE`          | 400    | `loggedAt` is over 7 days back or over 5 minutes ahead.                | `maxAgeDays`, `maxAheadMinutes` |
+| `API_TOKEN_NOT_FOUND`                  | 404    | The token to revoke isn't the caller's or doesn't exist.               |                                 |
+| `GOAL_NOT_FOUND`                       | 404    | The caller has no active goal to end.                                  |                                 |
+| `MEASUREMENT_NOT_FOUND`                | 404    | The measurement isn't the caller's or doesn't exist.                   |                                 |
+| `WATER_CONTAINER_NOT_FOUND`            | 404    | The container isn't the caller's or doesn't exist.                     |                                 |
+| `WATER_LOG_NOT_FOUND`                  | 404    | The water log isn't the caller's or doesn't exist.                     |                                 |
+| `CSV_FILE_REQUIRED`                    | 400    | The import request has no `file` field.                                |                                 |
+| `CSV_EMPTY`                            | 400    | The CSV file is empty.                                                 |                                 |
+| `CSV_UNREADABLE`                       | 400    | The CSV can't be parsed (an unclosed quote).                           |                                 |
+| `CSV_MISSING_COLUMN`                   | 400    | The `date` or weight column is missing.                                | `column`, `alternative`         |
+| `CSV_DUPLICATE_COLUMN`                 | 400    | Two headers map to the same field.                                     | `first`, `second`               |
+| `CSV_NO_VALID_ROWS`                    | 400    | Nothing valid is left to write.                                        |                                 |
+| `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.               | `count`                         |
+| `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                             |                                 |
+| `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                           |                                 |
+| `GOAL_TARGET_WEIGHT_OUT_OF_RANGE`      | 400    | `targetWeightKg` is outside the weight limits.                         | `min`, `max`                    |
+| `GOAL_TOLERANCE_INVALID`               | 400    | `maintain` without a `toleranceKg` above zero.                         |                                 |
+| `GOAL_MAINTAIN_HAS_PACE`               | 400    | `maintain` with a `deadline` or `weeklyRateKg`.                        |                                 |
+| `GOAL_DEADLINE_AND_RATE_BOTH_SET`      | 400    | Both `deadline` and `weeklyRateKg` are set.                            |                                 |
+| `GOAL_DEADLINE_INVALID`                | 400    | `deadline` isn't a date.                                               |                                 |
+| `GOAL_DEADLINE_NOT_FUTURE`             | 400    | `deadline` isn't after today (the saved deadline is exempt).           |                                 |
+| `GOAL_WEEKLY_RATE_INVALID`             | 400    | `weeklyRateKg` isn't a number above zero.                              |                                 |
+| `GOAL_WEEKLY_RATE_TOO_SMALL`           | 400    | `weeklyRateKg` is below the minimum.                                   | `min`                           |
+| `GOAL_SECONDARY_TARGET_OUT_OF_RANGE`   | 400    | A secondary target is outside its metric's limits.                     | `metric`, `min`, `max`          |
+| `GOAL_START_DATE_INVALID`              | 400    | `startDate` isn't a date.                                              |                                 |
+| `GOAL_START_DATE_IN_FUTURE`            | 400    | `startDate` is after today.                                            |                                 |
+| `GOAL_START_BEFORE_FIRST_WEIGHT`       | 400    | `startDate` is before the first weight record.                         | `date` (earliest start)         |
+| `GOAL_START_BEFORE_PREVIOUS_GOAL_END`  | 400    | `startDate` is not after the previous goal's end.                      | `date` (that end date)          |
+| `GOAL_START_AFTER_DEADLINE`            | 400    | The goal doesn't start before its `deadline`.                          |                                 |
+| `GOAL_NO_WEIGHT_RECORD`                | 400    | There is no weight record up to the start date.                        |                                 |
+| `GOAL_LOSE_TARGET_NOT_BELOW_CURRENT`   | 400    | A `lose` target isn't below the start weight.                          | `current`                       |
+| `GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT`   | 400    | A `gain` target isn't above the start weight.                          | `current`                       |
+| `GOAL_SECONDARY_TARGET_EQUALS_CURRENT` | 400    | A secondary target equals its start reference.                         | `metric`, `current`             |
 
 An invalid request changes nothing.
 
@@ -93,40 +102,48 @@ An invalid request changes nothing.
 
 Auth is `none` (public), `session` (the `bodylog_session` cookie) or `token` (`Authorization: Bearer`). Success bodies are the named contracts; a route without one answers a redirect, HTML, CSV, Markdown or MCP's own protocol. Every error status is a `SerializedAppError` with a `code` from [Error Codes](#error-codes). `OkResponse` is `{ "ok": true }`.
 
-| Route                                 | Auth    | Request                                                    | Response 200                                                       |
-| ------------------------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
-| `GET /api/health`                     | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /import-format.md`               | none    |                                                            | Markdown ([Import Format](#import-format))                         |
-| `ALL /mcp`                            | token   | MCP JSON-RPC                                               | MCP ([MCP](#mcp))                                                  |
-| `GET /api/auth/github`                | none    |                                                            | redirect                                                           |
-| `GET /api/auth/github/callback`       | none    |                                                            | HTML page or redirect                                              |
-| `GET /api/auth/google`                | none    |                                                            | redirect                                                           |
-| `GET /api/auth/google/callback`       | none    |                                                            | HTML page or redirect                                              |
-| `GET /api/auth/session`               | session |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
-| `POST /api/auth/logout`               | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `POST /api/auth/dev-login`            | none    |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
-| `GET /api/collector/measurements`     | token   | query `from`, `to`                                         | [`CollectorMeasurementsResponse`](../../contracts/measurements.ts) |
-| `GET /api/measurements`               | session | [`MeasurementListQuery`](../../contracts/measurements.ts)  | [`MeasurementListResponse`](../../contracts/measurements.ts)       |
-| `GET /api/measurements/by-date/:date` | session |                                                            | [`MeasurementLookup`](../../contracts/measurements.ts)             |
-| `PUT /api/measurements/by-date/:date` | session | [`MeasurementInput`](../../contracts/measurements.ts)      | [`MeasurementSaveResponse`](../../contracts/measurements.ts)       |
-| `DELETE /api/measurements/:id`        | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/dashboard/weekly`           | session |                                                            | [`WeeklyDashboard`](../../contracts/dashboard.ts)                  |
-| `GET /api/goal`                       | session | query `startDate`                                          | [`GoalResponse`](../../contracts/goals.ts)                         |
-| `PUT /api/goal`                       | session | [`GoalInput`](../../contracts/goals.ts)                    | [`GoalSaveResponse`](../../contracts/goals.ts)                     |
-| `DELETE /api/goal`                    | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/goals`                      | session | query `from`, `to`                                         | [`GoalListResponse`](../../contracts/goals.ts)                     |
-| `GET /api/history/weeks`              | session | query `before`                                             | [`HistoryWeeksPage`](../../contracts/history.ts)                   |
-| `GET /api/trends`                     | session |                                                            | [`TrendsResponse`](../../contracts/trends.ts)                      |
-| `GET /api/export/csv`                 | session |                                                            | CSV ([CSV Export](#csv-export))                                    |
-| `POST /api/import/csv/preview`        | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
-| `POST /api/import/csv`                | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
-| `PATCH /api/me`                       | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
-| `GET /api/push/vapid-public-key`      | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
-| `POST /api/push-subscriptions`        | session | [`PushSubscriptionRequest`](../../contracts/push.ts)       | [`OkResponse`](../../contracts/http.ts)                            |
-| `DELETE /api/push-subscriptions`      | session | [`DeletePushSubscriptionRequest`](../../contracts/push.ts) | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/tokens`                     | session |                                                            | [`ApiTokenListResponse`](../../contracts/api-tokens.ts)            |
-| `POST /api/tokens`                    | session | [`CreateApiTokenRequest`](../../contracts/api-tokens.ts)   | `201` [`CreateApiTokenResponse`](../../contracts/api-tokens.ts)    |
-| `DELETE /api/tokens/:id`              | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| Route                                   | Auth    | Request                                                    | Response 200                                                       |
+| --------------------------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| `GET /api/health`                       | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /import-format.md`                 | none    |                                                            | Markdown ([Import Format](#import-format))                         |
+| `ALL /mcp`                              | token   | MCP JSON-RPC                                               | MCP ([MCP](#mcp))                                                  |
+| `GET /api/auth/github`                  | none    |                                                            | redirect                                                           |
+| `GET /api/auth/github/callback`         | none    |                                                            | HTML page or redirect                                              |
+| `GET /api/auth/google`                  | none    |                                                            | redirect                                                           |
+| `GET /api/auth/google/callback`         | none    |                                                            | HTML page or redirect                                              |
+| `GET /api/auth/session`                 | session |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
+| `POST /api/auth/logout`                 | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `POST /api/auth/dev-login`              | none    |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
+| `GET /api/collector/measurements`       | token   | query `from`, `to`                                         | [`CollectorMeasurementsResponse`](../../contracts/measurements.ts) |
+| `GET /api/measurements`                 | session | [`MeasurementListQuery`](../../contracts/measurements.ts)  | [`MeasurementListResponse`](../../contracts/measurements.ts)       |
+| `GET /api/measurements/by-date/:date`   | session |                                                            | [`MeasurementLookup`](../../contracts/measurements.ts)             |
+| `PUT /api/measurements/by-date/:date`   | session | [`MeasurementInput`](../../contracts/measurements.ts)      | [`MeasurementSaveResponse`](../../contracts/measurements.ts)       |
+| `DELETE /api/measurements/:id`          | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/dashboard/weekly`             | session |                                                            | [`WeeklyDashboard`](../../contracts/dashboard.ts)                  |
+| `GET /api/goal`                         | session | query `startDate`                                          | [`GoalResponse`](../../contracts/goals.ts)                         |
+| `PUT /api/goal`                         | session | [`GoalInput`](../../contracts/goals.ts)                    | [`GoalSaveResponse`](../../contracts/goals.ts)                     |
+| `DELETE /api/goal`                      | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/goals`                        | session | query `from`, `to`                                         | [`GoalListResponse`](../../contracts/goals.ts)                     |
+| `GET /api/history/weeks`                | session | query `before`                                             | [`HistoryWeeksPage`](../../contracts/history.ts)                   |
+| `GET /api/trends`                       | session |                                                            | [`TrendsResponse`](../../contracts/trends.ts)                      |
+| `GET /api/export/csv`                   | session |                                                            | CSV ([CSV Export](#csv-export))                                    |
+| `POST /api/import/csv/preview`          | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
+| `POST /api/import/csv`                  | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
+| `PATCH /api/me`                         | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
+| `GET /api/push/vapid-public-key`        | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
+| `POST /api/push-subscriptions`          | session | [`PushSubscriptionRequest`](../../contracts/push.ts)       | [`OkResponse`](../../contracts/http.ts)                            |
+| `DELETE /api/push-subscriptions`        | session | [`DeletePushSubscriptionRequest`](../../contracts/push.ts) | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/water/containers`             | session |                                                            | [`WaterContainerListResponse`](../../contracts/water.ts)           |
+| `POST /api/water/containers`            | session | [`WaterContainerInput`](../../contracts/water.ts)          | `201` [`WaterContainerResponse`](../../contracts/water.ts)         |
+| `PATCH /api/water/containers/:id`       | session | [`WaterContainerUpdate`](../../contracts/water.ts)         | [`WaterContainerResponse`](../../contracts/water.ts)               |
+| `DELETE /api/water/containers/:id`      | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `PUT /api/water/containers/:id/default` | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `PUT /api/water/logs/:id`               | session | [`WaterLogInput`](../../contracts/water.ts)                | [`WaterLogResponse`](../../contracts/water.ts)                     |
+| `DELETE /api/water/logs/:id`            | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/water/today`                  | session |                                                            | [`WaterTodayResponse`](../../contracts/water.ts)                   |
+| `GET /api/tokens`                       | session |                                                            | [`ApiTokenListResponse`](../../contracts/api-tokens.ts)            |
+| `POST /api/tokens`                      | session | [`CreateApiTokenRequest`](../../contracts/api-tokens.ts)   | `201` [`CreateApiTokenResponse`](../../contracts/api-tokens.ts)    |
+| `DELETE /api/tokens/:id`                | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 
 ## Import Format
 
@@ -195,15 +212,17 @@ Returns the signed-in user with the profile the app needs at start. `heightCm` i
 
 ### PATCH /api/me
 
-Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, language, weight unit, length unit, or any of them, and answers with the updated session user. The web app sends `timeZone` on start when the device's zone differs from the stored one.
+Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, language, weight unit, length unit, Water switch, Water target, stop time, or any of them, and answers with the updated session user. The web app sends `timeZone` on start when the device's zone differs from the stored one.
 
-- At least one of the seven fields; an absent field keeps its stored value.
+- At least one of the ten fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
 - `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
 - `measurementFields` replaces the whole list. Every item must be an `OptionalMeasurementField` key; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
 - `language` is `en`, `pt-BR` or `es`; it is the language the account's screens are shown in, shared by every device ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). Any other value, including `null`, is refused.
 - `weightUnit` is `kg` or `lb` and `lengthUnit` is `cm` or `in`; they change independently of each other and of the language. Any other value, including `null`, is refused. `heightCm` is still sent in cm, since the unit only changes how the app shows and collects it ([ADR 0057](../decisions/0057-per-account-weight-and-length-units.md)).
+- `waterEnabled` is the account's Water switch; turning it off keeps containers, logs and settings. Turning it on fills what is missing: a target never set becomes the one sent, else 35 ml/kg × the latest weight rounded to 100 ml (2,500 ml with no weight); a stop time never set becomes the one sent, else `21:00`; and with no container yet, one 500 ml container named in the account's language is created. `waterTargetMl` is a whole number from 500 to 10,000 and `waterStopTime` a 24-hour `HH:MM`; neither takes `null` ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)).
+- With Water on, a stop time at or before the reminder time (07:00 while unset) answers 400 `INVALID_WATER_WINDOW`, whichever of `waterStopTime`, `reminderTime` or `waterEnabled` the request changes.
 - An invalid body answers 400 "Dados do perfil inválidos." and changes nothing.
 
 ## Goals
@@ -246,6 +265,21 @@ Routes behind the Web Push reminder ([ADR 0050](../decisions/0050-daily-logging-
 - `GET /api/push/vapid-public-key` returns the key the browser passes to `pushManager.subscribe` as `applicationServerKey`.
 - `POST /api/push-subscriptions` stores this device's subscription so the reminder reaches it, in the shape of `PushSubscription.toJSON()`; extra fields such as `expirationTime` are ignored. An endpoint is one device: posting it again refreshes its keys, and an endpoint stored under another account moves to the caller. `endpoint` is an https URL, and `keys.p256dh` and `keys.auth` are non-empty strings; an invalid body stores nothing and answers 400 "Inscrição de notificações inválida." (action "Ative o lembrete de novo e tente outra vez.").
 - `DELETE /api/push-subscriptions` removes this device's subscription, which turns its reminder off. An endpoint the caller doesn't hold changes nothing and still answers 200, so signing out never fails on a stale row. A missing or non-https `endpoint` answers the same 400 as `POST`.
+
+## Water
+
+Containers and logs of the account's water intake ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)); the switch, target and stop time are profile fields ([`PATCH /api/me`](#patch-apime)). The routes work whether Water is on or off: the switch hides the UI and the reminder, not the data. Amounts are in ml.
+
+- `GET /api/water/containers` lists the caller's containers, the default first, then by capacity.
+- `POST /api/water/containers` creates one from `name` (trimmed, 1 to 30 characters, unique among the caller's containers ignoring case) and `capacityMl` (a whole number from 10 to 3,000), answering 201. A user holds at most 6. The first container a user has is the default; later ones never take it over.
+- `PATCH /api/water/containers/:id` renames or resizes with either field, at least one. Logs already written keep their amount.
+- `PUT /api/water/containers/:id/default` makes the container the default and the previous default a regular one.
+- `DELETE /api/water/containers/:id` deletes a container; the last one answers 400 `WATER_LAST_CONTAINER`. Deleting the default promotes the smallest remaining container (ties by name). Past logs keep their amount.
+- `PUT /api/water/logs/:id` stores a drink under the id the client made (1 to 64 letters, digits, `_` or `-`) with `amountMl` (a whole number from 10 to 3,000) and `loggedAt`, the device's ISO 8601 UTC instant. It is idempotent: replaying an id leaves one log and answers the stored one, whose `date` is the local date at the first write, so a later time zone change never moves it. `loggedAt` is accepted from 7 days back to 5 minutes ahead of the server clock, otherwise 400 `WATER_LOG_TIME_OUT_OF_RANGE`.
+- `DELETE /api/water/logs/:id` removes the caller's log; an unknown id answers 404 `WATER_LOG_NOT_FOUND`.
+- `GET /api/water/today` returns the account's local date, its logs oldest first and their `totalMl`.
+
+A malformed container or log answers 400 `INVALID_WATER_CONTAINER` or `INVALID_WATER_LOG`; another user's id answers the same 404 as an unknown one.
 
 ## Measurements
 
