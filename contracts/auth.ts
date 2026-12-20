@@ -2,24 +2,12 @@ import * as z from "zod"
 
 import { LANGUAGES } from "../domain/language"
 import { isWithinHeightLimit } from "../domain/measurement"
+import { OPTIONAL_MEASUREMENT_FIELDS } from "../domain/measurement-fields"
 import { isReminderTime } from "../domain/reminder"
 import { LENGTH_UNITS, WEIGHT_UNITS } from "../domain/units"
 
 /** The keys of the measurement fields an account can hide; weight is always shown. */
-export const OptionalMeasurementField = z.enum([
-  "bodyFatPercentage",
-  "musclePercentage",
-  "restingMetabolismKcal",
-  "waistCm",
-  "sleepHours",
-  "disposition",
-  "energy",
-  "alcohol",
-  "jointPain",
-  "offProtocol",
-  "sick",
-  "notes",
-])
+export const OptionalMeasurementField = z.enum(OPTIONAL_MEASUREMENT_FIELDS)
 export type OptionalMeasurementField = z.infer<typeof OptionalMeasurementField>
 
 /** The language the account's screens are shown in. */
