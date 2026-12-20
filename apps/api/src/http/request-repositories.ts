@@ -3,14 +3,18 @@ import { GoalRepository } from "../db/repositories/goals"
 import { MeasurementRepository } from "../db/repositories/measurements"
 import { PushSubscriptionRepository } from "../db/repositories/push-subscriptions"
 import { UserRepository } from "../db/repositories/users"
+import { WaterContainerRepository } from "../db/repositories/water-containers"
+import { WaterLogRepository } from "../db/repositories/water-logs"
 
-/** The repositories one authenticated request uses; the first three are scoped to its user. */
+/** The repositories one authenticated request uses; all but `users` and `pushSubscriptions` are scoped to its user. */
 export type RequestRepositories = {
   measurements: MeasurementRepository
   goals: GoalRepository
   apiTokens: ApiTokenRepository
   users: UserRepository
   pushSubscriptions: PushSubscriptionRepository
+  waterContainers: WaterContainerRepository
+  waterLogs: WaterLogRepository
 }
 
 export function createRequestRepositories(
@@ -23,5 +27,7 @@ export function createRequestRepositories(
     apiTokens: new ApiTokenRepository(db, userId),
     users: new UserRepository(db),
     pushSubscriptions: new PushSubscriptionRepository(db),
+    waterContainers: new WaterContainerRepository(db, userId),
+    waterLogs: new WaterLogRepository(db, userId),
   }
 }

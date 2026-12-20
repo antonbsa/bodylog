@@ -5,6 +5,7 @@ import { isWithinHeightLimit } from "../domain/measurement"
 import { OPTIONAL_MEASUREMENT_FIELDS } from "../domain/measurement-fields"
 import { isReminderTime } from "../domain/reminder"
 import { LENGTH_UNITS, WEIGHT_UNITS } from "../domain/units"
+import { WATER_TARGET_MAX_ML, WATER_TARGET_MIN_ML } from "../domain/water"
 
 /** The keys of the measurement fields an account can hide; weight is always shown. */
 export const OptionalMeasurementField = z.enum(OPTIONAL_MEASUREMENT_FIELDS)
@@ -41,6 +42,12 @@ export const SessionUser = z.strictObject({
   weightUnit: WeightUnit,
   /** The unit waist and height are shown in. */
   lengthUnit: LengthUnit,
+  /** Whether the Water card, containers and reminder are on; turning it off keeps the data (ADR 0064). */
+  waterEnabled: z.boolean(),
+  /** The daily Water target in ml; null until Water is first turned on. */
+  waterTargetMl: z.number().nullable(),
+  /** The local `HH:MM` the Drinking window ends; null until Water is first turned on. */
+  waterStopTime: z.string().nullable(),
 })
 export type SessionUser = z.infer<typeof SessionUser>
 
@@ -68,7 +75,7 @@ function isTimeZone(value: string): boolean {
   }
 }
 
-/** Body of `PATCH /api/me`: at least one field; a null height or reminder time clears it, and `measurementFields` replaces the whole list. */
+/** Body of `PATCH /api/me`: at least one field; a null height or reminder time clears it, and `measurementFields` replaces the whole list. Turning Water on for the first time fills the target, the stop time and the first container; with Water on, the stop time must be after the reminder time (07:00 when unset). */
 export const UpdateProfileRequest = z
   .object({
     heightCm: z.number().refine(isWithinHeightLimit).nullable().optional(),
@@ -78,6 +85,14 @@ export const UpdateProfileRequest = z
     language: Language.optional(),
     weightUnit: WeightUnit.optional(),
     lengthUnit: LengthUnit.optional(),
+    waterEnabled: z.boolean().optional(),
+    waterTargetMl: z
+      .number()
+      .int()
+      .min(WATER_TARGET_MIN_ML)
+      .max(WATER_TARGET_MAX_ML)
+      .optional(),
+    waterStopTime: z.string().refine(isReminderTime).optional(),
   })
   // A field sent as null is present, so this counts keys rather than values.
   .refine((update) => Object.keys(update).length > 0)

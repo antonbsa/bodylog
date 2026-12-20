@@ -206,6 +206,9 @@ describe("GET /api/auth/google/callback", () => {
         language: "en",
         weightUnit: "kg",
         lengthUnit: "cm",
+        waterEnabled: false,
+        waterStopTime: null,
+        waterTargetMl: null,
         timeZone: null,
       },
     })

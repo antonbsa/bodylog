@@ -1,0 +1,65 @@
+import { and, asc, eq } from "drizzle-orm"
+
+import type { WaterLog } from "../../../../../contracts/water"
+import { columnsWithout, createDb, type Db } from "../client"
+import { waterLogs } from "../schema"
+
+type WaterLogRepositoryOptions = {
+  now?: () => Date
+}
+
+const logColumns = columnsWithout(waterLogs, "userId", "createdAt")
+
+/** One user's water logs; every statement is scoped to that user. */
+export class WaterLogRepository {
+  private readonly db: Db
+  private readonly now: () => Date
+
+  constructor(
+    d1: D1Database,
+    private readonly userId: string,
+    options: WaterLogRepositoryOptions = {},
+  ) {
+    this.db = createDb(d1)
+    this.now = options.now ?? (() => new Date())
+  }
+
+  /** Stores the log unless the id already exists, and returns the stored one: a replay changes nothing, not even the local date. */
+  async putOnce(log: WaterLog): Promise<WaterLog> {
+    await this.db
+      .insert(waterLogs)
+      .values({
+        ...log,
+        userId: this.userId,
+        createdAt: this.now().toISOString(),
+      })
+      .onConflictDoNothing()
+
+    const [stored] = await this.db
+      .select(logColumns)
+      .from(waterLogs)
+      .where(this.owned(log.id))
+
+    return stored
+  }
+
+  /** Returns false when the user has no log with this id. */
+  async delete(id: string): Promise<boolean> {
+    const result = await this.db.delete(waterLogs).where(this.owned(id))
+
+    return result.meta.changes > 0
+  }
+
+  /** The logs of one local date, oldest first. */
+  async listByDate(date: string): Promise<WaterLog[]> {
+    return this.db
+      .select(logColumns)
+      .from(waterLogs)
+      .where(and(eq(waterLogs.userId, this.userId), eq(waterLogs.date, date)))
+      .orderBy(asc(waterLogs.loggedAt), asc(waterLogs.id))
+  }
+
+  private owned(id: string) {
+    return and(eq(waterLogs.id, id), eq(waterLogs.userId, this.userId))
+  }
+}

@@ -7,6 +7,7 @@ import {
 import { UnauthorizedError } from "../../../../../infra/errors"
 import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
+import { updateProfile } from "./update-profile"
 
 export const meRoutes = new Hono<AppEnv>()
 
@@ -17,9 +18,7 @@ meRoutes.patch("/", async (c) => {
     "INVALID_PROFILE_INPUT",
   )
 
-  const user = await c
-    .get("repositories")
-    .users.updateProfile(c.get("userId"), update)
+  const user = await updateProfile(c.get("repositories"), c.get("user"), update)
 
   if (!user) {
     throw new UnauthorizedError()

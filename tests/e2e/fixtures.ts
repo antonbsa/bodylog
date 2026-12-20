@@ -41,6 +41,9 @@ export const signedInSession: SessionResponse = {
     language: "pt-BR",
     weightUnit: "kg",
     lengthUnit: "cm",
+    waterEnabled: false,
+    waterTargetMl: null,
+    waterStopTime: null,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   },
 }

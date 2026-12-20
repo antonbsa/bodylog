@@ -20,6 +20,9 @@ const user: SessionUser = {
   language: "pt-BR",
   weightUnit: "kg",
   lengthUnit: "cm",
+  waterEnabled: false,
+  waterTargetMl: null,
+  waterStopTime: null,
   reminderTime: null,
   timeZone: null,
 }
