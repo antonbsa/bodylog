@@ -455,7 +455,7 @@
   "overview.legend.window": "Janela de hoje: onde a linha reta até o prazo diz que você deveria estar, {expected} ± {margin}. A folga absorve a oscilação diária.",
   "overview.legend.target": "Meta: {value}",
   "overview.legend.targetBy": "Meta: {value} até {date}",
-  "overview.legend.compare": "O status compara (2) com (3)",
+  "overview.legend.compare": "O status compara ({you}) com ({window})",
   "overview.legend.meaning.on_pace": "bolinha dentro da janela",
   "overview.legend.meaning.ahead": "bolinha passou da janela, rumo à meta",
   "overview.legend.meaning.behind": "bolinha ficou antes da janela",

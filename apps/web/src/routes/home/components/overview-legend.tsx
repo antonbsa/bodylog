@@ -15,6 +15,7 @@ import { useLanguage } from "@/hooks/use-language"
 import type { GoalStatusKind } from "@contracts/goals"
 import { getStatusTone } from "@/lib/goal-tone"
 import type { MessageKey } from "@/lib/language"
+import { layoutPins } from "@/routes/home/lib/legend-pins"
 import {
   OVERVIEW_SLACK_KINDS,
   type OverviewLegend,
@@ -85,6 +86,7 @@ export function OverviewLegendDialog({
       ? [
           {
             at: 0,
+            id: "start",
             text: t("overview.legend.start", {
               date: legend.startDate,
               value: legend.start,
@@ -92,12 +94,14 @@ export function OverviewLegendDialog({
           },
           {
             at: track.position,
+            id: "you",
             text: t("overview.legend.you", { value: legend.current }),
           },
           ...(legend.windowPin !== null && legend.expected !== null
             ? [
                 {
                   at: legend.windowPin,
+                  id: "window",
                   text: t("overview.legend.window", {
                     expected: legend.expected,
                     margin: legend.margin,
@@ -107,6 +111,7 @@ export function OverviewLegendDialog({
             : []),
           {
             at: 1,
+            id: "target",
             text: legend.deadline
               ? t("overview.legend.targetBy", {
                   date: legend.deadline,
@@ -114,8 +119,12 @@ export function OverviewLegendDialog({
                 })
               : t("overview.legend.target", { value: legend.target }),
           },
-        ].map((pin, index) => ({ ...pin, n: index + 1 }))
+        ]
       : []
+  const placed = layoutPins(pins)
+  const youPin = placed.find((pin) => pin.id === "you")
+  const windowPin = placed.find((pin) => pin.id === "window")
+  const lanes = Math.max(0, ...placed.map((pin) => pin.lane)) + 1
 
   return (
     <Dialog>
@@ -141,16 +150,26 @@ export function OverviewLegendDialog({
             <>
               {/* Inset by half a pin: the scrolling body clips the end pins otherwise */}
               <div className="grid gap-2 px-2">
-                <div aria-hidden className="relative h-4">
-                  {pins.map((pin) => (
-                    <span
-                      className="absolute top-0 -translate-x-1/2"
-                      key={pin.n}
-                      style={{ left: `${pin.at * 100}%` }}
-                    >
-                      <Callout n={pin.n} />
-                    </span>
+                <div aria-hidden className="relative grid gap-1">
+                  {Array.from({ length: lanes }, (_, lane) => (
+                    <div className="h-4" key={lane} />
                   ))}
+                  {/* Upper lanes first, so a lower pin covers the leader line passing behind it */}
+                  {[...placed]
+                    .sort((a, b) => b.lane - a.lane)
+                    .map((pin) => (
+                      <span
+                        className="absolute -bottom-2 flex -translate-x-1/2 flex-col items-center"
+                        key={pin.n}
+                        style={{
+                          left: `${pin.at * 100}%`,
+                          top: `calc(${lanes - 1 - pin.lane} * (var(--spacing-4) + var(--spacing-1)))`,
+                        }}
+                      >
+                        <Callout n={pin.n} />
+                        <span className="flex-1 border-l border-muted-foreground" />
+                      </span>
+                    ))}
                 </div>
                 <TrackBar
                   tone={weight.status?.tone ?? "neutral"}
@@ -162,7 +181,7 @@ export function OverviewLegendDialog({
               </div>
 
               <ol className="grid gap-2">
-                {pins.map((pin) => (
+                {placed.map((pin) => (
                   <li className="flex gap-2" key={pin.n}>
                     <Callout n={pin.n} />
                     <span>{pin.text}</span>
@@ -172,9 +191,14 @@ export function OverviewLegendDialog({
             </>
           ) : null}
 
-          {track?.window ? (
+          {youPin && windowPin ? (
             <div className="grid gap-2 border-t border-border pt-4">
-              <p className="font-medium">{t("overview.legend.compare")}</p>
+              <p className="font-medium">
+                {t("overview.legend.compare", {
+                  window: windowPin.n,
+                  you: youPin.n,
+                })}
+              </p>
               <ul className="grid gap-2">
                 {(Object.keys(LEGEND_STATUSES) as LegendStatus[]).map(
                   (kind) => (

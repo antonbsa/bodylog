@@ -338,7 +338,11 @@ test("the info button opens the legend with the user's own numbers", async ({
   const dialog = page.getByRole("dialog", { name: "How to read this card" })
 
   await expect(dialog).toContainText("Start: 80.0 kg on 06/01")
-  await expect(dialog).toContainText("Today's window:")
+  // 76.2 kg is ahead of the window, so the pins number window (2) before you (3)
+  const pins = dialog.getByRole("list").first().getByRole("listitem")
+  await expect(pins.nth(1)).toContainText("Today's window:")
+  await expect(pins.nth(2)).toContainText("You:")
+  await expect(dialog).toContainText("Status compares (3) with (2)")
   await expect(dialog).toContainText("Target: 72.0 kg by 07/01")
   const slack = dialog.locator('[data-slot="overview-slack"]')
 

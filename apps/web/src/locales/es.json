@@ -455,7 +455,7 @@
   "overview.legend.window": "Ventana de hoy: dónde dice la línea recta hasta el plazo que deberías estar, {expected} ± {margin}. El margen absorbe la oscilación diaria.",
   "overview.legend.target": "Meta: {value}",
   "overview.legend.targetBy": "Meta: {value} para el {date}",
-  "overview.legend.compare": "El estado compara (2) con (3)",
+  "overview.legend.compare": "El estado compara ({you}) con ({window})",
   "overview.legend.meaning.on_pace": "el punto está dentro de la ventana",
   "overview.legend.meaning.ahead": "el punto pasó la ventana, hacia la meta",
   "overview.legend.meaning.behind": "el punto quedó antes de la ventana",
