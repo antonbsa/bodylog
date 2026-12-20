@@ -5,12 +5,20 @@ import {
   logout as logoutRequest,
   updateProfile,
 } from "@/api/auth"
+import { outbox } from "@/api/outbox-store"
+import { profileQueue, profileQueueLoaded } from "@/api/profile-queue-store"
+import { queryPersister } from "@/api/persist"
 import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { getTimeZoneToSync } from "@/lib/time-zone-sync"
 import { unsubscribeDevice } from "@/lib/push-device"
 import type { SessionUser } from "@contracts/auth"
 
-export type SessionStatus = "checking" | "authenticated" | "unauthenticated"
+/** `offline` is a session check that got no answer and has no stored user to fall back on. */
+export type SessionStatus =
+  | "checking"
+  | "authenticated"
+  | "offline"
+  | "unauthenticated"
 
 /** Stores the device's zone when it moved, so the API's "today" follows the user; a failed sync keeps the old zone. */
 async function syncDeviceTimeZone(user: SessionUser): Promise<SessionUser> {
@@ -26,13 +34,16 @@ async function syncDeviceTimeZone(user: SessionUser): Promise<SessionUser> {
   return updateProfile({ timeZone }).catch(() => user)
 }
 
-/** Resolves to the signed-in user, or null when signed out. */
+/** Resolves to the signed-in user, or null when signed out; with no answer from the server it keeps the stored user and errors only when there is none. */
 export const sessionQueryOptions = queryOptions({
   // The sync finishes before any screen loads, so the first dashboard already uses the new zone.
   queryFn: async () => {
     const user = await getSessionUser()
 
-    return user ? syncDeviceTimeZone(user) : null
+    await profileQueueLoaded
+
+    // Edits still waiting to sync stay on top of what the server returns.
+    return user ? profileQueue.applyTo(await syncDeviceTimeZone(user)) : null
   },
   queryKey: queryKeys.sessionUser,
   staleTime: Infinity,
@@ -40,11 +51,13 @@ export const sessionQueryOptions = queryOptions({
 
 export function useSession() {
   const queryClient = useQueryClient()
-  const { data } = useQuery(sessionQueryOptions)
+  const { data, isError, isFetching, refetch } = useQuery(sessionQueryOptions)
 
   const status: SessionStatus =
     data === undefined
-      ? "checking"
+      ? isError && !isFetching
+        ? "offline"
+        : "checking"
       : data === null
         ? "unauthenticated"
         : "authenticated"
@@ -59,7 +72,20 @@ export function useSession() {
     await logoutRequest()
 
     resetSessionCache(queryClient)
+    // Nothing of the account stays on the device (ADR 0063).
+    await Promise.all([
+      outbox.clear(),
+      profileQueue.clear(),
+      queryPersister.removeClient(),
+    ])
   }
 
-  return { completeLogin, logout, status }
+  return {
+    completeLogin,
+    logout,
+    retry: () => {
+      refetch()
+    },
+    status,
+  }
 }

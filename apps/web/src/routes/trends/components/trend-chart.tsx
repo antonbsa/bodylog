@@ -226,10 +226,16 @@ export function TrendChart({
             <circle
               cx={pointX(point)}
               cy={y(point.value)}
-              className="fill-muted-foreground"
+              className={
+                point.pending
+                  ? "fill-transparent stroke-muted-foreground"
+                  : "fill-muted-foreground"
+              }
+              data-pending={point.pending ? "" : undefined}
               key={point.date}
               opacity={0.75}
               r={points.length > DENSE_POINTS ? 1.6 : 2.6}
+              strokeWidth={point.pending ? 1.5 : undefined}
             />
           ))}
 

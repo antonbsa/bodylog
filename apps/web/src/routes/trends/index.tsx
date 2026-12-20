@@ -219,6 +219,14 @@ export function TrendsScreen() {
                   start={window.start}
                   weeks={weeks}
                 />
+                {window.points.some((point) => point.pending) ? (
+                  <p
+                    className="mt-3 text-xs text-muted-foreground"
+                    data-slot="pending-points-note"
+                  >
+                    {t("trends.pendingPoint")}
+                  </p>
+                ) : null}
                 {window.clipped && window.firstDate ? (
                   <p className="mt-3 text-xs text-muted-foreground">
                     {t("trends.clipped", {

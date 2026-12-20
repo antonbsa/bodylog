@@ -12,7 +12,7 @@ BodyLog is an installable web app, served by one Cloudflare Worker, that stores 
 - **One maintainer.** A small, understandable implementation beats flexibility; a tool is picked once and used directly instead of being abstracted for portability.
 - **Phone first.** Daily logging happens on a phone, installed as an app; desktop only has to stay consistent with it.
 - **Personal health data.** Body measurements belong to one account each and must not leak to another; sign-up is open, so isolation is a design property, not an operating habit.
-- **Online only today.** Offline logging is intended and pending [#157](https://github.com/antonbsa/bodylog/issues/157) ([ADR 0029](../decisions/0029-include-offline-first-logging-v2.md)); the service worker carries no cache.
+- **Offline-first logging.** The installed app opens from a precached shell and a persisted query cache, and queues measurement writes in an outbox that syncs while the app is open ([ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)).
 - **A later database move.** The database is expected to move from D1 to serverless Postgres ([ADR 0017](../decisions/0017-plan-serverless-postgres-migration-v2.md)), so SQL stays in one layer.
 
 ## Stack
@@ -119,7 +119,7 @@ An account (a user) owns everything: its provider identities, sessions, measurem
 - **A minutely cron** allows any reminder time, and costs one D1 query a minute whether or not anyone is due.
 - **A read-only agent door with static tokens** is simple to connect, and anyone holding a token reads that account's data until it is revoked; there are no scopes or expiry ([ADR 0047](../decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md)).
 - **A separate preview environment** exercises each merge on a real Worker and D1, at the price of a second set of secrets and OAuth apps ([ADR 0041](../decisions/0041-release-gated-production-deploys-with-a-preview-environment.md)).
-- **No offline support yet** keeps the service worker trivial and the app dependent on the network.
+- **Sync only while the app is open** keeps offline logging free of Background Sync, which iOS lacks, at the cost of changes waiting until the next open.
 
 ## Scaling Limits
 

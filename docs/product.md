@@ -139,7 +139,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Interface
 
 - Interface text is English with pt-BR and es translations, chosen per account. It follows the system's light or dark theme unless the user picks one ([ADR 0034](decisions/0034-support-light-dark-and-system-themes.md)).
-- The app can be installed on a phone. Opening it offline is intended and pending [#157](https://github.com/antonbsa/bodylog/issues/157) ([ADR 0029](decisions/0029-include-offline-first-logging-v2.md)); today the app does not work offline, and writes made offline fail right away.
+- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Settings, CSV import and export, goal editing and sign-in need a connection.
 - Every screen has loading, empty and error states, and the interface avoids gamified fitness visuals and generic motivational copy.
 
 ## Non-Goals
@@ -185,7 +185,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes; offline-first logging is intended and pending [#157](https://github.com/antonbsa/bodylog/issues/157), and a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/bodylog/issues/127). Ideas under consideration:
+Current scope is what this page describes; a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/bodylog/issues/127). Ideas under consideration:
 
 - [#225](https://github.com/antonbsa/bodylog/issues/225): delete your own account.
 - [#226](https://github.com/antonbsa/bodylog/issues/226): sign in with an email link or one-time code.

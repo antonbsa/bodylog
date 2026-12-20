@@ -4,6 +4,16 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Added
+
+- The installed app opens without a network, still signed in, and shows your last-known Home, History and Trends.
+- You can log, edit and delete measurements offline: they show as pending and sync the next time the app is open and online.
+- The measurement screen shows an Offline badge next to its mode badge while you have no connection.
+- If a record changed elsewhere while you were offline, your change is kept aside and you choose to apply it or discard it.
+- A line above the tab bar shows when you're offline, while your changes sync, and confirms once they're saved.
+- Settings opens offline with your goal and API tokens still shown; actions that need a connection (goal changes, reminders, CSV export and import, API tokens) are disabled until you're back online.
+- Language, units, height, reminder time and visible fields can be changed offline and sync when you reconnect.
+
 ### Fixed
 
 - In an account that shows feet and inches, saving your height without changing it no longer shifts it by a centimeter.
