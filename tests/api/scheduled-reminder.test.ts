@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { runDailyReminder } from "../../apps/api/src/features/reminders/daily-reminder"
@@ -168,7 +169,10 @@ describe("runDailyReminder", () => {
 
     expect(send).toHaveBeenCalledTimes(2)
     expect(log).toHaveBeenCalledWith(
-      expect.objectContaining({ error: "boom", job: "daily-reminder" }),
+      expect.objectContaining({
+        error: { name: "Error" },
+        job: "daily-reminder",
+      }),
     )
   })
 
@@ -190,5 +194,25 @@ describe("runDailyReminder", () => {
     expect(log).toHaveBeenCalledWith(
       expect.objectContaining({ job: "daily-reminder", userId: "ana" }),
     )
+  })
+
+  it("logs a failed query without its bound parameters", async () => {
+    const { addDevice, createUser, log, run, send } = setup()
+
+    createUser("ana", "ana", { reminderTime: "07:00" })
+    addDevice("ana", "phone")
+    send.mockRejectedValue(
+      new DrizzleQueryError("delete from push_subscriptions", [
+        "secret-endpoint",
+      ]),
+    )
+    await run()
+
+    expect(log).toHaveBeenCalledWith({
+      error: { name: "Error", query: "delete from push_subscriptions" },
+      job: "daily-reminder",
+      userId: expect.any(String),
+    })
+    expect(JSON.stringify(log.mock.calls)).not.toContain("secret-endpoint")
   })
 })

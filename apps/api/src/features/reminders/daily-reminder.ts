@@ -4,6 +4,7 @@ import {
   type ReminderCandidate,
   PushSubscriptionRepository,
 } from "../../db/repositories/push-subscriptions"
+import { describeError } from "../../db/describe-error"
 import { userToday } from "../../http/user-settings"
 import type { AppBindings } from "../../types"
 import type { PushDevice } from "../../../../../contracts/push"
@@ -38,7 +39,7 @@ export async function runDailyReminder(
       await remindUser(candidate)
     } catch (error) {
       log({
-        error: error instanceof Error ? error.message : String(error),
+        error: describeError(error),
         job: "daily-reminder",
         userId: candidate.userId,
       })

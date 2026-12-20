@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { InternalServerError } from "../../infra/errors"
@@ -33,11 +34,43 @@ describe("api error handling", () => {
 
     expect(errorLog).toHaveBeenCalledTimes(1)
     expect(errorLog).toHaveBeenCalledWith({
-      message: boom.message,
+      error: { name: "Error" },
       method: "GET",
       path: "/api/auth/session",
-      stack: boom.stack,
     })
+  })
+
+  it("logs a failed query's text and cause but never its bound parameters", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    const query = 'insert into "goals" ("start_weight") values (?)'
+    const cause = Object.assign(
+      new Error("UNIQUE constraint failed: goals.user_id"),
+      { name: "D1_ERROR" },
+    )
+    const queryError = new DrizzleQueryError(query, ["83.4", "a@b.test"], cause)
+
+    await app.request(
+      "/api/auth/session",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      {
+        DB: {
+          prepare: () => {
+            throw queryError
+          },
+        } as unknown as D1Database,
+      },
+    )
+
+    expect(errorLog).toHaveBeenCalledWith({
+      error: {
+        cause: "D1_ERROR: UNIQUE constraint failed: goals.user_id",
+        name: "Error",
+        query,
+      },
+      method: "GET",
+      path: "/api/auth/session",
+    })
+    expect(JSON.stringify(errorLog.mock.calls)).not.toMatch(/83\.4|a@b\.test/)
   })
 
   it("keeps the 500 response body unchanged", async () => {

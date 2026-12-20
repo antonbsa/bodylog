@@ -5,7 +5,7 @@ The Hono Worker in `apps/api/src`, backed by D1. Request and response schemas li
 ## Rules no check enforces
 
 - A new query on user data needs a case in `tests/api/user-isolation.test.ts`; feature tests stay green when another user's rows leak.
-- Logs never hold OAuth codes or tokens, session ids, CSV contents or measurement values. Log a library error as `name: message`, as `oauth-flow.ts` does: its `cause` can carry a token response.
+- Logs never hold OAuth codes or tokens, session ids, CSV contents or measurement values. Log a library error as `name: message`, as `oauth-flow.ts` does: its `cause` can carry a token response. A failed Drizzle query carries its bound parameters in `message`, `stack` and `params`: log it through `describeError` (`db/describe-error.ts`), never the raw error.
 - The user's "today" and week come from `userToday` and `resolveTimeZone`, never the server clock; tests in UTC pass while users near midnight get the wrong day.
 - Parse request input with `parseBody`, `parseQuery` or `parseInput` from `apps/api/src/http/request-validation.ts`; a failure throws `createValidationError(code)`, which keeps zod issues out of the response.
 - API tests read bodies with `readBody(response, route, status)` from `tests/api/contracts.ts`; a bare `response.json()` skips the contract check.
