@@ -35,7 +35,8 @@ import {
   SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
-import { useOutboxEntries } from "@/hooks/use-outbox"
+import { useOutboxEntries, usePendingProfileCount } from "@/hooks/use-outbox"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useSession } from "@/hooks/use-session"
 import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
 import { useLanguage } from "@/hooks/use-language"
@@ -64,7 +65,8 @@ const THEME_OPTIONS: Array<{ labelKey: MessageKey; value: ThemePreference }> = [
 
 export function SettingsScreen() {
   const { logout } = useSession()
-  const queuedChanges = useOutboxEntries().length
+  const queuedChanges = useOutboxEntries().length + usePendingProfileCount()
+  const online = useOnlineStatus()
   const { language, t } = useLanguage()
   const toast = useToast()
   const user = useSessionUser().data ?? null
@@ -280,7 +282,7 @@ export function SettingsScreen() {
       <SettingsSection id="data-title" title={t("settings.data.section")}>
         <button
           className={settingsRowClass}
-          disabled={isExporting}
+          disabled={!online || isExporting}
           onClick={handleExportCsv}
           type="button"
         >
@@ -295,7 +297,7 @@ export function SettingsScreen() {
         <div className="flex items-center">
           <button
             className={settingsRowClass}
-            disabled={isPreviewing || isImporting}
+            disabled={!online || isPreviewing || isImporting}
             onClick={() => importFileInputRef.current?.click()}
             type="button"
           >

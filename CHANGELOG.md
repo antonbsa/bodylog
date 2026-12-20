@@ -11,6 +11,8 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - The measurement screen shows an Offline badge next to its mode badge while you have no connection.
 - If a record changed elsewhere while you were offline, your change is kept aside and you choose to apply it or discard it.
 - A line above the tab bar shows when you're offline, while your changes sync, and confirms once they're saved.
+- Settings opens offline with your goal and API tokens still shown; actions that need a connection (goal changes, reminders, CSV export and import, API tokens) are disabled until you're back online.
+- Language, units, height, reminder time and visible fields can be changed offline and sync when you reconnect.
 
 ### Fixed
 

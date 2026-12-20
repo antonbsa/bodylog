@@ -37,6 +37,7 @@ describe("persisted query keys", () => {
   it.each([
     ["session user", queryKeys.sessionUser],
     ["dashboard", queryKeys.dashboard],
+    ["API tokens", queryKeys.apiTokens],
     ["goal", queryKeys.goal],
     ["goal at a start date", queryKeys.goalAtStart("2026-06-01")],
     ["seven days", queryKeys.sevenDays("2026-06-10")],
@@ -50,7 +51,6 @@ describe("persisted query keys", () => {
   })
 
   it.each([
-    ["API tokens", queryKeys.apiTokens],
     ["goal history", queryKeys.goalHistory],
     ["an unknown key", ["something-else"]],
     ["the bare measurements prefix", queryKeys.measurements],
@@ -90,7 +90,7 @@ describe("persisted cache", () => {
       .stored()
       ?.clientState.queries.map((query) => query.queryKey[0])
 
-    expect(keys?.sort()).toEqual(["dashboard", "session-user"])
+    expect(keys?.sort()).toEqual(["api-tokens", "dashboard", "session-user"])
   })
 
   it("never stores a signed-out session", async () => {

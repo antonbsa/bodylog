@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react"
 
 import { outbox } from "@/api/outbox-store"
+import { profileQueue } from "@/api/profile-queue-store"
 import { useSessionUser } from "@/hooks/use-session-user"
 import type { LastSync, OutboxEntry } from "@/lib/outbox"
 
@@ -22,7 +23,20 @@ export function useOutboxEntry(date: string): OutboxEntry | undefined {
 
 /** How many queued changes wait for a sign-in, whoever queued them; the login screen shows it. */
 export function useQueuedChangeCount(): number {
-  return useSyncExternalStore(outbox.subscribe, outbox.getSnapshot).length
+  return (
+    useSyncExternalStore(outbox.subscribe, outbox.getSnapshot).length +
+    usePendingProfileCount()
+  )
+}
+
+/** 1 while profile edits made offline wait to sync, else 0; they travel as one change. */
+export function usePendingProfileCount(): number {
+  return useSyncExternalStore(
+    profileQueue.subscribe,
+    profileQueue.getSnapshot,
+  ) === null
+    ? 0
+    : 1
 }
 
 export function useIsSyncing(): boolean {

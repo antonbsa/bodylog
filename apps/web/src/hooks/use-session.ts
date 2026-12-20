@@ -6,6 +6,7 @@ import {
   updateProfile,
 } from "@/api/auth"
 import { outbox } from "@/api/outbox-store"
+import { profileQueue, profileQueueLoaded } from "@/api/profile-queue-store"
 import { queryPersister } from "@/api/persist"
 import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { getTimeZoneToSync } from "@/lib/time-zone-sync"
@@ -39,7 +40,10 @@ export const sessionQueryOptions = queryOptions({
   queryFn: async () => {
     const user = await getSessionUser()
 
-    return user ? syncDeviceTimeZone(user) : null
+    await profileQueueLoaded
+
+    // Edits still waiting to sync stay on top of what the server returns.
+    return user ? profileQueue.applyTo(await syncDeviceTimeZone(user)) : null
   },
   queryKey: queryKeys.sessionUser,
   staleTime: Infinity,
@@ -69,7 +73,11 @@ export function useSession() {
 
     resetSessionCache(queryClient)
     // Nothing of the account stays on the device (ADR 0063).
-    await Promise.all([outbox.clear(), queryPersister.removeClient()])
+    await Promise.all([
+      outbox.clear(),
+      profileQueue.clear(),
+      queryPersister.removeClient(),
+    ])
   }
 
   return {

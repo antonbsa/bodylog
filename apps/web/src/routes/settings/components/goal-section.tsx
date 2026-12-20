@@ -48,7 +48,7 @@ export function GoalSection() {
   return (
     <>
       <SettingsSection id="goal-title" title={t("settings.goal.section")}>
-        {goalQuery.data === undefined && goalQuery.isPending && (
+        {goalQuery.isPending && (
           <p className="py-3 text-sm text-muted-foreground">
             <LoadingText>{t("common.loading")}</LoadingText>
           </p>

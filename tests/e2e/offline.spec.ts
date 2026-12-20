@@ -75,3 +75,76 @@ test("a cold open with nothing stored shows No connection and retries", async ({
 
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
 })
+
+test("Settings offline keeps its info, disables server actions and syncs a profile edit on reconnect", async ({
+  context,
+  page,
+}) => {
+  const net = await mockHome(page)
+  const patches: unknown[] = []
+
+  await page.route("**/api/tokens", (route) =>
+    net.offline
+      ? route.abort("internetdisconnected")
+      : route.fulfill({
+          body: JSON.stringify({
+            items: [
+              {
+                createdAt: "2026-11-02T12:00:00.000Z",
+                id: "t1",
+                lastFour: "x9Qk",
+                lastUsedAt: null,
+                name: "Laptop",
+              },
+            ],
+          }),
+          contentType: "application/json",
+        }),
+  )
+  await page.route("**/api/me", (route) => {
+    if (net.offline) {
+      return route.abort("internetdisconnected")
+    }
+
+    patches.push(route.request().postDataJSON())
+
+    return route.fulfill({
+      body: JSON.stringify({
+        user: { ...signedInEnglishSession.user, lengthUnit: "in" },
+      }),
+      contentType: "application/json",
+    })
+  })
+
+  await page.goto("/settings")
+  await expect(page.getByText("Laptop")).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.waitForTimeout(1500)
+
+  await context.setOffline(true)
+  net.offline = true
+  await page.reload()
+
+  await expect(page.getByText("Laptop")).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Create token" }),
+  ).toBeDisabled()
+  await expect(page.getByRole("button", { name: /Export CSV/ })).toBeDisabled()
+  await expect(page.getByRole("button", { name: /Import CSV/ })).toBeDisabled()
+
+  await page
+    .getByRole("region", { name: "Language & units" })
+    .getByRole("button", { name: /Lengths/ })
+    .click()
+  await page.getByRole("radio", { name: "Inches (in)" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText(
+    "1 change on this device",
+  )
+
+  await context.setOffline(false)
+  net.offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+
+  await expect.poll(() => patches).toEqual([{ lengthUnit: "in" }])
+})

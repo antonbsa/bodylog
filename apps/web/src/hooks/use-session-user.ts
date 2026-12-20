@@ -12,7 +12,8 @@ import type {
   SessionUser,
   UpdateProfileRequest,
 } from "@contracts/auth"
-import { devLogin, updateProfile } from "@/api/auth"
+import { devLogin } from "@/api/auth"
+import { saveProfile } from "@/api/profile-queue-store"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { sessionQueryOptions } from "@/hooks/use-session"
 import {
@@ -27,7 +28,7 @@ export function useSessionUser() {
   return useQuery(sessionQueryOptions)
 }
 
-/** Saves profile fields and replaces the cached session user with the response; `options` add callbacks that outlive the component, unlike those of `mutate`. */
+/** Saves profile fields (queued while offline) and replaces the cached session user with the response; `options` add callbacks that outlive the component, unlike those of `mutate`. */
 export function useUpdateProfile<TContext = unknown>(
   options: Omit<
     UseMutationOptions<SessionUser, Error, UpdateProfileRequest, TContext>,
@@ -39,11 +40,11 @@ export function useUpdateProfile<TContext = unknown>(
   return useMutation({
     ...options,
     mutationFn: async (update: UpdateProfileRequest) => {
-      const updated = await updateProfile(update)
+      const { user } = await saveProfile(queryClient, update)
 
-      queryClient.setQueryData(queryKeys.sessionUser, updated)
+      queryClient.setQueryData(queryKeys.sessionUser, user)
 
-      return updated
+      return user
     },
   })
 }
@@ -79,11 +80,14 @@ export function useSaveHeight() {
 
   return useMutation({
     mutationFn: async (heightCm: number) => {
-      const updated = await updateProfile({ heightCm })
+      const { queued, user } = await saveProfile(queryClient, { heightCm })
 
-      queryClient.setQueryData(queryKeys.sessionUser, updated)
-      // BMI on every screen comes from the height.
-      await invalidateMeasurementData(queryClient)
+      queryClient.setQueryData(queryKeys.sessionUser, user)
+
+      // BMI on every screen comes from the height; a queued height refreshes it once sent.
+      if (!queued) {
+        await invalidateMeasurementData(queryClient)
+      }
     },
   })
 }
@@ -109,10 +113,11 @@ export function useToggleMeasurementField(onError: (error: unknown) => void) {
       next: OptionalMeasurementField[]
       save: number
     }) =>
-      updateProfile(
+      saveProfile(
+        queryClient,
         { measurementFields: next },
         AbortSignal.timeout(SAVE_TIMEOUT_MS),
-      ),
+      ).then(({ user }) => user),
     onError: (error, { save }) => {
       // A superseded failure stays silent: the later save carries its change.
       if (save !== latestSave.current) {

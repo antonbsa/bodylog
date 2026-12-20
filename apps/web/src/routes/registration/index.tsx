@@ -380,7 +380,6 @@ export function RegistrationScreen() {
             {online ? null : (
               <span className={badgeClass(true)} role="status">
                 <CloudSlash aria-hidden="true" size={14} weight="bold" />
-                {t("sync.strip.offline")}
               </span>
             )}
             {badge}

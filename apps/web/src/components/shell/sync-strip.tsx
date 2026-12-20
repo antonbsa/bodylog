@@ -6,7 +6,12 @@ import { CloudSlash } from "@phosphor-icons/react/dist/csr/CloudSlash"
 
 import { useLanguage } from "@/hooks/use-language"
 import { useOnlineStatus } from "@/hooks/use-online-status"
-import { useIsSyncing, useLastSync, useOutboxEntries } from "@/hooks/use-outbox"
+import {
+  useIsSyncing,
+  useLastSync,
+  useOutboxEntries,
+  usePendingProfileCount,
+} from "@/hooks/use-outbox"
 import { cn } from "@/lib/utils"
 import { SYNCED_VISIBLE_MS, syncStripState } from "@/lib/sync-strip"
 
@@ -18,9 +23,9 @@ export function SyncStrip() {
   const online = useOnlineStatus()
   const syncing = useIsSyncing()
   const lastSync = useLastSync()
-  const pendingCount = useOutboxEntries().filter(
-    (entry) => entry.status === "pending",
-  ).length
+  const pendingCount =
+    useOutboxEntries().filter((entry) => entry.status === "pending").length +
+    usePendingProfileCount()
   const [now, setNow] = useState(() => Date.now())
 
   // Re-evaluates once the confirmation window of a fresh run has passed.
