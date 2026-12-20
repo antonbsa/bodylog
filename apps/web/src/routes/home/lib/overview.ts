@@ -289,7 +289,8 @@ function buildSlack(
     return { amount: null, kind: "limit" }
   }
 
-  if (!effectiveDeadline(goal)) {
+  // A secondary target without a start value is tracked by distance only: no expected value
+  if (!effectiveDeadline(goal) || startOf(goal, metric) === null) {
     return { amount: null, kind: "noPace" }
   }
 

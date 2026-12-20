@@ -233,6 +233,19 @@ test("an account without records shows Log today and opens today's registration"
   await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
 })
 
+test("an account without records has no legend button even with a goal", async ({
+  page,
+}) => {
+  await mockHome(page, { goal: overviewGoal })
+
+  await page.goto("/")
+
+  await expect(overviewCard(page)).toContainText("No measurements yet.")
+  await expect(
+    overviewCard(page).getByRole("button", { name: "How to read this card" }),
+  ).toHaveCount(0)
+})
+
 test("with records and no goal the card shows the 7-day average and Set a goal opens the goal page", async ({
   page,
 }) => {

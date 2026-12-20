@@ -626,6 +626,12 @@ describe("buildOverview", () => {
       { amount: "± 0.3 p.p.", kind: "pace" },
       { amount: null, kind: "limit" },
     ])
+    expect(
+      slack({ startBodyFatPercentage: null, targetBodyFatPercentage: 16 }),
+    ).toEqual([
+      { amount: "± 0.3 kg", kind: "pace" },
+      { amount: null, kind: "noPace" },
+    ])
     expect(slack({ deadline: null })).toEqual([
       { amount: null, kind: "noPace" },
     ])

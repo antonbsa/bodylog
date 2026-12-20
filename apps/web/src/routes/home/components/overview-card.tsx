@@ -266,7 +266,7 @@ export function OverviewCard({ today }: { today: string }) {
           <span className="text-sm text-muted-foreground">
             {t("overview.title")}
           </span>
-          {overview?.weight.slack ? (
+          {overview?.weight.slack && !overview.emptyAccount ? (
             <OverviewLegendDialog
               hasSecondary={overview.secondary.length > 0}
               legend={overview.legend}
