@@ -132,7 +132,7 @@ Auth is `none` (public), `session` (the `bodylog_session` cookie) or `token` (`A
 
 ### GET /import-format.md
 
-Public (no session, no cookie) Markdown page written as instructions for an agent that converts a spreadsheet into a CSV the [importer](#csv-import) accepts. It is rendered from the importer's own alias table (`FIELD_ALIASES`) and limits (`MEASUREMENT_LIMITS`), plus a per-field type, unit and description, so it always matches the code. The page is English throughout; the accepted aliases it lists (pt-BR headers, the `sim` flag token) are data. The agent never asks during the conversion: it extracts only the schema's data, never invents a value, drops a whole row whose value is loose or doesn't fit (ranges, text in a number, ambiguous day/month order, every row of a repeated date), uses the current year for a date without one, and hands back the CSV with a list of what it ignored. A "Flag fields" section explains the `off_protocol` and `sick` flags: `1`, `true`, `sim` or `x` set one, and a CSV can't clear it. A "Joint pain" section explains the `joint_pain_*` columns: `1` to `5`, empty for no pain (never `0`), and an empty cell keeps the stored level.
+Public (no session, no cookie) Markdown page written as instructions for an agent that converts a spreadsheet into a CSV the [importer](#csv-import) accepts. It is rendered from the importer's own column table (`CSV_COLUMNS`, in the export's column order) and limits (`MEASUREMENT_LIMITS`), plus a per-field type, unit and description, so it always matches the code. The page is English throughout; the accepted aliases it lists (pt-BR headers, the `sim` flag token) are data. The agent never asks during the conversion: it extracts only the schema's data, never invents a value, drops a whole row whose value is loose or doesn't fit (ranges, text in a number, ambiguous day/month order, every row of a repeated date), uses the current year for a date without one, and hands back the CSV with a list of what it ignored. A "Flag fields" section explains the `off_protocol` and `sick` flags: `1`, `true`, `sim` or `x` set one, and a CSV can't clear it. A "Joint pain" section explains the `joint_pain_*` columns: `1` to `5`, empty for no pain (never `0`), and an empty cell keeps the stored level.
 
 The response is `200` with `content-type: text/markdown; charset=utf-8` and no explicit cache header. The path is outside `/api/*`, so `/import-format.md` is listed in `run_worker_first` in every `[env.*.assets]` config (production, preview and the local-only e2e) (otherwise the SPA fallback answers with `index.html`) and proxied by Vite in development.
 
@@ -329,24 +329,7 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 - `joint_pain_<joint>` columns (`joint_pain_knee_right`, one per catalog joint) take an integer 1–5; `0` or any other value is a row error ("Fora do limite. Use um número inteiro de 1 a 5."), since no pain is an empty cell, not 0. An empty cell keeps the stored level, so a CSV can record a joint's pain but never clear it (ADR 0058, ADR 0049); a row with only joint cells counts as a measurement.
 - Values follow the limits in [measurements](measurements.md#csv-format) and `domain/measurement.ts`; `notes` are trimmed and blank notes are stored as `null`.
 
-| Field                     | Accepted headers (normalized)                                            |
-| ------------------------- | ------------------------------------------------------------------------ |
-| `date`                    | `date`, `data`                                                           |
-| `weight_kg`               | `weight_kg`, `peso_kg`, `peso`                                           |
-| `body_fat_percentage`     | `body_fat_percentage`, `gordura_percentual`, `gordura`                   |
-| `muscle_percentage`       | `muscle_percentage`, `musculo_percentual`, `musculo`                     |
-| `resting_metabolism_kcal` | `resting_metabolism_kcal`, `metabolismo_basal_kcal`, `metabolismo basal` |
-| `waist_cm`                | `waist_cm`, `cintura_cm`, `cintura`                                      |
-| `sleep_hours`             | `sleep_hours`, `sono_horas`, `sono`                                      |
-| `disposition`             | `disposition`, `disposicao`                                              |
-| `energy`                  | `energy`, `energia`                                                      |
-| `alcohol`                 | `alcohol`, `alcool`                                                      |
-| `off_protocol`            | `off_protocol`, `fora_do_padrao`, `fora_do_protocolo`                    |
-| `sick`                    | `sick`, `doente`                                                         |
-| `joint_pain_<joint>`      | `joint_pain_knee_right` (14 joints), `Dor · Joelho direito`              |
-| `notes`                   | `notes`, `notas`                                                         |
-| `created_at`              | `created_at`                                                             |
-| `updated_at`              | `updated_at`                                                             |
+The accepted headers of each field are listed on the public [Import Format](#import-format) page, which renders them from the importer's own column table (`CSV_COLUMNS`), so they never drift from the code.
 
 ### Row Classification
 

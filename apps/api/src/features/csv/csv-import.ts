@@ -1,6 +1,5 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
 import {
-  JOINT_KEYS,
   JOINT_PAIN_LIMIT,
   isJointPainLevel,
 } from "../../../../../domain/joints"
@@ -18,10 +17,12 @@ import type {
   CsvImportPreview,
   CsvImportResult,
   CsvImportRowError,
+  JointKey,
 } from "../../../../../contracts/measurements"
 import {
+  CSV_COLUMNS,
   findCsvField,
-  jointCsvField,
+  isValueColumn,
   jointOfCsvField,
   type CsvField,
 } from "./csv-columns"
@@ -35,37 +36,6 @@ type CsvColumn = {
 }
 
 type LimitedField = keyof typeof MEASUREMENT_LIMITS
-
-/** Fields whose cells hold a measurement; a row with none of them is "no measurement". */
-const VALUE_FIELDS: CsvField[] = [
-  "weightKg",
-  "bodyFatPercentage",
-  "musclePercentage",
-  "restingMetabolismKcal",
-  "waistCm",
-  "sleepHours",
-  "disposition",
-  "energy",
-  "alcohol",
-  "offProtocol",
-  "sick",
-  "notes",
-  ...JOINT_KEYS.map(jointCsvField),
-]
-
-const NUMERIC_FIELDS = [
-  "weightKg",
-  "bodyFatPercentage",
-  "musclePercentage",
-  "restingMetabolismKcal",
-  "waistCm",
-  "sleepHours",
-  "disposition",
-  "energy",
-  "alcohol",
-] as const satisfies readonly (CsvField & LimitedField)[]
-
-type NumericField = (typeof NUMERIC_FIELDS)[number]
 
 export type CsvAnalysis = {
   ignoredColumns: string[]
@@ -157,7 +127,8 @@ export function analyzeMeasurementsCsv(
 
     const cell = (column: CsvColumn) => (row[column.index] ?? "").trim()
     const hasValues = columns.some(
-      (column) => VALUE_FIELDS.includes(column.field) && cell(column) !== "",
+      (column) =>
+        isValueColumn(CSV_COLUMNS[column.field]) && cell(column) !== "",
     )
     const rawDate = cell(dateColumn)
 
@@ -359,49 +330,68 @@ function parseRowValues(
       continue
     }
 
-    const joint = jointOfCsvField(column.field)
+    const kind = CSV_COLUMNS[column.field].kind
 
-    if (joint) {
-      const level = parseCsvNumber(text)
+    // Exhaustive: a new kind without a branch here fails to compile.
+    switch (kind) {
+      case "date":
+        // The row's date is read by the caller.
+        break
+      case "joint": {
+        const level = parseCsvNumber(text)
 
-      if (level !== null && isJointPainLevel(level)) {
-        jointPain[joint] = level
-      } else {
-        addError(
-          column,
-          `Fora do limite. Use um número inteiro de ${JOINT_PAIN_LIMIT.min} a ${JOINT_PAIN_LIMIT.max}.`,
-        )
-      }
-    } else if (column.field === "notes") {
-      fields.notes = normalizeNotes(text)
-    } else if (column.field === "createdAt" || column.field === "updatedAt") {
-      const timestamp = parseTimestamp(text)
+        if (level !== null && isJointPainLevel(level)) {
+          jointPain[jointOfCsvField(column.field) as JointKey] = level
+        } else {
+          addError(
+            column,
+            `Fora do limite. Use um número inteiro de ${JOINT_PAIN_LIMIT.min} a ${JOINT_PAIN_LIMIT.max}.`,
+          )
+        }
 
-      if (timestamp === null) {
-        addError(column, "Data e hora inválidas.")
-      } else {
-        result[column.field] = timestamp
+        break
       }
-    } else if (column.field === "offProtocol" || column.field === "sick") {
-      // A flag can't be cleared by CSV: an empty cell keeps it (ADR 0049), so only "set" is a valid value.
-      if (parseCsvFlag(text)) {
-        fields[column.field] = true
-      } else {
-        addError(
-          column,
-          "Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia.",
-        )
-      }
-    } else if (isNumericField(column.field)) {
-      const value = parseNumericCell(column.field, text)
+      case "text":
+        fields[column.field] = normalizeNotes(text)
+        break
+      case "timestamp": {
+        const timestamp = parseTimestamp(text)
 
-      if (typeof value === "string") {
-        addError(column, value)
-      } else if (column.field === "weightKg") {
-        result.weightKg = value
-      } else {
-        fields[column.field] = value
+        if (timestamp === null) {
+          addError(column, "Data e hora inválidas.")
+        } else {
+          result[column.field as "createdAt" | "updatedAt"] = timestamp
+        }
+
+        break
       }
+      case "flag":
+        // A flag can't be cleared by CSV: an empty cell keeps it (ADR 0049), so only "set" is a valid value.
+        if (parseCsvFlag(text)) {
+          fields[column.field] = true
+        } else {
+          addError(
+            column,
+            "Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia.",
+          )
+        }
+
+        break
+      case "number": {
+        const value = parseNumericCell(column.field, text)
+
+        if (typeof value === "string") {
+          addError(column, value)
+        } else if (column.field === "weightKg") {
+          result.weightKg = value
+        } else {
+          fields[column.field] = value
+        }
+
+        break
+      }
+      default:
+        kind satisfies never
     }
   }
 
@@ -412,18 +402,18 @@ function parseRowValues(
   return result
 }
 
-function isNumericField(field: CsvField): field is NumericField {
-  return (NUMERIC_FIELDS as readonly string[]).includes(field)
-}
-
 /** The number or a Portuguese error message. */
-function parseNumericCell(field: NumericField, text: string): number | string {
+function parseNumericCell(field: CsvField, text: string): number | string {
   const parsed = parseCsvNumber(text, {
     thousandsDot: field === "restingMetabolismKcal",
   })
 
   if (parsed === null) {
     return "Número inválido. Use apenas dígitos, com ponto ou vírgula decimal."
+  }
+
+  if (!isLimitedField(field)) {
+    throw new Error(`The number column ${field} has no limit.`)
   }
 
   const value = field === "restingMetabolismKcal" ? Math.round(parsed) : parsed
@@ -438,6 +428,10 @@ function parseNumericCell(field: NumericField, text: string): number | string {
   return isInteger
     ? `Fora do limite. Use um número inteiro de ${min} a ${max}.`
     : `Fora do limite. Use um valor de ${min} a ${max}.`
+}
+
+function isLimitedField(field: CsvField): field is LimitedField {
+  return field in MEASUREMENT_LIMITS
 }
 
 /** An ISO-normalized timestamp, or null when unreadable. */

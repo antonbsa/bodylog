@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { MeasurementRepository } from "../../apps/api/src/db/repositories/measurements"
-import { FIELD_ALIASES } from "../../apps/api/src/features/csv/csv-columns"
+import { CSV_COLUMN_LIST } from "../../apps/api/src/features/csv/csv-columns"
 import { renderImportFormat } from "../../apps/api/src/features/import-format/render-import-format"
 import { MEASUREMENT_LIMITS } from "../../domain/measurement"
 import { readBody } from "./contracts"
@@ -574,7 +574,7 @@ describe("GET /import-format.md", () => {
     )
     expect(response.headers.get("cache-control")).toBeNull()
 
-    for (const aliases of Object.values(FIELD_ALIASES)) {
+    for (const { aliases } of CSV_COLUMN_LIST) {
       for (const alias of aliases) {
         expect(text).toContain(`\`${alias}\``)
       }
