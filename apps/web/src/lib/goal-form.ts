@@ -17,7 +17,11 @@ import type { MessageKey, Translate } from "@/lib/language"
 import { formatDayMonth, formatDisplayDateFromIso } from "@/lib/date-format"
 import { formatFixed, formatPreciseDisplayNumber } from "@/lib/number-format"
 import { maskedDigitsToNumber } from "@/lib/numeric-mask"
-import { numericField, type FieldKey } from "@/lib/numeric-field"
+import {
+  numericField,
+  type FieldKey,
+  type NumericField,
+} from "@/lib/numeric-field"
 import {
   METRIC_UNITS,
   toDisplayValue,
@@ -331,7 +335,7 @@ export function maintainBandHint(
 /** The current value under a goal field, like Entry's "previous:" hint; "" without one. */
 export function currentValueHint(
   language: Language,
-  field: ReturnType<typeof numericField>,
+  field: NumericField,
   stored: number | null | undefined,
   t: Translate,
 ): string {
@@ -479,8 +483,8 @@ const ERROR_FIELDS: Record<
 > = {
   GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT: "weightKg",
   GOAL_LOSE_TARGET_NOT_BELOW_CURRENT: "weightKg",
-  GOAL_SECONDARY_TARGET_EQUALS_CURRENT: (params) => secondaryErrorField(params),
-  GOAL_SECONDARY_TARGET_OUT_OF_RANGE: (params) => secondaryErrorField(params),
+  GOAL_SECONDARY_TARGET_EQUALS_CURRENT: secondaryErrorField,
+  GOAL_SECONDARY_TARGET_OUT_OF_RANGE: secondaryErrorField,
   GOAL_TARGET_WEIGHT_OUT_OF_RANGE: "weightKg",
   GOAL_WEEKLY_RATE_TOO_SMALL: "weeklyRateKg",
 }
