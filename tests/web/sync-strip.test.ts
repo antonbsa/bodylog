@@ -39,6 +39,10 @@ describe("sync strip state", () => {
     )
   })
 
+  it("stays hidden while a run checks an empty queue", () => {
+    expect(syncStripState({ ...base, syncing: true })).toBeNull()
+  })
+
   it("waits when online, idle and changes remain", () => {
     expect(syncStripState({ ...base, pendingCount: 1 })).toEqual({
       count: 1,

@@ -22,7 +22,8 @@ export function syncStripState(input: {
     return { count: pendingCount, kind: "offline" }
   }
 
-  if (syncing) {
+  // A run starts on every open and resume, so an empty queue must not flash Syncing.
+  if (syncing && pendingCount > 0) {
     return { count: pendingCount, kind: "syncing" }
   }
 
