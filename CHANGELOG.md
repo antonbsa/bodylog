@@ -8,6 +8,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 - The installed app opens without a network, still signed in, and shows your last-known Home, History and Trends.
 - You can log, edit and delete measurements offline: they show as pending and sync the next time the app is open and online.
+- The measurement screen shows an Offline badge next to its mode badge while you have no connection.
 - If a record changed elsewhere while you were offline, your change is kept aside and you choose to apply it or discard it.
 - A line above the tab bar shows when you're offline, while your changes sync, and confirms once they're saved.
 

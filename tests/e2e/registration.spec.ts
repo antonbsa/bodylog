@@ -1072,6 +1072,24 @@ test("the mode badge sits in the header and follows the loading and edit states"
   expect(createHeight).toBe(loadingHeight)
 })
 
+test("the header shows an Offline badge beside the mode badge while offline", async ({
+  context,
+  page,
+}) => {
+  await mockApi(page, { records: [existingMeasurement] })
+  await page.goto(`/entry?date=${EXISTING_DATE}`)
+
+  const header = page.locator("header")
+
+  await expect(header.getByText("Editing", { exact: true })).toBeVisible()
+  await expect(header.getByText("Offline", { exact: true })).toHaveCount(0)
+
+  await context.setOffline(true)
+
+  await expect(header.getByText("Offline", { exact: true })).toBeVisible()
+  await expect(header.getByText("Editing", { exact: true })).toBeVisible()
+})
+
 test("a failed lookup shows the error without a badge and retries", async ({
   page,
 }) => {

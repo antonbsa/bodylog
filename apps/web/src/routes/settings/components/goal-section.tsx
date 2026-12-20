@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { LoadingText } from "@/components/loading-text"
 import { useEndGoal, useGoal } from "@/hooks/use-goal"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
@@ -21,6 +22,7 @@ export function GoalSection() {
   const toast = useToast()
   const { language, t } = useLanguage()
   const goalQuery = useGoal()
+  const online = useOnlineStatus()
   const goal = goalQuery.data?.goal ?? null
   const units = useUnits()
   const { navigate } = useTabNavigate()
@@ -46,20 +48,21 @@ export function GoalSection() {
   return (
     <>
       <SettingsSection id="goal-title" title={t("settings.goal.section")}>
-        {goalQuery.isPending && (
+        {goalQuery.data === undefined && goalQuery.isPending && (
           <p className="py-3 text-sm text-muted-foreground">
             <LoadingText>{t("common.loading")}</LoadingText>
           </p>
         )}
-        {goalQuery.isError && (
+        {goalQuery.isError && goalQuery.data === undefined && (
           <p className="py-3 text-sm text-destructive" role="alert">
             {formatApiErrorMessage(language, goalQuery.error)}
           </p>
         )}
 
-        {goalQuery.isSuccess && goal === null && (
+        {goalQuery.data !== undefined && goal === null && (
           <button
             className={cn(settingsRowClass, "text-primary")}
+            disabled={!online}
             onClick={() => navigate("/meta")}
             type="button"
           >
@@ -83,6 +86,7 @@ export function GoalSection() {
           <>
             <button
               className={cn(settingsRowClass, "text-primary")}
+              disabled={!online}
               onClick={() => navigate("/meta")}
               type="button"
             >
@@ -90,6 +94,7 @@ export function GoalSection() {
             </button>
             <button
               className={cn(settingsRowClass, "text-destructive")}
+              disabled={!online}
               onClick={() => setIsEndDialogOpen(true)}
               type="button"
             >

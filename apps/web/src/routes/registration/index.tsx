@@ -2,6 +2,7 @@ import type { Language, OptionalMeasurementField } from "@contracts/auth"
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react"
 import { useLanguage } from "@/hooks/use-language"
 import { useLocation, useSearchParams } from "react-router"
+import { CloudSlash } from "@phosphor-icons/react/dist/csr/CloudSlash"
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
@@ -16,6 +17,7 @@ import {
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
 import { readOrigin, useTabNavigate } from "@/hooks/use-tab-navigate"
 import { Card } from "@/components/ui/card"
@@ -342,6 +344,8 @@ export function RegistrationScreen() {
     )
   }
 
+  const online = useOnlineStatus()
+
   const badge = isLoading ? (
     <span className={badgeClass(true)} role="status">
       <LoadingText>{t("common.loading")}</LoadingText>
@@ -372,7 +376,15 @@ export function RegistrationScreen() {
           >
             {t("common.cancel")}
           </Button>
-          {badge}
+          <div className="flex items-center gap-2">
+            {online ? null : (
+              <span className={badgeClass(true)} role="status">
+                <CloudSlash aria-hidden="true" size={14} weight="bold" />
+                {t("sync.strip.offline")}
+              </span>
+            )}
+            {badge}
+          </div>
         </div>
         <RegistrationDateBar
           date={date}

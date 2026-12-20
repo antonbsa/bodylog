@@ -7,6 +7,7 @@ import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"
 import { LoadingText } from "@/components/loading-text"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiTokenDetails } from "@/routes/settings/lib/api-token-details"
@@ -19,6 +20,7 @@ export function ApiTokenList() {
   const toast = useToast()
   const { language, t } = useLanguage()
   const tokensQuery = useApiTokens()
+  const online = useOnlineStatus()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [pendingRevoke, setPendingRevoke] = useState<ApiTokenSummary | null>(
     null,
@@ -48,7 +50,7 @@ export function ApiTokenList() {
           <LoadingText>{t("common.loading")}</LoadingText>
         </p>
       )}
-      {tokensQuery.isError && (
+      {tokensQuery.isError && tokensQuery.data === undefined && (
         <p className="py-3 text-sm text-destructive" role="alert">
           {formatApiErrorMessage(language, tokensQuery.error)}
         </p>
@@ -73,10 +75,11 @@ export function ApiTokenList() {
                 </span>
               </span>
               <button
+                disabled={!online}
                 aria-label={t("settings.tokens.revokeLabel", {
                   name: token.name,
                 })}
-                className="min-h-tap shrink-0 rounded-md px-1 text-base text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="min-h-tap shrink-0 rounded-md px-1 text-base text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:text-muted-foreground"
                 onClick={() => setPendingRevoke(token)}
                 type="button"
               >
@@ -87,7 +90,7 @@ export function ApiTokenList() {
         </ul>
       )}
 
-      {tokensQuery.isSuccess &&
+      {tokensQuery.data !== undefined &&
         (isAtLimit ? (
           <p className="py-3 text-xs text-muted-foreground">
             {t("settings.tokens.limit", { max: MAX_API_TOKENS_PER_USER })}
@@ -95,6 +98,7 @@ export function ApiTokenList() {
         ) : (
           <button
             className={cn(settingsRowClass, "text-primary")}
+            disabled={!online}
             onClick={() => setIsCreateOpen(true)}
             type="button"
           >
