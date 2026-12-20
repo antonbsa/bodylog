@@ -15,7 +15,8 @@ export const queryKeys = {
   // Keyed by the first day of the month, so the key never depends on time zones.
   measurementsOfMonth: (monthStart: string) =>
     ["measurements", "month", monthStart] as const,
-  sevenDays: (today: string) => ["measurements", "seven-days", today] as const,
+  // No date in the key: a cold open the next day, offline, must still find what yesterday stored.
+  sevenDays: ["measurements", "seven-days"] as const,
   trends: ["measurements", "trends"] as const,
   previousMeasurement: (date: string) =>
     ["measurements", "previous", date] as const,
@@ -39,4 +40,33 @@ export function resetSessionCache(queryClient: QueryClient) {
     predicate: (query) => query.queryKey[0] !== queryKeys.sessionUser[0],
   })
   queryClient.getMutationCache().clear()
+}
+
+// The only keys written to the device (ADR 0063): what the signed-in screens read. Goal history stays online-only.
+const PERSISTED_MEASUREMENT_KEYS = new Set([
+  "seven-days",
+  "history-weeks",
+  "trends",
+  "by-date",
+  "previous",
+  "month",
+])
+
+/** Whether a query's data is kept on the device for the next cold open. */
+export function isPersistedQueryKey(queryKey: readonly unknown[]): boolean {
+  const [root, second] = queryKey
+
+  if (root === queryKeys.measurements[0]) {
+    return typeof second === "string" && PERSISTED_MEASUREMENT_KEYS.has(second)
+  }
+
+  if (root === queryKeys.goal[0]) {
+    return second === undefined || second === "at-start"
+  }
+
+  return (
+    root === queryKeys.apiTokens[0] ||
+    root === queryKeys.dashboard[0] ||
+    root === queryKeys.sessionUser[0]
+  )
 }

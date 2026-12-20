@@ -2,6 +2,7 @@ import type { Language, OptionalMeasurementField } from "@contracts/auth"
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react"
 import { useLanguage } from "@/hooks/use-language"
 import { useLocation, useSearchParams } from "react-router"
+import { CloudSlash } from "@phosphor-icons/react/dist/csr/CloudSlash"
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
@@ -13,8 +14,10 @@ import {
   useSaveMeasurement,
   type RegistrationData,
 } from "@/hooks/use-measurements"
+import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
 import { readOrigin, useTabNavigate } from "@/hooks/use-tab-navigate"
 import { Card } from "@/components/ui/card"
@@ -38,10 +41,8 @@ import {
 } from "@/lib/date-format"
 import {
   EMPTY_FORM,
-  NUMERIC_FIELDS,
   NUMERIC_FIELD_ORDER,
   buildMeasurementInput,
-  numericFieldConfig,
   deriveFromForm,
   formFromMeasurement,
   isSameForm,
@@ -56,10 +57,10 @@ import {
   isFieldVisible,
 } from "@/lib/measurement-fields"
 import type { Translate } from "@/lib/language"
-import { formatOneDecimal, getDecimalSeparator } from "@/lib/number-format"
+import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull, type Units } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
-import { formatMaskedDigits, numberToMaskedDigits } from "@/lib/numeric-mask"
+import { numericField } from "@/lib/numeric-field"
 import type { ListedMeasurement } from "@contracts/measurements"
 
 const sectionTitleClass =
@@ -100,21 +101,9 @@ function formatPreviousValue(
   key: NumericFieldKey,
   units: Units,
 ): string {
-  const value = toDisplayValueOrNull(key, previous?.[key], units)
+  const value = numericField(key, units).format(previous?.[key], language)
 
-  if (value === null) {
-    return ""
-  }
-
-  const { decimals } = NUMERIC_FIELDS[key]
-
-  return t("entry.previous", {
-    value: formatMaskedDigits(
-      numberToMaskedDigits(value, decimals),
-      decimals,
-      getDecimalSeparator(language),
-    ),
-  })
+  return value === "" ? "" : t("entry.previous", { value })
 }
 
 export function RegistrationScreen() {
@@ -188,6 +177,7 @@ export function RegistrationScreen() {
   const isDirty = data !== null && !isSameForm(form, baseline)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
+  useUnsavedEditsFlag(isDirty && !isSubmitting && !isDeleting)
   const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = validateForm(form, t, units)
@@ -265,7 +255,7 @@ export function RegistrationScreen() {
 
   function fieldProps(key: NumericFieldKey) {
     return {
-      config: numericFieldConfig(key, units),
+      config: numericField(key, units).input,
       digits: form.digits[key],
       error: visibleError(key),
       hint: formatPreviousValue(language, t, previous, key, units),
@@ -316,9 +306,11 @@ export function RegistrationScreen() {
           toast.showError(formatApiErrorMessage(language, error))
           setWriteSnapshot(null)
         },
-        onSuccess: () => {
+        onSuccess: (result) => {
           toast.showSuccess(
-            t("entry.saved", { date: formatDayMonth(language, date) }),
+            t(result === "queued" ? "entry.savedOffline" : "entry.saved", {
+              date: formatDayMonth(language, date),
+            }),
           )
           navigate("/")
         },
@@ -332,20 +324,27 @@ export function RegistrationScreen() {
     }
 
     setWriteSnapshot(data)
-    deleteMutation.mutate(data.measurement.id, {
-      onError: (error) => {
-        toast.showError(formatApiErrorMessage(language, error))
-        setWriteSnapshot(null)
-        setDialog(null)
+    deleteMutation.mutate(
+      { date, id: data.measurement.id },
+      {
+        onError: (error) => {
+          toast.showError(formatApiErrorMessage(language, error))
+          setWriteSnapshot(null)
+          setDialog(null)
+        },
+        onSuccess: (result) => {
+          toast.showSuccess(
+            t(result === "queued" ? "entry.deletedOffline" : "entry.deleted", {
+              date: formatDayMonth(language, date),
+            }),
+          )
+          navigate("/")
+        },
       },
-      onSuccess: () => {
-        toast.showSuccess(
-          t("entry.deleted", { date: formatDayMonth(language, date) }),
-        )
-        navigate("/")
-      },
-    })
+    )
   }
+
+  const online = useOnlineStatus()
 
   const badge = isLoading ? (
     <span className={badgeClass(true)} role="status">
@@ -377,7 +376,14 @@ export function RegistrationScreen() {
           >
             {t("common.cancel")}
           </Button>
-          {badge}
+          <div className="flex items-center gap-2">
+            {online ? null : (
+              <span className={badgeClass(true)} role="status">
+                <CloudSlash aria-hidden="true" size={14} weight="bold" />
+              </span>
+            )}
+            {badge}
+          </div>
         </div>
         <RegistrationDateBar
           date={date}
@@ -398,6 +404,16 @@ export function RegistrationScreen() {
                   {t("common.retry")}
                 </Button>
               </div>
+            ) : null}
+
+            {data?.mayAlreadyExist ? (
+              <p
+                className="pt-4 text-sm text-muted-foreground"
+                data-slot="may-already-exist"
+                role="status"
+              >
+                {t("entry.mayAlreadyExist")}
+              </p>
             ) : null}
 
             <h2 className={sectionTitleClass}>

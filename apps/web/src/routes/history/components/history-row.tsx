@@ -1,6 +1,9 @@
 import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
 import { Note } from "@phosphor-icons/react/dist/csr/Note"
 import { Thermometer } from "@phosphor-icons/react/dist/csr/Thermometer"
+import { CloudArrowUp } from "@phosphor-icons/react/dist/csr/CloudArrowUp"
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
+import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle"
 
 import { useLanguage } from "@/hooks/use-language"
 import { useUnits } from "@/hooks/use-units"
@@ -15,9 +18,9 @@ import type {
   HistoryFlag,
   HistoryLayout,
 } from "@/routes/history/lib/history-columns"
-import type { HistoryWeek } from "@contracts/history"
+import type { MarkedMeasurement } from "@/lib/outbox-overlay"
 
-type HistoryMeasurement = HistoryWeek["measurements"][number]
+type HistoryMeasurement = MarkedMeasurement
 
 const MARKER_ICON_SIZE = 16
 const STACKED_FLAG_ICON_SIZE = 12
@@ -27,6 +30,34 @@ const FLAG_ICONS = { offProtocol: Flag, sick: Thermometer }
 /** One day: a button that opens it for editing. */
 const rowClass =
   "min-h-control w-full items-center rounded-md px-4 text-left text-base"
+
+const PENDING_MARKS = {
+  delete: { Icon: Trash, labelKey: "sync.pendingDelete" },
+  failed: { Icon: WarningCircle, labelKey: "sync.failedMark" },
+  save: { Icon: CloudArrowUp, labelKey: "sync.pendingSave" },
+} as const
+
+/** Shows that the day is a change from the outbox: waiting to sync, waiting to be deleted, or not synced. */
+function PendingMarkIcon({
+  mark,
+}: {
+  mark: NonNullable<MarkedMeasurement["pending"]>
+}) {
+  const { t } = useLanguage()
+  const { Icon, labelKey } = PENDING_MARKS[mark]
+
+  return (
+    <span
+      className="ml-1 inline-block align-middle"
+      data-slot="pending-mark"
+      data-mark={mark}
+      title={t(labelKey)}
+    >
+      <Icon aria-hidden size={STACKED_FLAG_ICON_SIZE} />
+      <span className="sr-only">{t(labelKey)}</span>
+    </span>
+  )
+}
 
 /** Day with the weekday under it; a note shows as a dot and a flag as a small icon, with labels kept for screen readers. */
 function StackedDate({
@@ -47,6 +78,9 @@ function StackedDate({
       {dayMonth}
       <small className="block text-xs font-normal text-muted-foreground">
         {weekday}
+        {measurement.pending ? (
+          <PendingMarkIcon mark={measurement.pending} />
+        ) : null}
         {hasNotes ? (
           <>
             <i
@@ -131,6 +165,9 @@ function DayCell({
     ) : (
       <span className="text-sm text-muted-foreground tabular-nums">
         {formatRowDate(language, measurement.date)}
+        {measurement.pending ? (
+          <PendingMarkIcon mark={measurement.pending} />
+        ) : null}
       </span>
     )
   }
@@ -171,6 +208,7 @@ export function HistoryRow({
     layout.gapClass,
     layout.rowPadClass,
     measurement && layout.dayRowClass,
+    measurement?.pending === "delete" && "opacity-50",
   )
 
   if (measurement === null) {

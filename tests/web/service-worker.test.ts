@@ -1,14 +1,31 @@
-import { readFileSync } from "node:fs"
-import { runInNewContext } from "node:vm"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { describe, expect, it, vi } from "vitest"
+const precacheAndRoute = vi.fn()
+const cleanupOutdatedCaches = vi.fn()
+const createHandlerBoundToURL = vi.fn((url: string) => ({ shell: url }))
+const registerRoute = vi.fn()
+const NavigationRoute = vi.fn(function (
+  this: Record<string, unknown>,
+  handler: unknown,
+  options: unknown,
+) {
+  this.handler = handler
+  this.options = options
+})
 
-const source = readFileSync("apps/web/public/service-worker.js", "utf8")
+vi.mock("workbox-precaching", () => ({
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+}))
+vi.mock("workbox-routing", () => ({ NavigationRoute, registerRoute }))
 
 type Listener = (event: Record<string, unknown>) => void
 
-/** Runs the worker script against a stubbed worker scope and returns what it registered. */
-function loadWorker(
+const MANIFEST = [{ revision: null, url: "assets/index-abc.js" }]
+
+/** Imports the worker module against a stubbed worker scope and returns what it registered. */
+async function loadWorker(
   windows: Array<Record<string, unknown>> = [],
   navigator: Record<string, unknown> = {
     setAppBadge: vi.fn(async () => undefined),
@@ -22,6 +39,7 @@ function loadWorker(
     openWindow: vi.fn(async () => undefined),
   }
   const self = {
+    __WB_MANIFEST: MANIFEST,
     clients,
     navigator,
     addEventListener: (type: string, listener: Listener) =>
@@ -30,7 +48,9 @@ function loadWorker(
     skipWaiting: vi.fn(async () => undefined),
   }
 
-  runInNewContext(source, { self })
+  vi.stubGlobal("self", self)
+  vi.resetModules()
+  await import("../../apps/web/src/service-worker")
 
   /** Dispatches an event and returns the promise handed to `waitUntil`. */
   async function dispatch(type: string, event: Record<string, unknown>) {
@@ -48,25 +68,42 @@ function loadWorker(
   return { clients, dispatch, listeners, self, showNotification }
 }
 
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
 const pushEvent = (data: unknown) => ({
   data: data === undefined ? null : data,
 })
 const jsonData = (value: unknown) => ({ json: () => value })
 
 describe("service worker", () => {
-  it("has no fetch handler, so it never sits between the app and the network", () => {
-    const { listeners } = loadWorker()
+  it("precaches the build's asset list and drops caches of older builds", async () => {
+    await loadWorker()
 
-    expect([...listeners.keys()].sort()).toEqual([
-      "activate",
-      "install",
-      "notificationclick",
-      "push",
-    ])
+    expect(precacheAndRoute).toHaveBeenCalledWith(MANIFEST)
+    expect(cleanupOutdatedCaches).toHaveBeenCalled()
+  })
+
+  it("serves the app shell for navigations, except the paths the Worker answers itself", async () => {
+    await loadWorker()
+
+    expect(createHandlerBoundToURL).toHaveBeenCalledWith("/index.html")
+
+    const [route] = registerRoute.mock.calls[0]
+    const denylist = route.options.denylist as RegExp[]
+    const denied = (path: string) => denylist.some((rule) => rule.test(path))
+
+    expect(route.handler).toEqual({ shell: "/index.html" })
+    expect(denied("/api/auth/github/start")).toBe(true)
+    expect(denied("/mcp")).toBe(true)
+    expect(denied("/import-format.md")).toBe(true)
+    expect(denied("/history")).toBe(false)
+    expect(denied("/entry")).toBe(false)
   })
 
   it("activates a new version at once and takes control of open windows", async () => {
-    const { clients, dispatch, self } = loadWorker()
+    const { clients, dispatch, self } = await loadWorker()
 
     await dispatch("install", {})
     expect(self.skipWaiting).toHaveBeenCalled()
@@ -76,7 +113,7 @@ describe("service worker", () => {
   })
 
   it("shows the payload's title and body with the fixed tag", async () => {
-    const { dispatch, showNotification } = loadWorker()
+    const { dispatch, showNotification } = await loadWorker()
 
     await dispatch(
       "push",
@@ -90,13 +127,13 @@ describe("service worker", () => {
   })
 
   it("keeps the notification alive with waitUntil", async () => {
-    const { dispatch } = loadWorker()
+    const { dispatch } = await loadWorker()
 
     expect(await dispatch("push", pushEvent(jsonData({})))).toBe(1)
   })
 
   it("marks the app icon with the reminder", async () => {
-    const { dispatch, self } = loadWorker()
+    const { dispatch, self } = await loadWorker()
 
     await dispatch("push", pushEvent(jsonData({})))
 
@@ -114,7 +151,7 @@ describe("service worker", () => {
       },
     ],
   ])("still shows the notification with %s", async (_, navigator) => {
-    const { dispatch, showNotification } = loadWorker([], navigator)
+    const { dispatch, showNotification } = await loadWorker([], navigator)
 
     await dispatch("push", pushEvent(jsonData({})))
 
@@ -139,7 +176,7 @@ describe("service worker", () => {
       pushEvent(jsonData({ body: 1, title: 2 })),
     ],
   ])("falls back to the default text for %s", async (_, event) => {
-    const { dispatch, showNotification } = loadWorker()
+    const { dispatch, showNotification } = await loadWorker()
 
     await dispatch("push", event)
 
@@ -158,7 +195,7 @@ describe("service worker", () => {
       navigate: vi.fn(async () => client),
     }
     const close = vi.fn()
-    const { clients, dispatch } = loadWorker([client])
+    const { clients, dispatch } = await loadWorker([client])
 
     await dispatch("notificationclick", { notification: { close } })
 
@@ -169,7 +206,7 @@ describe("service worker", () => {
   })
 
   it("opens Entry when no window is open", async () => {
-    const { clients, dispatch } = loadWorker([])
+    const { clients, dispatch } = await loadWorker([])
 
     await dispatch("notificationclick", { notification: { close: vi.fn() } })
 
@@ -183,7 +220,7 @@ describe("service worker", () => {
         throw new TypeError("uncontrolled client")
       }),
     }
-    const { clients, dispatch } = loadWorker([client])
+    const { clients, dispatch } = await loadWorker([client])
 
     await dispatch("notificationclick", { notification: { close: vi.fn() } })
 

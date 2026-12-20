@@ -35,19 +35,20 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0009 — Require Only Weight in V1](0009-require-only-weight-v1.md) · Accepted
 - [0010 — Use Monday Week Start](0010-use-monday-week-start.md) · Accepted
 - [0011 — Compare Partial Current Week to Previous Full Week](0011-compare-partial-current-week-to-previous-full-week.md) · Accepted
-- [0012 — Avoid Health Interpretation in V1](0012-use-neutral-variation-interpretation.md) · Accepted · amended by 0022, 0031, 0054, 0062
+- [0012 — Avoid Health Interpretation in V1](0012-use-neutral-variation-interpretation.md) · Accepted · amended by 0022, 0031, 0054, 0064
 - [0029 — Include Offline-first Logging in V2](0029-include-offline-first-logging-v2.md) · Accepted
 - [0032 — Add Waist, Sleep, Disposition and Notes Fields](0032-add-waist-sleep-disposition-and-notes-fields.md) · Accepted
 - [0035 — Use Seven-day Weekly Target](0035-use-seven-day-weekly-target.md) · Accepted
 - [0043 — Import CSV by Column Name with a Validated Preview](0043-import-csv-by-column-name-with-validated-preview.md) · Accepted · amends 0006 · amended by 0049, 0056
 - [0049 — Empty CSV Cell Keeps the Stored Value](0049-empty-csv-cell-keeps-the-stored-value.md) · Accepted · amends 0043
-- [0050 — Daily Logging Reminder via Web Push](0050-daily-logging-reminder-via-web-push.md) · Accepted · amends 0046 · amended by 0062
+- [0050 — Daily Logging Reminder via Web Push](0050-daily-logging-reminder-via-web-push.md) · Accepted · amends 0046 · amended by 0063, 0064
 - [0052 — Hideable Optional Measurement Fields](0052-hideable-optional-measurement-fields.md) · Accepted
-- [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted · amended by 0058, 0062
-- [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031 · amended by 0062
+- [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted · amended by 0058, 0064
+- [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031 · amended by 0064
 - [0057 — Per-account Weight and Length Units](0057-per-account-weight-and-length-units.md) · Accepted
 - [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053
-- [0062 — Water Intake with Pace Reminders](0062-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054
+- [0063 — Offline-first Logging with a Persisted Cache and an Outbox](0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md) · Accepted · amends 0050 · amended by 0064
+- [0064 — Water Intake with Pace Reminders](0064-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054, 0063
 
 ### Platform
 

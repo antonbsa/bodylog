@@ -8,10 +8,10 @@ import {
   type LengthUnit,
 } from "@domain/units"
 import type { Translate } from "@/lib/language"
-import type { NumericFieldConfig } from "@/lib/measurement-form"
+import type { NumericFieldInput } from "@/lib/numeric-field"
 import { formatDisplayNumber } from "@/lib/number-format"
 
-export const HEIGHT_FIELD: NumericFieldConfig = {
+export const HEIGHT_FIELD: NumericFieldInput = {
   decimals: 0,
   label: "settings.height.label",
   maxDigits: 3,
@@ -55,6 +55,20 @@ export function heightFromDigits(
   return unit === "cm"
     ? Number(digits.primary)
     : feetInchesToCm(Number(digits.primary), Number(digits.secondary || "0"))
+}
+
+/** The cm to save: the stored height when the digits still show it, since neighboring cm can share one feet and inches pair. */
+export function heightToSave(
+  digits: HeightDigits,
+  unit: LengthUnit,
+  storedCm: number | null,
+): number | null {
+  const shown = heightToDigits(storedCm, unit)
+
+  return digits.primary === shown.primary &&
+    digits.secondary === shown.secondary
+    ? storedCm
+    : heightFromDigits(digits, unit)
 }
 
 function formatFeetInches({ feet, inches }: FeetInches): string {

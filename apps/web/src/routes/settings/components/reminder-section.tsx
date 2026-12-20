@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useUpdateProfile } from "@/hooks/use-session-user"
 import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { ReminderTimeDialog } from "@/routes/settings/components/reminder-time-dialog"
@@ -24,6 +25,7 @@ export function ReminderSection() {
   const { language, t } = useLanguage()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
     usePushReminder()
+  const online = useOnlineStatus()
   const [isTimeDialogOpen, setIsTimeDialogOpen] = useState(false)
   const saveTime = useUpdateProfile()
   const isSavingTime = saveTime.isPending
@@ -79,7 +81,7 @@ export function ReminderSection() {
           ) : (
             <Switch
               checked={isOn}
-              disabled={!isSupported || isBusy || user === null}
+              disabled={!online || !isSupported || isBusy || user === null}
               id="reminder-switch"
               onCheckedChange={toggle}
             />

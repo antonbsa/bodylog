@@ -72,7 +72,7 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 1. The user turns on "Water" in Settings; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
 2. Home shows a water card with today's total, the target and whether the user is on pace or behind, and by how much in ml and in default containers.
 3. Each time the user drinks, they tap the container they used, or "Other amount" for any ml; "Undo" removes today's latest log.
-4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0062](decisions/0062-water-intake-with-pace-reminders.md)).
+4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
 ### Import and Export CSV
 
@@ -147,7 +147,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - A log belongs to the local date when it is made, in the user's time zone. There is no way to log for another time or date or to edit a log, and editing or deleting a container leaves past logs unchanged.
 - Expected water rises linearly from zero at the reminder time to the target at the stop-drinking time. The pace is "Target reached" once the total reaches the target, "On pace" while it reaches expected water, and otherwise "Behind" by the shortfall in ml and in default containers.
 - The water checks of a day fall each time expected water reaches another multiple of the default container's capacity before the stop-drinking time, plus the stop-drinking time itself.
-- Entry, the weekly averages and comparison, History, Trends and CSV carry no water ([ADR 0062](decisions/0062-water-intake-with-pace-reminders.md)).
+- Entry, the weekly averages and comparison, History, Trends and CSV carry no water ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
 ### Agent Access
 
@@ -158,7 +158,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Interface
 
 - Interface text is English with pt-BR and es translations, chosen per account. It follows the system's light or dark theme unless the user picks one ([ADR 0034](decisions/0034-support-light-dark-and-system-themes.md)).
-- The app can be installed on a phone. Opening it offline is intended and pending [#157](https://github.com/antonbsa/bodylog/issues/157) ([ADR 0029](decisions/0029-include-offline-first-logging-v2.md)); today the app does not work offline, and writes made offline fail right away.
+- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Settings, CSV import and export, goal editing and sign-in need a connection.
 - Every screen has loading, empty and error states, and the interface avoids gamified fitness visuals and generic motivational copy.
 
 ## Non-Goals
@@ -167,7 +167,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Google Sheets integration or syncing out to external services. Reading a user's data with a personal token is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
 - Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
-- Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0062](decisions/0062-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
+- Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
 - A desktop-optimized dashboard ([ADR 0003](decisions/0003-defer-desktop-optimized-dashboard.md)) and a native mobile app.
 - Notifications other than the daily logging reminder and the water reminder.
 
@@ -204,7 +204,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes; offline-first logging is intended and pending [#157](https://github.com/antonbsa/bodylog/issues/157), and a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/bodylog/issues/127). Ideas under consideration:
+Current scope is what this page describes; a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/bodylog/issues/127). Ideas under consideration:
 
 - [#225](https://github.com/antonbsa/bodylog/issues/225): delete your own account.
 - [#226](https://github.com/antonbsa/bodylog/issues/226): sign in with an email link or one-time code.

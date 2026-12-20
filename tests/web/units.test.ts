@@ -5,7 +5,6 @@ import {
   buildMeasurementInput,
   deriveFromForm,
   formFromMeasurement,
-  numericFieldConfig,
   validateField,
   validateForm,
   EMPTY_FORM,
@@ -90,9 +89,6 @@ describe("entry form in imperial units", () => {
 
     expect(form.digits.weightKg).toBe("1805")
     expect(form.digits.waistCm).toBe("325")
-    expect(numericFieldConfig("weightKg", IMPERIAL).unit).toBe("lb")
-    expect(numericFieldConfig("waistCm", IMPERIAL).unit).toBe("in")
-    expect(numericFieldConfig("sleepHours", IMPERIAL).unit).toBe("h")
   })
 
   it("stores what was typed in kg and cm, and reads it back unchanged", () => {

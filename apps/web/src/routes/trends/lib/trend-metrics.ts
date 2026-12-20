@@ -125,7 +125,8 @@ export const TREND_PERIODS: Array<{
 /** Fewer in-window points than this show the "not enough data" card. */
 export const MIN_TREND_POINTS = 3
 
-export type MetricPoint = { date: string; value: number }
+/** `pending` marks a point from a change still waiting to sync, which the weekly averages leave out. */
+export type MetricPoint = { date: string; pending?: true; value: number }
 
 export type TrendWindow = {
   /** The metric's first record anywhere, or null without data. */
@@ -153,7 +154,7 @@ function mean(values: number[]): number {
 
 /** Points that have a value for the metric in the account's units, oldest first as received; as a mass, days without weight or the percentage are left out. */
 export function getMetricPoints(
-  points: TrendPoint[],
+  points: Array<TrendPoint & { pending?: true }>,
   metric: TrendMetricKey,
   unit: TrendUnit = "%",
   units: Units = METRIC_UNITS,
@@ -180,6 +181,7 @@ export function getMetricPoints(
         : [
             {
               date: point.date,
+              pending: point.pending,
               value: toDisplayValue("weightKg", value, units),
             },
           ]
@@ -193,7 +195,13 @@ export function getMetricPoints(
 
     return value === null
       ? []
-      : [{ date: point.date, value: toDisplayValue(metric, value, units) }]
+      : [
+          {
+            date: point.date,
+            pending: point.pending,
+            value: toDisplayValue(metric, value, units),
+          },
+        ]
   })
 }
 
@@ -247,6 +255,10 @@ export function getWeeklyAverages(
   const byWeek = new Map<string, MetricPoint[]>()
 
   for (const point of points) {
+    if (point.pending) {
+      continue
+    }
+
     const { weekStartDate: weekStart } = getWeekRange(point.date)
 
     byWeek.set(weekStart, [...(byWeek.get(weekStart) ?? []), point])
@@ -266,7 +278,9 @@ export function getWeeklyAverages(
 }
 
 export function getPeriodAverage(points: MetricPoint[]): number {
-  return average(points.map((point) => point.value)) as number
+  return average(
+    points.filter((point) => !point.pending).map((point) => point.value),
+  ) as number
 }
 
 /** Last week's average against the first; "No comparison" with fewer than two weeks. */

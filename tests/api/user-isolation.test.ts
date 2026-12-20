@@ -319,10 +319,10 @@ describe("per-user data", () => {
         method: "POST",
       })
 
-    await subscribe(ana, "https://push.example.com/ana")
-    await subscribe(bia, "https://push.example.com/bia")
+    await subscribe(ana, "https://fcm.googleapis.com/ana")
+    await subscribe(bia, "https://fcm.googleapis.com/bia")
     await request(bia, "/api/push-subscriptions", {
-      body: JSON.stringify({ endpoint: "https://push.example.com/ana" }),
+      body: JSON.stringify({ endpoint: "https://fcm.googleapis.com/ana" }),
       headers: { "content-type": "application/json" },
       method: "DELETE",
     })

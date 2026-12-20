@@ -135,3 +135,13 @@ _Avoid_: progress, improvement, delta (in UI copy)
 **Percentage points**: The unit of a Variation in a percentage metric (body fat %, muscle %): the plain difference between two percentages, shown as "p.p.", not a percentage of a percentage.
 
 _Avoid_: percent change (for these metrics)
+
+## Offline
+
+**Outbox**: The device's queue of measurement changes made without a connection, one entry per date, sent to the server while the app is open and online (ADR 0063).
+
+_Avoid_: sync queue, pending mutations
+
+**Failed change**: An Outbox entry the server refused, or that was skipped because the server's record changed after the offline edit; it keeps the user's values until they re-apply or discard it.
+
+_Avoid_: sync error

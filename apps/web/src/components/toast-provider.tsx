@@ -15,7 +15,7 @@ const SUCCESS_DURATION_MS = 2600
 
 /** An inverted pill: success auto-dismisses, failures stay until closed. */
 const toastClass =
-  "max-w-full rounded-full bg-foreground px-4 py-3 text-sm font-medium whitespace-nowrap text-background duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:slide-in-from-bottom-0"
+  "max-w-full rounded-full bg-foreground px-4 py-3 text-center text-sm font-medium text-balance text-background duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:slide-in-from-bottom-0"
 
 type Toast = { id: number; kind: "success" | "error"; message: string }
 
@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             className={cn(
               toastClass,
-              "pointer-events-auto flex items-center gap-1 py-1 pr-2 whitespace-normal",
+              "pointer-events-auto flex items-center gap-1 py-1 pr-2 text-left",
             )}
             data-slot="toast"
             key={toast.id}

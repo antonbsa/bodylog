@@ -1,21 +1,23 @@
-import type { OptionalMeasurementField } from "../contracts/auth"
+import type { Measurement } from "../contracts/measurements"
 
 /** Every optional measurement field, in the order screens list them; weight and the date are always shown. */
-export const OPTIONAL_MEASUREMENT_FIELDS: readonly OptionalMeasurementField[] =
-  [
-    "bodyFatPercentage",
-    "musclePercentage",
-    "restingMetabolismKcal",
-    "waistCm",
-    "sleepHours",
-    "disposition",
-    "energy",
-    "alcohol",
-    "jointPain",
-    "offProtocol",
-    "sick",
-    "notes",
-  ]
+export const OPTIONAL_MEASUREMENT_FIELDS = [
+  "bodyFatPercentage",
+  "musclePercentage",
+  "restingMetabolismKcal",
+  "waistCm",
+  "sleepHours",
+  "disposition",
+  "energy",
+  "alcohol",
+  "jointPain",
+  "offProtocol",
+  "sick",
+  "notes",
+] as const satisfies readonly (keyof Measurement)[]
+
+export type OptionalMeasurementField =
+  (typeof OPTIONAL_MEASUREMENT_FIELDS)[number]
 
 /** The fields an account shows until it chooses otherwise; a field added later is left out so it starts hidden (ADR 0052). */
 export const DEFAULT_MEASUREMENT_FIELDS: readonly OptionalMeasurementField[] = [

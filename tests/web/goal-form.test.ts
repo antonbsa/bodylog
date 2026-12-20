@@ -5,6 +5,7 @@ import {
   earliestStart,
   emptyGoalForm,
   formatGoalPace,
+  goalField,
   goalPreview,
   goalStartHint,
   goalSummaryRows,
@@ -15,6 +16,7 @@ import {
   validateGoalForm,
   type GoalFormState,
 } from "../../apps/web/src/lib/goal-form"
+import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 import { translate, type Translate } from "../../apps/web/src/lib/language"
 import type { Goal } from "../../contracts/goals"
 
@@ -142,9 +144,11 @@ describe("goal form state", () => {
     ).toMatchObject({ paceChoice: "rate", rateDigits: "50" })
   })
 
-  it("shows the current value under a secondary target", () => {
-    expect(currentValueHint("pt-BR", 24.06, 1, t)).toBe("atual: 24,1")
-    expect(currentValueHint("pt-BR", null, 1, t)).toBe("")
+  it("shows the current value under a field, empty without one", () => {
+    const field = goalField("bodyFatPercentage", METRIC_UNITS)
+
+    expect(currentValueHint("pt-BR", field, 24.06, t)).toBe("atual: 24,1")
+    expect(currentValueHint("pt-BR", field, null, t)).toBe("")
   })
 
   it("previews the distance to the target, or Manter's band", () => {
@@ -226,6 +230,46 @@ describe("start date", () => {
         startDate: "2026-06-01",
       }),
     ).toMatchObject({ ok: true, value: { deadline: "2026-06-05" } })
+  })
+
+  it("keeps the stored kg and cm of a target left as shown in an lb/in account", () => {
+    const units = { length: "in", weight: "lb" } as const
+    const saved = goal({
+      targetWaistCm: 90,
+      targetWeightKg: 80,
+      weeklyRateKg: 0.47,
+    })
+    const edited = goalToForm(saved, units)
+
+    expect(
+      validateGoalForm(edited, TODAY, null, null, saved, units),
+    ).toMatchObject({
+      ok: true,
+      value: { targetWaistCm: 90, targetWeightKg: 80, weeklyRateKg: 0.47 },
+    })
+  })
+
+  it("keeps the stored tolerance of a Maintain goal left as shown in an lb account", () => {
+    const units = { length: "cm", weight: "lb" } as const
+    const saved = goal({
+      targetWeightKg: 80,
+      toleranceKg: 1.3,
+      type: "maintain",
+    })
+
+    expect(
+      validateGoalForm(
+        goalToForm(saved, units),
+        TODAY,
+        null,
+        null,
+        saved,
+        units,
+      ),
+    ).toMatchObject({
+      ok: true,
+      value: { targetWeightKg: 80, toleranceKg: 1.3 },
+    })
   })
 
   it("warns about a new phase only when the targets change and the start moves later", () => {

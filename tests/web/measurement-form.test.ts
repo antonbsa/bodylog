@@ -7,7 +7,6 @@ import {
   formFromMeasurement,
   isSameForm,
   nextFieldToFocus,
-  NUMERIC_FIELDS,
   stepSleepDigits,
   validateField,
   validateForm,
@@ -385,11 +384,6 @@ describe("nextFieldToFocus", () => {
 
   it("ends the chain at sleep", () => {
     expect(nextFieldToFocus("sleepHours", "", "750", true)).toBeNull()
-  })
-
-  it("caps body fat and muscle at three digits", () => {
-    expect(NUMERIC_FIELDS.bodyFatPercentage.maxDigits).toBe(3)
-    expect(NUMERIC_FIELDS.musclePercentage.maxDigits).toBe(3)
   })
 })
 
