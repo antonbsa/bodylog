@@ -4,7 +4,7 @@ import {
   EMPTY_DRAFT,
   blurField,
   editDigits,
-  isDirty,
+  isDraftDirty,
   setFields,
   stepSleep,
   submitDraft,
@@ -53,7 +53,7 @@ describe("syncing the draft with the loaded record", () => {
     const draft = syncDraft(EMPTY_DRAFT, record("2026-06-10", stored), units)
 
     expect(draft.form.digits.weightKg).toBe("800")
-    expect(isDirty(draft, units)).toBe(false)
+    expect(isDraftDirty(draft, units)).toBe(false)
   })
 
   it("keeps the same instance while nothing arrived", () => {
@@ -144,7 +144,7 @@ describe("typing", () => {
     const next = setFields(empty, { energy: 4, notes: "ok" })
 
     expect(next.form).toMatchObject({ energy: 4, notes: "ok" })
-    expect(isDirty(next, units)).toBe(true)
+    expect(isDraftDirty(next, units)).toBe(true)
   })
 })
 

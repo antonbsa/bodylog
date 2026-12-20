@@ -45,7 +45,7 @@ import {
   blurField,
   derivedFromDraft,
   editDigits,
-  isDirty as isDraftDirty,
+  isDraftDirty,
   setFields,
   stepSleep,
   submitDraft,

@@ -12,7 +12,7 @@ import {
   type FormValues,
   type NumericFieldKey,
 } from "@/lib/measurement-form"
-import { METRIC_UNITS, type Units } from "@/lib/units"
+import type { Units } from "@/lib/units"
 import type {
   Measurement,
   MeasurementDerivedValues,
@@ -51,21 +51,18 @@ function fresh(record: EntryRecord | null, units: Units): EntryDraft {
 }
 
 /** Whether the form differs from the record it started from. */
-export function isDirty(draft: EntryDraft, units: Units): boolean {
+export function isDraftDirty(draft: EntryDraft, units: Units): boolean {
   return (
     draft.base !== null &&
     !isSameForm(draft.form, formFromMeasurement(draft.base.measurement, units))
   )
 }
 
-/**
- * The draft after `record` arrives. Another date, or a pristine form, resets to the record;
- * a refetch of the same date never wipes edits in progress.
- */
+/** The draft after `record` arrives: another date or a pristine form resets, a same-date refetch keeps edits. */
 export function syncDraft(
   draft: EntryDraft,
   record: EntryRecord | null,
-  units: Units = METRIC_UNITS,
+  units: Units,
 ): EntryDraft {
   if (record === draft.base) {
     return draft
@@ -74,15 +71,12 @@ export function syncDraft(
   const isSameDate =
     record !== null && draft.base !== null && record.date === draft.base.date
 
-  return isSameDate && isDirty(draft, units)
+  return isSameDate && isDraftDirty(draft, units)
     ? { ...draft, base: record }
     : fresh(record, units)
 }
 
-/**
- * Applies typed digits. `focus` is the field to focus next: the move happens inside the input event
- * so the iOS keyboard stays open, and the blur that follows marks the field touched.
- */
+/** Applies typed digits; `focus` is the next field, moved to inside the input event so the iOS keyboard stays open. */
 export function editDigits(
   draft: EntryDraft,
   key: NumericFieldKey,
@@ -163,7 +157,7 @@ export type SubmitResult =
   | { draft: EntryDraft; firstInvalid: NumericFieldKey; kind: "invalid" }
   | { draft: EntryDraft; input: MeasurementInput; kind: "valid" }
 
-/** Checks the form like the API will; every error shows, and the body to save comes back when there is none. */
+/** Shows every error, and returns the body to save when there is none. */
 export function submitDraft(draft: EntryDraft, units: Units): SubmitResult {
   const shown = { ...draft, showAllErrors: true }
   const errors = validateForm(draft.form, units)
@@ -174,6 +168,7 @@ export function submitDraft(draft: EntryDraft, units: Units): SubmitResult {
     draft.base?.measurement ?? null,
   )
 
+  // No body means no weight, which is itself an error, so the "weightKg" fallback only satisfies the types
   return firstInvalid || !input
     ? {
         draft: shown,
