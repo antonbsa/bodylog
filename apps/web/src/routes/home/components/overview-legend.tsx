@@ -139,7 +139,8 @@ export function OverviewLegendDialog({
         <div className="-mr-6 grid min-h-0 flex-1 gap-6 overflow-y-auto pr-6">
           {track ? (
             <>
-              <div className="grid gap-2">
+              {/* Inset by half a pin: the scrolling body clips the end pins otherwise */}
+              <div className="grid gap-2 px-2">
                 <div aria-hidden className="relative h-4">
                   {pins.map((pin) => (
                     <span
@@ -195,28 +196,34 @@ export function OverviewLegendDialog({
 
           <div className="grid gap-2 border-t border-border pt-4">
             <p className="font-medium">{t("overview.legend.slack")}</p>
-            <ul className="grid gap-3" data-slot="overview-slack">
+            <div className="grid gap-4" data-slot="overview-slack">
               {OVERVIEW_SLACK_KINDS.map((kind) => {
                 const group = rows.filter((row) => row.slack?.kind === kind)
 
                 return group.length > 0 ? (
-                  <li className="grid gap-1" key={kind}>
-                    <span className="text-muted-foreground">
+                  <div className="grid gap-1" key={kind}>
+                    <p className="text-xs text-muted-foreground">
                       {t(`overview.slack.${kind}`)}
-                    </span>
-                    <span className="tabular-nums">
-                      {group
-                        .map((row) =>
-                          row.slack?.amount
-                            ? `${row.label} ${row.slack.amount}`
-                            : row.label,
-                        )
-                        .join(" · ")}
-                    </span>
-                  </li>
+                    </p>
+                    <ul className="divide-y divide-border">
+                      {group.map((row) => (
+                        <li
+                          className="flex justify-between gap-3 py-2"
+                          key={row.metric}
+                        >
+                          <span>{row.label}</span>
+                          {row.slack?.amount ? (
+                            <span className="font-medium tabular-nums">
+                              {row.slack.amount}
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ) : null
               })}
-            </ul>
+            </div>
           </div>
 
           {hasSecondary ? (
