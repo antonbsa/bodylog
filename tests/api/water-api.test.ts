@@ -154,6 +154,19 @@ describe("water settings", () => {
     ).toMatchObject({ waterStopTime: "20:00", waterTargetMl: 3000 })
   })
 
+  it("fills what is missing on turn-on when a target was set while Water was off", async () => {
+    const { ana, containers, patchMe, turnOn } = setup()
+
+    await patchMe(ana, { waterTargetMl: 3000 })
+
+    expect((await turnOn(ana)).user).toMatchObject({
+      waterEnabled: true,
+      waterStopTime: "21:00",
+      waterTargetMl: 3000,
+    })
+    expect(await containers(ana)).toHaveLength(1)
+  })
+
   it("keeps containers, logs and settings when turned off and on", async () => {
     const { ana, containers, patchMe, putLog, today, turnOn } = setup()
 

@@ -75,7 +75,7 @@ function isTimeZone(value: string): boolean {
   }
 }
 
-/** Body of `PATCH /api/me`: at least one field; a null height or reminder time clears it, and `measurementFields` replaces the whole list. Turning Water on for the first time fills the target, the stop time and the first container; with Water on, the stop time must be after the reminder time (07:00 when unset). */
+/** Body of `PATCH /api/me`: at least one field; a null height or reminder time clears it, and `measurementFields` replaces the whole list. Turning Water on fills a missing target, stop time and first container; with Water on, the stop time must be after the reminder time (07:00 when unset). */
 export const UpdateProfileRequest = z
   .object({
     heightCm: z.number().refine(isWithinHeightLimit).nullable().optional(),

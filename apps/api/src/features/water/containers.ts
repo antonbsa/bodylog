@@ -96,7 +96,6 @@ export async function deleteContainer(
     throw createValidationError("WATER_LAST_CONTAINER")
   }
 
-  // `list` is ordered default first, then by capacity, so the smallest remaining is the first other one that isn't the default.
   const promoted = container.isDefault
     ? list.filter((item) => item.id !== id).sort(bySmallest)[0]
     : null
