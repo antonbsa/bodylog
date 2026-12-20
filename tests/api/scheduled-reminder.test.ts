@@ -21,7 +21,7 @@ function setup() {
       .run(
         `${userId}-${name}`,
         userId,
-        `https://push.example.com/${userId}/${name}`,
+        `https://fcm.googleapis.com/${userId}/${name}`,
       )
   const endpointsLeft = () =>
     (
@@ -48,8 +48,8 @@ describe("runDailyReminder", () => {
     await run()
 
     expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
-      "https://push.example.com/ana/phone",
-      "https://push.example.com/ana/tablet",
+      "https://fcm.googleapis.com/ana/phone",
+      "https://fcm.googleapis.com/ana/tablet",
     ])
     expect(JSON.parse(send.mock.calls[0]?.[1] ?? "")).toEqual({
       body: "Hora de registrar sua medição de hoje!",
@@ -80,7 +80,7 @@ describe("runDailyReminder", () => {
     await run()
 
     expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
-      "https://push.example.com/bia/phone",
+      "https://fcm.googleapis.com/bia/phone",
     ])
   })
 
@@ -124,7 +124,7 @@ describe("runDailyReminder", () => {
       )
       await run()
 
-      expect(endpointsLeft()).toEqual(["https://push.example.com/ana/new"])
+      expect(endpointsLeft()).toEqual(["https://fcm.googleapis.com/ana/new"])
     },
   )
 
@@ -185,7 +185,7 @@ describe("runDailyReminder", () => {
     await run()
 
     expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
-      "https://push.example.com/bia/phone",
+      "https://fcm.googleapis.com/bia/phone",
     ])
     expect(log).toHaveBeenCalledWith(
       expect.objectContaining({ job: "daily-reminder", userId: "ana" }),

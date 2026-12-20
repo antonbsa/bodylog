@@ -4,6 +4,10 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Fixed
+
+- A slow or unresponsive push service no longer delays other people's daily reminders.
+
 ### Changed
 
 - The Home goal bar shows a pace window around where you should be today, and how many days are left to the deadline.

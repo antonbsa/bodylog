@@ -15,6 +15,9 @@ export const VAPID_SUBJECT = "https://bodylog.antonbsa.dev"
 /** Apple's push service rejects any `Topic` header with 400 BadWebPushTopic. */
 const APPLE_PUSH_HOST = "web.push.apple.com"
 
+/** A push service that holds the request open must not stall the reminder run for the devices after it. */
+const PUSH_TIMEOUT_MS = 5000
+
 export type VapidKeys = {
   /** Base64url uncompressed P-256 point. */
   publicKey: string
@@ -264,6 +267,7 @@ export async function sendWebPush(
         ...(deps.topic && !isApple ? { Topic: deps.topic } : {}),
       },
       method: "POST",
+      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     })
   } catch (error) {
     return {

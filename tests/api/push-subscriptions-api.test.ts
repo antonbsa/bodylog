@@ -6,7 +6,7 @@ import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
 const subscription = {
-  endpoint: "https://push.example.com/send/abc",
+  endpoint: "https://fcm.googleapis.com/send/abc",
   keys: { auth: "auth-secret", p256dh: "p256dh-key" },
 }
 
@@ -103,7 +103,7 @@ describe("POST /api/push-subscriptions", () => {
     await send(ana, "POST", subscription)
     await send(ana, "POST", {
       ...subscription,
-      endpoint: "https://push.example.com/send/other",
+      endpoint: "https://fcm.googleapis.com/send/other",
     })
 
     expect(rows()).toHaveLength(2)
@@ -127,6 +127,28 @@ describe("POST /api/push-subscriptions", () => {
     ["array keys", { ...subscription, keys: [] }],
     ["an endpoint that isn't a string", { ...subscription, endpoint: 1 }],
     ["an ftp endpoint", { ...subscription, endpoint: "ftp://a/b" }],
+    [
+      "an https endpoint outside the push services",
+      { ...subscription, endpoint: "https://evil.example.com/x" },
+    ],
+    [
+      "a host that only ends like a push service",
+      {
+        ...subscription,
+        endpoint: "https://evilfcm.googleapis.com.evil.com/x",
+      },
+    ],
+    [
+      "an endpoint over the length cap",
+      {
+        ...subscription,
+        endpoint: `https://fcm.googleapis.com/${"a".repeat(2100)}`,
+      },
+    ],
+    [
+      "an oversized key",
+      { ...subscription, keys: { auth: "a".repeat(300), p256dh: "p" } },
+    ],
     ["a null body", null],
   ])("rejects %s with 400 and stores nothing", async (_, body) => {
     const { ana, rows, send } = setup()
@@ -140,6 +162,19 @@ describe("POST /api/push-subscriptions", () => {
       statusCode: 400,
     })
     expect(rows()).toEqual([])
+  })
+
+  it.each([
+    "https://fcm.googleapis.com/fcm/send/abc",
+    "https://updates.push.services.mozilla.com/wpush/v2/abc",
+    "https://web.push.apple.com/abc",
+    "https://wns2-par02p.notify.windows.com/w/?token=abc",
+  ])("saves a subscription from %s", async (endpoint) => {
+    const { ana, rows, send } = setup()
+
+    await send(ana, "POST", { ...subscription, endpoint })
+
+    expect(rows().map((row) => row.endpoint)).toEqual([endpoint])
   })
 
   it("accepts the expirationTime a browser sends and stores only the known fields", async () => {
