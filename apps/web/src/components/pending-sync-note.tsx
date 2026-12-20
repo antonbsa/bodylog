@@ -10,7 +10,7 @@ export function PendingSyncNote({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "flex items-center gap-1.5 text-xs text-muted-foreground",
+        "flex items-center gap-1 text-xs text-muted-foreground",
         className,
       )}
       data-slot="pending-sync-note"

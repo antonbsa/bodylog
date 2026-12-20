@@ -34,7 +34,8 @@ function FailedChange({ entry }: { entry: OutboxEntry }) {
       role="alert"
     >
       <p className="flex items-start gap-2">
-        <WarningCircle aria-hidden className="mt-0.5 shrink-0" size={16} />
+        {/* Icon as tall as the text line, so it sits on the first line without an offset. */}
+        <WarningCircle aria-hidden className="shrink-0" size={20} />
         {t(
           entry.failure === "conflict"
             ? "sync.failed.conflict"

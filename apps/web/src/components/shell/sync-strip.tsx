@@ -98,10 +98,17 @@ export function SyncStrip() {
               : "bg-muted text-muted-foreground",
           )}
         >
-          <p className="mx-auto flex max-w-form items-center gap-1.5 px-safe-2 py-1.5">
+          <p className="mx-auto flex max-w-form items-center gap-2 px-gutter py-2">
             {icon}
-            <span className="font-semibold">{word}</span>
-            <span className="ml-auto">{detail}</span>
+            <span
+              className={cn(
+                "font-semibold",
+                state.kind !== "synced" && "text-foreground",
+              )}
+            >
+              {word}
+            </span>
+            <span className="ml-auto text-right">{detail}</span>
           </p>
         </div>
       ) : null}
