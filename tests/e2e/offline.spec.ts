@@ -148,3 +148,67 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
 
   await expect.poll(() => patches).toEqual([{ lengthUnit: "in" }])
 })
+
+/** Opens `path` with the worker already in control, as on any open after the first, so a later worker swap counts as a new deploy. */
+async function openControlled(page: Page, path: string) {
+  await page.goto(path)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await expect
+    .poll(() =>
+      page.evaluate(() => navigator.serviceWorker.controller !== null),
+    )
+    .toBe(true)
+}
+
+/** Fires what a new deploy's worker taking over fires; a real swap would need a second build served mid-test. */
+async function announceNewDeploy(page: Page) {
+  await page.evaluate(() => {
+    Object.assign(window, { openedBeforeDeploy: true })
+    navigator.serviceWorker.dispatchEvent(new Event("controllerchange"))
+  })
+}
+
+// An evaluate caught mid-reload throws; the poll asks again once the new page is up.
+const reloadedSinceDeploy = (page: Page) =>
+  page.evaluate(() => !("openedBeforeDeploy" in window)).catch(() => false)
+
+test("a new deploy reloads the app at once when no form has edits", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openControlled(page, "/")
+
+  await announceNewDeploy(page)
+
+  await expect.poll(() => reloadedSinceDeploy(page)).toBe(true)
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+})
+
+test("a new deploy waits for a form's unsaved edits before reloading", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await page.route("**/api/tokens", (route) =>
+    route.fulfill({
+      body: JSON.stringify({ items: [] }),
+      contentType: "application/json",
+    }),
+  )
+  await openControlled(page, "/settings")
+
+  await page.getByRole("button", { name: /^Height/ }).click()
+  const dialog = page.getByRole("dialog", { name: "Height" })
+
+  await dialog.getByLabel("Height").clear()
+  await dialog.getByLabel("Height").pressSequentially("172")
+  await announceNewDeploy(page)
+  await page.waitForTimeout(1000)
+
+  expect(await reloadedSinceDeploy(page)).toBe(false)
+  await expect(dialog.getByLabel("Height")).toHaveValue("172")
+
+  await page.keyboard.press("Escape")
+
+  await expect.poll(() => reloadedSinceDeploy(page)).toBe(true)
+})
