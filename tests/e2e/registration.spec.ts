@@ -960,6 +960,38 @@ test("signing in as another user after a 401 discards the queued change", async 
   )
 })
 
+test("signing out with a change still queued asks first, then leaves nothing queued", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const net = await simulateNetwork(page)
+
+  await page.route("**/api/auth/logout", (route) => json(route, { ok: true }))
+  await openEntry(page, "2026-06-10")
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  // Back online, but the server keeps failing, so the change stays queued.
+  await page.route("**/api/measurements/by-date/*", (route) =>
+    json(route, { message: "Unavailable" }, 503),
+  )
+  net.offline = false
+  await page.getByRole("link", { name: "Settings" }).click()
+  await page.getByRole("button", { name: "Log out" }).click()
+
+  const dialog = page.getByRole("alertdialog", { name: "Log out of BodyLog" })
+
+  await expect(dialog).toContainText(
+    "1 change has not synced yet and will be lost.",
+  )
+  await dialog.getByRole("button", { name: "Log out", exact: true }).click()
+
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
+  await expect(page.getByText(/will sync after you sign in/)).toHaveCount(0)
+})
+
 test("cancel without changes leaves immediately", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
