@@ -5,6 +5,7 @@ import {
   earliestStart,
   emptyGoalForm,
   formatGoalPace,
+  goalField,
   goalPreview,
   goalStartHint,
   goalSummaryRows,
@@ -15,6 +16,7 @@ import {
   validateGoalForm,
   type GoalFormState,
 } from "../../apps/web/src/lib/goal-form"
+import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 import { translate, type Translate } from "../../apps/web/src/lib/language"
 import type { Goal } from "../../contracts/goals"
 
@@ -142,9 +144,11 @@ describe("goal form state", () => {
     ).toMatchObject({ paceChoice: "rate", rateDigits: "50" })
   })
 
-  it("shows the current value under a secondary target", () => {
-    expect(currentValueHint("pt-BR", 24.06, 1, t)).toBe("atual: 24,1")
-    expect(currentValueHint("pt-BR", null, 1, t)).toBe("")
+  it("shows the current value under a field, empty without one", () => {
+    const field = goalField("bodyFatPercentage", METRIC_UNITS)
+
+    expect(currentValueHint("pt-BR", field, 24.06, t)).toBe("atual: 24,1")
+    expect(currentValueHint("pt-BR", field, null, t)).toBe("")
   })
 
   it("previews the distance to the target, or Manter's band", () => {

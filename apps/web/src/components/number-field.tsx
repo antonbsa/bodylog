@@ -12,11 +12,11 @@ import { inputClass } from "@/components/ui/input"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { MaskedNumberInput } from "@/components/masked-number-input"
-import type { NumericFieldConfig } from "@/lib/measurement-form"
+import type { NumericFieldInput } from "@/lib/numeric-field"
 
 type NumberFieldProps = {
   caption?: string
-  config: NumericFieldConfig
+  config: NumericFieldInput
   digits: string
   error: string
   hint: string

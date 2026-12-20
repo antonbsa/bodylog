@@ -4,16 +4,9 @@ import {
   calculateDerivedValues,
   normalizeNotes,
 } from "@domain/measurement"
-import type { MessageKey, Translate } from "@/lib/language"
-import { lengthLimit, weightLimit } from "@domain/units"
-import { maskedDigitsToNumber, numberToMaskedDigits } from "@/lib/numeric-mask"
-import {
-  METRIC_UNITS,
-  fromDisplayValue,
-  toDisplayValue,
-  unitOfMetric,
-  type Units,
-} from "@/lib/units"
+import type { Translate } from "@/lib/language"
+import { numericField } from "@/lib/numeric-field"
+import { METRIC_UNITS, type Units } from "@/lib/units"
 import type {
   JointKey,
   JointPainInput,
@@ -30,13 +23,6 @@ export type NumericFieldKey =
   | "waistCm"
   | "weightKg"
 
-export type NumericFieldConfig = {
-  decimals: number
-  label: MessageKey
-  maxDigits: number
-  unit: string
-}
-
 export const NUMERIC_FIELD_ORDER: readonly NumericFieldKey[] = [
   "weightKg",
   "bodyFatPercentage",
@@ -45,64 +31,6 @@ export const NUMERIC_FIELD_ORDER: readonly NumericFieldKey[] = [
   "waistCm",
   "sleepHours",
 ]
-
-export const NUMERIC_FIELDS: Record<NumericFieldKey, NumericFieldConfig> = {
-  bodyFatPercentage: {
-    decimals: 1,
-    label: "settings.fields.field.bodyFatPercentage",
-    maxDigits: 3,
-    unit: "%",
-  },
-  musclePercentage: {
-    decimals: 1,
-    label: "settings.fields.field.musclePercentage",
-    maxDigits: 3,
-    unit: "%",
-  },
-  restingMetabolismKcal: {
-    decimals: 0,
-    label: "settings.fields.field.restingMetabolismKcal",
-    maxDigits: 4,
-    unit: "kcal",
-  },
-  sleepHours: {
-    decimals: 1,
-    label: "settings.fields.field.sleepHours",
-    maxDigits: 3,
-    unit: "h",
-  },
-  waistCm: {
-    decimals: 1,
-    label: "settings.fields.field.waistCm",
-    maxDigits: 4,
-    unit: "cm",
-  },
-  weightKg: {
-    decimals: 1,
-    label: "settings.fields.field.weightKg",
-    maxDigits: 4,
-    unit: "kg",
-  },
-}
-
-/** The field's config with the account's unit for weight and waist. */
-export function numericFieldConfig(
-  key: NumericFieldKey,
-  units: Units,
-): NumericFieldConfig {
-  const config = NUMERIC_FIELDS[key]
-
-  return { ...config, unit: unitOfMetric(key, units) ?? config.unit }
-}
-
-/** The hard limit of a field in the account's units, so the message and the check agree with what the API accepts. */
-function limitIn(key: NumericFieldKey, units: Units) {
-  return key === "weightKg"
-    ? weightLimit(key, units.weight)
-    : key === "waistCm"
-      ? lengthLimit(key, units.length)
-      : MEASUREMENT_LIMITS[key]
-}
 
 /**
  * The next shown field to focus once `key` is full on its first edit; null otherwise and after the last shown field.
@@ -118,7 +46,7 @@ export function nextFieldToFocus(
   if (
     !isFirstEdit ||
     digits === previousDigits ||
-    digits.length < NUMERIC_FIELDS[key].maxDigits
+    digits.length < numericField(key, METRIC_UNITS).input.maxDigits
   ) {
     return null
   }
@@ -179,10 +107,7 @@ export function formFromMeasurement(
   for (const key of NUMERIC_FIELD_ORDER) {
     const stored = measurement[key]
 
-    digits[key] = numberToMaskedDigits(
-      stored === null ? null : toDisplayValue(key, stored, units),
-      NUMERIC_FIELDS[key].decimals,
-    )
+    digits[key] = numericField(key, units).digits(stored)
   }
 
   return {
@@ -243,30 +168,6 @@ export function pickedJoints(jointPain: JointPainInput): JointKey[] {
   return JOINT_KEYS.filter((joint) => joint in jointPain)
 }
 
-export function getFieldNumber(
-  values: FormValues,
-  key: NumericFieldKey,
-): number | null {
-  return maskedDigitsToNumber(values.digits[key], NUMERIC_FIELDS[key].decimals)
-}
-
-/** Why a field is invalid; an empty optional field is valid. */
-function fieldFailure(
-  key: NumericFieldKey,
-  values: FormValues,
-  units: Units = METRIC_UNITS,
-): "required" | "range" | null {
-  const value = getFieldNumber(values, key)
-
-  if (value === null) {
-    return key === "weightKg" ? "required" : null
-  }
-
-  const { max, min } = limitIn(key, units)
-
-  return value < min || value > max ? "range" : null
-}
-
 /** Returns the error message for a field, or an empty string when it is valid. */
 export function validateField(
   key: NumericFieldKey,
@@ -274,23 +175,22 @@ export function validateField(
   t: Translate,
   units: Units = METRIC_UNITS,
 ): string {
-  const failure = fieldFailure(key, values, units)
+  const field = numericField(key, units)
+  const digits = values.digits[key]
 
-  if (failure === "required") {
+  if (digits === "" && key === "weightKg") {
     return t("entry.error.weightRequired")
   }
 
-  if (failure === "range") {
-    const { max, min } = limitIn(key, units)
+  const failure = field.check(digits)
 
-    return t("entry.error.range", {
-      max,
-      min,
-      unit: numericFieldConfig(key, units).unit,
-    })
-  }
-
-  return ""
+  return failure
+    ? t("entry.error.range", {
+        max: failure.max,
+        min: failure.min,
+        unit: failure.unit,
+      })
+    : ""
 }
 
 export function validateForm(
@@ -311,53 +211,34 @@ export function validateForm(
   return errors
 }
 
-/**
- * The kg or cm to store for a weight or waist field typed in the account's units.
- * A value the user left as shown keeps the stored one, so saving a note doesn't drift it by the rounding of the shown unit.
- */
-function storedValue(
-  values: FormValues,
-  key: "waistCm" | "weightKg",
-  units: Units,
-  original: Measurement | null,
-): number | null {
-  const typed = getFieldNumber(values, key)
-  const stored = original?.[key] ?? null
-
-  if (typed === null) {
-    return null
-  }
-
-  return stored !== null && toDisplayValue(key, stored, units) === typed
-    ? stored
-    : fromDisplayValue(key, typed, units)
-}
-
 /** Builds the PUT body in kg and cm: an emptied field is sent as null so the stored value is cleared. `original` is the measurement being edited, if any. */
 export function buildMeasurementInput(
   values: FormValues,
   units: Units = METRIC_UNITS,
   original: Measurement | null = null,
 ): MeasurementInput | null {
-  const weightKg = storedValue(values, "weightKg", units, original)
+  // A value left as shown keeps its stored value, so saving a note doesn't drift it by the rounding of the shown unit
+  const stored = (key: NumericFieldKey) =>
+    numericField(key, units).stored(values.digits[key], original?.[key])
+  const weightKg = stored("weightKg")
 
   if (weightKg === null) {
     return null
   }
 
   return {
-    bodyFatPercentage: getFieldNumber(values, "bodyFatPercentage"),
+    bodyFatPercentage: stored("bodyFatPercentage"),
     disposition: values.disposition,
     energy: values.energy,
     alcohol: values.alcohol,
     offProtocol: values.offProtocol,
     sick: values.sick,
     jointPain: recordedJointPain(values.jointPain),
-    musclePercentage: getFieldNumber(values, "musclePercentage"),
+    musclePercentage: stored("musclePercentage"),
     notes: normalizeNotes(values.notes),
-    restingMetabolismKcal: getFieldNumber(values, "restingMetabolismKcal"),
-    sleepHours: getFieldNumber(values, "sleepHours"),
-    waistCm: storedValue(values, "waistCm", units, original),
+    restingMetabolismKcal: stored("restingMetabolismKcal"),
+    sleepHours: stored("sleepHours"),
+    waistCm: stored("waistCm"),
     weightKg,
   }
 }
@@ -368,17 +249,15 @@ export function deriveFromForm(
   heightCm: number | null,
   units: Units = METRIC_UNITS,
 ): MeasurementDerivedValues | null {
-  if (fieldFailure("weightKg", values, units) !== null) {
+  const valid = (key: NumericFieldKey) =>
+    numericField(key, units).check(values.digits[key]) === null
+  const weightKg = valid("weightKg")
+    ? numericField("weightKg", units).stored(values.digits.weightKg, null)
+    : null
+
+  if (weightKg === null) {
     return null
   }
-
-  const typedWeight = getFieldNumber(values, "weightKg")
-
-  if (typedWeight === null) {
-    return null
-  }
-
-  const weightKg = fromDisplayValue("weightKg", typedWeight, units)
 
   return calculateDerivedValues(
     {
@@ -395,8 +274,10 @@ function validPercentage(
   key: "bodyFatPercentage" | "musclePercentage",
   units: Units,
 ): number | null {
-  return fieldFailure(key, values, units) === null
-    ? getFieldNumber(values, key)
+  const field = numericField(key, units)
+
+  return field.check(values.digits[key]) === null
+    ? field.stored(values.digits[key], null)
     : null
 }
 
@@ -410,13 +291,13 @@ export function stepSleepDigits(
   direction: 1 | -1,
   previousHours: number | null,
 ): string {
-  const { decimals } = NUMERIC_FIELDS.sleepHours
+  const sleep = numericField("sleepHours", METRIC_UNITS)
   const { max, min } = MEASUREMENT_LIMITS.sleepHours
-  const current = maskedDigitsToNumber(currentDigits, decimals)
+  const current = sleep.stored(currentDigits, null)
   const next =
     current === null
       ? (previousHours ?? SLEEP_DEFAULT_HOURS)
       : Math.min(max, Math.max(min, current + direction * SLEEP_STEP_HOURS))
 
-  return numberToMaskedDigits(next, decimals)
+  return sleep.digits(next)
 }
