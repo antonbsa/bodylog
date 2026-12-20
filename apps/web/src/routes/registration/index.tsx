@@ -325,7 +325,7 @@ export function RegistrationScreen() {
 
     setWriteSnapshot(data)
     deleteMutation.mutate(
-      { date, id: data.measurement.id },
+      { date },
       {
         onError: (error) => {
           toast.showError(formatApiErrorMessage(language, error))

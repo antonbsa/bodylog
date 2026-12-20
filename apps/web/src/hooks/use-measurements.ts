@@ -4,7 +4,6 @@ import {
   useQuery,
   useQueryClient,
   type InfiniteData,
-  type QueryClient,
 } from "@tanstack/react-query"
 import { useLanguage } from "@/hooks/use-language"
 import { useCallback, useEffect, useMemo } from "react"
@@ -13,13 +12,11 @@ import { formatApiErrorMessage } from "@/lib/error-text"
 import { getWeeklyDashboard } from "@/api/dashboard"
 import { getHistoryWeeks } from "@/api/history"
 import {
-  deleteMeasurement,
   exportMeasurementsCsv,
   getMeasurementByDate,
   importMeasurementsCsv,
   listMeasurements,
   previewMeasurementsCsv,
-  saveMeasurementByDate,
 } from "@/api/measurements"
 import { isNetworkError } from "@/api/client"
 import { useOutboxEntries, useOutboxEntry } from "@/hooks/use-outbox"
@@ -29,7 +26,10 @@ import {
   overlayRecentRecords,
   overlayTrendPoints,
 } from "@/lib/outbox-overlay"
-import { queueDelete, queueSave, shouldQueueWrite } from "@/api/outbox-store"
+import {
+  deleteMeasurementOfDate,
+  saveMeasurementOfDate,
+} from "@/api/measurement-writes"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { getTrends } from "@/api/trends"
 import {
@@ -266,92 +266,23 @@ export function useTrends() {
   return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends, select })
 }
 
-/** Awaits fresh data for what Home reads, so it never mounts on pre-write cache; failed refetches don't throw. */
-async function refreshHomeData(queryClient: QueryClient) {
-  // Invalidation refetches only active queries; Home's queries are inactive while Entry is open.
-  await Promise.all([
-    invalidateMeasurementData(queryClient),
-    ...[queryKeys.dashboard, queryKeys.sevenDays].map((queryKey) =>
-      queryClient.refetchQueries({ exact: true, queryKey, type: "inactive" }),
-    ),
-  ])
-}
-
-/** How a write ended: sent to the server, or kept in the outbox to sync later. */
-export type WriteResult = "queued" | "sent"
-
-/** Saves the record of a date, or queues it when offline; a direct write stays pending until Home's data is fresh. */
+/** Saves the record of a date, or queues it when offline; resolves once Home's data is fresh. */
 export function useSaveMeasurement() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({
-      date,
-      input,
-    }: {
-      date: string
-      input: MeasurementInput
-    }): Promise<WriteResult> => {
-      if (shouldQueueWrite(date)) {
-        await queueSave(queryClient, date, input)
-
-        return "queued"
-      }
-
-      try {
-        await saveMeasurementByDate(date, input)
-      } catch (error) {
-        // The connection dropped under a device that still reported online.
-        if (!isNetworkError(error)) {
-          throw error
-        }
-
-        await queueSave(queryClient, date, input)
-
-        return "queued"
-      }
-
-      await refreshHomeData(queryClient)
-
-      return "sent"
-    },
+    mutationFn: ({ date, input }: { date: string; input: MeasurementInput }) =>
+      saveMeasurementOfDate(queryClient, date, input),
   })
 }
 
-/** Deletes a record, or queues the delete when offline; a direct delete stays pending until Home's data is fresh. */
+/** Deletes the record of a date, or queues the delete when offline; resolves once Home's data is fresh. */
 export function useDeleteMeasurement() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({
-      date,
-      id,
-    }: {
-      date: string
-      id: string
-    }): Promise<WriteResult> => {
-      if (shouldQueueWrite(date)) {
-        await queueDelete(queryClient, date)
-
-        return "queued"
-      }
-
-      try {
-        await deleteMeasurement(id)
-      } catch (error) {
-        if (!isNetworkError(error)) {
-          throw error
-        }
-
-        await queueDelete(queryClient, date)
-
-        return "queued"
-      }
-
-      await refreshHomeData(queryClient)
-
-      return "sent"
-    },
+    mutationFn: ({ date }: { date: string }) =>
+      deleteMeasurementOfDate(queryClient, date),
   })
 }
 
