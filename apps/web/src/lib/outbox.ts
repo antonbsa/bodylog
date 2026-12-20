@@ -33,9 +33,13 @@ export type OutboxStorage = {
 
 const EMPTY: readonly OutboxEntry[] = []
 
+/** The last sync run that ended "done" after sending changes: how many, and when. */
+export type LastSync = { at: number; sent: number }
+
 /** The offline write queue: one entry per date, mirrored to `storage` and observable by the screens. */
 export class Outbox {
   private byDate = new Map<string, OutboxEntry>()
+  private lastSyncRecord: LastSync | null = null
   private listeners = new Set<() => void>()
   private snapshot: readonly OutboxEntry[] = EMPTY
   private storage: OutboxStorage
@@ -68,8 +72,18 @@ export class Outbox {
     return this.syncing
   }
 
-  setSyncing(syncing: boolean) {
+  get lastSync() {
+    return this.lastSyncRecord
+  }
+
+  /** `lastSync` lands in the same publish as the end of the run, so the UI never sees a gap between Syncing and Synced. */
+  setSyncing(syncing: boolean, lastSync?: LastSync) {
     this.syncing = syncing
+
+    if (lastSync) {
+      this.lastSyncRecord = lastSync
+    }
+
     this.publish()
   }
 

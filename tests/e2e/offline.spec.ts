@@ -54,7 +54,7 @@ test("opens offline after one online load, still signed in", async ({
 
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0)
-  await expect(page.getByText("You're offline.")).toBeVisible()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("Offline")
 })
 
 test("a cold open with nothing stored shows No connection and retries", async ({

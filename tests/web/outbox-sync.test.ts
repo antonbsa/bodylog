@@ -242,3 +242,36 @@ describe("outbox sync", () => {
     })
   })
 })
+
+describe("outbox last sync", () => {
+  it("records how many changes a done run sent", async () => {
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+    await outbox.queueSave("u1", "2026-06-11", { weightKg: 81 }, null)
+
+    expect(outbox.lastSync).toBeNull()
+    expect(await sync("u1")).toBe("done")
+    expect(outbox.lastSync).toEqual({ at: expect.any(Number), sent: 2 })
+    expect(outbox.isSyncing).toBe(false)
+  })
+
+  it("leaves it alone when a done run sent nothing", async () => {
+    expect(await sync("u1")).toBe("done")
+    expect(outbox.lastSync).toBeNull()
+  })
+
+  it("leaves it alone when the run stops to retry later", async () => {
+    gateway.save.mockRejectedValue(apiError(new InternalServerError()))
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+
+    expect(await sync("u1")).toBe("retry-later")
+    expect(outbox.lastSync).toBeNull()
+  })
+
+  it("leaves it alone when the session is unauthorized", async () => {
+    gateway.save.mockRejectedValue(apiError(new UnauthorizedError()))
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+
+    expect(await sync("u1")).toBe("unauthorized")
+    expect(outbox.lastSync).toBeNull()
+  })
+})

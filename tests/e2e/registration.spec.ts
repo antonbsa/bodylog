@@ -776,7 +776,10 @@ test("saving offline queues the change and sends it on reconnect", async ({
     page.locator("[data-slot=toast]").getByText(/saved on this device/),
   ).toBeVisible()
   await expect(page).toHaveURL("/")
-  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("Offline")
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText(
+    "1 change on this device",
+  )
   expect(state.puts).toEqual([])
 
   await context.setOffline(false)
@@ -787,7 +790,13 @@ test("saving offline queues the change and sends it on reconnect", async ({
     body: { weightKg: 72.5 },
     date: "2026-06-10",
   })
-  await expect(page.getByText("1 change waiting to sync")).toHaveCount(0)
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("Synced")
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText(
+    "1 change saved",
+  )
+  await expect(page.getByText("Synced", { exact: true })).toHaveCount(0, {
+    timeout: 6000,
+  })
 })
 
 test("two offline saves of a date leave one queued write", async ({ page }) => {
@@ -798,14 +807,14 @@ test("two offline saves of a date leave one queued write", async ({ page }) => {
   net.offline = true
   await field(page, "Weight").pressSequentially("725")
   await page.getByRole("button", { name: "Save" }).click()
-  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
 
   await openEntry(page, "2026-06-10")
   await expect(field(page, "Weight")).toHaveValue("72.5")
   await clearField(page, "Weight")
   await field(page, "Weight").pressSequentially("731")
   await page.getByRole("button", { name: "Update" }).click()
-  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
 
   net.offline = false
   await page.evaluate(() => window.dispatchEvent(new Event("online")))
@@ -826,7 +835,7 @@ test("a record that changed on the server is not overwritten by a queued save", 
   await clearField(page, "Weight")
   await field(page, "Weight").pressSequentially("700")
   await page.getByRole("button", { name: "Update" }).click()
-  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
 
   records[0] = { ...records[0], updatedAt: "2026-06-11T09:00:00.000Z" }
   net.offline = false
@@ -850,7 +859,7 @@ test("deleting offline queues the delete and sends it on reconnect", async ({
   await page.getByRole("button", { name: "Delete measurement" }).click()
   await page.getByRole("button", { name: "Delete", exact: true }).click()
 
-  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
   expect(state.deletedIds).toEqual([])
 
   net.offline = false

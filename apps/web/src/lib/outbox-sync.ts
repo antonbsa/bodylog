@@ -91,6 +91,9 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
   async function run(userId: string, hooks: SyncHooks): Promise<SyncOutcome> {
     outbox.setSyncing(true)
 
+    let sent = 0
+    let outcome: SyncOutcome = "retry-later"
+
     try {
       for (const entry of outbox.getSnapshot()) {
         if (entry.userId !== userId || entry.status !== "pending") {
@@ -100,7 +103,9 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
         const verdict = await sendOne(entry, gateway)
 
         if (verdict.kind === "stop") {
-          return verdict.outcome
+          outcome = verdict.outcome
+
+          return outcome
         }
 
         if (verdict.kind === "failed") {
@@ -125,12 +130,18 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
           )
         }
 
+        sent += 1
         hooks.onSent?.(entry, verdict.measurement)
       }
 
-      return "done"
+      outcome = "done"
+
+      return outcome
     } finally {
-      outbox.setSyncing(false)
+      outbox.setSyncing(
+        false,
+        outcome === "done" && sent > 0 ? { at: Date.now(), sent } : undefined,
+      )
     }
   }
 

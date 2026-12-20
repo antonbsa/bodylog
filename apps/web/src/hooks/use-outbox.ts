@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from "react"
 
 import { outbox } from "@/api/outbox-store"
 import { useSessionUser } from "@/hooks/use-session-user"
-import type { OutboxEntry } from "@/lib/outbox"
+import type { LastSync, OutboxEntry } from "@/lib/outbox"
 
 /** The signed-in user's queued changes, oldest date first; stable between changes. */
 export function useOutboxEntries(): readonly OutboxEntry[] {
@@ -27,4 +27,9 @@ export function useQueuedChangeCount(): number {
 
 export function useIsSyncing(): boolean {
   return useSyncExternalStore(outbox.subscribe, () => outbox.isSyncing)
+}
+
+/** The last run that sent changes and ended "done"; null until one does. */
+export function useLastSync(): LastSync | null {
+  return useSyncExternalStore(outbox.subscribe, () => outbox.lastSync)
 }

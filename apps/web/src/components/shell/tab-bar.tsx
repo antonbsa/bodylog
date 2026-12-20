@@ -8,6 +8,7 @@ import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { useQuery } from "@tanstack/react-query"
 import { NavLink, useLocation } from "react-router"
 
+import { SyncStrip } from "@/components/shell/sync-strip"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/hooks/use-language"
 import { lookupQuery } from "@/hooks/use-measurements"
@@ -88,6 +89,7 @@ export function TabBar() {
       data-slot="tab-bar"
       ref={barRef}
     >
+      <SyncStrip />
       <nav
         aria-label={t("nav.main")}
         className="mx-auto grid max-w-form grid-cols-5 items-center px-safe-2 py-2"
