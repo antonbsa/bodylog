@@ -151,16 +151,23 @@ export function secondaryTargets(units: Units = METRIC_UNITS) {
 
 export const SECONDARY_TARGETS = secondaryTargets()
 
-/** The kg or cm a field's typed digits stand for; null while empty. */
+/** The kg or cm a field's typed digits stand for; null while empty. A value left as shown keeps its stored `original`, so saving another field doesn't drift it by the rounding of the shown unit. */
 function storedFromDigits(
   digits: string,
   decimals: number,
   key: string,
   units: Units,
+  original: number | null | undefined = null,
 ): number | null {
   const typed = maskedDigitsToNumber(digits, decimals)
 
-  return typed === null ? null : fromDisplayValue(key, typed, units)
+  if (typed === null) {
+    return null
+  }
+
+  return original != null && toDisplayValue(key, original, units) === typed
+    ? original
+    : fromDisplayValue(key, typed, units)
 }
 
 /** The digits that show a stored kg or cm value in the account's units. */
@@ -278,6 +285,20 @@ export function setPaceChoice(
   return { ...state, paceChoice }
 }
 
+/** The saved goal the form edits; its stored targets are what a field left as shown keeps. */
+type SavedGoal = Pick<Goal, "deadline" | "startDate"> &
+  Partial<
+    Pick<
+      Goal,
+      | "targetBodyFatPercentage"
+      | "targetMusclePercentage"
+      | "targetWaistCm"
+      | "targetWeightKg"
+      | "toleranceKg"
+      | "weeklyRateKg"
+    >
+  >
+
 /** What the form checks beyond the domain: a deadline pace chosen with no date, which the domain sees as unset. */
 type GoalFormOnlyFailure = {
   code: "GOAL_DEADLINE_REQUIRED"
@@ -297,7 +318,7 @@ export function validateGoalForm(
   today: string,
   startReference: GoalMetricValues | null = null,
   minStart: GoalStartBound | null = null,
-  saved: Pick<Goal, "deadline" | "startDate"> | null = null,
+  saved: SavedGoal | null = null,
   units: Units = METRIC_UNITS,
 ): GoalFormValidation {
   const draft: Record<string, unknown> = {
@@ -306,12 +327,14 @@ export function validateGoalForm(
       goalWeightField(units).decimals,
       "weightKg",
       units,
+      saved?.targetWeightKg,
     ),
     toleranceKg: storedFromDigits(
       state.toleranceDigits,
       goalToleranceField(units).decimals,
       "weightKg",
       units,
+      saved?.toleranceKg,
     ),
     type: state.type,
   }
@@ -333,6 +356,7 @@ export function validateGoalForm(
         goalRateField(units).decimals,
         "weightKg",
         units,
+        saved?.weeklyRateKg,
       ) ?? 0
   }
 
@@ -342,6 +366,7 @@ export function validateGoalForm(
       field.decimals,
       key,
       units,
+      saved?.[goalField],
     )
   }
 

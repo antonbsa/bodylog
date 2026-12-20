@@ -228,6 +228,46 @@ describe("start date", () => {
     ).toMatchObject({ ok: true, value: { deadline: "2026-06-05" } })
   })
 
+  it("keeps the stored kg and cm of a target left as shown in an lb/in account", () => {
+    const units = { length: "in", weight: "lb" } as const
+    const saved = goal({
+      targetWaistCm: 90,
+      targetWeightKg: 80,
+      weeklyRateKg: 0.47,
+    })
+    const edited = goalToForm(saved, units)
+
+    expect(
+      validateGoalForm(edited, TODAY, null, null, saved, units),
+    ).toMatchObject({
+      ok: true,
+      value: { targetWaistCm: 90, targetWeightKg: 80, weeklyRateKg: 0.47 },
+    })
+  })
+
+  it("keeps the stored tolerance of a Maintain goal left as shown in an lb account", () => {
+    const units = { length: "cm", weight: "lb" } as const
+    const saved = goal({
+      targetWeightKg: 80,
+      toleranceKg: 1.3,
+      type: "maintain",
+    })
+
+    expect(
+      validateGoalForm(
+        goalToForm(saved, units),
+        TODAY,
+        null,
+        null,
+        saved,
+        units,
+      ),
+    ).toMatchObject({
+      ok: true,
+      value: { targetWeightKg: 80, toleranceKg: 1.3 },
+    })
+  })
+
   it("warns about a new phase only when the targets change and the start moves later", () => {
     const active = goal({ startDate: "2026-06-01" })
     const hint = (overrides: Partial<GoalFormState>) =>

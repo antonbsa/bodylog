@@ -10,6 +10,10 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - Body fat, muscle and waist goals appear as tiles with a small gauge that shows whether you are behind, on pace or ahead.
 - An info button on the Home card explains how to read it with your own numbers, including how much variation each goal accepts.
 
+### Fixed
+
+- In an account that shows pounds or inches, editing a goal (for example to add a deadline) no longer nudges its target weight, tolerance, pace or waist target by a rounding step.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
