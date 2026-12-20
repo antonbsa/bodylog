@@ -51,12 +51,22 @@ export function SyncStrip() {
     syncing,
   })
 
+  // Keeps the last content on screen while the strip collapses.
+  const [shown, setShown] = useState(state)
+
+  if (state && (state.kind !== shown?.kind || state.count !== shown.count)) {
+    setShown(state)
+  }
+
+  const open = state !== null
+  const display = state ?? shown
+
   let word = ""
   let detail = ""
   let icon = null
 
-  if (state) {
-    const { count, kind } = state
+  if (display) {
+    const { count, kind } = display
 
     if (kind === "offline") {
       word = t("sync.strip.offline")
@@ -88,30 +98,37 @@ export function SyncStrip() {
 
   return (
     // The status region stays mounted so screen readers pick up its updates.
-    <div data-slot="sync-strip" role="status">
-      {state ? (
-        <div
-          className={cn(
-            "text-xs",
-            state.kind === "synced"
-              ? "bg-success-muted text-success"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
+    // It floats above the bar instead of growing it, so the bar keeps its size and background while the strip slides up from the bar edge, clipped so it never draws over the bar.
+    <div
+      aria-hidden={!open}
+      className="pointer-events-none absolute inset-x-0 bottom-full overflow-hidden"
+      data-slot="sync-strip"
+      role="status"
+    >
+      <div
+        className={cn(
+          "text-xs transition duration-200 motion-reduce:transition-none",
+          open ? "opacity-100" : "translate-y-full opacity-0",
+          display?.kind === "synced"
+            ? "bg-success-muted text-success"
+            : "bg-muted text-muted-foreground",
+        )}
+      >
+        {display ? (
           <p className="mx-auto flex max-w-form items-center gap-2 px-gutter py-2">
             {icon}
             <span
               className={cn(
                 "font-semibold",
-                state.kind !== "synced" && "text-foreground",
+                display.kind !== "synced" && "text-foreground",
               )}
             >
               {word}
             </span>
             <span className="ml-auto text-right">{detail}</span>
           </p>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -85,7 +85,7 @@ export function TabBar() {
   return (
     // In flow, not fixed: the content above scrolls and the bar stays put.
     <div
-      className="flex-none border-t border-border bg-background pb-safe"
+      className="relative flex-none border-t border-border bg-background pb-safe"
       data-slot="tab-bar"
       ref={barRef}
     >
