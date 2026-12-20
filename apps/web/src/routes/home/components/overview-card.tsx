@@ -111,14 +111,14 @@ function TrackBar({
             : { left: 0, width: percent(track.position) }
         }
       />
-      {track.kind === "path" && track.expected !== null ? (
+      {track.kind === "path" && track.window !== null ? (
         <div
-          className={cn(
-            "absolute -top-1 -translate-x-1/2 border-l-2 border-foreground/60",
-            sizeClass.tick,
-          )}
+          className="absolute -inset-y-1 rounded-sm bg-foreground/15"
           data-slot="overview-expected"
-          style={{ left: percent(track.expected) }}
+          style={{
+            left: percent(track.window.left),
+            width: percent(track.window.width),
+          }}
         />
       ) : null}
       <div

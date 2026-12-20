@@ -430,6 +430,8 @@
   "overview.setGoal": "Set a goal",
   "overview.goalTarget": "Goal {target}",
   "overview.remaining": "{value} {unit} to go",
+  "overview.remainingIn_one": "{value} {unit} to go in {count} day",
+  "overview.remainingIn_other": "{value} {unit} to go in {count} days",
   "overview.target.max": "max. {value}",
   "overview.target.min": "min. {value}",
   "overview.target.reach": "→ {value}",

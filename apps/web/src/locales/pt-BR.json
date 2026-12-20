@@ -431,6 +431,8 @@
   "overview.setGoal": "Definir meta",
   "overview.goalTarget": "Meta {target}",
   "overview.remaining": "Faltam {value} {unit}",
+  "overview.remainingIn_one": "Faltam {value} {unit} em {count} dia",
+  "overview.remainingIn_other": "Faltam {value} {unit} em {count} dias",
   "overview.target.max": "máx. {value}",
   "overview.target.min": "mín. {value}",
   "overview.target.reach": "→ {value}",
