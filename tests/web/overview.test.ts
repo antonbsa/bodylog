@@ -603,10 +603,10 @@ describe("buildOverview", () => {
   })
 
   it("states every targeted metric's accepted variation, whatever the goal's shape", () => {
-    const slack = (overrides: Partial<Goal>, extra: object = {}) => {
+    const slack = (overrides: Partial<Goal>) => {
       const overview = buildOverview(
         "en",
-        [record(76, { bodyFatPercentage: 18, waistCm: 80, ...extra })],
+        [record(76, { bodyFatPercentage: 18, waistCm: 80 })],
         goal(overrides),
         TODAY,
       )
@@ -622,15 +622,15 @@ describe("buildOverview", () => {
         targetWaistCm: 82,
       }),
     ).toEqual([
-      "± 0.3 kg around the value expected for today",
-      "± 0.3 p.p. around the value expected for today",
-      "no slack: it started within the limit and only has to stay there",
+      { amount: "± 0.3 kg", kind: "pace" },
+      { amount: "± 0.3 p.p.", kind: "pace" },
+      { amount: null, kind: "limit" },
     ])
     expect(slack({ deadline: null })).toEqual([
-      "no slack: without a deadline there is no pace, only the distance",
+      { amount: null, kind: "noPace" },
     ])
     expect(slack({ deadline: null, weeklyRateKg: 0.5 })).toEqual([
-      "± 0.3 kg around the value expected for today",
+      { amount: "± 0.3 kg", kind: "pace" },
     ])
     expect(
       slack({
@@ -641,12 +641,12 @@ describe("buildOverview", () => {
         type: "maintain",
       }),
     ).toEqual([
-      "± 1.0 kg around the target, your tolerance",
-      "± 0.5 cm past the limit still counts as in range",
+      { amount: "± 1.0 kg", kind: "tolerance" },
+      { amount: "± 0.5 cm", kind: "eased" },
     ])
     expect(
       slack({ deadline: null, targetWeightKg: 75, type: "maintain" }),
-    ).toEqual(["no tolerance set: only the distance to the target"])
+    ).toEqual([{ amount: null, kind: "none" }])
     expect(buildOverview("en", [record(76)], null, TODAY).weight.slack).toBe(
       null,
     )
@@ -658,6 +658,6 @@ describe("buildOverview", () => {
       weight: "lb",
     })
 
-    expect(weight.slack).toBe("± 0,7 lb em torno do valor esperado para hoje")
+    expect(weight.slack).toEqual({ amount: "± 0,7 lb", kind: "pace" })
   })
 })

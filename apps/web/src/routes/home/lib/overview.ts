@@ -51,6 +51,18 @@ const BAND_SPAN = 3
 /** Margins either side of the window on the pace-only gauge, so the window fills its middle third. */
 const PACE_SPAN = 3
 
+/** What a metric's accepted variation is measured from, in the order the legend lists them: today's expected value, Manter's tolerance around the target, the margin a Manter limit is eased by, or why there is none. */
+export const OVERVIEW_SLACK_KINDS = [
+  "pace",
+  "tolerance",
+  "eased",
+  "limit",
+  "noPace",
+  "none",
+] as const
+
+export type OverviewSlackKind = (typeof OVERVIEW_SLACK_KINDS)[number]
+
 export type OverviewRow = {
   /** Formatted 7-day average, or the dash when the window has no value. */
   average: string
@@ -58,8 +70,8 @@ export type OverviewRow = {
   metric: GoalMetric
   /** "X unit to go"; null once reached and for maintain bands. */
   remaining: string | null
-  /** How far from the reference the average may drift and still count as on pace or in range, in words; null without a goal target. */
-  slack: string | null
+  /** How far the average may drift and still count as on pace or in range, by what it is measured from; `amount` ("± 0.3 kg") is null for the kinds without slack. Null without a goal target. */
+  slack: { kind: OverviewSlackKind; amount: string | null } | null
   /** "X unit to go in N days" while a deadline is still ahead; null otherwise. */
   remainingIn: string | null
   /** Where the average sits on the pace-only gauge (0 to 1, the window being the middle third); null without a pace status. */
@@ -253,36 +265,35 @@ function buildTargetLabel(
 
 /** The accepted variation of a targeted metric for every goal shape: the margin around today's expected value, Manter's band, or none when the metric has no pace. */
 function buildSlack(
-  language: Language,
   config: CatalogEntry,
   show: ShowValue,
   metric: GoalMetric,
   goal: Goal,
-): string {
-  const t = translatorFor(language)
+): NonNullable<OverviewRow["slack"]> {
   const amount = (value: number) => `± ${show(value)} ${config.changeUnit}`
 
   if (goal.type === "maintain") {
     const range = maintainRange(goal, metric)
 
     if (!range) {
-      return t("overview.slack.none")
+      return { amount: null, kind: "none" }
     }
 
-    return metric === "weight"
-      ? t("overview.slack.tolerance", { value: amount(range.margin) })
-      : t("overview.slack.eased", { value: amount(range.margin) })
+    return {
+      amount: amount(range.margin),
+      kind: metric === "weight" ? "tolerance" : "eased",
+    }
   }
 
   if (metric !== "weight" && startsWithinLimit(goal, metric)) {
-    return t("overview.slack.limit")
+    return { amount: null, kind: "limit" }
   }
 
   if (!effectiveDeadline(goal)) {
-    return t("overview.slack.noPace")
+    return { amount: null, kind: "noPace" }
   }
 
-  return t("overview.slack.pace", { value: amount(GOAL_MARGIN[metric]) })
+  return { amount: amount(GOAL_MARGIN[metric]), kind: "pace" }
 }
 
 /** Pace-only gauge: the window is the middle third, behind to its left and ahead to its right, a third of the way per margin on each side. */
@@ -366,9 +377,7 @@ function buildRow(
         ? buildPace(goal, metric, current, expected)
         : null,
     slack:
-      goal && target !== null
-        ? buildSlack(language, config, show, metric, goal)
-        : null,
+      goal && target !== null ? buildSlack(config, show, metric, goal) : null,
     status:
       status && labelKey
         ? { kind: status, label: t(labelKey), tone: getStatusTone(status) }

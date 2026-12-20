@@ -15,7 +15,11 @@ import { useLanguage } from "@/hooks/use-language"
 import type { GoalStatusKind } from "@contracts/goals"
 import { getStatusTone } from "@/lib/goal-tone"
 import type { MessageKey } from "@/lib/language"
-import type { OverviewLegend, OverviewRow } from "@/routes/home/lib/overview"
+import {
+  OVERVIEW_SLACK_KINDS,
+  type OverviewLegend,
+  type OverviewRow,
+} from "@/routes/home/lib/overview"
 import {
   StatusPill,
   TrackBar,
@@ -124,7 +128,7 @@ export function OverviewLegendDialog({
           <Info aria-hidden size={20} weight="bold" />
         </button>
       </DialogTrigger>
-      <DialogContent className="max-w-dialog-wide gap-6">
+      <DialogContent className="flex max-w-dialog-wide flex-col overflow-y-hidden">
         <DialogHeader>
           <DialogTitle>{t("overview.legend.title")}</DialogTitle>
           <DialogDescription>
@@ -132,82 +136,101 @@ export function OverviewLegendDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {track ? (
-          <>
-            <div className="grid gap-2">
-              <div aria-hidden className="relative h-4">
+        <div className="-mr-6 grid min-h-0 flex-1 gap-6 overflow-y-auto pr-6">
+          {track ? (
+            <>
+              <div className="grid gap-2">
+                <div aria-hidden className="relative h-4">
+                  {pins.map((pin) => (
+                    <span
+                      className="absolute top-0 -translate-x-1/2"
+                      key={pin.n}
+                      style={{ left: `${pin.at * 100}%` }}
+                    >
+                      <Callout n={pin.n} />
+                    </span>
+                  ))}
+                </div>
+                <TrackBar
+                  tone={weight.status?.tone ?? "neutral"}
+                  track={track}
+                />
+                <div className="mt-1">
+                  <TrackEnds from={track.from} to={track.to} />
+                </div>
+              </div>
+
+              <ol className="grid gap-2">
                 {pins.map((pin) => (
-                  <span
-                    className="absolute top-0 -translate-x-1/2"
-                    key={pin.n}
-                    style={{ left: `${pin.at * 100}%` }}
-                  >
+                  <li className="flex gap-2" key={pin.n}>
                     <Callout n={pin.n} />
-                  </span>
+                    <span>{pin.text}</span>
+                  </li>
                 ))}
-              </div>
-              <TrackBar tone={weight.status?.tone ?? "neutral"} track={track} />
-              <div className="mt-1">
-                <TrackEnds from={track.from} to={track.to} />
-              </div>
+              </ol>
+            </>
+          ) : null}
+
+          {track?.window ? (
+            <div className="grid gap-2 border-t border-border pt-4">
+              <p className="font-medium">{t("overview.legend.compare")}</p>
+              <ul className="grid gap-2">
+                {(Object.keys(LEGEND_STATUSES) as LegendStatus[]).map(
+                  (kind) => (
+                    <li className="flex items-center gap-2" key={kind}>
+                      <StatusPill
+                        kind={kind}
+                        label={t(LEGEND_STATUSES[kind].label)}
+                        tone={getStatusTone(kind)}
+                      />
+                      <span className="text-muted-foreground">
+                        {t(LEGEND_STATUSES[kind].meaning)}
+                      </span>
+                    </li>
+                  ),
+                )}
+              </ul>
             </div>
+          ) : null}
 
-            <ol className="grid gap-2">
-              {pins.map((pin) => (
-                <li className="flex gap-2" key={pin.n}>
-                  <Callout n={pin.n} />
-                  <span>{pin.text}</span>
-                </li>
-              ))}
-            </ol>
-          </>
-        ) : null}
-
-        {track?.window ? (
           <div className="grid gap-2 border-t border-border pt-4">
-            <p className="font-medium">{t("overview.legend.compare")}</p>
-            <ul className="grid gap-2">
-              {(Object.keys(LEGEND_STATUSES) as LegendStatus[]).map((kind) => (
-                <li className="flex items-center gap-2" key={kind}>
-                  <StatusPill
-                    kind={kind}
-                    label={t(LEGEND_STATUSES[kind].label)}
-                    tone={getStatusTone(kind)}
-                  />
-                  <span className="text-muted-foreground">
-                    {t(LEGEND_STATUSES[kind].meaning)}
-                  </span>
-                </li>
-              ))}
+            <p className="font-medium">{t("overview.legend.slack")}</p>
+            <ul className="grid gap-3" data-slot="overview-slack">
+              {OVERVIEW_SLACK_KINDS.map((kind) => {
+                const group = rows.filter((row) => row.slack?.kind === kind)
+
+                return group.length > 0 ? (
+                  <li className="grid gap-1" key={kind}>
+                    <span className="text-muted-foreground">
+                      {t(`overview.slack.${kind}`)}
+                    </span>
+                    <span className="tabular-nums">
+                      {group
+                        .map((row) =>
+                          row.slack?.amount
+                            ? `${row.label} ${row.slack.amount}`
+                            : row.label,
+                        )
+                        .join(" · ")}
+                    </span>
+                  </li>
+                ) : null
+              })}
             </ul>
           </div>
-        ) : null}
 
-        <div className="grid gap-2 border-t border-border pt-4">
-          <p className="font-medium">{t("overview.legend.slack")}</p>
-          <ul className="grid gap-2" data-slot="overview-slack">
-            {rows.map((row) =>
-              row.slack ? (
-                <li key={row.metric}>
-                  <span className="font-medium">{row.label}</span>{" "}
-                  <span className="text-muted-foreground">{row.slack}</span>
-                </li>
-              ) : null,
-            )}
-          </ul>
+          {hasSecondary ? (
+            <div className="grid gap-2 border-t border-border pt-4">
+              <p className="font-medium">{t("overview.legend.secondary")}</p>
+              <p className="text-muted-foreground">
+                {t("overview.legend.gauge")}
+              </p>
+              <p className="text-muted-foreground">
+                {t("overview.legend.limit")}
+              </p>
+            </div>
+          ) : null}
         </div>
-
-        {hasSecondary ? (
-          <div className="grid gap-2 border-t border-border pt-4">
-            <p className="font-medium">{t("overview.legend.secondary")}</p>
-            <p className="text-muted-foreground">
-              {t("overview.legend.gauge")}
-            </p>
-            <p className="text-muted-foreground">
-              {t("overview.legend.limit")}
-            </p>
-          </div>
-        ) : null}
 
         <DialogFooter>
           <DialogClose asChild>
