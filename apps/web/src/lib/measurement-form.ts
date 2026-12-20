@@ -5,7 +5,7 @@ import {
   normalizeNotes,
 } from "@domain/measurement"
 import type { Translate } from "@/lib/language"
-import { numericField } from "@/lib/numeric-field"
+import { numericField, type NumericFieldFailure } from "@/lib/numeric-field"
 import { METRIC_UNITS, type Units } from "@/lib/units"
 import type {
   JointKey,
@@ -69,8 +69,6 @@ export type FormValues = {
   jointPain: JointPainInput
   notes: string
 }
-
-export type FormErrors = Partial<Record<NumericFieldKey, string>>
 
 const SLEEP_STEP_HOURS = 0.5
 const SLEEP_DEFAULT_HOURS = 7
@@ -168,47 +166,51 @@ export function pickedJoints(jointPain: JointPainInput): JointKey[] {
   return JOINT_KEYS.filter((joint) => joint in jointPain)
 }
 
-/** Returns the error message for a field, or an empty string when it is valid. */
+/** Why a field is invalid; the screen turns it into text with `formErrorMessage`. */
+export type FormError = { code: "weightRequired" } | NumericFieldFailure
+
+export type FormErrors = Partial<Record<NumericFieldKey, FormError>>
+
+/** The error of a field, or null when it is valid. */
 export function validateField(
   key: NumericFieldKey,
   values: FormValues,
-  t: Translate,
   units: Units = METRIC_UNITS,
-): string {
-  const field = numericField(key, units)
+): FormError | null {
   const digits = values.digits[key]
 
   if (digits === "" && key === "weightKg") {
-    return t("entry.error.weightRequired")
+    return { code: "weightRequired" }
   }
 
-  const failure = field.check(digits)
-
-  return failure
-    ? t("entry.error.range", {
-        max: failure.max,
-        min: failure.min,
-        unit: failure.unit,
-      })
-    : ""
+  return numericField(key, units).check(digits)
 }
 
 export function validateForm(
   values: FormValues,
-  t: Translate,
   units: Units = METRIC_UNITS,
 ): FormErrors {
   const errors: FormErrors = {}
 
   for (const key of NUMERIC_FIELD_ORDER) {
-    const message = validateField(key, values, t, units)
+    const error = validateField(key, values, units)
 
-    if (message) {
-      errors[key] = message
+    if (error) {
+      errors[key] = error
     }
   }
 
   return errors
+}
+
+export function formErrorMessage(error: FormError, t: Translate): string {
+  return error.code === "weightRequired"
+    ? t("entry.error.weightRequired")
+    : t("entry.error.range", {
+        max: error.max,
+        min: error.min,
+        unit: error.unit,
+      })
 }
 
 /** Builds the PUT body in kg and cm: an emptied field is sent as null so the stored value is cleared. `original` is the measurement being edited, if any. */

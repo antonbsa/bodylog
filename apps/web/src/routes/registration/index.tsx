@@ -1,5 +1,5 @@
 import type { Language, OptionalMeasurementField } from "@contracts/auth"
-import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react"
+import { useEffect, useRef, useState, type SubmitEvent } from "react"
 import { useLanguage } from "@/hooks/use-language"
 import { useLocation, useSearchParams } from "react-router"
 import { CloudSlash } from "@phosphor-icons/react/dist/csr/CloudSlash"
@@ -39,19 +39,19 @@ import {
   getTodayIsoDate,
   isPastOrTodayIsoDate,
 } from "@/lib/date-format"
+import { formErrorMessage, type NumericFieldKey } from "@/lib/measurement-form"
 import {
-  EMPTY_FORM,
-  NUMERIC_FIELD_ORDER,
-  buildMeasurementInput,
-  deriveFromForm,
-  formFromMeasurement,
-  isSameForm,
-  nextFieldToFocus,
-  stepSleepDigits,
-  validateForm,
-  type FormValues,
-  type NumericFieldKey,
-} from "@/lib/measurement-form"
+  EMPTY_DRAFT,
+  blurField,
+  derivedFromDraft,
+  editDigits,
+  isDirty as isDraftDirty,
+  setFields,
+  stepSleep,
+  submitDraft,
+  syncDraft,
+  visibleErrors,
+} from "@/routes/registration/lib/entry-draft"
 import {
   enabledMeasurementFields,
   isFieldVisible,
@@ -125,19 +125,14 @@ export function RegistrationScreen() {
   const data = writeSnapshot ?? liveData
   const toast = useToast()
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
-  const [form, setForm] = useState<FormValues>(EMPTY_FORM)
-  const [touched, setTouched] = useState<
-    Partial<Record<NumericFieldKey, true>>
-  >({})
-  const [showAllErrors, setShowAllErrors] = useState(false)
+  const [draft, setDraft] = useState(EMPTY_DRAFT)
+  const form = draft.form
   const saveMutation = useSaveMeasurement()
   const deleteMutation = useDeleteMeasurement()
   const isSubmitting = saveMutation.isPending
   const isDeleting = deleteMutation.isPending
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [syncedData, setSyncedData] = useState<RegistrationData | null>(null)
   const footerRef = useRef<HTMLElement | null>(null)
-  const changedFields = useRef<Set<NumericFieldKey>>(new Set())
   const inputRefs = useRef<
     Partial<Record<NumericFieldKey, HTMLInputElement | null>>
   >({})
@@ -151,41 +146,21 @@ export function RegistrationScreen() {
     return () => document.documentElement.classList.remove("reg-page")
   }, [])
 
-  // Reset before paint when another date's data arrives (or loads), so its values never show;
-  // a background refetch of the same date resets only a pristine form, never edits in progress.
-  if (data !== syncedData) {
-    const isSameDate =
-      data !== null && syncedData !== null && data.date === syncedData.date
-    const hasEdits =
-      syncedData !== null &&
-      !isSameForm(form, formFromMeasurement(syncedData.measurement, units))
-
-    setSyncedData(data)
-
-    if (!isSameDate || !hasEdits) {
-      setForm(formFromMeasurement(data?.measurement ?? null, units))
-      setTouched({})
-      changedFields.current.clear()
-      setShowAllErrors(false)
-    }
+  // Synced before paint, so another date's values never show.
+  if (data !== draft.base) {
+    setDraft(syncDraft(draft, data, units))
   }
 
-  const baseline = useMemo(
-    () => formFromMeasurement(data?.measurement ?? null, units),
-    [data, units],
-  )
-  const isDirty = data !== null && !isSameForm(form, baseline)
+  const isDirty = data !== null && isDraftDirty(draft, units)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
   useUnsavedEditsFlag(isDirty && !isSubmitting && !isDeleting)
   const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
-  const errors = validateForm(form, t, units)
+  const errors = visibleErrors(draft, units)
   const previous = data?.previous ?? null
   const showDerived = isEditing
-  const derived = isEditing
-    ? deriveFromForm(form, data?.heightCm ?? null, units)
-    : null
+  const derived = derivedFromDraft(draft, data?.heightCm ?? null, units)
 
   // The stored record decides, so a field doesn't vanish while its value is being cleared.
   const isShown = (key: OptionalMeasurementField | "weightKg") =>
@@ -202,28 +177,13 @@ export function RegistrationScreen() {
   const showNotes = isShown("notes")
   const showJointPain = isShown("jointPain")
 
-  function visibleError(key: NumericFieldKey): string {
-    return touched[key] || showAllErrors ? (errors[key] ?? "") : ""
-  }
-
   function updateDigits(key: NumericFieldKey, digits: string) {
-    changedFields.current.add(key)
-    setForm((current) => ({
-      ...current,
-      digits: { ...current.digits, [key]: digits },
-    }))
+    const edit = editDigits(draft, key, digits, isShown)
 
-    // Focus moves inside the input event so the iOS keyboard stays open; the blur then marks `key` touched.
-    const next = nextFieldToFocus(
-      key,
-      form.digits[key],
-      digits,
-      !touched[key],
-      isShown,
-    )
+    setDraft(edit.draft)
 
-    if (next) {
-      inputRefs.current[next]?.focus()
+    if (edit.focus) {
+      inputRefs.current[edit.focus]?.focus()
     }
   }
 
@@ -257,18 +217,13 @@ export function RegistrationScreen() {
     return {
       config: numericField(key, units).input,
       digits: form.digits[key],
-      error: visibleError(key),
+      error: errors[key] ? formErrorMessage(errors[key], t) : "",
       hint: formatPreviousValue(language, t, previous, key, units),
       id: `field-${key}`,
       inputRef: (element: HTMLInputElement | null) => {
         inputRefs.current[key] = element
       },
-      onBlur: () => {
-        // Leaving an untouched field shows nothing; once shown, an error stays live while retyping.
-        if (changedFields.current.has(key)) {
-          setTouched((current) => ({ ...current, [key]: true }))
-        }
-      },
+      onBlur: () => setDraft((current) => blurField(current, key)),
       onDigitsChange: (digits: string) => updateDigits(key, digits),
     }
   }
@@ -280,27 +235,21 @@ export function RegistrationScreen() {
       return
     }
 
-    setShowAllErrors(true)
+    const result = submitDraft(draft, units)
 
-    const firstInvalid = NUMERIC_FIELD_ORDER.find((key) => errors[key])
+    setDraft(result.draft)
 
-    if (firstInvalid) {
-      const input = inputRefs.current[firstInvalid]
+    if (result.kind === "invalid") {
+      const input = inputRefs.current[result.firstInvalid]
 
       input?.focus()
       input?.scrollIntoView({ block: "center" })
       return
     }
 
-    const input = buildMeasurementInput(form, units, data?.measurement ?? null)
-
-    if (!input) {
-      return
-    }
-
     setWriteSnapshot(data)
     saveMutation.mutate(
-      { date, input },
+      { date, input: result.input },
       {
         onError: (error) => {
           toast.showError(formatApiErrorMessage(language, error))
@@ -504,18 +453,13 @@ export function RegistrationScreen() {
                       {...fieldProps("sleepHours")}
                       caption={t("entry.caption.sleep")}
                       onStep={(direction) => {
-                        updateDigits(
-                          "sleepHours",
-                          stepSleepDigits(
-                            form.digits.sleepHours,
+                        setDraft(
+                          stepSleep(
+                            draft,
                             direction,
                             previous?.sleepHours ?? null,
                           ),
                         )
-                        setTouched((current) => ({
-                          ...current,
-                          sleepHours: true,
-                        }))
                       }}
                     />
                   ) : null}
@@ -534,7 +478,9 @@ export function RegistrationScreen() {
                       id="disposition"
                       label={t("settings.fields.field.disposition")}
                       onChange={(disposition) =>
-                        setForm((current) => ({ ...current, disposition }))
+                        setDraft((current) =>
+                          setFields(current, { disposition }),
+                        )
                       }
                       options={DISPOSITION_OPTIONS}
                       value={form.disposition}
@@ -555,7 +501,7 @@ export function RegistrationScreen() {
                       id="energy"
                       label={t("settings.fields.field.energy")}
                       onChange={(energy) =>
-                        setForm((current) => ({ ...current, energy }))
+                        setDraft((current) => setFields(current, { energy }))
                       }
                       options={ENERGY_OPTIONS}
                       value={form.energy}
@@ -577,7 +523,7 @@ export function RegistrationScreen() {
                       id="alcohol"
                       label={t("settings.fields.field.alcohol")}
                       onChange={(alcohol) =>
-                        setForm((current) => ({ ...current, alcohol }))
+                        setDraft((current) => setFields(current, { alcohol }))
                       }
                       options={alcoholChoices}
                       value={form.alcohol}
@@ -586,7 +532,7 @@ export function RegistrationScreen() {
                   {showJointPain ? (
                     <JointPainField
                       onChange={(jointPain) =>
-                        setForm((current) => ({ ...current, jointPain }))
+                        setDraft((current) => setFields(current, { jointPain }))
                       }
                       previous={previous?.jointPain}
                       value={form.jointPain}
@@ -608,7 +554,9 @@ export function RegistrationScreen() {
                       id="field-off-protocol"
                       label={t("settings.fields.field.offProtocol")}
                       onChange={(offProtocol) =>
-                        setForm((current) => ({ ...current, offProtocol }))
+                        setDraft((current) =>
+                          setFields(current, { offProtocol }),
+                        )
                       }
                       value={form.offProtocol}
                     />
@@ -618,7 +566,7 @@ export function RegistrationScreen() {
                       id="field-sick"
                       label={t("settings.fields.field.sick")}
                       onChange={(sick) =>
-                        setForm((current) => ({ ...current, sick }))
+                        setDraft((current) => setFields(current, { sick }))
                       }
                       value={form.sick}
                     />
@@ -639,10 +587,9 @@ export function RegistrationScreen() {
                     className="my-3 resize-none border-transparent bg-muted px-3"
                     id="field-notes"
                     onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        notes: event.target.value,
-                      }))
+                      setDraft((current) =>
+                        setFields(current, { notes: event.target.value }),
+                      )
                     }
                     placeholder={t("entry.notesPlaceholder")}
                     rows={3}

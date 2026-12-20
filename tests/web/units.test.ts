@@ -5,6 +5,7 @@ import {
   buildMeasurementInput,
   deriveFromForm,
   formFromMeasurement,
+  formErrorMessage,
   validateField,
   validateForm,
   EMPTY_FORM,
@@ -121,23 +122,22 @@ describe("entry form in imperial units", () => {
   })
 
   it("checks the limits in lb and names them in the message", () => {
-    expect(
-      validateField("weightKg", formWith({ weightKg: "440" }), t, IMPERIAL),
-    ).toBe("Use um valor entre 44.1 e 661.3 lb.")
-    expect(validateForm(formWith({ weightKg: "441" }), t, IMPERIAL)).toEqual({})
-    expect(validateForm(formWith({ weightKg: "6613" }), t, IMPERIAL)).toEqual(
-      {},
+    const message = (key: "weightKg" | "waistCm", form: FormValues) => {
+      const error = validateField(key, form, IMPERIAL)
+
+      return error ? formErrorMessage(error, t) : ""
+    }
+
+    expect(message("weightKg", formWith({ weightKg: "440" }))).toBe(
+      "Use um valor entre 44.1 e 661.3 lb.",
     )
-    expect(validateForm(formWith({ weightKg: "6614" }), t, IMPERIAL)).toEqual({
-      weightKg: "Use um valor entre 44.1 e 661.3 lb.",
-    })
+    expect(validateForm(formWith({ weightKg: "441" }), IMPERIAL)).toEqual({})
+    expect(validateForm(formWith({ weightKg: "6613" }), IMPERIAL)).toEqual({})
+    expect(message("weightKg", formWith({ weightKg: "6614" }))).toBe(
+      "Use um valor entre 44.1 e 661.3 lb.",
+    )
     expect(
-      validateField(
-        "waistCm",
-        formWith({ waistCm: "118", weightKg: "1805" }),
-        t,
-        IMPERIAL,
-      ),
+      message("waistCm", formWith({ waistCm: "118", weightKg: "1805" })),
     ).toBe("Use um valor entre 11.9 e 98.4 in.")
   })
 
