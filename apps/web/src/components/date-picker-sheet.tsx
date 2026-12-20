@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useLanguage } from "@/hooks/use-language"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
@@ -7,6 +8,8 @@ import {
   labelDayButton,
   type DayButtonProps,
 } from "react-day-picker"
+import { enUS } from "react-day-picker/locale/en-US"
+import { es } from "react-day-picker/locale/es"
 import { ptBR } from "react-day-picker/locale/pt-BR"
 
 import {
@@ -26,6 +29,8 @@ import {
   toIsoDate,
 } from "@/lib/date-format"
 
+const DAY_PICKER_LOCALES = { en: enUS, "pt-BR": ptBR, es }
+
 /** "past" picks a measurement or start date (up to today, marking days with a record); "future" picks a deadline (after today). */
 export type CalendarRange = "past" | "future"
 
@@ -41,6 +46,7 @@ export function DatePickerSheet({
   onDateChange,
   today,
 }: DatePickerSheetProps) {
+  const { language, t } = useLanguage()
   return (
     <CalendarSheet
       date={date}
@@ -50,11 +56,13 @@ export function DatePickerSheet({
       trigger={
         <button
           aria-haspopup="dialog"
-          aria-label={`Data da medida, ${formatDayLabel(date)}, abrir calendário`}
+          aria-label={t("calendar.openLabel", {
+            date: formatDayLabel(language, date),
+          })}
           className="inline-flex min-h-tap items-center justify-center gap-2 rounded-lg px-4 text-xl font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           type="button"
         >
-          {formatDayLabel(date)}
+          {formatDayLabel(language, date)}
           <CaretDown aria-hidden="true" size={16} weight="bold" />
         </button>
       }
@@ -82,13 +90,14 @@ export function CalendarSheet({
   today,
   trigger,
 }: CalendarSheetProps) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent aria-describedby={undefined}>
-        <SheetTitle className="sr-only">Escolher data</SheetTitle>
+        <SheetTitle className="sr-only">{t("calendar.choose")}</SheetTitle>
         <Calendar
           date={date}
           minDate={minDate}
@@ -158,6 +167,7 @@ function Calendar({
   range: CalendarRange
   today: string
 }) {
+  const { language, t } = useLanguage()
   const isPast = range === "past"
   const [month, setMonth] = useState(() =>
     parseIsoDate(date ?? (isPast ? today : addDays(today, 1))),
@@ -202,12 +212,12 @@ function Calendar({
         // The default label prefixes English "Today, " and "selected" that the locale does not translate.
         labelDayButton: (day, modifiers, options, dateLib) =>
           `${labelDayButton(day, modifiers, options, dateLib)
-            .replace("Today, ", "Hoje, ")
-            .replace(", selected", ", selecionado")}${
-            modifiers.recorded ? ", com medida" : ""
+            .replace("Today, ", `${t("calendar.today")}, `)
+            .replace(", selected", `, ${t("calendar.selected")}`)}${
+            modifiers.recorded ? `, ${t("calendar.recorded")}` : ""
           }`,
       }}
-      locale={ptBR}
+      locale={DAY_PICKER_LOCALES[language]}
       mode="single"
       modifiers={{ recorded: (day) => recorded.has(toIsoDate(day)) }}
       month={month}

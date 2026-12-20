@@ -60,8 +60,15 @@ function stubGitHub(stub: GitHubStub = {}) {
   return { fetchMock, tokenRequests }
 }
 
-async function startFlow(env: ReturnType<typeof createTestEnv>["env"]) {
-  const response = await app.request(`${ORIGIN}/api/auth/github`, {}, env)
+async function startFlow(
+  env: ReturnType<typeof createTestEnv>["env"],
+  query = "",
+) {
+  const response = await app.request(
+    `${ORIGIN}/api/auth/github${query}`,
+    {},
+    env,
+  )
   const flowValue = response.headers
     .get("set-cookie")
     ?.match(new RegExp(`${FLOW_COOKIE}=([^;]+)`))?.[1]
@@ -125,6 +132,43 @@ describe("GET /api/auth/github", () => {
     expect(setCookie).toContain("Path=/api/auth/github")
     expect(setCookie).toContain("HttpOnly")
     expect(setCookie).toContain("SameSite=Lax")
+  })
+})
+
+describe("sign-in language", () => {
+  it.each([
+    ["?language=pt-BR", "pt-BR"],
+    ["?language=es", "es"],
+    ["?language=klingon", "en"],
+    ["", "en"],
+  ])("creates a new account with %s as %s", async (query, expected) => {
+    const { env, sqlite } = createTestEnv()
+
+    stubGitHub()
+
+    const { flowValue, state } = await startFlow(env, query)
+
+    await callback(env, `code=good-code&state=${state}`, flowValue)
+
+    expect(sqlite.prepare("SELECT language FROM users").all()).toEqual([
+      { language: expected },
+    ])
+  })
+
+  it("keeps the stored language of an existing account", async () => {
+    const { env, sqlite } = createTestEnv()
+
+    stubGitHub()
+
+    for (const query of ["?language=es", "?language=pt-BR"]) {
+      const { flowValue, state } = await startFlow(env, query)
+
+      await callback(env, `code=good-code&state=${state}`, flowValue)
+    }
+
+    expect(sqlite.prepare("SELECT language FROM users").all()).toEqual([
+      { language: "es" },
+    ])
   })
 })
 
@@ -192,6 +236,9 @@ describe("GET /api/auth/github/callback", () => {
         id: expect.any(String),
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+        language: "en",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         timeZone: null,
       },
     })

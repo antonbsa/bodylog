@@ -1,7 +1,9 @@
 import * as z from "zod"
 
+import { LANGUAGES } from "../domain/language"
 import { isWithinHeightLimit } from "../domain/measurement"
 import { isReminderTime } from "../domain/reminder"
+import { LENGTH_UNITS, WEIGHT_UNITS } from "../domain/units"
 
 /** The keys of the measurement fields an account can hide; weight is always shown. */
 export const OptionalMeasurementField = z.enum([
@@ -20,12 +22,24 @@ export const OptionalMeasurementField = z.enum([
 ])
 export type OptionalMeasurementField = z.infer<typeof OptionalMeasurementField>
 
+/** The language the account's screens are shown in. */
+export const Language = z.enum(LANGUAGES)
+export type Language = z.infer<typeof Language>
+
+/** The unit weight, fat mass and muscle mass are shown and entered in; storage stays kg (ADR 0057). */
+export const WeightUnit = z.enum(WEIGHT_UNITS)
+export type WeightUnit = z.infer<typeof WeightUnit>
+
+/** The unit waist and height are shown and entered in; storage stays cm (ADR 0057). */
+export const LengthUnit = z.enum(LENGTH_UNITS)
+export type LengthUnit = z.infer<typeof LengthUnit>
+
 export const SessionUser = z.strictObject({
   id: z.string(),
   displayName: z.string(),
   /** The provider's verified email, or null when it had none verified. */
   email: z.string().nullable(),
-  /** Null until the user sets it in Ajustes; BMI is null meanwhile. */
+  /** Null until the user sets it in Settings; BMI is null meanwhile. */
   heightCm: z.number().nullable(),
   /** The IANA zone the device last reported; null until the first sync. */
   timeZone: z.string().nullable(),
@@ -33,6 +47,12 @@ export const SessionUser = z.strictObject({
   reminderTime: z.string().nullable(),
   /** The optional fields the account shows, in canonical order; screens hide the rest (ADR 0052). */
   measurementFields: z.array(OptionalMeasurementField),
+  /** The language the account's screens are shown in. */
+  language: Language,
+  /** The unit weight, fat mass and muscle mass are shown in. */
+  weightUnit: WeightUnit,
+  /** The unit waist and height are shown in. */
+  lengthUnit: LengthUnit,
 })
 export type SessionUser = z.infer<typeof SessionUser>
 
@@ -67,6 +87,9 @@ export const UpdateProfileRequest = z
     timeZone: z.string().refine(isTimeZone).optional(),
     reminderTime: z.string().refine(isReminderTime).nullable().optional(),
     measurementFields: z.array(OptionalMeasurementField).optional(),
+    language: Language.optional(),
+    weightUnit: WeightUnit.optional(),
+    lengthUnit: LengthUnit.optional(),
   })
   // A field sent as null is present, so this counts keys rather than values.
   .refine((update) => Object.keys(update).length > 0)

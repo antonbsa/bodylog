@@ -142,7 +142,7 @@ Every route outside `/api/auth/*`, `/api/health` and `/import-format.md` needs t
 
 ### GET /api/auth/github
 
-Starts the GitHub sign-in. Sets a 10-minute `bodylog_github_oauth` cookie on `Path=/api/auth/github` holding the `state` and PKCE `code_verifier`, then answers 302 to `https://github.com/login/oauth/authorize` with `client_id`, `redirect_uri` (`<origin>/api/auth/github/callback`), `scope=read:user user:email`, `state` and an `S256` `code_challenge`.
+Starts the GitHub sign-in. Takes an optional `language` query parameter (`en`, `pt-BR` or `es`): the device language the web resolved, which a new account is created with. An absent or unknown value means `en`, and an existing account keeps its stored language. Sets a 10-minute `bodylog_github_oauth` cookie on `Path=/api/auth/github` holding the `state`, PKCE `code_verifier` and that language, then answers 302 to `https://github.com/login/oauth/authorize` with `client_id`, `redirect_uri` (`<origin>/api/auth/github/callback`), `scope=read:user user:email`, `state` and an `S256` `code_challenge`.
 
 ### GET /api/auth/github/callback
 
@@ -159,7 +159,7 @@ GitHub's redirect target. Clears the flow cookie in every case.
 
 ### GET /api/auth/google
 
-Starts the Google sign-in like `GET /api/auth/github`: a 10-minute `bodylog_google_oauth` cookie on `Path=/api/auth/google`, then a 302 to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri` (`<origin>/api/auth/google/callback`), `response_type=code`, `scope=openid email profile`, `state` and an `S256` `code_challenge`.
+Starts the Google sign-in like `GET /api/auth/github`, with the same `language` parameter: a 10-minute `bodylog_google_oauth` cookie on `Path=/api/auth/google`, then a 302 to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri` (`<origin>/api/auth/google/callback`), `response_type=code`, `scope=openid email profile`, `state` and an `S256` `code_challenge`.
 
 ### GET /api/auth/google/callback
 
@@ -171,7 +171,7 @@ The first sign-in with an identity whose verified email matches an existing iden
 
 ### POST /api/auth/dev-login
 
-Signs in as the local seed user (identity `dev`/`dev`, display name "Dev"), creating it on first use, and answers like `GET /api/auth/session`. Exists only when the Worker has `DEV_LOGIN_ENABLED="true"`; everywhere else it answers the same 404 as an unknown route.
+Signs in as the local seed user (identity `dev`/`dev`, display name "Dev"), creating it on first use, and answers like `GET /api/auth/session`. Takes the same optional `language` query parameter as `GET /api/auth/github`, applied only when it creates the user. Exists only when the Worker has `DEV_LOGIN_ENABLED="true"`; everywhere else it answers the same 404 as an unknown route.
 
 ### POST /api/test/session
 
@@ -189,19 +189,21 @@ Deletes the session row, so replaying the old cookie answers 401, and clears the
 
 ### GET /api/auth/session
 
-Returns the signed-in user with the profile the app needs at start. `heightCm` is null until the user sets it in Settings, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows (`OptionalMeasurementField`), in canonical order; until the user changes it in Settings it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. It only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
+Returns the signed-in user with the profile the app needs at start. `heightCm` is null until the user sets it in Settings, and BMI is null meanwhile. `timeZone` is the IANA zone the device last reported, null until the first sync; the API reads a null zone as `America/Sao_Paulo` ([ADR 0046](../decisions/0046-per-user-height-and-device-time-zone.md)). `reminderTime` is the local `HH:MM` of the daily logging reminder, null until the user picks one ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). `measurementFields` lists the optional fields the account shows (`OptionalMeasurementField`), in canonical order; until the user changes it in Settings it is the default set, which is every one of them except `energy`, `alcohol`, `jointPain`, `offProtocol` and `sick`, and the screens hide the rest. `language` is `en`, `pt-BR` or `es`: the language of the account's screens, `pt-BR` for every account that existed before it was added ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). `weightUnit` (`kg` or `lb`) and `lengthUnit` (`cm` or `in`) are the units the screens show and accept weight, fat and muscle mass, waist and height in; both are metric until the user changes them, and storage and every other endpoint stay in kg and cm ([ADR 0057](../decisions/0057-per-account-weight-and-length-units.md)). `measurementFields` only affects display: the other endpoints, the CSV export, the collector and MCP keep returning every field ([ADR 0052](../decisions/0052-hideable-optional-measurement-fields.md), [ADR 0053](../decisions/0053-body-state-measurement-fields.md)).
 
 ## Profile
 
 ### PATCH /api/me
 
-Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, or any of them, and answers with the updated session user. The web app sends `timeZone` on start when the device's zone differs from the stored one.
+Updates the signed-in user's height, time zone, reminder time, enabled measurement fields, language, weight unit, length unit, or any of them, and answers with the updated session user. The web app sends `timeZone` on start when the device's zone differs from the stored one.
 
-- At least one of the four fields; an absent field keeps its stored value.
+- At least one of the seven fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
 - `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
 - `measurementFields` replaces the whole list. Every item must be an `OptionalMeasurementField` key; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
+- `language` is `en`, `pt-BR` or `es`; it is the language the account's screens are shown in, shared by every device ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). Any other value, including `null`, is refused.
+- `weightUnit` is `kg` or `lb` and `lengthUnit` is `cm` or `in`; they change independently of each other and of the language. Any other value, including `null`, is refused. `heightCm` is still sent in cm, since the unit only changes how the app shows and collects it ([ADR 0057](../decisions/0057-per-account-weight-and-length-units.md)).
 - An invalid body answers 400 "Dados do perfil inválidos." and changes nothing.
 
 ## Goals
@@ -431,3 +433,7 @@ Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/go
 No arguments. Returns two user messages: the agent prompt text (the one Settings copies, pointing at the embedded format instead of the URL) and the import format as an embedded resource.
 
 Titles and descriptions are English, like the rest of the MCP text (ADR 0056); the tool error texts come from the API errors.
+
+## Changing This
+
+A new route, a changed request or response shape or a new error code updates, in the same change: the schema in `contracts/`, its registration in `tests/api/contracts.ts`, the endpoint table and any section of this page that describes the route, the `ErrorCode` enum and the Error Codes table, and the `en`, `pt-BR` and `es` catalogs in `apps/web/src/locales/` for a new `code`. A route that is public or outside `/api/*` also updates `run_worker_first` in `apps/api/wrangler.toml` ([configuration](configuration.md#wrangler-configuration)). The route's rules in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md) say how to add one.

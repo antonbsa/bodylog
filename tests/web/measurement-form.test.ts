@@ -16,7 +16,11 @@ import {
   withJointPicked,
   type FormValues,
 } from "../../apps/web/src/lib/measurement-form"
+import { translate, type Translate } from "../../apps/web/src/lib/language"
 import type { Measurement } from "../../contracts/measurements"
+
+const t: Translate = (key, params) => translate("pt-BR", key, params)
+const tEn: Translate = (key, params) => translate("en", key, params)
 
 function formWith(digits: Partial<FormValues["digits"]>): FormValues {
   return { ...EMPTY_FORM, digits: { ...EMPTY_FORM.digits, ...digits } }
@@ -44,44 +48,57 @@ const storedMeasurement: Measurement = {
 
 describe("measurement form validation", () => {
   it("requires only the weight", () => {
-    expect(validateForm(EMPTY_FORM)).toEqual({ weightKg: "Informe o peso." })
-    expect(validateForm(formWith({ weightKg: "725" }))).toEqual({})
+    expect(validateForm(EMPTY_FORM, t)).toEqual({ weightKg: "Informe o peso." })
+    expect(validateForm(formWith({ weightKg: "725" }), t)).toEqual({})
   })
 
   it("blocks values outside the hard limits with a message that names the range", () => {
-    expect(validateField("weightKg", formWith({ weightKg: "199" }))).toBe(
+    expect(validateField("weightKg", formWith({ weightKg: "199" }), t)).toBe(
       "Use um valor entre 20 e 300 kg.",
     )
-    expect(validateField("weightKg", formWith({ weightKg: "3001" }))).toBe(
+    expect(validateField("weightKg", formWith({ weightKg: "3001" }), t)).toBe(
       "Use um valor entre 20 e 300 kg.",
     )
     expect(
-      validateField("bodyFatPercentage", formWith({ bodyFatPercentage: "9" })),
+      validateField(
+        "bodyFatPercentage",
+        formWith({ bodyFatPercentage: "9" }),
+        t,
+      ),
     ).toBe("Use um valor entre 1 e 80 %.")
     expect(
-      validateField("musclePercentage", formWith({ musclePercentage: "801" })),
+      validateField(
+        "musclePercentage",
+        formWith({ musclePercentage: "801" }),
+        t,
+      ),
     ).toBe("Use um valor entre 1 e 80 %.")
     expect(
       validateField(
         "restingMetabolismKcal",
         formWith({ restingMetabolismKcal: "499" }),
+        t,
       ),
     ).toBe("Use um valor entre 500 e 5000 kcal.")
-    expect(validateField("waistCm", formWith({ waistCm: "2999" }))).toBe(
+    expect(validateField("waistCm", formWith({ waistCm: "2999" }), t)).toBe(
       "Use um valor entre 30 e 250 cm.",
     )
-    expect(validateField("sleepHours", formWith({ sleepHours: "241" }))).toBe(
-      "Use um valor entre 0 e 24 h.",
-    )
+    expect(
+      validateField("sleepHours", formWith({ sleepHours: "241" }), t),
+    ).toBe("Use um valor entre 0 e 24 h.")
   })
 
   it("accepts the limits themselves and zero hours of sleep", () => {
-    expect(validateField("weightKg", formWith({ weightKg: "200" }))).toBe("")
-    expect(validateField("weightKg", formWith({ weightKg: "3000" }))).toBe("")
-    expect(validateField("sleepHours", formWith({ sleepHours: "0" }))).toBe("")
-    expect(validateField("sleepHours", formWith({ sleepHours: "240" }))).toBe(
+    expect(validateField("weightKg", formWith({ weightKg: "200" }), t)).toBe("")
+    expect(validateField("weightKg", formWith({ weightKg: "3000" }), t)).toBe(
       "",
     )
+    expect(validateField("sleepHours", formWith({ sleepHours: "0" }), t)).toBe(
+      "",
+    )
+    expect(
+      validateField("sleepHours", formWith({ sleepHours: "240" }), t),
+    ).toBe("")
   })
 })
 
@@ -373,5 +390,16 @@ describe("nextFieldToFocus", () => {
   it("caps body fat and muscle at three digits", () => {
     expect(NUMERIC_FIELDS.bodyFatPercentage.maxDigits).toBe(3)
     expect(NUMERIC_FIELDS.musclePercentage.maxDigits).toBe(3)
+  })
+})
+
+describe("validation messages in English", () => {
+  it("names the missing weight and the limits", () => {
+    expect(validateForm(EMPTY_FORM, tEn)).toEqual({
+      weightKg: "Enter your weight.",
+    })
+    expect(validateField("weightKg", formWith({ weightKg: "199" }), tEn)).toBe(
+      "Use a value between 20 and 300 kg.",
+    )
   })
 })

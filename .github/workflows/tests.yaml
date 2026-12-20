@@ -41,7 +41,6 @@ jobs:
               - '**'
               - '!**/*.md'
               - '!docs/**'
-              - '!specs/**'
               - '!.claude/**'
               - '!.gitignore'
 

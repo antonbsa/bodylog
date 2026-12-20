@@ -12,13 +12,13 @@ Accepted
 
 ## Context
 
-`0021-use-markdown-tasks-under-specs.md` kept executable tasks as markdown files under `specs/v1/tasks/`. The mobile redesign is larger than the earlier tasks and needs grouping, status and discussion per task, and its tasks are validated by screenshots against the prototype, which fit an issue better than a file.
+`0021-use-markdown-tasks-under-specs.md` kept executable tasks as markdown files under [`specs/v1/tasks/`](https://github.com/antonbsa/bodylog/tree/v0.5.0/specs/v1/tasks). The mobile redesign is larger than the earlier tasks and needs grouping, status and discussion per task, and its tasks are validated by screenshots against the prototype, which fit an issue better than a file.
 
 ## Decision
 
 Track executable work exclusively as GitHub issues: one parent issue per initiative with native sub-issues, one per task, each with scope, acceptance criteria and validation.
 
-No new task files are added under `specs/`. Existing files under `specs/v1/tasks/` stay as history and are removed by the owner later. `docs/` keeps stable product, technical and architectural knowledge, and `specs/` keeps version-level specifications.
+No new task files are added under the `specs` folder. Existing files under [`specs/v1/tasks/`](https://github.com/antonbsa/bodylog/tree/v0.5.0/specs/v1/tasks) stay as history and are removed by the owner later. `docs/` keeps stable product, technical and architectural knowledge, and `specs` keeps version-level specifications.
 
 ## Consequences
 

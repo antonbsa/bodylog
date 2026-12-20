@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query"
 import { NavLink, useLocation } from "react-router"
 
 import { cn } from "@/lib/utils"
+import { useLanguage } from "@/hooks/use-language"
 import { lookupQuery } from "@/hooks/use-measurements"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { getTodayIsoDate } from "@/lib/date-format"
@@ -50,6 +51,7 @@ function Tab({
 }
 
 export function TabBar() {
+  const { t } = useLanguage()
   const { replace } = useTabNavigate()
   const { pathname } = useLocation()
   const barRef = useRef<HTMLDivElement>(null)
@@ -87,15 +89,13 @@ export function TabBar() {
       ref={barRef}
     >
       <nav
-        aria-label="Navegação principal"
+        aria-label={t("nav.main")}
         className="mx-auto grid max-w-form grid-cols-5 items-center px-safe-2 py-2"
       >
-        <Tab end icon={House} label="Início" to="/" />
-        <Tab icon={List} label="Histórico" to="/history" />
+        <Tab end icon={House} label={t("nav.home")} to="/" />
+        <Tab icon={List} label={t("nav.history")} to="/history" />
         <NavLink
-          aria-label={
-            hasTodayRecord ? "Editar medida de hoje" : "Registrar medida"
-          }
+          aria-label={t(hasTodayRecord ? "nav.entry.edit" : "nav.entry.create")}
           className={cn(
             "grid size-control place-items-center justify-self-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             hasTodayRecord
@@ -112,8 +112,8 @@ export function TabBar() {
             <Plus aria-hidden="true" size={26} weight="bold" />
           )}
         </NavLink>
-        <Tab icon={ChartLineUp} label="Tendências" to="/trends" />
-        <Tab icon={GearSix} label="Ajustes" to="/settings" />
+        <Tab icon={ChartLineUp} label={t("nav.trends")} to="/trends" />
+        <Tab icon={GearSix} label={t("nav.settings")} to="/settings" />
       </nav>
     </div>
   )

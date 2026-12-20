@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card"
+import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
 import { Skeleton } from "@/components/skeleton"
@@ -6,9 +7,10 @@ import { useGoal } from "@/hooks/use-goal"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { VariationBadge } from "@/components/variation-badge"
 import {
-  WEEKLY_METRICS,
+  weeklyMetricsIn,
   getJointWeeklyMetrics,
   getWeeklyAverage,
+  DAY_LETTER_KEYS,
   WEEKLY_TARGET_DAYS,
   getVariationChip,
   getWeekDays,
@@ -20,6 +22,9 @@ import {
   filterShownMetrics,
 } from "@/lib/measurement-fields"
 import { formatOneDecimal } from "@/lib/number-format"
+import { toDisplayValueOrNull } from "@/lib/units"
+import { useUnits } from "@/hooks/use-units"
+import { getWeekCardState } from "@/routes/home/lib/week-card-state"
 import type { WeeklyDashboard } from "@contracts/dashboard"
 
 const MISSING = "—"
@@ -27,12 +32,11 @@ const dayClass =
   "flex flex-col items-center gap-2 text-xs text-muted-foreground"
 const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
 
-// Letters shown while loading or after a failed load, so the dots row keeps its size.
-const PLACEHOLDER_DAYS = ["S", "T", "Q", "Q", "S", "S", "D"]
-
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
+  const { language, t } = useLanguage()
+  const units = useUnits()
   const metrics = filterShownMetrics(
-    [...WEEKLY_METRICS, ...getJointWeeklyMetrics(dashboard)],
+    [...weeklyMetricsIn(units), ...getJointWeeklyMetrics(dashboard)],
     enabledMeasurementFields(useSessionUser().data),
   )
   // A goal that is loading or failed to load leaves every chip neutral.
@@ -45,10 +49,17 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
           dashboard?.current.averages,
           metric.key,
         )
+        const previous = getWeeklyAverage(
+          dashboard?.previous.averages,
+          metric.key,
+        )
+        const shown = toDisplayValueOrNull(metric.key, average, units)
+        // Compared in the account's units so the chip agrees with the two values it sits between.
         const chip = dashboard
           ? getVariationChip(
-              average,
-              getWeeklyAverage(dashboard.previous.averages, metric.key),
+              language,
+              shown,
+              toDisplayValueOrNull(metric.key, previous, units),
               metric.changeUnit,
             )
           : null
@@ -61,18 +72,18 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
           >
             <div>
               <span className="block text-xs text-muted-foreground">
-                {metric.label}
+                {metric.label(t)}
               </span>
               <span className="block text-xl font-semibold">
                 {dashboard === null ? (
                   // 24px block plus 4px margin: the 28px line of the loaded value.
                   <Skeleton className="mb-1 h-6 w-3/4" />
-                ) : average === null ? (
+                ) : shown === null ? (
                   <span className="tabular-nums">{MISSING}</span>
                 ) : (
                   <>
                     <span className="tabular-nums">
-                      {formatOneDecimal(average)}
+                      {formatOneDecimal(language, shown)}
                     </span>
                     <span className="ml-1 text-xs font-medium text-muted-foreground">
                       {metric.unit}
@@ -89,10 +100,7 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
                   chip,
                   {
                     current: average,
-                    previous: getWeeklyAverage(
-                      dashboard?.previous.averages,
-                      metric.key,
-                    ),
+                    previous,
                   },
                   goal,
                 )}
@@ -118,9 +126,12 @@ export function WeekCard({
   onRetry: () => void
   today: string
 }) {
-  const days = dashboard ? getWeekDays(dashboard.current, today) : null
-  const count = dashboard?.current.measurementCount
-  const loading = dashboard === null && error === null
+  const { language, t } = useLanguage()
+  const state = getWeekCardState(dashboard, error)
+  const ready = state.status === "ready" ? state.dashboard : null
+  const loading = state.status === "loading"
+  const days = ready ? getWeekDays(ready.current, today) : null
+  const count = ready?.current.measurementCount
 
   return (
     <Card
@@ -132,7 +143,7 @@ export function WeekCard({
       <section>
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold" id="week-title">
-            Esta semana
+            {t("home.week.title")}
           </h2>
           {loading ? (
             <Skeleton className="h-6 w-8" />
@@ -150,45 +161,49 @@ export function WeekCard({
           aria-label={
             count === undefined
               ? undefined
-              : `${count} de ${WEEKLY_TARGET_DAYS} dias registrados`
+              : t("week.recordedDays", { count, total: WEEKLY_TARGET_DAYS })
           }
           className="mt-4 mb-2 grid grid-cols-7 text-center"
           role="img"
         >
-          {days
-            ? days.map((day, index) => (
-                <div
-                  className={dayClass}
-                  data-slot="week-day"
-                  data-status={day.status}
-                  data-today={day.isToday ? "" : undefined}
-                  key={index}
+          {/* Letters stay while loading or after a failed load, so the dots row keeps its size. */}
+          {DAY_LETTER_KEYS.map((letterKey, index) => {
+            const day = days?.[index]
+
+            return (
+              <div
+                className={dayClass}
+                data-slot="week-day"
+                data-status={day?.status}
+                data-today={day?.isToday ? "" : undefined}
+                key={letterKey}
+              >
+                <span
+                  className={
+                    day
+                      ? cn(day.isToday && "font-bold text-primary")
+                      : undefined
+                  }
                 >
-                  <span className={cn(day.isToday && "font-bold text-primary")}>
-                    {day.letter}
-                  </span>
+                  {t(letterKey)}
+                </span>
+                {loading ? (
+                  <Skeleton className="size-4 rounded-full" />
+                ) : (
                   <span
                     className={cn(
                       dotClass,
-                      day.status === "recorded" &&
+                      day?.status === "recorded" &&
                         "border-foreground bg-foreground",
-                      day.status === "future" && "opacity-30",
-                      day.isToday &&
+                      day?.status === "future" && "opacity-30",
+                      day?.isToday &&
                         "ring-2 ring-primary ring-offset-2 ring-offset-card",
                     )}
                   />
-                </div>
-              ))
-            : PLACEHOLDER_DAYS.map((letter, index) => (
-                <div className={dayClass} data-slot="week-day" key={index}>
-                  <span>{letter}</span>
-                  {loading ? (
-                    <Skeleton className="size-4 rounded-full" />
-                  ) : (
-                    <span className={dotClass} />
-                  )}
-                </div>
-              ))}
+                )}
+              </div>
+            )
+          })}
         </div>
 
         <p
@@ -197,28 +212,33 @@ export function WeekCard({
         >
           {loading ? (
             <Skeleton className="h-4 w-1/2" />
-          ) : dashboard ? (
-            `vs ${formatWeekRange(
-              dashboard.previous.weekStartDate,
-              dashboard.previous.weekEndDate,
-            )} · ${dashboard.previous.measurementCount}/${WEEKLY_TARGET_DAYS}`
+          ) : ready ? (
+            t("home.week.vs", {
+              count: ready.previous.measurementCount,
+              range: formatWeekRange(
+                language,
+                ready.previous.weekStartDate,
+                ready.previous.weekEndDate,
+              ),
+              total: WEEKLY_TARGET_DAYS,
+            })
           ) : (
-            "vs —"
+            t("home.week.vsNone")
           )}
         </p>
 
-        {error !== null && dashboard === null ? (
+        {state.status === "error" ? (
           <div
             className="grid min-h-week-rows content-start justify-items-start gap-3 border-t border-border pt-3 text-base"
             role="alert"
           >
-            <p>{error}</p>
+            <p>{state.message}</p>
             <Button onClick={onRetry} type="button" variant="secondary">
-              Tentar de novo
+              {t("common.retry")}
             </Button>
           </div>
         ) : (
-          <WeekRows dashboard={dashboard} />
+          <WeekRows dashboard={ready} />
         )}
       </section>
     </Card>

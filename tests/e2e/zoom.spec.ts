@@ -1,4 +1,5 @@
 import { expect, type Page, signedInSession, test } from "./fixtures"
+import { openEntry } from "./open-entry"
 
 async function mockApi(page: Page, authenticated = true) {
   await page.route("**/api/auth/session", async (route) => {
@@ -63,7 +64,7 @@ test("viewport meta blocks scaling and html only allows panning", async ({
 
 test("registration form inputs compute to at least 16px", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
   await expect(page.locator("input").first()).toBeVisible()
   await expectInputsAtLeast16px(page)
 })

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/hooks/use-language"
 import { PageTitle } from "@/components/page-title"
 import { OverviewCard } from "@/routes/home/components/overview-card"
 import { WeekCard } from "@/routes/home/components/week-card"
@@ -7,6 +8,7 @@ import { useWeeklyDashboard } from "@/routes/home/hooks/use-weekly-dashboard"
 import { getTodayIsoDate } from "@/lib/date-format"
 
 export function HomeScreen() {
+  const { t } = useLanguage()
   const { reload, state } = useWeeklyDashboard()
   const today = getTodayIsoDate()
 
@@ -15,7 +17,7 @@ export function HomeScreen() {
 
   return (
     <>
-      <PageTitle>Início</PageTitle>
+      <PageTitle>{t("home.title")}</PageTitle>
       <div className="grid gap-3">
         <OverviewCard today={today} />
         <WeekCard

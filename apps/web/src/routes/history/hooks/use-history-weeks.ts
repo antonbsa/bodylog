@@ -1,4 +1,5 @@
 import { formatApiErrorMessage } from "@/lib/error-text"
+import { useLanguage } from "@/hooks/use-language"
 import { useHistoryWeeksQuery } from "@/hooks/use-measurements"
 import type { HistoryWeek } from "@contracts/history"
 
@@ -16,6 +17,7 @@ export function useHistoryWeeks(): {
   reload: () => void
   state: HistoryWeeksState
 } {
+  const { language } = useLanguage()
   const query = useHistoryWeeksQuery()
 
   const weeks = query.data?.pages.flatMap((page) => page.weeks) ?? []
@@ -32,11 +34,11 @@ export function useHistoryWeeks(): {
       hasMore: query.hasNextPage,
       isLoadingMore: query.isFetchingNextPage,
       loadMoreError: query.isFetchNextPageError
-        ? formatApiErrorMessage(query.error)
+        ? formatApiErrorMessage(language, query.error)
         : null,
       message:
         status === "error" && query.error
-          ? formatApiErrorMessage(query.error)
+          ? formatApiErrorMessage(language, query.error)
           : null,
       status,
       weeks,

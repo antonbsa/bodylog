@@ -10,6 +10,7 @@ import type { AppEnv } from "../../types"
 import { githubAuthRoutes } from "./github"
 import { googleAuthRoutes } from "./google"
 import { endSession, startSession } from "./session"
+import { parseSignInLanguage } from "./sign-in-language"
 
 export const authRoutes = new Hono<AppEnv>()
 
@@ -36,12 +37,15 @@ authRoutes.post("/dev-login", async (c) => {
     })
   }
 
-  const user = await new UserRepository(c.env.DB).upsertFromProfile({
-    displayName: "Dev",
-    email: null,
-    provider: "dev",
-    providerUserId: "dev",
-  })
+  const user = await new UserRepository(c.env.DB).upsertFromProfile(
+    {
+      displayName: "Dev",
+      email: null,
+      provider: "dev",
+      providerUserId: "dev",
+    },
+    parseSignInLanguage(c.req.query("language")),
+  )
 
   await startSession(c, user.id)
 

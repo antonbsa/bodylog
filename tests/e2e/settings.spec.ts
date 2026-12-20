@@ -5,6 +5,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import { openEntry } from "./open-entry"
 
 const CSV_HEADER =
   "date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal"
@@ -63,6 +64,182 @@ async function importCsv(page: Page) {
 const toast = (page: Page) =>
   page.locator('[data-slot="toast-region"]').getByRole("status")
 const failure = (page: Page) => page.getByRole("alert")
+
+test("an account in English sees Settings in English", async ({ page }) => {
+  await mockApi(page)
+  // Registered after mockApi, so this answer takes precedence.
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: { ...signedInSession.user, language: "en" },
+    }),
+  )
+  await page.goto("/settings")
+
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Entry fields" }),
+  ).toBeVisible()
+  await expect(page.getByRole("radio", { name: "System" })).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+})
+
+/** Answers the session as an account in `language`, taking precedence over `mockApi`'s. */
+async function mockSessionLanguage(page: Page, language: "en" | "pt-BR") {
+  await page.route("**/api/auth/session", (route) =>
+    json(route, { user: { ...signedInSession.user, language } }),
+  )
+}
+
+test("the language row shows the account's language and the sheet saves a change at once", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  let patchBody: unknown = null
+
+  await page.route("**/api/me", (route) => {
+    patchBody = route.request().postDataJSON()
+
+    return json(route, {
+      user: { ...signedInSession.user, language: "pt-BR" },
+    })
+  })
+  await page.goto("/settings")
+
+  const region = page.getByRole("region", { name: "Language & units" })
+
+  await expect(region.getByRole("button", { name: /Language/ })).toContainText(
+    "English",
+  )
+  await region.getByRole("button", { name: /Language/ }).click()
+
+  const option = (name: string) => page.getByRole("radio", { name })
+
+  await expect(option("English")).toHaveAttribute("aria-checked", "true")
+  await expect(option("Português (Brasil)")).toBeVisible()
+  await expect(option("Español")).toBeVisible()
+
+  await option("Português (Brasil)").click()
+
+  await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
+  expect(patchBody).toEqual({ language: "pt-BR" })
+})
+
+test("an account in pt-BR sees the language row in Portuguese", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "pt-BR")
+  await page.goto("/settings")
+
+  await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
+  await expect(
+    page
+      .getByRole("region", { name: "Idioma e unidades" })
+      .getByRole("button", { name: /Idioma/ }),
+  ).toContainText("Português (Brasil)")
+})
+
+test("a failed language save reverts the language and shows the error", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+  await page.route("**/api/me", (route) =>
+    json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500),
+  )
+  await page.goto("/settings")
+
+  await page
+    .getByRole("region", { name: "Language & units" })
+    .getByRole("button", { name: /Language/ })
+    .click()
+  await page.getByRole("radio", { name: "Español" }).click()
+
+  await expect(failure(page)).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await expect(
+    page
+      .getByRole("region", { name: "Language & units" })
+      .getByRole("button", { name: /Language/ }),
+  ).toContainText("English")
+})
+
+test("a language save that fails after leaving Settings still reverts the language", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/me", async (route) => {
+    await gate
+
+    return json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
+  })
+  await page.goto("/settings")
+  await page
+    .getByRole("region", { name: "Language & units" })
+    .getByRole("button", { name: /Language/ })
+    .click()
+  await page.getByRole("radio", { name: "Español" }).click()
+  await expect(page.locator("html")).toHaveAttribute("lang", "es")
+
+  await page.locator('a[href="/history"]').click()
+  await expect(page).toHaveURL(/\/history/)
+  release()
+
+  // History has its own alerts; the toast is the last one rendered.
+  await expect(failure(page).last()).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+})
+
+test("two failed language saves in a row end on the language the account has", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  // Counted after the response is fulfilled, so the test can wait for both failures to land.
+  let failedSaves = 0
+
+  await page.route("**/api/me", async (route) => {
+    await gate
+    await json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
+    failedSaves += 1
+  })
+  await page.goto("/settings")
+
+  const row = page
+    .getByRole("region", { name: /Language & units|Idioma y unidades/ })
+    .getByRole("button", { name: /Language|Idioma/ })
+
+  await row.click()
+  await page.getByRole("radio", { name: "Español" }).click()
+  await row.click()
+  await page.getByRole("radio", { name: "Português (Brasil)" }).click()
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
+
+  release()
+
+  await expect.poll(() => failedSaves).toBe(2)
+  await expect(failure(page)).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  await expect(row).toContainText("English")
+})
 
 test("the theme selector applies immediately, persists and Sistema follows the OS", async ({
   page,
@@ -140,7 +317,7 @@ test("the calendar week start choice changes the date picker's first column and 
 
   const firstWeekday = page.getByRole("dialog").locator("th").first()
 
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
   await expect(
     page.getByRole("dialog", { name: "Escolher data" }),
@@ -157,7 +334,7 @@ test("the calendar week start choice changes the date picker's first column and 
   await sundayStart.click()
   await expect(sundayStart).toHaveAttribute("aria-checked", "true")
 
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
   await page.getByRole("button", { name: /^Data da medida/ }).click()
   await expect(
     page.getByRole("dialog", { name: "Escolher data" }),
@@ -224,7 +401,7 @@ test("export shows progress text without moving the row", async ({ page }) => {
 
   await button.click()
 
-  const loading = page.getByRole("button", { name: "Exportando…" })
+  const loading = page.getByRole("button", { name: "Exportando" })
   const spinner = loading.locator('[data-slot="spinner"]')
 
   await expect(loading).toBeDisabled()
@@ -566,7 +743,7 @@ async function openSlowLogoutDialog(page: Page) {
   await confirm.click()
 
   return {
-    confirm: dialog.getByRole("button", { name: "Saindo…" }),
+    confirm: dialog.getByRole("button", { name: "Saindo" }),
     labelWidth,
     release,
   }
@@ -1252,3 +1429,87 @@ async function clearHeight(input: import("@playwright/test").Locator) {
     await input.press("Backspace")
   }
 }
+
+test("the weight and length rows show the account's units and each sheet saves its own choice", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  const patches: unknown[] = []
+
+  await page.route("**/api/me", (route) => {
+    patches.push(route.request().postDataJSON())
+
+    return json(route, {
+      user: { ...signedInSession.user, language: "en", weightUnit: "lb" },
+    })
+  })
+  await page.goto("/settings")
+
+  const region = page.getByRole("region", { name: "Language & units" })
+
+  await expect(region.getByRole("button", { name: /Weight/ })).toContainText(
+    "Kilograms (kg)",
+  )
+  await expect(region.getByRole("button", { name: /Lengths/ })).toContainText(
+    "Centimeters (cm)",
+  )
+
+  await region.getByRole("button", { name: /Weight/ }).click()
+  await page.getByRole("radio", { name: "Pounds (lb)" }).click()
+
+  await expect(region.getByRole("button", { name: /Weight/ })).toContainText(
+    "Pounds (lb)",
+  )
+  expect(patches).toEqual([{ weightUnit: "lb" }])
+})
+
+test("the height sheet takes feet and inches for an account in inches", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+
+  const patches: unknown[] = []
+
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: {
+        ...signedInSession.user,
+        heightCm: 175,
+        language: "en",
+        lengthUnit: "in",
+      },
+    }),
+  )
+  await page.route("**/api/me", (route) => {
+    patches.push(route.request().postDataJSON())
+
+    return json(route, {
+      user: {
+        ...signedInSession.user,
+        heightCm: 152,
+        language: "en",
+        lengthUnit: "in",
+      },
+    })
+  })
+  await page.goto("/settings")
+
+  await expect(page.getByRole("button", { name: /Height/ })).toContainText(
+    "5′ 9″",
+  )
+  await page.getByRole("button", { name: /Height/ }).click()
+  await expect(
+    page.getByRole("textbox", { name: "Height", exact: true }),
+  ).toHaveValue("5")
+  await expect(
+    page.getByRole("textbox", { name: "Height, inches" }),
+  ).toHaveValue("9")
+
+  await page.getByRole("textbox", { name: "Height, inches" }).press("Backspace")
+  await page.getByRole("button", { name: "Save" }).click()
+
+  await expect.poll(() => patches).toEqual([{ heightCm: 152 }])
+})

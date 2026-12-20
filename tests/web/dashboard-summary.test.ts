@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { translatorFor } from "../../apps/web/src/lib/language"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { filterShownMetrics } from "../../apps/web/src/lib/measurement-fields"
 import {
@@ -12,11 +13,11 @@ import type { WeekSummary, WeeklyAverages } from "../../contracts/dashboard"
 
 describe("getVariationChip", () => {
   it("shows the direction word and the magnitude with the unit", () => {
-    expect(getVariationChip(73.4, 73, "kg")).toEqual({
+    expect(getVariationChip("pt-BR", 73.4, 73, "kg")).toEqual({
       direction: "up",
       text: "Subiu 0,4 kg",
     })
-    expect(getVariationChip(14.2, 14.5, "p.p.")).toEqual({
+    expect(getVariationChip("pt-BR", 14.2, 14.5, "p.p.")).toEqual({
       direction: "down",
       text: "Caiu 0,3 p.p.",
     })
@@ -37,31 +38,40 @@ describe("getVariationChip", () => {
       waistCm: "cm",
       weightKg: "kg",
     })
-    expect(getVariationChip(81, 82.5, units.waistCm)).toMatchObject({
+    expect(getVariationChip("pt-BR", 81, 82.5, units.waistCm)).toMatchObject({
       text: "Caiu 1,5 cm",
     })
-    expect(getVariationChip(7.5, 7, units.sleepHours)).toMatchObject({
+    expect(getVariationChip("pt-BR", 7.5, 7, units.sleepHours)).toMatchObject({
       text: "Subiu 0,5 h",
     })
-    expect(getVariationChip(4, 3, units.disposition)).toMatchObject({
+    expect(getVariationChip("pt-BR", 4, 3, units.disposition)).toMatchObject({
       text: "Subiu 1,0 pts",
     })
   })
 
   it("words a stable change as Estável", () => {
-    expect(getVariationChip(73.04, 73, "kg")).toEqual({
+    expect(getVariationChip("pt-BR", 73.04, 73, "kg")).toEqual({
       direction: "stable",
       text: "Estável",
     })
   })
 
+  it("words the chip in English", () => {
+    expect(getVariationChip("en", 73.4, 73, "kg").text).toBe("Up 0.4 kg")
+    expect(getVariationChip("en", 14.2, 14.5, "p.p.").text).toBe(
+      "Down 0.3 p.p.",
+    )
+    expect(getVariationChip("en", 73.04, 73, "kg").text).toBe("Stable")
+    expect(getVariationChip("en", null, 73, "kg").text).toBe("No comparison")
+  })
+
   it("has no comparison when either week lacks the metric", () => {
     const none = { direction: "none", text: "Sem comparação" }
 
-    expect(getVariationChip(null, 73, "kg")).toEqual(none)
-    expect(getVariationChip(73, null, "kg")).toEqual(none)
-    expect(getVariationChip(undefined, 73, "kg")).toEqual(none)
-    expect(getVariationChip(73, undefined, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", null, 73, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", 73, null, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", undefined, 73, "kg")).toEqual(none)
+    expect(getVariationChip("pt-BR", 73, undefined, "kg")).toEqual(none)
   })
 })
 
@@ -79,7 +89,7 @@ describe("weekly metrics for the body-state fields", () => {
     expect(
       WEEKLY_METRICS.filter((metric) =>
         ["energy", "alcohol"].includes(metric.key),
-      ).map((metric) => [metric.label, metric.unit]),
+      ).map((metric) => [metric.label(translatorFor("pt-BR")), metric.unit]),
     ).toEqual([
       ["Energia", "/5"],
       ["Álcool", "/3"],
@@ -113,7 +123,11 @@ describe("getWeekDays", () => {
   it("lists Monday to Sunday with their letters", () => {
     const days = getWeekDays(week, "2026-11-12")
 
-    expect(days.map((day) => day.letter).join("")).toBe("STQQSSD")
+    const letters = (language: "en" | "pt-BR") =>
+      days.map((day) => translatorFor(language)(day.letterKey)).join("")
+
+    expect(letters("pt-BR")).toBe("STQQSSD")
+    expect(letters("en")).toBe("MTWTFSS")
     expect(days[0].date).toBe("2026-11-09")
     expect(days[6].date).toBe("2026-11-15")
   })
@@ -146,7 +160,9 @@ describe("getJointWeeklyMetrics", () => {
       previous: week({ kneeRight: 1, shoulderLeft: 4 }),
     })
 
-    expect(rows.map((row) => [row.key, row.label, row.unit])).toEqual([
+    expect(
+      rows.map((row) => [row.key, row.label(translatorFor("pt-BR")), row.unit]),
+    ).toEqual([
       ["jointPain:neck", "Dor · Pescoço", "/5"],
       ["jointPain:shoulderLeft", "Dor · Ombro esquerdo", "/5"],
       ["jointPain:kneeRight", "Dor · Joelho direito", "/5"],

@@ -380,19 +380,30 @@ export function validateGoalAgainstStart(
 
 export type GoalDirection = "down" | "up"
 
-// The one place the app reads a direction into a body metric: the owner's call, since a Manter target there is a limit, not a destination (ADR 0054)
-const MAINTAIN_SECONDARY_DIRECTION = {
+// The one place the app reads a direction into a body metric: the owner's call, since a secondary target is a limit, not a destination (ADR 0054)
+const SECONDARY_DIRECTION = {
   bodyFat: "down",
   muscle: "up",
   waist: "down",
 } as const satisfies Record<Exclude<GoalMetric, "weight">, GoalDirection>
 
-/** Direction of a secondary target: where the target lies relative to its start. */
-export function secondaryDirection(
-  start: number,
-  target: number,
-): GoalDirection {
-  return target < start ? "down" : "up"
+/** Whether a Perder or Ganhar secondary already met its limit at the start, so it has no path to travel. */
+export function startsWithinLimit(goal: Goal, metric: GoalMetric): boolean {
+  const target = targetOf(goal, metric)
+  const start = startOf(goal, metric)
+
+  if (
+    metric === "weight" ||
+    goal.type === "maintain" ||
+    target === null ||
+    start === null
+  ) {
+    return false
+  }
+
+  return SECONDARY_DIRECTION[metric] === "up"
+    ? start >= target
+    : start <= target
 }
 
 const MEASUREMENT_GOAL_METRIC: Partial<Record<string, GoalMetric>> = {
@@ -435,14 +446,12 @@ export function startOf(goal: Goal, metric: GoalMetric): number | null {
   }
 }
 
-/** Null for Manter weight (a band, not a direction) and for metrics without a target or, outside Manter, a start. A Manter secondary keeps the side of its limit: up for a floor, down for a ceiling. */
+/** Null for Manter weight (a band, not a direction) and for metrics without a target. A secondary keeps the side of its limit in every goal type: up for a floor, down for a ceiling. */
 export function goalDirection(
   goal: Goal,
   metric: GoalMetric,
 ): GoalDirection | null {
-  const target = targetOf(goal, metric)
-
-  if (target === null) {
+  if (targetOf(goal, metric) === null) {
     return null
   }
 
@@ -450,13 +459,7 @@ export function goalDirection(
     return goal.type === "lose" ? "down" : goal.type === "gain" ? "up" : null
   }
 
-  if (goal.type === "maintain") {
-    return MAINTAIN_SECONDARY_DIRECTION[metric]
-  }
-
-  const start = startOf(goal, metric)
-
-  return start === null ? null : secondaryDirection(start, target)
+  return SECONDARY_DIRECTION[metric]
 }
 
 /** The goal's deadline, or the date implied by its weekly rate (rounded up to a whole day); null with neither. Secondary targets inherit it. */
@@ -475,7 +478,7 @@ export function effectiveDeadline(goal: Goal): string | null {
   return null
 }
 
-/** Today's value on the straight line from the start reference to the target; null when the goal has no pace or the metric no target. Clamped to the target once the date passes the deadline. */
+/** Today's value on the straight line from the start reference to the target; null when the goal has no pace, the metric no target or a limit it already met at the start. Clamped to the target once the date passes the deadline. */
 export function expectedValue(
   goal: Goal,
   metric: GoalMetric,
@@ -484,7 +487,12 @@ export function expectedValue(
   const target = targetOf(goal, metric)
   const start = startOf(goal, metric)
 
-  if (target === null || start === null || goal.type === "maintain") {
+  if (
+    target === null ||
+    start === null ||
+    goal.type === "maintain" ||
+    startsWithinLimit(goal, metric)
+  ) {
     return null
   }
 
@@ -538,7 +546,7 @@ export function maintainRange(
     return { min, max, margin }
   }
 
-  return MAINTAIN_SECONDARY_DIRECTION[metric] === "up"
+  return SECONDARY_DIRECTION[metric] === "up"
     ? { min, max: null, margin }
     : { min: null, max, margin }
 }
@@ -590,6 +598,11 @@ export function goalMetricStatus(
     (direction === "down" ? current <= target : current >= target)
   ) {
     return { status: "reached", remaining: 0, expected: null }
+  }
+
+  // Crossed back over a limit met at the start: no path or deadline applies to it
+  if (startsWithinLimit(goal, metric)) {
+    return { status: "distance_only", remaining, expected: null }
   }
 
   const deadline = effectiveDeadline(goal)

@@ -1,9 +1,5 @@
-import { CalendarX } from "@phosphor-icons/react/dist/csr/CalendarX"
-import { Check } from "@phosphor-icons/react/dist/csr/Check"
-import { FastForward } from "@phosphor-icons/react/dist/csr/FastForward"
+import { useLanguage } from "@/hooks/use-language"
 import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
-import { Hourglass } from "@phosphor-icons/react/dist/csr/Hourglass"
-import { Target } from "@phosphor-icons/react/dist/csr/Target"
 import { useLocation } from "react-router"
 
 import { Card } from "@/components/ui/card"
@@ -15,124 +11,23 @@ import { useGoal } from "@/hooks/use-goal"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useSevenDayRecords } from "@/hooks/use-measurements"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
-import type { GoalStatusKind } from "@contracts/goals"
-import type { GoalTone } from "@/lib/goal-tone"
+import { useUnits } from "@/hooks/use-units"
 import {
   buildOverview,
   OVERVIEW_MISSING,
   type OverviewRow,
-  type OverviewTrack,
 } from "@/routes/home/lib/overview"
+import { OverviewLegendDialog } from "@/routes/home/components/overview-legend"
 import {
-  toneBadgeClass,
-  toneFillClass,
-  toneTextClass,
-} from "@/components/tone-class"
+  PaceGauge,
+  StatusIcon,
+  StatusPill,
+  TrackBar,
+  TrackEnds,
+} from "@/routes/home/components/overview-track"
+import { toneTextClass } from "@/components/tone-class"
 
-const STATUS_ICON_SIZE = 14
-
-const STATUS_ICON: Record<GoalStatusKind, typeof Check> = {
-  ahead: FastForward,
-  behind: Hourglass,
-  deadline_passed: CalendarX,
-  distance_only: Flag,
-  in_band: Target,
-  on_pace: Check,
-  out_of_band: Target,
-  reached: Flag,
-}
-
-type Status = NonNullable<OverviewRow["status"]>
-
-function StatusIcon({ status }: { status: Status }) {
-  const StatusGlyph = STATUS_ICON[status.kind]
-
-  return <StatusGlyph aria-hidden size={STATUS_ICON_SIZE} weight="bold" />
-}
-
-function StatusPill({ status }: { status: Status }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
-        toneBadgeClass[status.tone],
-      )}
-      data-slot="overview-status"
-      data-tone={status.tone}
-    >
-      <StatusIcon status={status} />
-      {status.label}
-    </span>
-  )
-}
-
-const percent = (fraction: number) => `${fraction * 100}%`
-
-const TRACK_SIZE_CLASS = {
-  large: {
-    bar: "h-2",
-    dot: "size-4 border-2 border-card",
-    tick: "h-4",
-  },
-  small: { bar: "h-1 w-control shrink-0", dot: "size-2", tick: "h-3" },
-} as const
-
-/** The bar both tracks share: fill up to the average or the Manter band, today's expected tick, and a dot at the average. */
-function TrackBar({
-  size,
-  tone,
-  track,
-}: {
-  size: keyof typeof TRACK_SIZE_CLASS
-  tone: GoalTone
-  track: OverviewTrack
-}) {
-  const sizeClass = TRACK_SIZE_CLASS[size]
-
-  return (
-    <div
-      aria-hidden
-      className={cn("relative rounded-full bg-muted", sizeClass.bar)}
-    >
-      <div
-        className={cn(
-          "absolute inset-y-0 rounded-full",
-          track.kind === "band" && "opacity-40",
-          toneFillClass[tone],
-        )}
-        style={
-          track.kind === "band"
-            ? {
-                left: percent(track.start),
-                width: percent(track.end - track.start),
-              }
-            : { left: 0, width: percent(track.position) }
-        }
-      />
-      {track.kind === "path" && track.expected !== null ? (
-        <div
-          className={cn(
-            "absolute -top-1 -translate-x-1/2 border-l-2 border-foreground/60",
-            sizeClass.tick,
-          )}
-          data-slot="overview-expected"
-          style={{ left: percent(track.expected) }}
-        />
-      ) : null}
-      <div
-        className={cn(
-          "absolute top-1/2 -translate-1/2 rounded-full",
-          sizeClass.dot,
-          toneFillClass[tone],
-        )}
-        data-slot="overview-position"
-        style={{ left: percent(track.position) }}
-      />
-    </div>
-  )
-}
-
-/** Weight's track, labeled with its ends or the Manter band's caption. */
+/** Weight's bar, window and ends, or the Manter band's caption. */
 function Track({ row }: { row: OverviewRow }) {
   const { status, track } = row
 
@@ -142,15 +37,9 @@ function Track({ row }: { row: OverviewRow }) {
 
   return (
     <div className="grid gap-2">
-      <TrackBar size="large" tone={status?.tone ?? "neutral"} track={track} />
+      <TrackBar tone={status?.tone ?? "neutral"} track={track} />
       {track.kind === "path" ? (
-        <div
-          aria-hidden
-          className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums"
-        >
-          <span>{track.from}</span>
-          <span>{track.to}</span>
-        </div>
+        <TrackEnds from={track.from} to={track.to} />
       ) : (
         <p
           aria-hidden
@@ -164,11 +53,12 @@ function Track({ row }: { row: OverviewRow }) {
 }
 
 function WeightGoal({ row }: { row: OverviewRow }) {
+  const { t } = useLanguage()
   // With a track, its end label carries the target, so the line states what's left
   const heading =
     row.track?.kind === "path" && row.remaining
-      ? row.remaining
-      : `Meta ${row.target}`
+      ? (row.remainingIn ?? row.remaining)
+      : t("overview.goalTarget", { target: row.target ?? "" })
 
   return (
     <div className="grid gap-3">
@@ -177,7 +67,11 @@ function WeightGoal({ row }: { row: OverviewRow }) {
           {heading}
         </span>
         {row.status ? (
-          <StatusPill status={row.status} />
+          <StatusPill
+            kind={row.status.kind}
+            label={row.status.label}
+            tone={row.status.tone}
+          />
         ) : row.track?.kind !== "path" && row.remaining ? (
           <span className="text-sm text-muted-foreground tabular-nums">
             {row.remaining}
@@ -189,67 +83,128 @@ function WeightGoal({ row }: { row: OverviewRow }) {
   )
 }
 
-/** The row's leading icon: its status, a neutral flag while it only has a distance to go, or an empty slot that keeps the rows aligned. */
+/** The row's leading icon: its status, a neutral flag while it only has a distance to go, or nothing. */
 function SecondaryMarker({ row }: { row: OverviewRow }) {
+  if (row.status) {
+    return (
+      <span
+        className={cn("flex shrink-0", toneTextClass[row.status.tone])}
+        data-slot="overview-status"
+        data-tone={row.status.tone}
+        title={row.status.label}
+      >
+        <StatusIcon kind={row.status.kind} />
+        <span className="sr-only">{row.status.label}</span>
+      </span>
+    )
+  }
+
+  return row.remaining ? (
+    <span
+      className={cn("flex shrink-0", toneTextClass.neutral)}
+      data-slot="overview-distance"
+      title={row.remaining}
+    >
+      <Flag aria-hidden size={14} weight="bold" />
+    </span>
+  ) : null
+}
+
+/** A fixed-height row, so tiles side by side stay aligned: the pace gauge, else the status in its tone, else nothing. */
+function SecondaryGauge({ row }: { row: OverviewRow }) {
+  const { pace, status } = row
+
   return (
-    <span className="flex size-4 shrink-0 items-center justify-center">
-      {row.status ? (
+    <span className="flex h-4 items-center">
+      {pace ? (
+        <PaceGauge position={pace.position} tone={status?.tone ?? "neutral"} />
+      ) : status ? (
         <span
-          className={cn("flex", toneTextClass[row.status.tone])}
-          data-slot="overview-status"
-          data-tone={row.status.tone}
-          title={row.status.label}
+          aria-hidden
+          className={cn("text-xs font-medium", toneTextClass[status.tone])}
         >
-          <StatusIcon status={row.status} />
-          <span className="sr-only">{row.status.label}</span>
-        </span>
-      ) : row.remaining ? (
-        <span
-          className={cn("flex", toneTextClass.neutral)}
-          data-slot="overview-distance"
-          title={row.remaining}
-        >
-          <Flag aria-hidden size={STATUS_ICON_SIZE} weight="bold" />
+          {status.label}
         </span>
       ) : null}
     </span>
   )
 }
 
-function SecondaryGoal({ row }: { row: OverviewRow }) {
+function SecondaryLabel({ row }: { row: OverviewRow }) {
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+      <SecondaryMarker row={row} />
+      {row.label}
+    </span>
+  )
+}
+
+/** Body fat, muscle and waist as tiles side by side; a lone goal is one wide row instead of a stretched tile. */
+function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
+  if (rows.length === 0) {
+    return null
+  }
+
+  if (rows.length === 1) {
+    const [row] = rows
+
+    return (
+      <div
+        className="flex items-center gap-3 rounded-lg bg-muted/40 p-3"
+        data-slot="overview-secondary"
+      >
+        <div className="grid flex-1 gap-1">
+          <SecondaryLabel row={row} />
+          <span className="tabular-nums">
+            <span className="text-base font-medium">{row.average}</span>{" "}
+            <span className="text-xs text-muted-foreground">
+              {row.targetLabel}
+            </span>
+          </span>
+        </div>
+        <span className="w-field">
+          <SecondaryGauge row={row} />
+        </span>
+      </div>
+    )
+  }
+
   return (
     <div
-      className="flex items-center gap-3 text-sm"
-      data-slot="overview-secondary"
+      className={cn(
+        "grid gap-2",
+        rows.length === 2 ? "grid-cols-2" : "grid-cols-3",
+      )}
     >
-      <SecondaryMarker row={row} />
-      <span className="w-control shrink-0 text-muted-foreground">
-        {row.label}
-      </span>
-      <span className="min-w-0 flex-1 tabular-nums">
-        <span className="text-base font-medium">{row.average}</span>{" "}
-        <span className="text-xs text-muted-foreground">{row.targetLabel}</span>
-      </span>
-      {row.track ? (
-        <TrackBar
-          size="small"
-          tone={row.status?.tone ?? "neutral"}
-          track={row.track}
-        />
-      ) : row.remaining ? (
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {row.remaining.toLowerCase()}
-        </span>
-      ) : null}
-      {row.track && row.remaining ? (
-        <span className="sr-only">{row.remaining}</span>
-      ) : null}
+      {rows.map((row) => (
+        <div
+          className="grid content-start gap-2 rounded-lg bg-muted/40 p-2"
+          data-slot="overview-secondary"
+          key={row.metric}
+        >
+          <SecondaryLabel row={row} />
+          <span className="tabular-nums">
+            <span className="text-base font-medium">{row.average}</span>{" "}
+            <span className="text-xs text-muted-foreground">{row.unit}</span>
+          </span>
+          <SecondaryGauge row={row} />
+          <span className="text-xs text-muted-foreground">
+            {row.targetLabel}
+          </span>
+        </div>
+      ))}
     </div>
   )
 }
 
 /** `average` null while loading. */
-function WeightHero({ average }: { average: string | null }) {
+function WeightHero({
+  average,
+  unit,
+}: {
+  average: string | null
+  unit: string
+}) {
   return (
     <div className="mt-2 mb-3 flex h-control items-baseline">
       {average === null ? (
@@ -264,7 +219,7 @@ function WeightHero({ average }: { average: string | null }) {
           </span>
           {average === OVERVIEW_MISSING ? null : (
             <span className="ml-1 text-base font-medium text-muted-foreground">
-              kg
+              {unit}
             </span>
           )}
         </>
@@ -274,6 +229,8 @@ function WeightHero({ average }: { average: string | null }) {
 }
 
 export function OverviewCard({ today }: { today: string }) {
+  const { language, t } = useLanguage()
+  const units = useUnits()
   const records = useSevenDayRecords(today)
   const goal = useGoal()
   const { navigate } = useTabNavigate()
@@ -294,18 +251,29 @@ export function OverviewCard({ today }: { today: string }) {
     !failed && (records.data === undefined || goal.data === undefined)
   const overview =
     records.data && goal.data
-      ? buildOverview(records.data, goal.data.goal, today)
+      ? buildOverview(language, records.data, goal.data.goal, today, units)
       : null
 
   return (
     <Card
       aria-busy={loading}
-      aria-label="Últimos 7 dias"
+      aria-label={t("overview.title")}
       asChild
       className="py-4"
     >
       <section>
-        <span className="text-sm text-muted-foreground">Últimos 7 dias</span>
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">
+            {t("overview.title")}
+          </span>
+          {overview?.weight.slack && !overview.emptyAccount ? (
+            <OverviewLegendDialog
+              hasSecondary={overview.secondary.length > 0}
+              legend={overview.legend}
+              rows={[overview.weight, ...overview.secondary]}
+            />
+          ) : null}
+        </div>
         <WeightHero
           average={
             overview
@@ -314,15 +282,16 @@ export function OverviewCard({ today }: { today: string }) {
                 ? OVERVIEW_MISSING
                 : null
           }
+          unit={units.weight}
         />
         {failed ? (
           <div
             className="grid justify-items-start gap-3 border-t border-border pt-3 text-base"
             role="alert"
           >
-            <p>{formatApiErrorMessage(failure)}</p>
+            <p>{formatApiErrorMessage(language, failure)}</p>
             <Button onClick={reload} type="button" variant="secondary">
-              Tentar de novo
+              {t("common.retry")}
             </Button>
           </div>
         ) : overview === null ? (
@@ -332,8 +301,7 @@ export function OverviewCard({ today }: { today: string }) {
         ) : overview.emptyAccount ? (
           <div className="grid gap-4 border-t border-border pt-3">
             <p className="text-base text-muted-foreground">
-              Sem medidas ainda. Registre o primeiro peso para ver a média dos
-              últimos 7 dias.
+              {t("overview.empty")}
             </p>
             <Button
               className="w-full"
@@ -342,7 +310,7 @@ export function OverviewCard({ today }: { today: string }) {
               }
               type="button"
             >
-              Registrar hoje
+              {t("common.logToday")}
             </Button>
           </div>
         ) : overview.weight.target === null ? (
@@ -352,15 +320,13 @@ export function OverviewCard({ today }: { today: string }) {
               onClick={() => navigate("/meta")}
               type="button"
             >
-              Definir meta
+              {t("overview.setGoal")}
             </button>
           </div>
         ) : (
-          <div className="grid gap-3 border-t border-border pt-3">
+          <div className="grid gap-4 border-t border-border pt-3">
             <WeightGoal row={overview.weight} />
-            {overview.secondary.map((row) => (
-              <SecondaryGoal key={row.metric} row={row} />
-            ))}
+            <SecondaryTiles rows={overview.secondary} />
           </div>
         )}
       </section>

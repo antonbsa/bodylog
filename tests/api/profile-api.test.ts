@@ -59,6 +59,9 @@ describe("profile", () => {
       heightCm: null,
       id: "ana",
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+      language: "pt-BR",
+      weightUnit: "kg",
+      lengthUnit: "cm",
       reminderTime: null,
       timeZone: null,
     })
@@ -78,6 +81,9 @@ describe("profile", () => {
         heightCm: 172,
         id: "ana",
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+        language: "pt-BR",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         reminderTime: null,
         timeZone: "Asia/Tokyo",
       },
@@ -85,6 +91,84 @@ describe("profile", () => {
     expect(await session(ana)).toMatchObject({
       heightCm: 172,
       timeZone: "Asia/Tokyo",
+    })
+  })
+
+  it.each(["en", "pt-BR", "es"] as const)(
+    "stores the %s language and returns it with the session",
+    async (language) => {
+      const { ana, patchMe, session } = setup()
+      const response = await patchMe(ana, { language })
+
+      expect(await readBody(response, "PATCH /api/me", 200)).toMatchObject({
+        user: { language },
+      })
+      expect(await session(ana)).toMatchObject({ language })
+    },
+  )
+
+  it("rejects an unknown language and keeps the stored one", async () => {
+    const { ana, patchMe, session } = setup()
+
+    for (const language of ["fr", "pt-br", "", null, 1]) {
+      const response = await patchMe(ana, { language })
+
+      expect(await readBody(response, "PATCH /api/me", 400)).toMatchObject(
+        invalidProfileBody,
+      )
+    }
+
+    expect(await session(ana)).toMatchObject({ language: "pt-BR" })
+  })
+
+  it("stores the weight and length units independently and returns them with the session", async () => {
+    const { ana, patchMe, session } = setup()
+
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "cm",
+      weightUnit: "kg",
+    })
+
+    await patchMe(ana, { weightUnit: "lb" })
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "cm",
+      weightUnit: "lb",
+    })
+
+    const response = await patchMe(ana, { lengthUnit: "in" })
+
+    expect(await readBody(response, "PATCH /api/me", 200)).toMatchObject({
+      user: { language: "pt-BR", lengthUnit: "in", weightUnit: "lb" },
+    })
+
+    await patchMe(ana, { weightUnit: "kg" })
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "in",
+      weightUnit: "kg",
+    })
+  })
+
+  it("rejects an unknown unit and keeps the stored ones", async () => {
+    const { ana, patchMe, session } = setup()
+
+    for (const body of [
+      { weightUnit: "st" },
+      { weightUnit: "cm" },
+      { weightUnit: null },
+      { lengthUnit: "ft" },
+      { lengthUnit: "kg" },
+      { lengthUnit: 1 },
+    ]) {
+      const response = await patchMe(ana, body)
+
+      expect(await readBody(response, "PATCH /api/me", 400)).toMatchObject(
+        invalidProfileBody,
+      )
+    }
+
+    expect(await session(ana)).toMatchObject({
+      lengthUnit: "cm",
+      weightUnit: "kg",
     })
   })
 
@@ -316,6 +400,9 @@ describe("profile", () => {
       heightCm: 170,
       id: "ana",
       measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+      language: "pt-BR",
+      weightUnit: "kg",
+      lengthUnit: "cm",
       reminderTime: null,
       timeZone: null,
     })

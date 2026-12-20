@@ -13,19 +13,26 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field"
+import type { LengthUnit } from "@domain/units"
 import { inputClass } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 import { MaskedNumberInput } from "@/components/masked-number-input"
 import {
+  FEET_FIELD,
   HEIGHT_FIELD,
+  INCHES_FIELD,
+  heightFromDigits,
+  heightToDigits,
   validateHeightDigits,
 } from "@/routes/settings/lib/height"
-import { numberToMaskedDigits } from "@/lib/numeric-mask"
 
 type HeightDialogProps = {
   heightCm: number | null
   isSaving: boolean
+  /** The account's length unit: cm, or feet and inches. */
+  lengthUnit: LengthUnit
   onOpenChange: (open: boolean) => void
   onSave: (heightCm: number) => void
   open: boolean
@@ -35,18 +42,26 @@ type HeightDialogProps = {
 export function HeightDialog({
   heightCm,
   isSaving,
+  lengthUnit,
   onOpenChange,
   onSave,
   open,
 }: HeightDialogProps) {
+  const { t } = useLanguage()
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Altura</DialogTitle>
+          <DialogTitle>{t("settings.height.label")}</DialogTitle>
         </DialogHeader>
         {open ? (
-          <HeightForm heightCm={heightCm} isSaving={isSaving} onSave={onSave} />
+          <HeightForm
+            heightCm={heightCm}
+            isSaving={isSaving}
+            lengthUnit={lengthUnit}
+            onSave={onSave}
+          />
         ) : null}
       </DialogContent>
     </Dialog>
@@ -56,45 +71,81 @@ export function HeightDialog({
 function HeightForm({
   heightCm,
   isSaving,
+  lengthUnit,
   onSave,
-}: Pick<HeightDialogProps, "heightCm" | "isSaving" | "onSave">) {
+}: Pick<HeightDialogProps, "heightCm" | "isSaving" | "lengthUnit" | "onSave">) {
+  const { t } = useLanguage()
   const [digits, setDigits] = useState(() =>
-    numberToMaskedDigits(heightCm, HEIGHT_FIELD.decimals),
+    heightToDigits(heightCm, lengthUnit),
   )
   const [showError, setShowError] = useState(false)
-  const error = validateHeightDigits(digits)
+  const error = validateHeightDigits(digits, lengthUnit, t)
+  const isImperial = lengthUnit === "in"
+  const inputClassName = cn("h-control text-right tabular-nums", inputClass)
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setShowError(true)
 
-    if (error === "" && !isSaving) {
-      onSave(Number(digits))
+    const height = heightFromDigits(digits, lengthUnit)
+
+    if (error === "" && height !== null && !isSaving) {
+      onSave(height)
     }
   }
 
   return (
     <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
       <Field>
-        <FieldLabel htmlFor="field-height">{HEIGHT_FIELD.label}</FieldLabel>
+        <FieldLabel htmlFor="field-height">
+          {t("settings.height.label")}
+        </FieldLabel>
         <div className="flex items-center gap-2">
           <MaskedNumberInput
             aria-describedby="field-height-hint field-height-error"
             aria-invalid={showError && error ? true : undefined}
-            className={cn("h-control text-right tabular-nums", inputClass)}
-            decimals={HEIGHT_FIELD.decimals}
-            digits={digits}
+            className={inputClassName}
+            decimals={0}
+            digits={digits.primary}
             id="field-height"
-            maxDigits={HEIGHT_FIELD.maxDigits}
-            onBlur={() => setShowError(digits !== "")}
-            onDigitsChange={setDigits}
+            maxDigits={
+              isImperial ? FEET_FIELD.maxDigits : HEIGHT_FIELD.maxDigits
+            }
+            onBlur={() => setShowError(digits.primary !== "")}
+            onDigitsChange={(primary) =>
+              setDigits((current) => ({ ...current, primary }))
+            }
           />
           <span aria-hidden="true" className="text-base text-muted-foreground">
-            {HEIGHT_FIELD.unit}
+            {isImperial ? "ft" : HEIGHT_FIELD.unit}
           </span>
+          {isImperial ? (
+            <>
+              <MaskedNumberInput
+                aria-describedby="field-height-hint field-height-error"
+                aria-invalid={showError && error ? true : undefined}
+                aria-label={t("settings.height.inches")}
+                className={inputClassName}
+                decimals={0}
+                digits={digits.secondary}
+                id="field-height-inches"
+                maxDigits={INCHES_FIELD.maxDigits}
+                onBlur={() => setShowError(digits.primary !== "")}
+                onDigitsChange={(secondary) =>
+                  setDigits((current) => ({ ...current, secondary }))
+                }
+              />
+              <span
+                aria-hidden="true"
+                className="text-base text-muted-foreground"
+              >
+                in
+              </span>
+            </>
+          ) : null}
         </div>
         <FieldDescription id="field-height-hint">
-          Usada no cálculo do IMC
+          {t("settings.height.hint")}
         </FieldDescription>
         <FieldError id="field-height-error">
           {showError ? error : ""}
@@ -103,17 +154,17 @@ function HeightForm({
       <DialogFooter>
         <DialogClose asChild>
           <Button disabled={isSaving} type="button" variant="secondary">
-            Cancelar
+            {t("common.cancel")}
           </Button>
         </DialogClose>
         <Button
           busy={isSaving}
-          busyLabel="Salvando…"
+          busyLabel={t("common.saving")}
           disabled={isSaving}
           type="submit"
           variant="primary"
         >
-          Salvar
+          {t("common.save")}
         </Button>
       </DialogFooter>
     </form>

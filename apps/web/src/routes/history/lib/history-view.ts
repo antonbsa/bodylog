@@ -1,3 +1,4 @@
+import type { MessageKey, Translate } from "@/lib/language"
 import { METRIC_CATALOG } from "@/lib/metric-catalog"
 import type { HistoryWeek } from "@contracts/history"
 
@@ -52,26 +53,38 @@ export type DetailedValues = Pick<
   | "weightKg"
 >
 
-/** What a detailed column keeps of its own: the short heading, grid width, and the unit or day decimals when they differ from the catalog's. */
+/** What a detailed column keeps of its own: the short heading's message key, grid width, and the unit or day decimals when they differ from the catalog's. */
 const DETAILED_SPECS: Array<{
   dayDecimals?: number
   /** Relative width (fr) of the column in the detailed grid. */
   gridWeight: number
   key: keyof DetailedValues
-  label?: string
+  labelKey?: MessageKey
   unit?: string
 }> = [
-  { gridWeight: 1, key: "weightKg" },
-  { gridWeight: 1, key: "bodyFatPercentage", label: "Gord." },
-  { gridWeight: 1.05, key: "musclePercentage", label: "Músc." },
-  { gridWeight: 1.1, key: "waistCm", label: "Cint." },
-  { gridWeight: 1.3, key: "restingMetabolismKcal", label: "Metab." },
-  { gridWeight: 0.9, key: "sleepHours" },
+  { gridWeight: 1, key: "weightKg", labelKey: "history.column.weightKg" },
+  {
+    gridWeight: 1,
+    key: "bodyFatPercentage",
+    labelKey: "history.column.bodyFatPercentage",
+  },
+  {
+    gridWeight: 1.05,
+    key: "musclePercentage",
+    labelKey: "history.column.musclePercentage",
+  },
+  { gridWeight: 1.1, key: "waistCm", labelKey: "history.column.waistCm" },
+  {
+    gridWeight: 1.3,
+    key: "restingMetabolismKcal",
+    labelKey: "history.column.restingMetabolismKcal",
+  },
+  { gridWeight: 0.9, key: "sleepHours", labelKey: "history.column.sleepHours" },
   {
     dayDecimals: 0,
     gridWeight: 1,
     key: "disposition",
-    label: "Disp.",
+    labelKey: "history.column.disposition",
     unit: "1–5",
   },
 ]
@@ -85,7 +98,8 @@ export const DETAILED_COLUMNS = DETAILED_SPECS.map((spec) => {
     dayDecimals: spec.dayDecimals ?? entry.decimals,
     gridWeight: spec.gridWeight,
     key: spec.key,
-    label: spec.label ?? entry.label,
+    label: (t: Translate) =>
+      spec.labelKey ? t(spec.labelKey) : entry.label(t),
     unit: spec.unit ?? entry.unit,
   }
 })

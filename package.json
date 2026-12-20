@@ -21,6 +21,7 @@
     "prettier": "prettier --check .",
     "prettier:fix": "prettier --write .",
     "check-docs": "node infra/scripts/check-docs.mjs",
+    "check-i18n": "node infra/scripts/check-i18n.mjs",
     "docs:index": "node infra/scripts/docs-indexes.mjs",
     "deploy": "npm run build && npm --workspace @bodylog/api run deploy",
     "deploy:preview": "npm run build && npm --workspace @bodylog/api run deploy:preview",

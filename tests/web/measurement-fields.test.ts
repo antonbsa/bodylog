@@ -17,6 +17,9 @@ const user: SessionUser = {
   heightCm: null,
   id: "u",
   measurementFields: ["waistCm"],
+  language: "pt-BR",
+  weightUnit: "kg",
+  lengthUnit: "cm",
   reminderTime: null,
   timeZone: null,
 }

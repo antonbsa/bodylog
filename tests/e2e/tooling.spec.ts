@@ -94,20 +94,37 @@ test("login screen renders first with the GitHub and Google sign-ins", async ({
   await mockSession(page, false)
   await page.goto("/")
 
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
   await expect(
-    page.getByRole("link", { name: "Entrar com GitHub" }),
-  ).toHaveAttribute("href", "/api/auth/github")
+    page.getByRole("link", { name: "Sign in with GitHub" }),
+  ).toHaveAttribute("href", "/api/auth/github?language=en")
   await expect(
-    page.getByRole("link", { name: "Entrar com Google" }),
-  ).toHaveAttribute("href", "/api/auth/google")
+    page.getByRole("link", { name: "Sign in with Google" }),
+  ).toHaveAttribute("href", "/api/auth/google?language=en")
+})
+
+test.describe("a Brazilian Portuguese device", () => {
+  test.use({ locale: "pt-BR" })
+
+  test("sees the login screen in Portuguese and signs in with that language", async ({
+    page,
+  }) => {
+    await mockSession(page, false)
+    await page.goto("/")
+
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
+    await expect(
+      page.getByRole("link", { name: "Entrar com GitHub" }),
+    ).toHaveAttribute("href", "/api/auth/github?language=pt-BR")
+  })
 })
 
 test("the login buttons are at least 44px tall", async ({ page }) => {
   await mockSession(page, false)
   await page.goto("/")
 
-  for (const name of ["Entrar com GitHub", "Entrar com Google"]) {
+  for (const name of ["Sign in with GitHub", "Sign in with Google"]) {
     const button = page.getByRole("link", { name })
 
     await expect(button).toBeVisible()
@@ -119,7 +136,7 @@ test("the not-found button is at least 44px tall", async ({ page }) => {
   await mockSession(page, false)
   await page.goto("/rota-inexistente")
 
-  const button = page.getByRole("button", { name: "Voltar ao início" })
+  const button = page.getByRole("button", { name: "Back to home" })
 
   await expect(button).toBeVisible()
   expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
@@ -131,18 +148,18 @@ test("the login screen links to a privacy policy that opens without signing in",
   await mockSession(page, false)
   await page.goto("/")
 
-  await page.getByRole("link", { name: "Política de privacidade" }).click()
+  await page.getByRole("link", { name: "Privacy policy" }).click()
 
   await expect(page).toHaveURL("/privacy")
   await expect(
-    page.getByRole("heading", { name: "Política de privacidade" }),
+    page.getByRole("heading", { name: "Privacy policy" }),
   ).toBeVisible()
   await expect(
     page.getByRole("link", { name: "antonbsa.dev@gmail.com" }),
   ).toHaveAttribute("href", "mailto:antonbsa.dev@gmail.com")
 
-  await page.getByRole("link", { name: "Voltar ao BodyLog" }).click()
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+  await page.getByRole("link", { name: "Back to BodyLog" }).click()
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
 })
 
 test("a signed-in user also reaches the privacy policy", async ({ page }) => {
@@ -161,7 +178,7 @@ test("the privacy policy renders while the session check is still pending", asyn
   await page.goto("/privacy")
 
   await expect(
-    page.getByRole("heading", { name: "Política de privacidade" }),
+    page.getByRole("heading", { name: "Privacy policy" }),
   ).toBeVisible()
 })
 
@@ -170,12 +187,12 @@ test("unknown routes show the not-found screen", async ({ page }) => {
   await page.goto("/rota-inexistente")
 
   await expect(
-    page.getByRole("heading", { name: "404 Not Found" }),
+    page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible()
 
-  await page.getByRole("button", { name: "Voltar ao início" }).click()
+  await page.getByRole("button", { name: "Back to home" }).click()
   await expect(page).toHaveURL("/")
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
 })
 
 for (const path of [
@@ -191,18 +208,18 @@ for (const path of [
     await page.goto(path)
 
     await expect(
-      page.getByRole("heading", { name: "404 Not Found" }),
+      page.getByRole("heading", { name: "Página não encontrada" }),
     ).toBeVisible()
   })
 }
 
 for (const [code, message] of [
-  ["declined", "Você cancelou o login. Tente de novo quando quiser."],
+  ["declined", "You cancelled the sign-in. Try again whenever you like."],
   [
     "state",
-    "O login expirou ou foi aberto em outra janela. Tente entrar de novo.",
+    "The sign-in expired or was opened in another window. Try signing in again.",
   ],
-  ["failed", "Não foi possível entrar. Tente novamente em instantes."],
+  ["failed", "Couldn't sign in. Try again in a moment."],
 ]) {
   test(`login screen explains a ${code} sign-in and clears it from the address`, async ({
     page,
@@ -214,22 +231,22 @@ for (const [code, message] of [
     await expect(page).toHaveURL("/")
 
     await page.reload()
-    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
     await expect(page.getByRole("alert")).toHaveCount(0)
   })
 }
 
-test("the built login screen leaves out the dev-only Entrar como dev button", async ({
+test("the built login screen leaves out the dev-only Sign in as dev button", async ({
   page,
 }) => {
   await mockSession(page, false)
   await page.goto("/")
 
   await expect(
-    page.getByRole("link", { name: "Entrar com GitHub" }),
+    page.getByRole("link", { name: "Sign in with GitHub" }),
   ).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "Entrar como dev" }),
+    page.getByRole("button", { name: "Sign in as dev" }),
   ).toHaveCount(0)
 })
 

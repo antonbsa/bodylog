@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { translatorFor } from "../../apps/web/src/lib/language"
 import { formatFixed } from "../../apps/web/src/lib/number-format"
 import { getVariationChip } from "../../apps/web/src/lib/dashboard-summary"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
@@ -88,7 +89,9 @@ describe("getMetricPoints", () => {
 
 describe("metrics and units", () => {
   it("offers the metrics in screen order, the body-state scales last and no flag", () => {
-    expect(TREND_METRICS.map((item) => item.label)).toEqual([
+    expect(
+      TREND_METRICS.map((item) => item.label(translatorFor("pt-BR"))),
+    ).toEqual([
       "Peso",
       "Gordura",
       "Músculo",
@@ -139,7 +142,7 @@ describe("metrics and units", () => {
       changeUnit: "p.p.",
       unit: "%",
     })
-    expect(getTrendMetric("musclePercentage", "kg")).toMatchObject({
+    expect(getTrendMetric("musclePercentage", "mass")).toMatchObject({
       changeUnit: "kg",
       decimals: 1,
       unit: "kg",
@@ -147,7 +150,7 @@ describe("metrics and units", () => {
   })
 
   it("ignores the kg unit for the other metrics", () => {
-    expect(getTrendMetric("waistCm", "kg")).toMatchObject({
+    expect(getTrendMetric("waistCm", "mass")).toMatchObject({
       changeUnit: "cm",
       unit: "cm",
     })
@@ -164,17 +167,17 @@ describe("kg series", () => {
   ]
 
   it("is weight times percentage over 100 per day", () => {
-    expect(getMetricPoints(points, "bodyFatPercentage", "kg")).toEqual(
+    expect(getMetricPoints(points, "bodyFatPercentage", "mass")).toEqual(
       values(["2026-11-01", 16], ["2026-11-09", 14.82]),
     )
-    expect(getMetricPoints(points, "musclePercentage", "kg")).toEqual(
+    expect(getMetricPoints(points, "musclePercentage", "mass")).toEqual(
       values(["2026-11-04", 28.35]),
     )
   })
 
   it("drops days missing the weight or the percentage", () => {
     expect(
-      getMetricPoints(points, "bodyFatPercentage", "kg").map(
+      getMetricPoints(points, "bodyFatPercentage", "mass").map(
         (item) => item.date,
       ),
     ).toEqual(["2026-11-01", "2026-11-09"])
@@ -187,14 +190,14 @@ describe("kg series", () => {
   })
 
   it("averages weeks and compares them in kg", () => {
-    const metric = getTrendMetric("bodyFatPercentage", "kg")
+    const metric = getTrendMetric("bodyFatPercentage", "mass")
     const weeks = getWeeklyAverages(
-      getMetricPoints(points, "bodyFatPercentage", "kg"),
+      getMetricPoints(points, "bodyFatPercentage", "mass"),
       "2026-11-01",
     )
 
     expect(weeks.map((week) => week.average)).toEqual([16, 14.82])
-    expect(getWindowChip(weeks, metric)).toEqual({
+    expect(getWindowChip("pt-BR", weeks, metric)).toEqual({
       direction: "down",
       text: "Caiu 1,2 kg",
     })
@@ -214,12 +217,12 @@ describe("getLastValue", () => {
   })
 
   it("uses the last day that has both weight and percentage in kg", () => {
-    expect(getLastValue(points, "bodyFatPercentage", "kg")).toBe(16)
+    expect(getLastValue(points, "bodyFatPercentage", "mass")).toBe(16)
   })
 
   it("is null without data", () => {
     expect(getLastValue(points, "waistCm", "%")).toBeNull()
-    expect(getLastValue(points, "musclePercentage", "kg")).toBeNull()
+    expect(getLastValue(points, "musclePercentage", "mass")).toBeNull()
     expect(getLastValue([], "weightKg", "%")).toBeNull()
   })
 })
@@ -335,7 +338,7 @@ describe("weekly averages", () => {
 
     expect(weekAverage).toBe(70.25)
     expect(getPeriodAverage(rounding)).toBe(70.25)
-    expect(formatFixed(weekAverage ?? 0, 1)).toBe("70,3")
+    expect(formatFixed("pt-BR", weekAverage ?? 0, 1)).toBe("70,3")
   })
 
   it("buckets weeks like WeekSummary, across a year boundary", () => {
@@ -374,7 +377,7 @@ describe("getWindowChip", () => {
   }
 
   it("compares the last week against the first", () => {
-    expect(getWindowChip(weeks(74, 72.6), weight)).toEqual({
+    expect(getWindowChip("pt-BR", weeks(74, 72.6), weight)).toEqual({
       direction: "down",
       text: "Caiu 1,4 kg",
     })
@@ -383,6 +386,7 @@ describe("getWindowChip", () => {
   it("has no comparison with fewer than two weeks", () => {
     expect(
       getWindowChip(
+        "pt-BR",
         getWeeklyAverages(values(["2026-11-02", 74]), "2026-11-02"),
         weight,
       ),
@@ -390,19 +394,25 @@ describe("getWindowChip", () => {
   })
 
   it("is stable when the change rounds to zero at the displayed precision", () => {
-    expect(getWindowChip(weeks(72.04, 72.01), weight).text).toBe("Estável")
+    expect(getWindowChip("pt-BR", weeks(72.04, 72.01), weight).text).toBe(
+      "Estável",
+    )
   })
 
   it("uses whole numbers when the metric has no decimals", () => {
-    expect(getVariationChip(1650.4, 1650.1, "kcal", 0).text).toBe("Estável")
-    expect(getVariationChip(1712, 1650, "kcal", 0)).toEqual({
+    expect(getVariationChip("pt-BR", 1650.4, 1650.1, "kcal", 0).text).toBe(
+      "Estável",
+    )
+    expect(getVariationChip("pt-BR", 1712, 1650, "kcal", 0)).toEqual({
       direction: "up",
       text: "Subiu 62 kcal",
     })
   })
 
   it("keeps the one-decimal default for existing callers", () => {
-    expect(getVariationChip(1650.4, 1650.1, "kcal").text).toBe("Subiu 0,3 kcal")
+    expect(getVariationChip("pt-BR", 1650.4, 1650.1, "kcal").text).toBe(
+      "Subiu 0,3 kcal",
+    )
   })
 })
 
@@ -473,9 +483,12 @@ describe("joint pain trends", () => {
     expect(getMetricPoints(points, "jointPain:kneeRight")).toEqual(
       values(["2026-11-01", 2], ["2026-11-02", 4]),
     )
-    expect(getTrendMetric("jointPain:kneeRight", "%").label).toBe(
-      "Dor · Joelho direito",
-    )
+    expect(
+      getTrendMetric("jointPain:kneeRight", "%").label(translatorFor("pt-BR")),
+    ).toBe("Dor · Joelho direito")
+    expect(
+      getTrendMetric("jointPain:kneeRight", "%").label(translatorFor("en")),
+    ).toBe("Pain · Right knee")
   })
 
   it("shows the joint metrics only when the joint pain field is enabled", () => {

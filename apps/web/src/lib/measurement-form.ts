@@ -4,7 +4,16 @@ import {
   calculateDerivedValues,
   normalizeNotes,
 } from "@domain/measurement"
+import type { MessageKey, Translate } from "@/lib/language"
+import { lengthLimit, weightLimit } from "@domain/units"
 import { maskedDigitsToNumber, numberToMaskedDigits } from "@/lib/numeric-mask"
+import {
+  METRIC_UNITS,
+  fromDisplayValue,
+  toDisplayValue,
+  unitOfMetric,
+  type Units,
+} from "@/lib/units"
 import type {
   JointKey,
   JointPainInput,
@@ -23,7 +32,7 @@ export type NumericFieldKey =
 
 export type NumericFieldConfig = {
   decimals: number
-  label: string
+  label: MessageKey
   maxDigits: number
   unit: string
 }
@@ -40,25 +49,59 @@ export const NUMERIC_FIELD_ORDER: readonly NumericFieldKey[] = [
 export const NUMERIC_FIELDS: Record<NumericFieldKey, NumericFieldConfig> = {
   bodyFatPercentage: {
     decimals: 1,
-    label: "Gordura",
+    label: "settings.fields.field.bodyFatPercentage",
     maxDigits: 3,
     unit: "%",
   },
   musclePercentage: {
     decimals: 1,
-    label: "Músculo",
+    label: "settings.fields.field.musclePercentage",
     maxDigits: 3,
     unit: "%",
   },
   restingMetabolismKcal: {
     decimals: 0,
-    label: "Metabolismo",
+    label: "settings.fields.field.restingMetabolismKcal",
     maxDigits: 4,
     unit: "kcal",
   },
-  sleepHours: { decimals: 1, label: "Sono", maxDigits: 3, unit: "h" },
-  waistCm: { decimals: 1, label: "Cintura", maxDigits: 4, unit: "cm" },
-  weightKg: { decimals: 1, label: "Peso", maxDigits: 4, unit: "kg" },
+  sleepHours: {
+    decimals: 1,
+    label: "settings.fields.field.sleepHours",
+    maxDigits: 3,
+    unit: "h",
+  },
+  waistCm: {
+    decimals: 1,
+    label: "settings.fields.field.waistCm",
+    maxDigits: 4,
+    unit: "cm",
+  },
+  weightKg: {
+    decimals: 1,
+    label: "settings.fields.field.weightKg",
+    maxDigits: 4,
+    unit: "kg",
+  },
+}
+
+/** The field's config with the account's unit for weight and waist. */
+export function numericFieldConfig(
+  key: NumericFieldKey,
+  units: Units,
+): NumericFieldConfig {
+  const config = NUMERIC_FIELDS[key]
+
+  return { ...config, unit: unitOfMetric(key, units) ?? config.unit }
+}
+
+/** The hard limit of a field in the account's units, so the message and the check agree with what the API accepts. */
+function limitIn(key: NumericFieldKey, units: Units) {
+  return key === "weightKg"
+    ? weightLimit(key, units.weight)
+    : key === "waistCm"
+      ? lengthLimit(key, units.length)
+      : MEASUREMENT_LIMITS[key]
 }
 
 /**
@@ -122,8 +165,10 @@ export const EMPTY_FORM: FormValues = {
   notes: "",
 }
 
+/** The form of a stored measurement, with weight and waist in the account's units. */
 export function formFromMeasurement(
   measurement: Measurement | null,
+  units: Units = METRIC_UNITS,
 ): FormValues {
   if (!measurement) {
     return EMPTY_FORM
@@ -132,8 +177,10 @@ export function formFromMeasurement(
   const digits = { ...EMPTY_FORM.digits }
 
   for (const key of NUMERIC_FIELD_ORDER) {
+    const stored = measurement[key]
+
     digits[key] = numberToMaskedDigits(
-      measurement[key],
+      stored === null ? null : toDisplayValue(key, stored, units),
       NUMERIC_FIELDS[key].decimals,
     )
   }
@@ -203,31 +250,58 @@ export function getFieldNumber(
   return maskedDigitsToNumber(values.digits[key], NUMERIC_FIELDS[key].decimals)
 }
 
+/** Why a field is invalid; an empty optional field is valid. */
+function fieldFailure(
+  key: NumericFieldKey,
+  values: FormValues,
+  units: Units = METRIC_UNITS,
+): "required" | "range" | null {
+  const value = getFieldNumber(values, key)
+
+  if (value === null) {
+    return key === "weightKg" ? "required" : null
+  }
+
+  const { max, min } = limitIn(key, units)
+
+  return value < min || value > max ? "range" : null
+}
+
 /** Returns the error message for a field, or an empty string when it is valid. */
 export function validateField(
   key: NumericFieldKey,
   values: FormValues,
+  t: Translate,
+  units: Units = METRIC_UNITS,
 ): string {
-  const value = getFieldNumber(values, key)
+  const failure = fieldFailure(key, values, units)
 
-  if (value === null) {
-    return key === "weightKg" ? "Informe o peso." : ""
+  if (failure === "required") {
+    return t("entry.error.weightRequired")
   }
 
-  const { max, min } = MEASUREMENT_LIMITS[key]
+  if (failure === "range") {
+    const { max, min } = limitIn(key, units)
 
-  if (value < min || value > max) {
-    return `Use um valor entre ${min} e ${max} ${NUMERIC_FIELDS[key].unit}.`
+    return t("entry.error.range", {
+      max,
+      min,
+      unit: numericFieldConfig(key, units).unit,
+    })
   }
 
   return ""
 }
 
-export function validateForm(values: FormValues): FormErrors {
+export function validateForm(
+  values: FormValues,
+  t: Translate,
+  units: Units = METRIC_UNITS,
+): FormErrors {
   const errors: FormErrors = {}
 
   for (const key of NUMERIC_FIELD_ORDER) {
-    const message = validateField(key, values)
+    const message = validateField(key, values, t, units)
 
     if (message) {
       errors[key] = message
@@ -237,11 +311,35 @@ export function validateForm(values: FormValues): FormErrors {
   return errors
 }
 
-/** Builds the PUT body: an emptied field is sent as null so the stored value is cleared. */
+/**
+ * The kg or cm to store for a weight or waist field typed in the account's units.
+ * A value the user left as shown keeps the stored one, so saving a note doesn't drift it by the rounding of the shown unit.
+ */
+function storedValue(
+  values: FormValues,
+  key: "waistCm" | "weightKg",
+  units: Units,
+  original: Measurement | null,
+): number | null {
+  const typed = getFieldNumber(values, key)
+  const stored = original?.[key] ?? null
+
+  if (typed === null) {
+    return null
+  }
+
+  return stored !== null && toDisplayValue(key, stored, units) === typed
+    ? stored
+    : fromDisplayValue(key, typed, units)
+}
+
+/** Builds the PUT body in kg and cm: an emptied field is sent as null so the stored value is cleared. `original` is the measurement being edited, if any. */
 export function buildMeasurementInput(
   values: FormValues,
+  units: Units = METRIC_UNITS,
+  original: Measurement | null = null,
 ): MeasurementInput | null {
-  const weightKg = getFieldNumber(values, "weightKg")
+  const weightKg = storedValue(values, "weightKg", units, original)
 
   if (weightKg === null) {
     return null
@@ -259,30 +357,33 @@ export function buildMeasurementInput(
     notes: normalizeNotes(values.notes),
     restingMetabolismKcal: getFieldNumber(values, "restingMetabolismKcal"),
     sleepHours: getFieldNumber(values, "sleepHours"),
-    waistCm: getFieldNumber(values, "waistCm"),
+    waistCm: storedValue(values, "waistCm", units, original),
     weightKg,
   }
 }
 
-/** Derived values from the current form; null while the weight is missing or invalid, and BMI null while the height is unset. */
+/** Derived values in kg from the current form; null while the weight is missing or invalid, and BMI null while the height is unset. */
 export function deriveFromForm(
   values: FormValues,
   heightCm: number | null,
+  units: Units = METRIC_UNITS,
 ): MeasurementDerivedValues | null {
-  if (validateField("weightKg", values) !== "") {
+  if (fieldFailure("weightKg", values, units) !== null) {
     return null
   }
 
-  const weightKg = getFieldNumber(values, "weightKg")
+  const typedWeight = getFieldNumber(values, "weightKg")
 
-  if (weightKg === null) {
+  if (typedWeight === null) {
     return null
   }
+
+  const weightKg = fromDisplayValue("weightKg", typedWeight, units)
 
   return calculateDerivedValues(
     {
-      bodyFatPercentage: validPercentage(values, "bodyFatPercentage"),
-      musclePercentage: validPercentage(values, "musclePercentage"),
+      bodyFatPercentage: validPercentage(values, "bodyFatPercentage", units),
+      musclePercentage: validPercentage(values, "musclePercentage", units),
       weightKg,
     },
     heightCm,
@@ -292,8 +393,11 @@ export function deriveFromForm(
 function validPercentage(
   values: FormValues,
   key: "bodyFatPercentage" | "musclePercentage",
+  units: Units,
 ): number | null {
-  return validateField(key, values) === "" ? getFieldNumber(values, key) : null
+  return fieldFailure(key, values, units) === null
+    ? getFieldNumber(values, key)
+    : null
 }
 
 /**

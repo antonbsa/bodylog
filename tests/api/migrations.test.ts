@@ -183,6 +183,56 @@ describe("migration 20261122013813", () => {
   })
 })
 
+describe("migration 20261213150257", () => {
+  it("sets every existing account to pt-BR and requires a language afterwards", () => {
+    const db = new DatabaseSync(":memory:")
+
+    for (const prefix of ["0001", "0002", "0003"]) {
+      db.exec(readMigration(prefix))
+    }
+
+    db.exec(
+      `INSERT INTO users (id, display_name, created_at, updated_at)
+       VALUES ('a', 'A', 't', 't')`,
+    )
+    db.exec(readMigration("20261213150257"))
+
+    expect(db.prepare("SELECT id, language FROM users").all()).toEqual([
+      { id: "a", language: "pt-BR" },
+    ])
+    expect(() =>
+      db.exec("UPDATE users SET language = NULL WHERE id = 'a'"),
+    ).toThrow(/NOT NULL/)
+  })
+})
+
+describe("migration 20261213230728", () => {
+  it("sets every existing account to metric units and requires them afterwards", () => {
+    const db = new DatabaseSync(":memory:")
+
+    for (const prefix of ["0001", "0002", "0003"]) {
+      db.exec(readMigration(prefix))
+    }
+
+    db.exec(
+      `INSERT INTO users (id, display_name, created_at, updated_at)
+       VALUES ('a', 'A', 't', 't')`,
+    )
+    db.exec(readMigration("20261213150257"))
+    db.exec(readMigration("20261213230728"))
+
+    expect(
+      db.prepare("SELECT id, weight_unit, length_unit FROM users").all(),
+    ).toEqual([{ id: "a", weight_unit: "kg", length_unit: "cm" }])
+    expect(() =>
+      db.exec("UPDATE users SET weight_unit = NULL WHERE id = 'a'"),
+    ).toThrow(/NOT NULL/)
+    expect(() =>
+      db.exec("UPDATE users SET length_unit = NULL WHERE id = 'a'"),
+    ).toThrow(/NOT NULL/)
+  })
+})
+
 describe("api_tokens migration", () => {
   function migratedDb() {
     const db = new DatabaseSync(":memory:")

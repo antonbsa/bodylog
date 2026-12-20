@@ -43,7 +43,7 @@ jobs:
       - name: Check production secrets
         run: npm run check-secrets:production
 
-      # Undoing a bad migration restores this bookmark (docs/operations/deploying.md).
+      # Undoing a bad migration restores this bookmark (docs/operations/undo-a-bad-migration.md).
       - name: Record D1 Time Travel bookmark
         working-directory: apps/api
         run: |

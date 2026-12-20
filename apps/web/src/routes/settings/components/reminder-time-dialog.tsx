@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog"
 import { isReminderTime } from "@domain/reminder"
 import { Button } from "@/components/busy-button"
+import { useLanguage } from "@/hooks/use-language"
 import { TimePicker } from "@/routes/settings/components/time-picker"
 
 type ReminderTimeDialogProps = {
@@ -29,11 +30,13 @@ export function ReminderTimeDialog({
   reminderTime,
   timeZone,
 }: ReminderTimeDialogProps) {
+  const { t } = useLanguage()
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Horário do lembrete</DialogTitle>
+          <DialogTitle>{t("settings.reminder.timeTitle")}</DialogTitle>
         </DialogHeader>
         {open ? (
           <ReminderTimeForm
@@ -54,6 +57,7 @@ function ReminderTimeForm({
   reminderTime,
   timeZone,
 }: Omit<ReminderTimeDialogProps, "onOpenChange" | "open">) {
+  const { t } = useLanguage()
   const [time, setTime] = useState(reminderTime)
   const isValid = isReminderTime(time)
 
@@ -68,26 +72,26 @@ function ReminderTimeForm({
   return (
     <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
       <TimePicker
-        hint={`Fuso: ${timeZone}`}
+        hint={t("settings.reminder.timeZone", { timeZone })}
         id="field-reminder-time"
-        label="Horário"
+        label={t("settings.reminder.time")}
         onChange={setTime}
         value={time}
       />
       <DialogFooter>
         <DialogClose asChild>
           <Button disabled={isSaving} type="button" variant="secondary">
-            Cancelar
+            {t("common.cancel")}
           </Button>
         </DialogClose>
         <Button
           busy={isSaving}
-          busyLabel="Salvando…"
+          busyLabel={t("common.saving")}
           disabled={isSaving || !isValid}
           type="submit"
           variant="primary"
         >
-          Salvar
+          {t("common.save")}
         </Button>
       </DialogFooter>
     </form>

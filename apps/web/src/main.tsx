@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query"
 
 import { App } from "@/app"
 import { createQueryClient } from "@/api/query-client"
+import { LanguageProvider } from "@/components/language-provider"
 import { ToastProvider } from "@/components/toast-provider"
 import { registerServiceWorker } from "@/lib/register-service-worker"
 import "@fontsource-variable/manrope"
@@ -28,11 +29,13 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </BrowserRouter>
+      <LanguageProvider>
+        <BrowserRouter>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </BrowserRouter>
+      </LanguageProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

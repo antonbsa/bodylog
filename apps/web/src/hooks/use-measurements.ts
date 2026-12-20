@@ -6,6 +6,7 @@ import {
   type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query"
+import { useLanguage } from "@/hooks/use-language"
 import { useEffect, useMemo } from "react"
 
 import { formatApiErrorMessage } from "@/lib/error-text"
@@ -103,6 +104,7 @@ export function useRegistrationData(date: string): {
   reload: () => void
 } {
   const queryClient = useQueryClient()
+  const { language } = useLanguage()
   const lookup = useQuery(lookupQuery(date))
   const previous = useQuery(previousQuery(date))
   const lookupData = lookup.data
@@ -159,7 +161,7 @@ export function useRegistrationData(date: string): {
     data,
     error:
       lookupData === undefined && lookup.isError
-        ? formatApiErrorMessage(lookup.error)
+        ? formatApiErrorMessage(language, lookup.error)
         : null,
     reload,
   }

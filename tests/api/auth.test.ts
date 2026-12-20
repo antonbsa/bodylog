@@ -63,6 +63,9 @@ describe("auth session", () => {
         id: "u1",
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+        language: "pt-BR",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         timeZone: null,
       },
     })
@@ -269,6 +272,9 @@ describe("dev login", () => {
         id: expect.any(String),
         reminderTime: null,
         measurementFields: [...DEFAULT_MEASUREMENT_FIELDS],
+        language: "en",
+        weightUnit: "kg",
+        lengthUnit: "cm",
         timeZone: null,
       },
     })
@@ -368,6 +374,42 @@ describe("dev login", () => {
         .prepare("SELECT COUNT(*) AS count FROM sessions WHERE expires_at <= ?")
         .get(NOW.toISOString()),
     ).toEqual({ count: 0 })
+  })
+})
+
+describe("sign-in language", () => {
+  async function devLogin(
+    env: ReturnType<typeof createTestEnv>["env"],
+    query = "",
+  ) {
+    const response = await app.request(
+      `/api/auth/dev-login${query}`,
+      { method: "POST" },
+      env,
+    )
+
+    return (await readBody(response, "POST /api/auth/dev-login", 200)).user
+      .language
+  }
+
+  it.each([
+    ["?language=en", "en"],
+    ["?language=pt-BR", "pt-BR"],
+    ["?language=es", "es"],
+    ["?language=fr", "en"],
+    ["", "en"],
+  ])("creates a new account with %s as %s", async (query, expected) => {
+    const { env } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
+
+    expect(await devLogin(env, query)).toBe(expected)
+  })
+
+  it("keeps the stored language of an existing account", async () => {
+    const { env } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
+
+    await devLogin(env, "?language=es")
+
+    expect(await devLogin(env, "?language=pt-BR")).toBe("es")
   })
 })
 

@@ -1,4 +1,11 @@
-import { jointCatalogEntry, METRIC_CATALOG } from "@/lib/metric-catalog"
+import type { Language } from "@contracts/auth"
+import type { MessageKey, Translate } from "@/lib/language"
+import {
+  jointCatalogEntry,
+  METRIC_CATALOG,
+  withAccountUnits,
+} from "@/lib/metric-catalog"
+import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 import { getVariationChip, type VariationChip } from "@/lib/dashboard-summary"
 import {
   JOINT_KEYS,
@@ -21,10 +28,10 @@ export type TrendMetricKey =
     >
   | JointMetricKey
 
-/** Unit for body fat and muscle: share of the weight, or the mass it adds up to. */
-export type TrendUnit = "%" | "kg"
+/** Unit for body fat and muscle: share of the weight, or the mass it adds up to, in the account's weight unit. */
+export type TrendUnit = "%" | "mass"
 
-/** Metrics that can be shown in kg as well as in %. */
+/** Metrics that can be shown as a mass as well as in %. */
 export function hasUnitChoice(key: TrendMetricKey): boolean {
   return key === "bodyFatPercentage" || key === "musclePercentage"
 }
@@ -34,7 +41,7 @@ export type TrendMetric = {
   changeUnit: string
   decimals: number
   key: TrendMetricKey
-  label: string
+  label: (t: Translate) => string
   /** Unit shown next to values. */
   unit: string
 }
@@ -54,7 +61,7 @@ export const TREND_METRICS: TrendMetric[] = (
 
 export const JOINT_PAIN_SELECTION = "jointPain"
 
-/** What the Métrica picker selects: a metric, or the joint pain group whose joint is picked apart. */
+/** What the metric picker selects: a metric, or the joint pain group whose joint is picked apart. */
 export type TrendSelection =
   | Exclude<TrendMetricKey, JointMetricKey>
   | typeof JOINT_PAIN_SELECTION
@@ -82,10 +89,11 @@ function jointTrendMetric(joint: JointKey): TrendMetric {
   return { ...jointCatalogEntry(joint), key: jointMetricKey(joint) }
 }
 
-/** The metric as shown for the unit; kg only applies to body fat and muscle. */
+/** The metric as shown for the unit; mass only applies to body fat and muscle. */
 export function getTrendMetric(
   key: TrendMetricKey,
   unit: TrendUnit,
+  units: Units = METRIC_UNITS,
 ): TrendMetric {
   const joint = jointOfMetricKey(key)
 
@@ -96,19 +104,22 @@ export function getTrendMetric(
   const metric =
     TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]
 
-  return unit === "kg" && hasUnitChoice(key)
-    ? { ...metric, changeUnit: "kg", unit: "kg" }
-    : metric
+  return unit === "mass" && hasUnitChoice(key)
+    ? { ...metric, changeUnit: units.weight, unit: units.weight }
+    : withAccountUnits(key, metric, units)
 }
 
 export type TrendPeriod = "14" | "30" | "90" | "365" | "all"
 
-export const TREND_PERIODS: Array<{ label: string; value: TrendPeriod }> = [
-  { label: "14d", value: "14" },
-  { label: "30d", value: "30" },
-  { label: "90d", value: "90" },
-  { label: "1 ano", value: "365" },
-  { label: "Tudo", value: "all" },
+export const TREND_PERIODS: Array<{
+  labelKey: MessageKey
+  value: TrendPeriod
+}> = [
+  { labelKey: "trends.period.14", value: "14" },
+  { labelKey: "trends.period.30", value: "30" },
+  { labelKey: "trends.period.90", value: "90" },
+  { labelKey: "trends.period.365", value: "365" },
+  { labelKey: "trends.period.all", value: "all" },
 ]
 
 /** Fewer in-window points than this show the "not enough data" card. */
@@ -140,13 +151,14 @@ function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
-/** Points that have a value for the metric, oldest first as received; in kg, days without weight or the percentage are left out. */
+/** Points that have a value for the metric in the account's units, oldest first as received; as a mass, days without weight or the percentage are left out. */
 export function getMetricPoints(
   points: TrendPoint[],
   metric: TrendMetricKey,
   unit: TrendUnit = "%",
+  units: Units = METRIC_UNITS,
 ): MetricPoint[] {
-  if (unit === "kg" && hasUnitChoice(metric)) {
+  if (unit === "mass" && hasUnitChoice(metric)) {
     return points.flatMap((point) => {
       if (point.weightKg === null) {
         return []
@@ -163,7 +175,14 @@ export function getMetricPoints(
       const value =
         metric === "bodyFatPercentage" ? derived.bodyFatKg : derived.muscleKg
 
-      return value === null ? [] : [{ date: point.date, value }]
+      return value === null
+        ? []
+        : [
+            {
+              date: point.date,
+              value: toDisplayValue("weightKg", value, units),
+            },
+          ]
     })
   }
 
@@ -172,7 +191,9 @@ export function getMetricPoints(
       ? (point.jointPain[jointOfMetricKey(metric)] ?? null)
       : point[metric]
 
-    return value === null ? [] : [{ date: point.date, value }]
+    return value === null
+      ? []
+      : [{ date: point.date, value: toDisplayValue(metric, value, units) }]
   })
 }
 
@@ -181,8 +202,9 @@ export function getLastValue(
   points: TrendPoint[],
   metric: TrendMetricKey,
   unit: TrendUnit,
+  units: Units = METRIC_UNITS,
 ): number | null {
-  return getMetricPoints(points, metric, unit).at(-1)?.value ?? null
+  return getMetricPoints(points, metric, unit, units).at(-1)?.value ?? null
 }
 
 /** Window ending today; clipped to the first record when the history is shorter than the period. */
@@ -247,16 +269,18 @@ export function getPeriodAverage(points: MetricPoint[]): number {
   return average(points.map((point) => point.value)) as number
 }
 
-/** Last week's average against the first; "Sem comparação" with fewer than two weeks. */
+/** Last week's average against the first; "No comparison" with fewer than two weeks. */
 export function getWindowChip(
+  language: Language,
   weeks: WeeklyAverage[],
   metric: TrendMetric,
 ): VariationChip {
   if (weeks.length < 2) {
-    return getVariationChip(null, null, metric.changeUnit)
+    return getVariationChip(language, null, null, metric.changeUnit)
   }
 
   return getVariationChip(
+    language,
     weeks[weeks.length - 1].average,
     weeks[0].average,
     metric.changeUnit,

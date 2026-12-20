@@ -7,23 +7,39 @@ import {
 } from "@domain/joints"
 import { addDays } from "@domain/date"
 import { variationOf } from "@domain/week-comparison"
+import type { Language } from "@contracts/auth"
 import type {
   WeeklyAverages,
   WeeklyDashboard,
   WeekSummary,
 } from "@contracts/dashboard"
-import { jointCatalogEntry, METRIC_CATALOG } from "@/lib/metric-catalog"
+import { translatorFor, type MessageKey, type Translate } from "@/lib/language"
+import {
+  jointCatalogEntry,
+  METRIC_CATALOG,
+  withAccountUnits,
+} from "@/lib/metric-catalog"
+import type { Units } from "@/lib/units"
 import { formatFixed } from "@/lib/number-format"
 
 export const WEEKLY_TARGET_DAYS = 7
 
-const DAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"]
+/** Message key of each weekday's letter, Monday first. */
+export const DAY_LETTER_KEYS = [
+  "week.day.mon",
+  "week.day.tue",
+  "week.day.wed",
+  "week.day.thu",
+  "week.day.fri",
+  "week.day.sat",
+  "week.day.sun",
+] as const satisfies readonly MessageKey[]
 
 export type WeeklyMetric = {
   /** Unit of the variation chip. */
   changeUnit: string
   key: Exclude<keyof WeeklyAverages, "jointPain"> | JointMetricKey
-  label: string
+  label: (t: Translate) => string
   /** Unit shown next to the average. */
   unit: string
 }
@@ -45,6 +61,13 @@ export const WEEKLY_METRICS: WeeklyMetric[] = (
 
   return { changeUnit, key, label, unit }
 })
+
+/** The weekly rows with the weight and waist units of the account. */
+export function weeklyMetricsIn(units: Units): WeeklyMetric[] {
+  return WEEKLY_METRICS.map((metric) =>
+    withAccountUnits(metric.key, metric, units),
+  )
+}
 
 /** A week's average for a scalar metric or a joint's row; null when the week has none. */
 export function getWeeklyAverage(
@@ -84,6 +107,7 @@ export type VariationChip = {
 
 /** Neutral chip text phrasing the domain Variation at the displayed precision (`decimals`). */
 export function getVariationChip(
+  language: Language,
   current: number | null | undefined,
   previous: number | null | undefined,
   unit: string,
@@ -91,26 +115,29 @@ export function getVariationChip(
 ): VariationChip {
   const { direction, change } = variationOf(current, previous, decimals)
 
+  const t = translatorFor(language)
+
   if (direction === "none") {
-    return { direction, text: "Sem comparação" }
+    return { direction, text: t("variation.none") }
   }
 
   if (direction === "stable") {
-    return { direction, text: "Estável" }
+    return { direction, text: t("variation.stable") }
   }
-
-  const word = direction === "up" ? "Subiu" : "Caiu"
 
   return {
     direction,
-    text: `${word} ${formatFixed(Math.abs(change), decimals)} ${unit}`,
+    text: t(direction === "up" ? "variation.up" : "variation.down", {
+      change: formatFixed(language, Math.abs(change), decimals),
+      unit,
+    }),
   }
 }
 
 export type WeekDay = {
   date: string
   isToday: boolean
-  letter: string
+  letterKey: (typeof DAY_LETTER_KEYS)[number]
   status: "future" | "missing" | "recorded"
 }
 
@@ -118,13 +145,13 @@ export type WeekDay = {
 export function getWeekDays(week: WeekSummary, today: string): WeekDay[] {
   const recorded = new Set(week.recordedDates)
 
-  return DAY_LETTERS.map((letter, index) => {
+  return DAY_LETTER_KEYS.map((letterKey, index) => {
     const date = addDays(week.weekStartDate, index)
 
     return {
       date,
       isToday: date === today,
-      letter,
+      letterKey,
       status: recorded.has(date)
         ? "recorded"
         : date > today

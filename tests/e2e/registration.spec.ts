@@ -1,4 +1,7 @@
-import type { OptionalMeasurementField } from "../../contracts/auth"
+import type {
+  OptionalMeasurementField,
+  SessionUser,
+} from "../../contracts/auth"
 import type { JointPain } from "../../contracts/measurements"
 import {
   expect,
@@ -7,6 +10,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import { expectEntryLoaded, openEntry } from "./open-entry"
 
 type StoredMeasurement = {
   id: string
@@ -92,14 +96,17 @@ async function mockApi(
     measurementFields?: OptionalMeasurementField[]
     putDelayMs?: number
     records?: StoredMeasurement[]
+    units?: Pick<SessionUser, "lengthUnit" | "weightUnit">
   } = {},
 ): Promise<ApiState> {
   const state: ApiState = { deletedIds: [], listQueries: [], puts: [] }
   const records = options.records ?? []
   const sessionUser = {
     ...signedInSession.user,
+    language: "en" as const,
     measurementFields:
       options.measurementFields ?? signedInSession.user.measurementFields,
+    ...options.units,
   }
 
   await page.route("**/api/auth/session", (route) =>
@@ -258,7 +265,7 @@ function getToday(): string {
 function formatDayMonth(isoDate: string): string {
   const [, month, day] = isoDate.split("-")
 
-  return `${day}/${month}`
+  return `${month}/${day}`
 }
 
 const field = (page: Page, label: string) =>
@@ -300,33 +307,33 @@ test("creates a measurement for today and returns to Home", async ({
   const state = await mockApi(page, { records: [previousMeasurement] })
 
   await page.goto("/")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
+  await page.getByRole("link", { name: "Log measurement" }).click()
 
   await expect(page).toHaveURL(`/entry?date=${getToday()}`)
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
+  await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
   await expect(page.getByText("Calculados")).toHaveCount(0)
   await expect(
-    page.getByRole("button", { name: "Excluir medida" }),
+    page.getByRole("button", { name: "Delete measurement" }),
   ).toHaveCount(0)
-  await expect(
-    page.getByRole("link", { name: "Registrar medida" }),
-  ).toHaveCount(0)
-  await expect(field(page, "Peso")).toHaveValue("")
-  await expect(field(page, "Sono")).toHaveValue("")
+  await expect(page.getByRole("link", { name: "Log measurement" })).toHaveCount(
+    0,
+  )
+  await expect(field(page, "Weight")).toHaveValue("")
+  await expect(field(page, "Sleep")).toHaveValue("")
 
-  await field(page, "Peso").pressSequentially("724")
-  await expect(field(page, "Peso")).toHaveValue("72,4")
-  await field(page, "Gordura").pressSequentially("148")
-  await field(page, "Metabolismo").pressSequentially("1700")
-  await field(page, "Cintura").pressSequentially("805")
+  await field(page, "Weight").pressSequentially("724")
+  await expect(field(page, "Weight")).toHaveValue("72.4")
+  await field(page, "Body fat").pressSequentially("148")
+  await field(page, "Metabolism").pressSequentially("1700")
+  await field(page, "Waist").pressSequentially("805")
   await page.getByRole("radio", { name: "5" }).click()
-  await page.getByLabel("Notas").fill("  Sem café  ")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await page.getByLabel("Notes").fill("  Sem café  ")
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page).toHaveURL("/")
   await expect(
     page.locator('[data-slot="toast-region"]').getByRole("status"),
-  ).toHaveText(`Medida de ${formatDayMonth(getToday())} salva`)
+  ).toHaveText(`Measurement from ${formatDayMonth(getToday())} saved`)
   expect(state.puts).toEqual([
     {
       body: {
@@ -361,41 +368,40 @@ test("Home shows the updated 7-day average right after saving, without a stale f
   })
 
   await page.goto("/")
-  await expect(
-    page.getByRole("region", { name: "Últimos 7 dias" }),
-  ).toContainText("72,6")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
-  // The delayed lookup resets the form when it lands, so type only after it.
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
-  await field(page, "Peso").pressSequentially("724")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await expect(page.getByRole("region", { name: "Last 7 days" })).toContainText(
+    "72.6",
+  )
+  await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
+  await field(page, "Weight").pressSequentially("724")
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page).toHaveURL("/")
   // A one-shot read: web-first assertions would retry until the refetch lands and hide the stale frame.
   const overview = await page
-    .getByLabel("Últimos 7 dias", { exact: true })
+    .getByLabel("Last 7 days", { exact: true })
     .innerText()
 
   // The 7-day average now includes the new record (72,6 and 72,4).
-  expect(overview).not.toContain("72,6")
-  expect(overview).toContain("72,5")
+  expect(overview).not.toContain("72.6")
+  expect(overview).toContain("72.5")
 })
 
 test("saving shows a spinner and keeps the footer button width", async ({
   page,
 }) => {
   await mockApi(page, { putDelayMs: 800 })
-  await page.goto("/entry?date=2026-06-10")
-  await field(page, "Peso").pressSequentially("724")
+  await openEntry(page, "2026-06-10")
+  await field(page, "Weight").pressSequentially("724")
 
-  const save = page.getByRole("button", { name: "Salvar" })
+  const save = page.getByRole("button", { name: "Save" })
   const labelWidth = (
     await save.locator('[data-slot="busy-label"]').boundingBox()
   )?.width
 
   await save.click()
 
-  const saving = page.getByRole("button", { name: "Salvando…" })
+  const saving = page.getByRole("button", { name: "Saving" })
   const spinner = saving.locator('[data-slot="spinner"]')
 
   await expect(spinner).toBeVisible()
@@ -405,51 +411,93 @@ test("saving shows a spinner and keeps the footer button width", async ({
   ).toBe(labelWidth)
 })
 
-test("the footer button reads Salvar when creating", async ({ page }) => {
+test("the footer button reads Save when creating", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await expect(page.getByRole("button", { name: "Salvar" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Atualizar" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Save" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Update" })).toHaveCount(0)
 })
 
 test("masks typing, deleting and pasting in numeric fields", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  const weight = field(page, "Peso")
+  const weight = field(page, "Weight")
 
   await weight.pressSequentially("00724")
-  await expect(weight).toHaveValue("72,4")
+  await expect(weight).toHaveValue("72.4")
   await weight.press("Backspace")
-  await expect(weight).toHaveValue("7,2")
+  await expect(weight).toHaveValue("7.2")
   // Leaving the field first, so filling it again doesn't advance focus.
-  await page.getByLabel("Notas").focus()
+  await page.getByLabel("Notes").focus()
   await weight.pressSequentially("99999")
-  await expect(weight).toHaveValue("729,9")
+  await expect(weight).toHaveValue("729.9")
 
   await weight.press("Control+a")
   await weight.press("Backspace")
   await expect(weight).toHaveValue("")
 
-  await paste(page, "Peso", "72.4")
-  await expect(weight).toHaveValue("72,4")
-  await paste(page, "Peso", "73,1")
-  await expect(weight).toHaveValue("73,1")
+  await paste(page, "Weight", "72.4")
+  await expect(weight).toHaveValue("72.4")
+  await paste(page, "Weight", "73,1")
+  await expect(weight).toHaveValue("73.1")
 
-  const metabolism = field(page, "Metabolismo")
+  const metabolism = field(page, "Metabolism")
 
   await metabolism.pressSequentially("1700")
   await expect(metabolism).toHaveValue("1700")
   await metabolism.pressSequentially("5")
   await expect(metabolism).toHaveValue("1700")
 
-  const sleep = field(page, "Sono")
+  const sleep = field(page, "Sleep")
 
   await sleep.pressSequentially("2405")
-  await expect(sleep).toHaveValue("24,0")
+  await expect(sleep).toHaveValue("24.0")
+})
+
+test("an account in lb and in enters a measurement in them and reads it back unchanged", async ({
+  page,
+}) => {
+  const state = await mockApi(page, {
+    records: [],
+    units: { lengthUnit: "in", weightUnit: "lb" },
+  })
+
+  await openEntry(page, EXISTING_DATE)
+
+  await field(page, "Weight").pressSequentially("1805")
+  await expect(field(page, "Weight")).toHaveValue("180.5")
+  await expect(page.getByText("lb", { exact: true })).toBeVisible()
+  await field(page, "Waist").pressSequentially("325")
+  await expect(page.getByText("in", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Save" }).click()
+
+  await expect(page).toHaveURL("/")
+  expect(state.puts).toMatchObject([
+    { body: { waistCm: 82.55, weightKg: 81.87 }, date: EXISTING_DATE },
+  ])
+
+  await openEntry(page, EXISTING_DATE)
+
+  await expect(field(page, "Weight")).toHaveValue("180.5")
+  await expect(field(page, "Waist")).toHaveValue("32.5")
+})
+
+test("an out-of-range weight in lb names the limits in lb", async ({
+  page,
+}) => {
+  await mockApi(page, { units: { lengthUnit: "cm", weightUnit: "lb" } })
+  await openEntry(page, EXISTING_DATE)
+
+  await field(page, "Weight").pressSequentially("400")
+  await field(page, "Weight").blur()
+
+  await expect(
+    page.getByText("Use a value between 44.1 and 661.3 lb."),
+  ).toBeVisible()
 })
 
 test("loads a past date for editing with calculated values and previous hints", async ({
@@ -459,43 +507,43 @@ test("loads a past date for editing with calculated values and previous hints", 
     records: [existingMeasurement, previousMeasurement],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Atualizar" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Salvar" })).toHaveCount(0)
-  await expect(field(page, "Peso")).toHaveValue("72,0")
-  await expect(field(page, "Gordura")).toHaveValue("20,0")
-  await expect(field(page, "Músculo")).toHaveValue("40,0")
-  await expect(field(page, "Metabolismo")).toHaveValue("1700")
-  await expect(field(page, "Cintura")).toHaveValue("80,5")
-  await expect(field(page, "Sono")).toHaveValue("7,5")
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Update" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0)
+  await expect(field(page, "Weight")).toHaveValue("72.0")
+  await expect(field(page, "Body fat")).toHaveValue("20.0")
+  await expect(field(page, "Muscle")).toHaveValue("40.0")
+  await expect(field(page, "Metabolism")).toHaveValue("1700")
+  await expect(field(page, "Waist")).toHaveValue("80.5")
+  await expect(field(page, "Sleep")).toHaveValue("7.5")
   await expect(page.getByRole("radio", { name: "4" })).toHaveAttribute(
     "aria-checked",
     "true",
   )
-  await expect(page.getByLabel("Notas")).toHaveValue("Em jejum")
+  await expect(page.getByLabel("Notes")).toHaveValue("Em jejum")
 
   const calculated = page.getByRole("group", {
-    name: "Valores calculados, somente leitura",
+    name: "Calculated values, read-only",
   })
 
-  await expect(calculated).toContainText("22,2")
-  await expect(calculated).toContainText("14,4kg")
-  await expect(calculated).toContainText("28,8kg")
+  await expect(calculated).toContainText("22.2")
+  await expect(calculated).toContainText("14.4kg")
+  await expect(calculated).toContainText("28.8kg")
 
-  await expect(page.getByText("anterior: 72,6")).toBeVisible()
-  await expect(page.getByText("anterior: 81,0")).toBeVisible()
-  await expect(page.getByText("anterior: 3")).toBeVisible()
+  await expect(page.getByText("previous: 72.6")).toBeVisible()
+  await expect(page.getByText("previous: 81.0")).toBeVisible()
+  await expect(page.getByText("previous: 3")).toBeVisible()
   expect(
     state.listQueries.some((query) => query.includes("to=2026-06-09")),
   ).toBe(true)
 
   // Calculated values follow the typed weight and blank out when it is invalid.
-  await clearField(page, "Peso")
-  await field(page, "Peso").pressSequentially("75")
-  await expect(field(page, "Peso")).toHaveValue("7,5")
-  await expect(calculated).not.toContainText("22,2")
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("75")
+  await expect(field(page, "Weight")).toHaveValue("7.5")
+  await expect(calculated).not.toContainText("22.2")
   await expect(calculated).toContainText("—")
 })
 
@@ -507,30 +555,30 @@ test("editing without a height shows BMI as a dash and the other calculated valu
     records: [existingMeasurement, previousMeasurement],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
   const calculated = page.getByRole("group", {
-    name: "Valores calculados, somente leitura",
+    name: "Calculated values, read-only",
   })
 
-  await expect(calculated.getByText("IMC").locator("..")).toContainText("—")
-  await expect(calculated).toContainText("14,4kg")
-  await expect(calculated).toContainText("28,8kg")
+  await expect(calculated.getByText("BMI").locator("..")).toContainText("—")
+  await expect(calculated).toContainText("14.4kg")
+  await expect(calculated).toContainText("28.8kg")
 })
 
 test("saving an edit clears emptied fields with null", async ({ page }) => {
   const state = await mockApi(page, { records: [existingMeasurement] })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
-  await expect(field(page, "Peso")).toHaveValue("72,0")
+  await openEntry(page, EXISTING_DATE)
+  await expect(field(page, "Weight")).toHaveValue("72.0")
 
-  await clearField(page, "Peso")
-  await field(page, "Peso").pressSequentially("731")
-  await clearField(page, "Cintura")
-  await clearField(page, "Sono")
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("731")
+  await clearField(page, "Waist")
+  await clearField(page, "Sleep")
   await page.getByRole("radio", { name: "4" }).click()
-  await page.getByLabel("Notas").fill("   ")
-  await page.getByRole("button", { name: "Atualizar" }).click()
+  await page.getByLabel("Notes").fill("   ")
+  await page.getByRole("button", { name: "Update" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts).toEqual([
@@ -559,31 +607,31 @@ test("sleep stepper starts from the previous value and steps by half an hour", a
   page,
 }) => {
   await mockApi(page, { records: [previousMeasurement] })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  const sleep = field(page, "Sono")
+  const sleep = field(page, "Sleep")
 
   await expect(sleep).toHaveValue("")
-  await page.getByRole("button", { name: "Aumentar 0,5 hora" }).click()
-  await expect(sleep).toHaveValue("6,5")
-  await page.getByRole("button", { name: "Aumentar 0,5 hora" }).click()
-  await expect(sleep).toHaveValue("7,0")
-  await page.getByRole("button", { name: "Diminuir 0,5 hora" }).click()
-  await page.getByRole("button", { name: "Diminuir 0,5 hora" }).click()
-  await expect(sleep).toHaveValue("6,0")
+  await page.getByRole("button", { name: "Increase 0.5 hour" }).click()
+  await expect(sleep).toHaveValue("6.5")
+  await page.getByRole("button", { name: "Increase 0.5 hour" }).click()
+  await expect(sleep).toHaveValue("7.0")
+  await page.getByRole("button", { name: "Decrease 0.5 hour" }).click()
+  await page.getByRole("button", { name: "Decrease 0.5 hour" }).click()
+  await expect(sleep).toHaveValue("6.0")
 })
 
 test("sleep stepper buttons keep focus on the sleep input", async ({
   page,
 }) => {
   await mockApi(page, { records: [previousMeasurement] })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  const sleep = field(page, "Sono")
+  const sleep = field(page, "Sleep")
 
   await sleep.focus()
-  await page.getByRole("button", { name: "Aumentar 0,5 hora" }).click()
-  await expect(sleep).toHaveValue("6,5")
+  await page.getByRole("button", { name: "Increase 0.5 hour" }).click()
+  await expect(sleep).toHaveValue("6.5")
   await expect(sleep).toBeFocused()
 })
 
@@ -591,10 +639,10 @@ test("sleep stepper starts at 7 h without a previous record and disposition clea
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await page.getByRole("button", { name: "Diminuir 0,5 hora" }).click()
-  await expect(field(page, "Sono")).toHaveValue("7,0")
+  await page.getByRole("button", { name: "Decrease 0.5 hour" }).click()
+  await expect(field(page, "Sleep")).toHaveValue("7.0")
 
   const three = page.getByRole("radio", { name: "3" })
 
@@ -609,37 +657,43 @@ test("validation shows reserved-slot errors and focuses the first invalid field"
 }) => {
   const state = await mockApi(page)
 
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  const waist = field(page, "Cintura")
+  const waist = field(page, "Waist")
   const form = page.locator("#registration-form")
   const before = await form.boundingBox()
 
   // Missing weight and an out-of-range waist and body fat.
-  await field(page, "Gordura").pressSequentially("900")
+  await field(page, "Body fat").pressSequentially("900")
   await waist.pressSequentially("2999")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await page.getByRole("button", { name: "Save" }).click()
 
-  await expect(page.getByText("Informe o peso.")).toBeVisible()
-  await expect(page.getByText("Use um valor entre 1 e 80 %.")).toBeVisible()
-  await expect(page.getByText("Use um valor entre 30 e 250 cm.")).toBeVisible()
-  await expect(field(page, "Peso")).toBeFocused()
-  await expect(field(page, "Peso")).toHaveAttribute("aria-invalid", "true")
-  await expect(field(page, "Músculo")).not.toHaveAttribute("aria-invalid")
+  await expect(page.getByText("Enter your weight.")).toBeVisible()
+  await expect(page.getByText("Use a value between 1 and 80 %.")).toBeVisible()
+  await expect(
+    page.getByText("Use a value between 30 and 250 cm."),
+  ).toBeVisible()
+  await expect(field(page, "Weight")).toBeFocused()
+  await expect(field(page, "Weight")).toHaveAttribute("aria-invalid", "true")
+  await expect(field(page, "Muscle")).not.toHaveAttribute("aria-invalid")
 
   // The error slots are reserved, so showing errors does not resize the form.
   const after = await form.boundingBox()
 
   expect(after?.height).toBe(before?.height)
 
-  await field(page, "Peso").pressSequentially("3500")
-  await expect(field(page, "Peso")).toHaveValue("350,0")
-  await expect(page.getByText("Use um valor entre 20 e 300 kg.")).toBeVisible()
-  await field(page, "Peso").press("Backspace")
-  await expect(page.getByText("Use um valor entre 20 e 300 kg.")).toHaveCount(0)
-  await clearField(page, "Gordura")
-  await clearField(page, "Cintura")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await field(page, "Weight").pressSequentially("3500")
+  await expect(field(page, "Weight")).toHaveValue("350.0")
+  await expect(
+    page.getByText("Use a value between 20 and 300 kg."),
+  ).toBeVisible()
+  await field(page, "Weight").press("Backspace")
+  await expect(
+    page.getByText("Use a value between 20 and 300 kg."),
+  ).toHaveCount(0)
+  await clearField(page, "Body fat")
+  await clearField(page, "Waist")
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts).toHaveLength(1)
@@ -649,18 +703,18 @@ test("shows a field error only after changing the field and leaving it", async (
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  const rangeError = page.getByText("Use um valor entre 20 e 300 kg.")
+  const rangeError = page.getByText("Use a value between 20 and 300 kg.")
 
-  await field(page, "Peso").focus()
-  await field(page, "Sono").focus()
-  await expect(page.getByText("Informe o peso.")).toHaveCount(0)
-  await expect(field(page, "Peso")).not.toHaveAttribute("aria-invalid")
+  await field(page, "Weight").focus()
+  await field(page, "Sleep").focus()
+  await expect(page.getByText("Enter your weight.")).toHaveCount(0)
+  await expect(field(page, "Weight")).not.toHaveAttribute("aria-invalid")
 
-  await field(page, "Peso").pressSequentially("199")
+  await field(page, "Weight").pressSequentially("199")
   await expect(rangeError).toHaveCount(0)
-  await field(page, "Sono").focus()
+  await field(page, "Sleep").focus()
   await expect(rangeError).toBeVisible()
 })
 
@@ -668,17 +722,17 @@ test("a failed save keeps the values and shows a persistent failure toast", asyn
   page,
 }) => {
   await mockApi(page, { failPut: true })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await field(page, "Peso").pressSequentially("725")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
 
   const toast = page.getByRole("alert")
 
-  await expect(toast).toContainText("Não foi possível salvar a medida.")
+  await expect(toast).toContainText("Could not save the measurement.")
   await expect(page).toHaveURL(/\/entry/)
-  await expect(field(page, "Peso")).toHaveValue("72,5")
-  await expect(page.getByRole("button", { name: "Salvar" })).toBeEnabled()
+  await expect(field(page, "Weight")).toHaveValue("72.5")
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled()
 
   const toastBox = await toast.boundingBox()
   const footBox = await page.getByRole("contentinfo").boundingBox()
@@ -688,7 +742,7 @@ test("a failed save keeps the values and shows a persistent failure toast", asyn
   )
   await page.waitForTimeout(3500)
   await expect(toast).toBeVisible()
-  await toast.getByRole("button", { name: "Fechar" }).click()
+  await toast.getByRole("button", { name: "Close" }).click()
   await expect(toast).toHaveCount(0)
 })
 
@@ -697,25 +751,26 @@ test("saving offline fails at once with the error toast instead of staying busy"
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
-  await field(page, "Peso").pressSequentially("725")
+  await openEntry(page, "2026-06-10")
+  await field(page, "Weight").pressSequentially("725")
   await context.setOffline(true)
   // Mocked routes answer even offline, so the write fails the way a real offline fetch does.
   await page.route("**/api/measurements/by-date/**", (route) =>
     route.abort("internetdisconnected"),
   )
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page.getByRole("alert")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Salvar" })).toBeEnabled()
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled()
   await expect(page).toHaveURL(/\/entry/)
 })
 
 test("cancel without changes leaves immediately", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
-  await page.getByRole("button", { name: "Cancelar" }).click()
+  await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
+  await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
   await expect(page).toHaveURL("/history")
@@ -723,8 +778,8 @@ test("cancel without changes leaves immediately", async ({ page }) => {
 
 test("cancel on a deep link goes to Home", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
-  await page.getByRole("button", { name: "Cancelar" }).click()
+  await openEntry(page, "2026-06-10")
+  await page.getByRole("button", { name: "Cancel" }).click()
 
   await expect(page).toHaveURL("/")
 })
@@ -732,33 +787,34 @@ test("cancel on a deep link goes to Home", async ({ page }) => {
 test("cancel with changes asks before discarding", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
-  await page.getByRole("link", { name: "Registrar medida" }).click()
-  await field(page, "Peso").pressSequentially("725")
+  await page.getByRole("link", { name: "Log measurement" }).click()
+  await expectEntryLoaded(page)
+  await field(page, "Weight").pressSequentially("725")
 
-  const cancel = page.getByRole("button", { name: "Cancelar" })
+  const cancel = page.getByRole("button", { name: "Cancel" })
 
   await cancel.click()
 
   const dialog = page.getByRole("alertdialog", {
-    name: "Descartar alterações?",
+    name: "Discard changes?",
   })
 
   await expect(dialog).toBeVisible()
   await expect(dialog).toContainText(
-    "Os valores digitados nesta medida serão perdidos.",
+    "The values entered in this measurement will be lost.",
   )
   await expect(
-    dialog.getByRole("button", { name: "Continuar editando" }),
+    dialog.getByRole("button", { name: "Keep editing" }),
   ).toBeFocused()
 
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/\/entry/)
-  await expect(field(page, "Peso")).toHaveValue("72,5")
+  await expect(field(page, "Weight")).toHaveValue("72.5")
   await expect(cancel).toBeFocused()
 
   await cancel.click()
-  await dialog.getByRole("button", { name: "Descartar" }).click()
+  await dialog.getByRole("button", { name: "Discard" }).click()
   await expect(page).toHaveURL("/history")
 })
 
@@ -768,37 +824,37 @@ test("changing the date with changes asks first, without changes loads the date"
   // June 2026 is the current month, so the sheet shows the dates under test.
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await mockApi(page, { records: [existingMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
+  await openEntry(page, EXISTING_DATE)
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible()
 
   // Without changes the previous day loads immediately.
-  await page.getByRole("button", { name: "Dia anterior" }).click()
+  await page.getByRole("button", { name: "Previous day" }).click()
   await expect(page).toHaveURL(`/entry?date=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
-  await expect(field(page, "Peso")).toHaveValue("")
+  await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
+  await expect(field(page, "Weight")).toHaveValue("")
 
   // With changes the dialog asks, and keeping the edit leaves the date alone.
-  await field(page, "Peso").pressSequentially("725")
-  await page.getByRole("button", { name: "Próximo dia" }).click()
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Next day" }).click()
 
   const dialog = page.getByRole("alertdialog", {
-    name: "Descartar alterações?",
+    name: "Discard changes?",
   })
 
   await expect(dialog).toBeVisible()
-  await dialog.getByRole("button", { name: "Continuar editando" }).click()
+  await dialog.getByRole("button", { name: "Keep editing" }).click()
   await expect(page).toHaveURL(`/entry?date=${PREVIOUS_DATE}`)
-  await expect(field(page, "Peso")).toHaveValue("72,5")
+  await expect(field(page, "Weight")).toHaveValue("72.5")
 
-  await page.getByRole("button", { name: "Próximo dia" }).click()
-  await dialog.getByRole("button", { name: "Descartar" }).click()
+  await page.getByRole("button", { name: "Next day" }).click()
+  await dialog.getByRole("button", { name: "Discard" }).click()
   await expect(page).toHaveURL(`/entry?date=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
-  await expect(field(page, "Peso")).toHaveValue("72,0")
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible()
+  await expect(field(page, "Weight")).toHaveValue("72.0")
 
   // The date picker goes through the same check.
   await openDateSheet(page)
-  await page.getByRole("button", { name: /, 9 de junho de 2026/ }).click()
+  await page.getByRole("button", { name: /June 9th, 2026/ }).click()
   await expect(page).toHaveURL(`/entry?date=${PREVIOUS_DATE}`)
 })
 
@@ -824,41 +880,41 @@ test("moving to the previous day shows its prefetched values without loading", a
     ),
   ])
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
+  await openEntry(page, EXISTING_DATE)
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible()
   await prefetched
   await slowDownLookups(page)
 
-  await page.getByRole("button", { name: "Dia anterior" }).click()
+  await page.getByRole("button", { name: "Previous day" }).click()
   await expect(page).toHaveURL(`/entry?date=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible({
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible({
     timeout: 500,
   })
-  await expect(field(page, "Peso")).toHaveValue("72,6")
-  await expect(page.getByText("Carregando…")).toHaveCount(0)
+  await expect(field(page, "Weight")).toHaveValue("72.6")
+  await expect(page.getByText("Loading")).toHaveCount(0)
 })
 
 test("returning to a visited day shows its values immediately", async ({
   page,
 }) => {
   await mockApi(page, { records: [existingMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
+  await openEntry(page, EXISTING_DATE)
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible()
 
-  await page.getByRole("button", { name: "Dia anterior" }).click()
-  await page.getByRole("button", { name: "Dia anterior" }).click()
+  await page.getByRole("button", { name: "Previous day" }).click()
+  await page.getByRole("button", { name: "Previous day" }).click()
   await expect(page).toHaveURL("/entry?date=2026-06-08")
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
+  await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
   await slowDownLookups(page)
 
-  await page.getByRole("button", { name: "Próximo dia" }).click()
-  await page.getByRole("button", { name: "Próximo dia" }).click()
+  await page.getByRole("button", { name: "Next day" }).click()
+  await page.getByRole("button", { name: "Next day" }).click()
   await expect(page).toHaveURL(`/entry?date=${EXISTING_DATE}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible({
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible({
     timeout: 500,
   })
-  await expect(field(page, "Peso")).toHaveValue("72,0")
-  await expect(page.getByText("Carregando…")).toHaveCount(0)
+  await expect(field(page, "Weight")).toHaveValue("72.0")
+  await expect(page.getByText("Loading")).toHaveCount(0)
 })
 
 test("the mode badge sits in the header and follows the loading and edit states", async ({
@@ -869,7 +925,7 @@ test("the mode badge sits in the header and follows the loading and edit states"
 
   const header = page.locator("header")
 
-  await expect(header.getByText("Carregando…")).toBeVisible()
+  await expect(header.getByText("Loading")).toBeVisible()
   await expect(header.locator('[data-slot="spinner"]')).toBeVisible()
   await expect(header.locator('[data-slot="spinner"]')).toHaveAttribute(
     "aria-hidden",
@@ -877,12 +933,14 @@ test("the mode badge sits in the header and follows the loading and edit states"
   )
   const loadingHeight = (await header.boundingBox())?.height
 
-  await expect(header.getByText("Editando", { exact: true })).toBeVisible()
-  await expect(header.getByRole("button", { name: "Cancelar" })).toBeVisible()
+  await expect(header.getByText("Editing", { exact: true })).toBeVisible()
+  await expect(header.getByRole("button", { name: "Cancel" })).toBeVisible()
   const editHeight = (await header.boundingBox())?.height
 
-  await page.getByRole("button", { name: "Dia anterior" }).click()
-  await expect(header.getByText("Nova medida", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Previous day" }).click()
+  await expect(
+    header.getByText("New measurement", { exact: true }),
+  ).toBeVisible()
   const createHeight = (await header.boundingBox())?.height
 
   expect(loadingHeight).toBeGreaterThan(0)
@@ -902,16 +960,14 @@ test("a failed lookup shows the error without a badge and retries", async ({
   await page.goto(`/entry?date=${EXISTING_DATE}`)
 
   await expect(page.getByRole("alert")).toBeVisible()
-  await expect(
-    page.getByRole("button", { name: "Tentar novamente" }),
-  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible()
   await expect(page.locator("header").getByRole("status")).toHaveCount(0)
 
   await page.unroute("**/api/measurements/by-date/*", fail)
-  await page.getByRole("button", { name: "Tentar novamente" }).click()
+  await page.getByRole("button", { name: "Try again" }).click()
 
   await expect(
-    page.locator("header").getByText("Editando", { exact: true }),
+    page.locator("header").getByText("Editing", { exact: true }),
   ).toBeVisible()
   await expect(page.getByRole("alert")).toHaveCount(0)
 })
@@ -920,33 +976,35 @@ test("the next-day arrow is disabled today and future dates fall back to today",
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2999-01-01")
+  await openEntry(page, "2999-01-01")
 
-  await expect(page.getByRole("button", { name: "Próximo dia" })).toBeDisabled()
+  await expect(page.getByRole("button", { name: "Next day" })).toBeDisabled()
   await expect(
-    page.getByRole("button", { name: /^Data da medida/ }),
+    page.getByRole("button", { name: /^Measurement date/ }),
   ).toBeVisible()
-  await expect(page.getByText("Nova medida", { exact: true })).toBeVisible()
+  await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
 
-  await page.getByRole("button", { name: "Dia anterior" }).click()
-  await expect(page.getByRole("button", { name: "Próximo dia" })).toBeEnabled()
+  await page.getByRole("button", { name: "Previous day" }).click()
+  await expect(page.getByRole("button", { name: "Next day" })).toBeEnabled()
 })
 
 test("deletes an existing measurement after confirming", async ({ page }) => {
   const state = await mockApi(page, { records: [existingMeasurement] })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
-  const open = page.getByRole("button", { name: "Excluir medida" })
+  const open = page.getByRole("button", { name: "Delete measurement" })
 
   await open.click()
 
   const dialog = page.getByRole("alertdialog")
 
-  await expect(dialog).toContainText("Excluir medida de 10/06?")
-  await expect(dialog.locator("strong")).toHaveText("10/06")
-  await expect(dialog).toContainText("Esta medida será removida do histórico.")
-  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused()
+  await expect(dialog).toContainText("Delete measurement from 06/10?")
+  await expect(dialog).toContainText("06/10")
+  await expect(dialog).toContainText(
+    "This measurement will be removed from the history.",
+  )
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused()
 
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
@@ -954,22 +1012,22 @@ test("deletes an existing measurement after confirming", async ({ page }) => {
   expect(state.deletedIds).toEqual([])
 
   await open.click()
-  await dialog.getByRole("button", { name: "Excluir" }).click()
+  await dialog.getByRole("button", { name: "Delete" }).click()
 
   await expect(page).toHaveURL("/")
   await expect(
     page.locator('[data-slot="toast-region"]').getByRole("status"),
-  ).toHaveText("Medida de 10/06 excluída")
+  ).toHaveText("Measurement from 06/10 deleted")
   expect(state.deletedIds).toEqual([`measurement-${EXISTING_DATE}`])
 })
 
-test("the document scrolls, the header stays pinned and Excluir medida clears the footer", async ({
+test("the document scrolls, the header stays pinned and Delete measurement clears the footer", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockApi(page, { records: [existingMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
-  await expect(page.getByLabel("Peso")).toHaveValue("72,0")
+  await openEntry(page, EXISTING_DATE)
+  await expect(page.getByLabel("Weight")).toHaveValue("72.0")
 
   const canScroll = await page.evaluate(
     () => (document.scrollingElement?.scrollHeight ?? 0) > window.innerHeight,
@@ -988,7 +1046,7 @@ test("the document scrolls, the header stays pinned and Excluir medida clears th
   const header = await page.getByRole("banner").boundingBox()
   const footer = await page.getByRole("contentinfo").boundingBox()
   const remove = await page
-    .getByRole("button", { name: "Excluir medida" })
+    .getByRole("button", { name: "Delete measurement" })
     .boundingBox()
 
   expect(header?.y).toBe(0)
@@ -1000,9 +1058,9 @@ test("the document scrolls, the header stays pinned and Excluir medida clears th
 })
 
 async function openDateSheet(page: Page) {
-  await page.getByRole("button", { name: /^Data da medida/ }).click()
+  await page.getByRole("button", { name: /^Measurement date/ }).click()
   await expect(
-    page.getByRole("dialog", { name: "Escolher data" }),
+    page.getByRole("dialog", { name: "Choose a date" }),
   ).toBeVisible()
 }
 
@@ -1010,67 +1068,67 @@ test("focus advances through the fields as each one reaches its digit cap", asyn
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await field(page, "Peso").pressSequentially("753")
-  await expect(field(page, "Peso")).toBeFocused()
+  await field(page, "Weight").pressSequentially("753")
+  await expect(field(page, "Weight")).toBeFocused()
 
-  await field(page, "Peso").pressSequentially("1")
-  await expect(field(page, "Gordura")).toBeFocused()
+  await field(page, "Weight").pressSequentially("1")
+  await expect(field(page, "Body fat")).toBeFocused()
   await page.keyboard.type("253")
-  await expect(field(page, "Gordura")).toHaveValue("25,3")
-  await expect(field(page, "Músculo")).toBeFocused()
+  await expect(field(page, "Body fat")).toHaveValue("25.3")
+  await expect(field(page, "Muscle")).toBeFocused()
 })
 
 test("focus advances from an empty form through the whole chain", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await field(page, "Peso").focus()
+  await field(page, "Weight").focus()
   await page.keyboard.type("1024")
-  await expect(field(page, "Gordura")).toBeFocused()
+  await expect(field(page, "Body fat")).toBeFocused()
   await page.keyboard.type("253")
-  await expect(field(page, "Músculo")).toBeFocused()
+  await expect(field(page, "Muscle")).toBeFocused()
   await page.keyboard.type("401")
-  await expect(field(page, "Metabolismo")).toBeFocused()
+  await expect(field(page, "Metabolism")).toBeFocused()
   await page.keyboard.type("1700")
-  await expect(field(page, "Cintura")).toBeFocused()
+  await expect(field(page, "Waist")).toBeFocused()
   await page.keyboard.type("8455")
-  await expect(field(page, "Sono")).toBeFocused()
+  await expect(field(page, "Sleep")).toBeFocused()
   await page.keyboard.type("750")
-  await expect(field(page, "Sono")).toBeFocused()
-  await expect(field(page, "Sono")).toHaveValue("75,0")
+  await expect(field(page, "Sleep")).toBeFocused()
+  await expect(field(page, "Sleep")).toHaveValue("75.0")
 })
 
 test("body fat accepts at most three digits", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await field(page, "Gordura").pressSequentially("148")
-  await expect(field(page, "Gordura")).toHaveValue("14,8")
-  await expect(field(page, "Músculo")).toBeFocused()
+  await field(page, "Body fat").pressSequentially("148")
+  await expect(field(page, "Body fat")).toHaveValue("14.8")
+  await expect(field(page, "Muscle")).toBeFocused()
 
-  await field(page, "Gordura").pressSequentially("9")
-  await expect(field(page, "Gordura")).toHaveValue("14,8")
+  await field(page, "Body fat").pressSequentially("9")
+  await expect(field(page, "Body fat")).toHaveValue("14.8")
 })
 
-test("Atualizar stays disabled until a field differs from the stored record", async ({
+test("Update stays disabled until a field differs from the stored record", async ({
   page,
 }) => {
   await mockApi(page, { records: [existingMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
-  const update = page.getByRole("button", { name: "Atualizar" })
+  const update = page.getByRole("button", { name: "Update" })
 
-  await expect(field(page, "Peso")).toHaveValue("72,0")
+  await expect(field(page, "Weight")).toHaveValue("72.0")
   await expect(update).toBeDisabled()
 
   // Retyping the stored 80,5 (3 digits, below the cap) restores the digits without advancing focus.
-  await clearField(page, "Cintura")
+  await clearField(page, "Waist")
   await expect(update).toBeEnabled()
-  await field(page, "Cintura").pressSequentially("805")
+  await field(page, "Waist").pressSequentially("805")
   await expect(update).toBeDisabled()
 
   await page.getByRole("radio", { name: "5" }).click()
@@ -1078,50 +1136,50 @@ test("Atualizar stays disabled until a field differs from the stored record", as
   await page.getByRole("radio", { name: "4" }).click()
   await expect(update).toBeDisabled()
 
-  await page.getByLabel("Notas").fill("Em jejum.")
+  await page.getByLabel("Notes").fill("Em jejum.")
   await expect(update).toBeEnabled()
-  await page.getByLabel("Notas").fill("Em jejum")
+  await page.getByLabel("Notes").fill("Em jejum")
   await expect(update).toBeDisabled()
 })
 
-test("Salvar on a new day stays enabled and asks for the weight", async ({
+test("Save on a new day stays enabled and asks for the weight", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  const save = page.getByRole("button", { name: "Salvar" })
+  const save = page.getByRole("button", { name: "Save" })
 
   await expect(save).toBeEnabled()
   await save.click()
-  await expect(page.getByText("Informe o peso.")).toBeVisible()
+  await expect(page.getByText("Enter your weight.")).toBeVisible()
 })
 
 test("typing into a stored full field changes nothing and keeps focus", async ({
   page,
 }) => {
   await mockApi(page, { records: [existingMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
-  await field(page, "Metabolismo").pressSequentially("5")
-  await expect(field(page, "Metabolismo")).toHaveValue("1700")
-  await expect(field(page, "Metabolismo")).toBeFocused()
+  await field(page, "Metabolism").pressSequentially("5")
+  await expect(field(page, "Metabolism")).toHaveValue("1700")
+  await expect(field(page, "Metabolism")).toBeFocused()
 })
 
 test("returning to a filled field and retyping it never moves focus", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await field(page, "Gordura").pressSequentially("148")
-  await expect(field(page, "Músculo")).toBeFocused()
+  await field(page, "Body fat").pressSequentially("148")
+  await expect(field(page, "Muscle")).toBeFocused()
 
-  await field(page, "Gordura").focus()
+  await field(page, "Body fat").focus()
   await page.keyboard.press("Backspace")
   await page.keyboard.type("9")
-  await expect(field(page, "Gordura")).toHaveValue("14,9")
-  await expect(field(page, "Gordura")).toBeFocused()
+  await expect(field(page, "Body fat")).toHaveValue("14.9")
+  await expect(field(page, "Body fat")).toBeFocused()
 })
 
 test("the date button names its action and the caret opens the calendar", async ({
@@ -1129,16 +1187,16 @@ test("the date button names its action and the caret opens the calendar", async 
 }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await mockApi(page, { records: [existingMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
   const dateButton = page.getByRole("button", {
-    name: "Data da medida, qua, 10 jun, abrir calendário",
+    name: "Measurement date, Wed, Jun 10, open calendar",
   })
 
   await expect(dateButton).toBeVisible()
   await dateButton.locator("svg").click()
   await expect(
-    page.getByRole("dialog", { name: "Escolher data" }),
+    page.getByRole("dialog", { name: "Choose a date" }),
   ).toBeVisible()
 })
 
@@ -1147,23 +1205,23 @@ test("the date sheet marks recorded days and disables future ones", async ({
 }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await mockApi(page, { records: [existingMeasurement, previousMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
   await openDateSheet(page)
 
   await expect(
-    page.getByRole("button", { name: /, 10 de junho de 2026.*, com medida$/ }),
+    page.getByRole("button", { name: /June 10th, 2026.*, has a measurement$/ }),
   ).toBeVisible()
   await expect(
-    page.getByRole("button", { name: /, 9 de junho de 2026.*, com medida$/ }),
+    page.getByRole("button", { name: /June 9th, 2026.*, has a measurement$/ }),
   ).toBeVisible()
   await expect(
-    page.getByRole("button", { name: /, 11 de junho de 2026/ }),
-  ).not.toHaveAccessibleName(/com medida/)
+    page.getByRole("button", { name: /June 11th, 2026/ }),
+  ).not.toHaveAccessibleName(/has a measurement/)
   await expect(
-    page.getByRole("button", { name: /, 13 de junho de 2026/ }),
+    page.getByRole("button", { name: /June 13th, 2026/ }),
   ).toBeDisabled()
   await expect(
-    page.getByRole("button", { name: "Ir para o próximo mês" }),
+    page.getByRole("button", { name: "Go to the next month" }),
   ).toHaveAttribute("aria-disabled", "true")
 })
 
@@ -1172,15 +1230,15 @@ test("choosing a day in the date sheet closes it and loads that date", async ({
 }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await mockApi(page, { records: [existingMeasurement, previousMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
   await openDateSheet(page)
-  await page.getByRole("button", { name: /, 9 de junho de 2026/ }).click()
+  await page.getByRole("button", { name: /June 9th, 2026/ }).click()
 
-  await expect(page.getByRole("dialog", { name: "Escolher data" })).toHaveCount(
+  await expect(page.getByRole("dialog", { name: "Choose a date" })).toHaveCount(
     0,
   )
   await expect(page).toHaveURL(`/entry?date=${PREVIOUS_DATE}`)
-  await expect(page.getByText("Editando", { exact: true })).toBeVisible()
+  await expect(page.getByText("Editing", { exact: true })).toBeVisible()
 })
 
 test("choosing a day in the date sheet with unsaved changes asks to discard", async ({
@@ -1188,25 +1246,25 @@ test("choosing a day in the date sheet with unsaved changes asks to discard", as
 }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await mockApi(page, { records: [existingMeasurement, previousMeasurement] })
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
-  await expect(field(page, "Peso")).toHaveValue("72,0")
-  await paste(page, "Peso", "72,5")
+  await openEntry(page, EXISTING_DATE)
+  await expect(field(page, "Weight")).toHaveValue("72.0")
+  await paste(page, "Weight", "72.5")
   await openDateSheet(page)
-  await page.getByRole("button", { name: /, 9 de junho de 2026/ }).click()
+  await page.getByRole("button", { name: /June 9th, 2026/ }).click()
 
   const dialog = page.getByRole("alertdialog", {
-    name: "Descartar alterações?",
+    name: "Discard changes?",
   })
 
   await expect(dialog).toBeVisible()
   await expect(page).toHaveURL(`/entry?date=${EXISTING_DATE}`)
-  await dialog.getByRole("button", { name: "Descartar" }).click()
+  await dialog.getByRole("button", { name: "Discard" }).click()
   await expect(page).toHaveURL(`/entry?date=${PREVIOUS_DATE}`)
 })
 
 const centralButton = (page: Page) =>
   page
-    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link")
     .nth(2)
 
@@ -1218,7 +1276,7 @@ test("the central button edits today's record when it exists", async ({
 
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Editar medida de hoje",
+    "Edit today's measurement",
   )
   await expect(centralButton(page)).toHaveAttribute(
     "href",
@@ -1237,11 +1295,11 @@ test("the central button registers while today's lookup is pending", async ({
 
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Registrar medida",
+    "Log measurement",
   )
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Editar medida de hoje",
+    "Edit today's measurement",
   )
 })
 
@@ -1252,28 +1310,30 @@ test("the central button follows creating and deleting today's record", async ({
   await page.goto("/")
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Registrar medida",
+    "Log measurement",
   )
 
   await centralButton(page).click()
-  await field(page, "Peso").pressSequentially("724")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await expectEntryLoaded(page)
+  await field(page, "Weight").pressSequentially("724")
+  await page.getByRole("button", { name: "Save" }).click()
   await expect(page).toHaveURL("/")
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Editar medida de hoje",
+    "Edit today's measurement",
   )
 
   await centralButton(page).click()
-  await page.getByRole("button", { name: "Excluir medida" }).click()
+  await expectEntryLoaded(page)
+  await page.getByRole("button", { name: "Delete measurement" }).click()
   await page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Excluir" })
+    .getByRole("button", { name: "Delete" })
     .click()
   await expect(page).toHaveURL("/")
   await expect(centralButton(page)).toHaveAttribute(
     "aria-label",
-    "Registrar medida",
+    "Log measurement",
   )
 })
 
@@ -1283,31 +1343,33 @@ test("hidden fields leave Entry, and their empty sections with them", async ({
   await mockApi(page, {
     measurementFields: ["musclePercentage", "restingMetabolismKcal", "notes"],
   })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await expect(field(page, "Peso")).toBeVisible()
-  await expect(field(page, "Músculo")).toBeVisible()
-  await expect(field(page, "Metabolismo")).toBeVisible()
-  await expect(page.getByLabel("Notas")).toBeVisible()
-  await expect(field(page, "Gordura")).toHaveCount(0)
-  await expect(field(page, "Cintura")).toHaveCount(0)
-  await expect(field(page, "Sono")).toHaveCount(0)
+  await expect(field(page, "Weight")).toBeVisible()
+  await expect(field(page, "Muscle")).toBeVisible()
+  await expect(field(page, "Metabolism")).toBeVisible()
+  await expect(page.getByLabel("Notes")).toBeVisible()
+  await expect(field(page, "Body fat")).toHaveCount(0)
+  await expect(field(page, "Waist")).toHaveCount(0)
+  await expect(field(page, "Sleep")).toHaveCount(0)
   await expect(page.getByRole("radio", { name: "4" })).toHaveCount(0)
-  await expect(page.getByRole("heading", { name: "Medidas" })).toHaveCount(0)
-  await expect(
-    page.getByRole("heading", { name: "Como você está" }),
-  ).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Measurements" })).toHaveCount(
+    0,
+  )
+  await expect(page.getByRole("heading", { name: "How you are" })).toHaveCount(
+    0,
+  )
 })
 
 test("a section with every field hidden is not rendered, and Notas follows", async ({
   page,
 }) => {
   await mockApi(page, { measurementFields: [] })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await expect(field(page, "Peso")).toBeVisible()
-  await expect(page.getByRole("heading", { name: "Balança" })).toBeVisible()
-  for (const heading of ["Medidas", "Como você está", "Notas"]) {
+  await expect(field(page, "Weight")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Scale" })).toBeVisible()
+  for (const heading of ["Measurements", "How you are", "Notes"]) {
     await expect(page.getByRole("heading", { name: heading })).toHaveCount(0)
   }
 })
@@ -1320,22 +1382,22 @@ test("a record with a value in a hidden field shows it filled and saves it", asy
     records: [existingMeasurement],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
-  await expect(field(page, "Gordura")).toHaveValue("20,0")
-  await expect(field(page, "Músculo")).toHaveValue("40,0")
-  await expect(field(page, "Cintura")).toHaveValue("80,5")
-  await expect(page.getByLabel("Notas")).toHaveValue("Em jejum")
+  await expect(field(page, "Body fat")).toHaveValue("20.0")
+  await expect(field(page, "Muscle")).toHaveValue("40.0")
+  await expect(field(page, "Waist")).toHaveValue("80.5")
+  await expect(page.getByLabel("Notes")).toHaveValue("Em jejum")
 
   const calculated = page.getByRole("group", {
-    name: "Valores calculados, somente leitura",
+    name: "Calculated values, read-only",
   })
 
-  await expect(calculated).toContainText("14,4kg")
+  await expect(calculated).toContainText("14.4kg")
 
-  await clearField(page, "Peso")
-  await field(page, "Peso").pressSequentially("731")
-  await page.getByRole("button", { name: "Atualizar" }).click()
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("731")
+  await page.getByRole("button", { name: "Update" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toEqual({
@@ -1358,9 +1420,9 @@ test("a record with a value in a hidden field shows it filled and saves it", asy
 test("a new record sends null for hidden fields", async ({ page }) => {
   const state = await mockApi(page, { measurementFields: [] })
 
-  await page.goto("/entry?date=2026-06-10")
-  await field(page, "Peso").pressSequentially("731")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await openEntry(page, "2026-06-10")
+  await field(page, "Weight").pressSequentially("731")
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toEqual({
@@ -1384,58 +1446,56 @@ test("focus skips hidden fields", async ({ page }) => {
   await mockApi(page, {
     measurementFields: ["restingMetabolismKcal", "sleepHours"],
   })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await field(page, "Peso").focus()
+  await field(page, "Weight").focus()
   await page.keyboard.type("1024")
-  await expect(field(page, "Metabolismo")).toBeFocused()
+  await expect(field(page, "Metabolism")).toBeFocused()
   await page.keyboard.type("1700")
-  await expect(field(page, "Sono")).toBeFocused()
+  await expect(field(page, "Sleep")).toBeFocused()
   await page.keyboard.type("750")
-  await expect(field(page, "Sono")).toBeFocused()
+  await expect(field(page, "Sleep")).toBeFocused()
 })
 
-test("turning Gordura off in Settings removes it from Entry, and on brings it back", async ({
+test("turning Body fat off in Settings removes it from Entry, and on brings it back", async ({
   page,
 }) => {
   await mockApi(page)
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
 
   const bodyFatSwitch = page
-    .getByRole("region", { name: "Campos do registro" })
-    .getByRole("switch", { name: "Gordura" })
+    .getByRole("region", { name: "Entry fields" })
+    .getByRole("switch", { name: "Body fat" })
 
   await page.goto("/settings/fields")
   await bodyFatSwitch.click()
   await expect(bodyFatSwitch).not.toBeChecked()
 
-  await page.goto("/entry?date=2026-06-10")
-  await expect(field(page, "Peso")).toBeVisible()
-  await expect(field(page, "Gordura")).toHaveCount(0)
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Weight")).toBeVisible()
+  await expect(field(page, "Body fat")).toHaveCount(0)
 
   await page.goto("/settings/fields")
   await expect(bodyFatSwitch).not.toBeChecked()
   await bodyFatSwitch.click()
   await expect(bodyFatSwitch).toBeChecked()
 
-  await page.goto("/entry?date=2026-06-10")
-  await expect(field(page, "Gordura")).toBeVisible()
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Body fat")).toBeVisible()
 })
 
 test("the body-state fields are hidden until enabled", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await expect(field(page, "Peso")).toBeVisible()
-  await expect(
-    page.getByRole("heading", { name: "Como você está" }),
-  ).toBeVisible()
-  for (const name of ["Energia", "Álcool"]) {
+  await expect(field(page, "Weight")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "How you are" })).toBeVisible()
+  for (const name of ["Energy", "Alcohol"]) {
     await expect(page.getByRole("radiogroup", { name })).toHaveCount(0)
   }
-  await expect(page.getByRole("heading", { name: "Contexto" })).toHaveCount(0)
-  await expect(page.getByLabel("Pesagem fora do padrão")).toHaveCount(0)
-  await expect(page.getByLabel("Doente / com sintomas")).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Context" })).toHaveCount(0)
+  await expect(page.getByLabel("Off-protocol weigh-in")).toHaveCount(0)
+  await expect(page.getByLabel("Sick / with symptoms")).toHaveCount(0)
 })
 
 test("a record sets every body-state field, with captions, and saves them", async ({
@@ -1451,34 +1511,36 @@ test("a record sets every body-state field, with captions, and saves them", asyn
     ],
   })
 
-  await page.goto("/entry?date=2026-06-10")
-  await field(page, "Peso").pressSequentially("731")
+  await openEntry(page, "2026-06-10")
+  await field(page, "Weight").pressSequentially("731")
 
-  await expect(page.getByText("agora, ao acordar")).toBeVisible()
-  await expect(page.getByText("ontem, ao longo do dia")).toBeVisible()
+  await expect(page.getByText("right now, on waking")).toBeVisible()
+  await expect(page.getByText("yesterday, through the day")).toBeVisible()
   await expect(
-    page.getByText("outro horário, após comer/beber/treinar ou outra balança"),
+    page.getByText(
+      "another time, after eating/drinking/exercising or another scale",
+    ),
   ).toBeVisible()
   await expect(
     page.getByText(
-      "ontem; 1 dose = lata de cerveja, taça de vinho ou dose de destilado",
+      "yesterday; 1 drink = a can of beer, a glass of wine or a shot of spirits",
     ),
   ).toBeVisible()
-  for (const label of ["Sem energia", "Com energia"]) {
+  for (const label of ["No energy", "Energetic"]) {
     await expect(page.getByText(label)).toBeVisible()
   }
 
   await page
-    .getByRole("radiogroup", { name: "Energia" })
+    .getByRole("radiogroup", { name: "Energy" })
     .getByRole("radio", { name: "2" })
     .click()
   await page
-    .getByRole("radiogroup", { name: "Álcool" })
-    .getByRole("radio", { name: /Moderado/ })
+    .getByRole("radiogroup", { name: "Alcohol" })
+    .getByRole("radio", { name: /Moderate/ })
     .click()
-  await page.getByLabel("Pesagem fora do padrão").click()
-  await page.getByLabel("Doente / com sintomas").click()
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await page.getByLabel("Off-protocol weigh-in").click()
+  await page.getByLabel("Sick / with symptoms").click()
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toMatchObject({
@@ -1494,34 +1556,34 @@ test("the Contexto section sits between Como você está and Notas", async ({
   page,
 }) => {
   await mockApi(page, { measurementFields: ["disposition", "sick", "notes"] })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
   const headings = await page
     .getByRole("heading", { level: 2 })
     .allTextContents()
 
-  expect(headings.indexOf("Como você está")).toBeLessThan(
-    headings.indexOf("Contexto"),
+  expect(headings.indexOf("How you are")).toBeLessThan(
+    headings.indexOf("Context"),
   )
-  expect(headings.indexOf("Contexto")).toBeLessThan(headings.indexOf("Notas"))
-  await expect(page.getByLabel("Pesagem fora do padrão")).toHaveCount(0)
+  expect(headings.indexOf("Context")).toBeLessThan(headings.indexOf("Notes"))
+  await expect(page.getByLabel("Off-protocol weigh-in")).toHaveCount(0)
 })
 
 test("tapping the selected body-state segment clears it", async ({ page }) => {
   const state = await mockApi(page, { measurementFields: ["alcohol"] })
 
-  await page.goto("/entry?date=2026-06-10")
-  await field(page, "Peso").pressSequentially("731")
+  await openEntry(page, "2026-06-10")
+  await field(page, "Weight").pressSequentially("731")
 
   const zero = page
-    .getByRole("radiogroup", { name: "Álcool" })
-    .getByRole("radio", { name: /Nenhum/ })
+    .getByRole("radiogroup", { name: "Alcohol" })
+    .getByRole("radio", { name: /None/ })
 
   await zero.click()
   await expect(zero).toHaveAttribute("aria-checked", "true")
   await zero.click()
   await expect(zero).toHaveAttribute("aria-checked", "false")
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toMatchObject({ alcohol: null })
@@ -1533,13 +1595,13 @@ test("unchecking a flag sends null for it", async ({ page }) => {
     records: [createMeasurement({ date: EXISTING_DATE, sick: true })],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
-  const sick = page.getByLabel("Doente / com sintomas")
+  const sick = page.getByLabel("Sick / with symptoms")
 
   await expect(sick).toBeChecked()
   await sick.click()
-  await page.getByRole("button", { name: "Atualizar" }).click()
+  await page.getByRole("button", { name: "Update" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toMatchObject({ sick: null })
@@ -1560,24 +1622,24 @@ test("a stored body-state value in a hidden field shows and is kept on save", as
     ],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
   await expect(
     page
-      .getByRole("radiogroup", { name: "Energia" })
+      .getByRole("radiogroup", { name: "Energy" })
       .getByRole("radio", { name: "4" }),
   ).toHaveAttribute("aria-checked", "true")
   await expect(
     page
-      .getByRole("radiogroup", { name: "Álcool" })
-      .getByRole("radio", { name: /Nenhum/ }),
+      .getByRole("radiogroup", { name: "Alcohol" })
+      .getByRole("radio", { name: /None/ }),
   ).toHaveAttribute("aria-checked", "true")
-  await expect(page.getByLabel("Pesagem fora do padrão")).toBeChecked()
-  await expect(page.getByLabel("Doente / com sintomas")).toHaveCount(0)
+  await expect(page.getByLabel("Off-protocol weigh-in")).toBeChecked()
+  await expect(page.getByLabel("Sick / with symptoms")).toHaveCount(0)
 
-  await clearField(page, "Peso")
-  await field(page, "Peso").pressSequentially("731")
-  await page.getByRole("button", { name: "Atualizar" }).click()
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("731")
+  await page.getByRole("button", { name: "Update" }).click()
 
   await expect(page).toHaveURL("/")
   expect(state.puts[0].body).toMatchObject({
@@ -1596,10 +1658,10 @@ test("the previous day's body-state values show as hints", async ({ page }) => {
     ],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
-  await expect(page.getByText("anterior: 5")).toBeVisible()
-  await expect(page.getByText("anterior: Pouco")).toBeVisible()
+  await expect(page.getByText("previous: 5")).toBeVisible()
+  await expect(page.getByText("previous: A little")).toBeVisible()
 })
 
 test("Álcool's four two-line segments fit a 390 px screen", async ({
@@ -1607,9 +1669,9 @@ test("Álcool's four two-line segments fit a 390 px screen", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockApi(page, { measurementFields: ["alcohol"] })
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  const group = page.getByRole("radiogroup", { name: "Álcool" })
+  const group = page.getByRole("radiogroup", { name: "Alcohol" })
   const groupBox = await group.boundingBox()
 
   for (const radio of await group.getByRole("radio").all()) {
@@ -1628,36 +1690,36 @@ test("Álcool's four two-line segments fit a 390 px screen", async ({
 const jointScale = (page: Page, name: string) =>
   page.getByRole("radiogroup", { name })
 const jointPicker = (page: Page) =>
-  page.getByRole("button", { name: "Escolher articulações" })
+  page.getByRole("button", { name: "Choose joints" })
 
 /** Opens the joint sheet, toggles each joint and closes it. */
 async function toggleJoints(page: Page, names: string[]) {
   await jointPicker(page).click()
 
-  const sheet = page.getByRole("dialog", { name: "Articulações com dor" })
+  const sheet = page.getByRole("dialog", { name: "Painful joints" })
 
   for (const name of names) {
     await sheet.getByRole("checkbox", { name }).click()
   }
 
-  await sheet.getByRole("button", { name: "Pronto" }).click()
+  await sheet.getByRole("button", { name: "Done" }).click()
   await expect(sheet).toHaveCount(0)
 }
 
-test("Dor articular is hidden by default and shows with no joint picked when enabled", async ({
+test("Joint pain is hidden by default and shows with no joint picked when enabled", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/entry?date=2026-06-10")
+  await openEntry(page, "2026-06-10")
 
-  await expect(page.getByText("Dor articular")).toHaveCount(0)
+  await expect(page.getByText("Joint pain")).toHaveCount(0)
 
   await mockApi(page, { measurementFields: ["jointPain"] })
-  await page.goto("/entry?date=2026-06-11")
+  await openEntry(page, "2026-06-11")
 
-  await expect(page.getByText("Como você está")).toBeVisible()
-  await expect(page.getByText("Dor articular")).toBeVisible()
-  await expect(jointPicker(page)).toHaveText("Adicionar")
+  await expect(page.getByText("How you are")).toBeVisible()
+  await expect(page.getByText("Joint pain")).toBeVisible()
+  await expect(jointPicker(page)).toHaveText("Add")
   await expect(page.getByRole("radiogroup")).toHaveCount(0)
 })
 
@@ -1671,17 +1733,17 @@ test("picked joints get a 1 to 5 scale each, saved together", async ({
     ],
   })
 
-  await page.goto("/entry?date=2026-06-10")
-  await toggleJoints(page, ["Joelho direito", "Ombro esquerdo"])
+  await openEntry(page, "2026-06-10")
+  await toggleJoints(page, ["Right knee", "Left shoulder"])
 
-  const knee = jointScale(page, "Joelho direito")
-  const shoulder = jointScale(page, "Ombro esquerdo")
+  const knee = jointScale(page, "Right knee")
+  const shoulder = jointScale(page, "Left shoulder")
 
-  await expect(jointPicker(page)).toHaveText("Editar")
+  await expect(jointPicker(page)).toHaveText("Edit")
   await expect(knee.getByRole("radio")).toHaveText(["1", "2", "3", "4", "5"])
-  await expect(page.getByText("anterior: 3")).toBeVisible()
-  await expect(page.getByText("Leve")).toHaveCount(2)
-  await expect(page.getByText("Forte")).toHaveCount(2)
+  await expect(page.getByText("previous: 3")).toBeVisible()
+  await expect(page.getByText("Mild")).toHaveCount(2)
+  await expect(page.getByText("Severe")).toHaveCount(2)
   // Catalog order: the shoulder comes before the knee, whatever the picking order.
   expect(
     await page
@@ -1691,10 +1753,10 @@ test("picked joints get a 1 to 5 scale each, saved together", async ({
       ),
   ).toEqual(["joint-pain-shoulderLeft-label", "joint-pain-kneeRight-label"])
 
-  await field(page, "Peso").pressSequentially("731")
+  await field(page, "Weight").pressSequentially("731")
   await knee.getByRole("radio", { name: "1" }).click()
   await shoulder.getByRole("radio", { name: "4" }).click()
-  await page.getByRole("button", { name: "Salvar" }).click()
+  await page.getByRole("button", { name: "Save" }).click()
 
   await expect(page).toHaveURL("/")
   expect((state.puts[0].body as { jointPain: unknown }).jointPain).toEqual({
@@ -1716,20 +1778,20 @@ test("a picked joint left without a level, cleared or unpicked is not sent", asy
     ],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
   await expect(page.getByRole("radiogroup")).toHaveCount(3)
 
-  const selected = jointScale(page, "Joelho direito").getByRole("radio", {
+  const selected = jointScale(page, "Right knee").getByRole("radio", {
     name: "2",
   })
 
   await expect(selected).toHaveAttribute("aria-checked", "true")
   await selected.click()
   await expect(selected).toHaveAttribute("aria-checked", "false")
-  await toggleJoints(page, ["Quadril esquerdo", "Tornozelo direito"])
-  await expect(jointScale(page, "Quadril esquerdo")).toHaveCount(0)
-  await expect(jointScale(page, "Tornozelo direito")).toBeVisible()
-  await page.getByRole("button", { name: "Atualizar" }).click()
+  await toggleJoints(page, ["Left hip", "Right ankle"])
+  await expect(jointScale(page, "Left hip")).toHaveCount(0)
+  await expect(jointScale(page, "Right ankle")).toBeVisible()
+  await page.getByRole("button", { name: "Update" }).click()
 
   await expect(page).toHaveURL("/")
   expect((state.puts[0].body as { jointPain: unknown }).jointPain).toEqual({
@@ -1750,16 +1812,16 @@ test("a record with joint pain shows the field while it is hidden and keeps the 
     ],
   })
 
-  await page.goto(`/entry?date=${EXISTING_DATE}`)
+  await openEntry(page, EXISTING_DATE)
 
   await expect(page.getByRole("radiogroup")).toHaveCount(2)
   await expect(
-    jointScale(page, "Quadril direito").getByRole("radio", { name: "1" }),
+    jointScale(page, "Right hip").getByRole("radio", { name: "1" }),
   ).toHaveAttribute("aria-checked", "true")
 
-  await clearField(page, "Peso")
-  await field(page, "Peso").pressSequentially("731")
-  await page.getByRole("button", { name: "Atualizar" }).click()
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("731")
+  await page.getByRole("button", { name: "Update" }).click()
 
   await expect(page).toHaveURL("/")
   expect((state.puts[0].body as { jointPain: unknown }).jointPain).toEqual({
@@ -1767,3 +1829,42 @@ test("a record with joint pain shows the field while it is hidden and keeps the 
     kneeRight: 4,
   })
 })
+
+for (const { language, option, entry, privacy } of [
+  {
+    entry: { control: "Cancelar", notes: "Notas", weight: "Peso" },
+    language: "pt-BR",
+    option: "Português (Brasil)",
+    privacy: "Política de privacidade",
+  },
+  {
+    entry: { control: "Día anterior", notes: "Notas", weight: "Peso" },
+    language: "es",
+    option: "Español",
+    privacy: "Política de privacidad",
+  },
+]) {
+  test(`switching to ${language} in Settings translates Entry and Privacy`, async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.route("**/api/tokens", (route) => json(route, { items: [] }))
+    await page.goto("/settings")
+    await page
+      .getByRole("region", { name: "Language & units" })
+      .getByRole("button", { name: /Language/ })
+      .click()
+    await page.getByRole("radio", { name: option }).click()
+    await expect(page.locator("html")).toHaveAttribute("lang", language)
+
+    await openEntry(page, "2026-06-10")
+    await expect(field(page, entry.weight)).toBeVisible()
+    await expect(page.getByLabel(entry.notes)).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: entry.control }),
+    ).toBeVisible()
+
+    await page.goto("/privacy")
+    await expect(page.getByRole("heading", { name: privacy })).toBeVisible()
+  })
+}
