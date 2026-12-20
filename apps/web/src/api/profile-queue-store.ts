@@ -3,7 +3,7 @@ import { del, get, set } from "idb-keyval"
 
 import { ApiError } from "@errors"
 import type { SessionUser, UpdateProfileRequest } from "@contracts/auth"
-import { updateProfile } from "@/api/auth"
+import { isConfirmedSessionUser, updateProfile } from "@/api/auth"
 import { isNetworkError } from "@/api/client"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { ProfileQueue, type PendingProfile } from "@/lib/profile-queue"
@@ -23,6 +23,11 @@ export const profileQueueLoaded = profileQueue.load().catch(() => undefined)
 let inFlight: Promise<void> | null = null
 
 async function send(queryClient: QueryClient, userId: string) {
+  // As with the outbox: only a user the server confirmed may send, or drop, what is queued.
+  if (!isConfirmedSessionUser(userId)) {
+    return
+  }
+
   await profileQueueLoaded
 
   const sent = profileQueue.getSnapshot()

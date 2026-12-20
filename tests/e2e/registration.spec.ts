@@ -914,8 +914,6 @@ async function queueSaveThenExpireSession(page: Page) {
   await expect(
     page.getByText("1 change made offline will sync after you sign in."),
   ).toBeVisible()
-  // The signed-out state reaches the device a moment later; a real sign-in round trip always outlasts it.
-  await page.waitForTimeout(1500)
 
   return session
 }
@@ -953,11 +951,13 @@ test("signing in as another user after a 401 discards the queued change", async 
   await page.reload()
 
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  // The restored first user shows its change until the server names the new one; then the strip closes.
+  await expect(page.locator("[data-slot=sync-strip]")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  )
   await page.waitForTimeout(1000)
   expect(state.puts).toEqual([])
-  await expect(page.locator("[data-slot=sync-strip]")).not.toContainText(
-    "change",
-  )
 })
 
 test("signing out with a change still queued asks first, then leaves nothing queued", async ({

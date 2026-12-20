@@ -22,6 +22,12 @@ type LoginResult =
       ok: false
     }
 
+let confirmedUserId: string | null = null
+
+/** Whether the server named `userId` as the signed-in user since the app opened; a user restored from the device may predate a sign-in as someone else. */
+export const isConfirmedSessionUser = (userId: string) =>
+  userId === confirmedUserId
+
 /**
  * The signed-in user, or null when the server says there is no live session (401).
  * A network error or any other failed answer throws: the server did not end the session, so the app keeps the user it has.
@@ -30,6 +36,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const response = await api("/api/auth/session", { method: "GET" })
 
   if (response.status === 401) {
+    confirmedUserId = null
+
     return null
   }
 
@@ -37,7 +45,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     await throwApiError(response, "LOGIN_FAILED")
   }
 
-  return ((await response.json()) as SessionResponse).user
+  const { user } = (await response.json()) as SessionResponse
+
+  confirmedUserId = user.id
+
+  return user
 }
 
 export async function updateProfile(

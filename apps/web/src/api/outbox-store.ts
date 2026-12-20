@@ -6,13 +6,14 @@ import {
   getMeasurementByDate,
   saveMeasurementByDate,
 } from "@/api/measurements"
+import { isConfirmedSessionUser } from "@/api/auth"
 import {
   invalidateMeasurementData,
   queryKeys,
   resetSessionCache,
 } from "@/api/query-keys"
 import { Outbox, type OutboxBase, type OutboxEntry } from "@/lib/outbox"
-import { createOutboxSync } from "@/lib/outbox-sync"
+import { createOutboxSync, type SyncOutcome } from "@/lib/outbox-sync"
 import type { SessionUser } from "@contracts/auth"
 import type {
   MeasurementInput,
@@ -40,7 +41,15 @@ const sync = createOutboxSync(outbox, {
 })
 
 /** Sends the signed-in user's pending changes and refreshes what they touched; resolves with how the run ended. */
-export async function syncOutbox(queryClient: QueryClient, userId: string) {
+export async function syncOutbox(
+  queryClient: QueryClient,
+  userId: string,
+): Promise<SyncOutcome> {
+  // Requests carry the server's cookie, which may belong to someone else than the user restored from the device.
+  if (!isConfirmedSessionUser(userId)) {
+    return "retry-later"
+  }
+
   await outboxLoaded
 
   await outbox.discardOtherUsers(userId)
