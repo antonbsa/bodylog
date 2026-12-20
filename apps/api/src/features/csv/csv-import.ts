@@ -332,7 +332,6 @@ function parseRowValues(
 
     const kind = CSV_COLUMNS[column.field].kind
 
-    // Exhaustive: a new kind without a branch here fails to compile.
     switch (kind) {
       case "date":
         // The row's date is read by the caller.

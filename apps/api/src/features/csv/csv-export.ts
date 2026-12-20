@@ -12,8 +12,8 @@ export const measurementCsvHeaders: readonly string[] = CSV_COLUMN_LIST.map(
 
 export function serializeMeasurementsCsv(measurements: Measurement[]): string {
   const rows = measurements.map((measurement) =>
-    CSV_COLUMN_LIST.map(({ field }) => cellValue(measurement, field)).map(
-      formatCsvCell,
+    CSV_COLUMN_LIST.map(({ field }) =>
+      formatCsvCell(cellValue(measurement, field)),
     ),
   )
 
