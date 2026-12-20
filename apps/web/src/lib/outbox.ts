@@ -112,14 +112,17 @@ export class Outbox {
     })
   }
 
-  /** A delete of a date that was never sent removes its entry; otherwise it replaces it. */
+  /**
+   * A delete of a date that was never sent removes its entry; otherwise it replaces it.
+   * During a sync the never-sent save may be in flight, so the delete stays queued until the run rebases it on the record the save creates.
+   */
   async queueDelete(userId: string, date: string, base: OutboxBase | null) {
     const existing = this.ownEntry(userId, date)
     const kept = existing?.status === "pending" ? existing : null
     const id = kept ? kept.id : base?.id
     const baseUpdatedAt = kept ? kept.baseUpdatedAt : (base?.updatedAt ?? null)
 
-    if (id === undefined || baseUpdatedAt === null) {
+    if ((id === undefined || baseUpdatedAt === null) && !this.syncing) {
       await this.discard(date)
 
       return

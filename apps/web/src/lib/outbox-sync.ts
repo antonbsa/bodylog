@@ -129,8 +129,11 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
       do {
         passAgain = false
 
-        for (const entry of outbox.getSnapshot()) {
-          if (entry.userId !== userId || entry.status !== "pending") {
+        for (const { date } of outbox.getSnapshot()) {
+          // Read the date's entry at its turn: an earlier send may have given time to replace or drop it.
+          const entry = outbox.get(date)
+
+          if (entry?.userId !== userId || entry.status !== "pending") {
             continue
           }
 

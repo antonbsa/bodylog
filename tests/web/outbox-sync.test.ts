@@ -323,6 +323,50 @@ describe("outbox sync", () => {
     expect(outbox.getSnapshot()).toEqual([])
   })
 
+  it("never sends a save deleted before its turn in a run", async () => {
+    let release = () => {}
+
+    gateway.save.mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve(record("t1")))),
+    )
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+    await outbox.queueSave("u1", "2026-06-11", { weightKg: 81 }, null)
+
+    const running = sync("u1")
+
+    await vi.waitFor(() => expect(gateway.save).toHaveBeenCalled())
+    await outbox.queueDelete("u1", "2026-06-11", null)
+    const again = sync("u1")
+
+    release()
+    await Promise.all([running, again])
+
+    expect(gateway.save).toHaveBeenCalledTimes(1)
+    expect(outbox.getSnapshot()).toEqual([])
+  })
+
+  it("deletes the record a save in flight creates when the date is deleted meanwhile", async () => {
+    let release = () => {}
+
+    gateway.save.mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve(record("t1")))),
+    )
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+
+    const running = sync("u1")
+
+    await vi.waitFor(() => expect(gateway.save).toHaveBeenCalled())
+    gateway.read.mockResolvedValue(record("t1"))
+    await outbox.queueDelete("u1", "2026-06-10", null)
+    const again = sync("u1")
+
+    release()
+    await Promise.all([running, again])
+
+    expect(gateway.remove).toHaveBeenCalledWith("m1")
+    expect(outbox.getSnapshot()).toEqual([])
+  })
+
   it("sends changes queued while a run was in flight before it ends", async () => {
     let release = () => {}
 
