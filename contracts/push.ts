@@ -18,12 +18,12 @@ const PUSH_SERVICE_HOSTS = [
 /** A subscription endpoint can be any https URL, so a stored one is only ever sent to a known push service. */
 function isKnownPushService(value: string): boolean {
   try {
-    const url = new URL(value)
+    const { hostname } = new URL(value)
 
     return (
-      url.protocol === "https:" &&
+      isHttps(value) &&
       PUSH_SERVICE_HOSTS.some(
-        (host) => url.hostname === host || url.hostname.endsWith(`.${host}`),
+        (host) => hostname === host || hostname.endsWith(`.${host}`),
       )
     )
   } catch {
@@ -31,8 +31,19 @@ function isKnownPushService(value: string): boolean {
   }
 }
 
+function isHttps(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:"
+  } catch {
+    return false
+  }
+}
+
 /** A known push service's endpoint; real ones stay under 1 KB. */
 const PushEndpoint = z.string().max(2048).refine(isKnownPushService)
+
+/** Deleting matches by string, so a row stored on any host stays removable. */
+const StoredPushEndpoint = z.string().max(2048).refine(isHttps)
 
 const PushKey = z.string().min(1).max(256)
 
@@ -56,7 +67,7 @@ export type PushDevice = z.infer<typeof PushDevice>
 
 /** Body of `DELETE /api/push-subscriptions`. */
 export const DeletePushSubscriptionRequest = z.object({
-  endpoint: PushEndpoint,
+  endpoint: StoredPushEndpoint,
 })
 export type DeletePushSubscriptionRequest = z.infer<
   typeof DeletePushSubscriptionRequest

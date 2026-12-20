@@ -209,7 +209,7 @@ describe("sendWebPush", () => {
   })
 
   it("fails a push service that never answers once the timeout passes", async () => {
-    // Shortens the real timeout; fake timers don't drive AbortSignal.timeout.
+    // Fake timers don't drive AbortSignal.timeout, so it returns an already-aborted signal.
     const timeout = vi
       .spyOn(AbortSignal, "timeout")
       .mockImplementation(() => AbortSignal.abort(new Error("timed out")))

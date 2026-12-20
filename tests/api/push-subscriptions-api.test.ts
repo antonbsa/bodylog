@@ -236,6 +236,17 @@ describe("DELETE /api/push-subscriptions", () => {
     expect(rows()).toEqual([expect.objectContaining({ user_id: "ana" })])
   })
 
+  it("removes a row stored on a host outside the push services", async () => {
+    const { ana, rows, send, sqlite } = setup()
+    const endpoint = "https://legacy.example.com/x"
+
+    await send(ana, "POST", subscription)
+    sqlite.prepare("UPDATE push_subscriptions SET endpoint = ?").run(endpoint)
+    await send(ana, "DELETE", { endpoint })
+
+    expect(rows()).toEqual([])
+  })
+
   it("answers ok for an endpoint that isn't stored", async () => {
     const { ana, send } = setup()
     const response = await send(ana, "DELETE", {
