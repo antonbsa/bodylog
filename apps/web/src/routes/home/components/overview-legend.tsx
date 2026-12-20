@@ -66,7 +66,7 @@ function Callout({ n }: { n: number }) {
   )
 }
 
-/** Info button and dialog that read the card with the user's own numbers: the weight bar with one numbered pin per element when it has a start-to-target path, and every targeted metric's accepted variation. */
+/** Info button and dialog that read the card with the user's own numbers. */
 export function OverviewLegendDialog({
   hasSecondary,
   legend,

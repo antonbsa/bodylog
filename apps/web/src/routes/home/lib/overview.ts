@@ -27,7 +27,7 @@ export const OVERVIEW_MISSING = "—"
 
 /** Where the average sits on the goal, as fractions of the track (0 to 1). */
 export type OverviewTrack =
-  /** From the start reference (0) to the target (1); `window` is today's pace window (expected value ± margin, clipped to the track), null without a pace status; `time` is the days elapsed of the way to the deadline, null without one. */
+  /** From the start reference (0) to the target (1); `window` is clipped to the track and null without a pace status. */
   | {
       kind: "path"
       position: number
@@ -36,7 +36,7 @@ export type OverviewTrack =
       from: string
       to: string
     }
-  /** Manter, or a Perder or Ganhar secondary that met its limit at the start: the accepted range from `start` to `end`; the track spans three margins (weight: tolerances) each side of the target, so a two-sided range fills the middle third. */
+  /** Manter, or a secondary that met its limit at the start; the track spans three margins each side of the target. */
   | {
       kind: "band"
       position: number
@@ -51,7 +51,7 @@ const BAND_SPAN = 3
 /** Margins either side of the window on the pace-only gauge, so the window fills its middle third. */
 const PACE_SPAN = 3
 
-/** What a metric's accepted variation is measured from, in the order the legend lists them: today's expected value, Manter's tolerance around the target, the margin a Manter limit is eased by, or why there is none. */
+/** What a metric's accepted variation is measured from, in the order the legend lists them. */
 export const OVERVIEW_SLACK_KINDS = [
   "pace",
   "tolerance",
@@ -70,7 +70,7 @@ export type OverviewRow = {
   metric: GoalMetric
   /** "X unit to go"; null once reached and for maintain bands. */
   remaining: string | null
-  /** How far the average may drift and still count as on pace or in range, by what it is measured from; `amount` ("± 0.3 kg") is null for the kinds without slack. Null without a goal target. */
+  /** How far the average may drift and still count as on pace or in range; `amount` is null for the kinds without slack, the row null without a goal target. */
   slack: { kind: OverviewSlackKind; amount: string | null } | null
   /** "X unit to go in N days" while a deadline is still ahead; null otherwise. */
   remainingIn: string | null
@@ -79,7 +79,7 @@ export type OverviewRow = {
   status: { kind: GoalStatusKind; label: string; tone: GoalTone } | null
   /** Formatted target with its unit, null without a goal target. */
   target: string | null
-  /** How a row states its target: "→ 72.0 kg" for weight, "min. 43.0 %" for muscle, "max. 18.0 %" for body fat and waist; null without a goal target. */
+  /** "→ 72.0 kg" for weight, "min. 43.0 %" or "max. 18.0 %" for the secondaries; null without a goal target. */
   targetLabel: string | null
   /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
   track: OverviewTrack | null
