@@ -58,6 +58,8 @@ export type OverviewRow = {
   metric: GoalMetric
   /** "X unit to go"; null once reached and for maintain bands. */
   remaining: string | null
+  /** How far from the reference the average may drift and still count as on pace or in range, in words; null without a goal target. */
+  slack: string | null
   /** "X unit to go in N days" while a deadline is still ahead; null otherwise. */
   remainingIn: string | null
   /** Where the average sits on the pace-only gauge (0 to 1, the window being the middle third); null without a pace status. */
@@ -249,6 +251,40 @@ function buildTargetLabel(
   return t("overview.target.reach", { value })
 }
 
+/** The accepted variation of a targeted metric for every goal shape: the margin around today's expected value, Manter's band, or none when the metric has no pace. */
+function buildSlack(
+  language: Language,
+  config: CatalogEntry,
+  show: ShowValue,
+  metric: GoalMetric,
+  goal: Goal,
+): string {
+  const t = translatorFor(language)
+  const amount = (value: number) => `± ${show(value)} ${config.changeUnit}`
+
+  if (goal.type === "maintain") {
+    const range = maintainRange(goal, metric)
+
+    if (!range) {
+      return t("overview.slack.none")
+    }
+
+    return metric === "weight"
+      ? t("overview.slack.tolerance", { value: amount(range.margin) })
+      : t("overview.slack.eased", { value: amount(range.margin) })
+  }
+
+  if (metric !== "weight" && startsWithinLimit(goal, metric)) {
+    return t("overview.slack.limit")
+  }
+
+  if (!effectiveDeadline(goal)) {
+    return t("overview.slack.noPace")
+  }
+
+  return t("overview.slack.pace", { value: amount(GOAL_MARGIN[metric]) })
+}
+
 /** Pace-only gauge: the window is the middle third, behind to its left and ahead to its right, a third of the way per margin on each side. */
 function buildPace(
   goal: Goal,
@@ -328,6 +364,10 @@ function buildRow(
       current !== null &&
       expected !== null
         ? buildPace(goal, metric, current, expected)
+        : null,
+    slack:
+      goal && target !== null
+        ? buildSlack(language, config, show, metric, goal)
         : null,
     status:
       status && labelKey

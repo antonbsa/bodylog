@@ -266,11 +266,11 @@ export function OverviewCard({ today }: { today: string }) {
           <span className="text-sm text-muted-foreground">
             {t("overview.title")}
           </span>
-          {overview?.legend ? (
+          {overview?.weight.slack ? (
             <OverviewLegendDialog
               hasSecondary={overview.secondary.length > 0}
               legend={overview.legend}
-              row={overview.weight}
+              rows={[overview.weight, ...overview.secondary]}
             />
           ) : null}
         </div>

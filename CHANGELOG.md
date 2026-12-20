@@ -8,7 +8,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 - The Home goal bar shows a pace window around where you should be today, and how many days are left to the deadline.
 - Body fat, muscle and waist goals appear as tiles with a small gauge that shows whether you are behind, on pace or ahead.
-- An info button on the Home card explains how to read it, using your own numbers.
+- An info button on the Home card explains how to read it with your own numbers, including how much variation each goal accepts.
 
 ## [0.6.0] - 2026-12-14
 

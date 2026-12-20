@@ -340,6 +340,9 @@ test("the info button opens the legend with the user's own numbers", async ({
   await expect(dialog).toContainText("Start: 80.0 kg on 06/01")
   await expect(dialog).toContainText("Today's window:")
   await expect(dialog).toContainText("Target: 72.0 kg by 07/01")
+  await expect(dialog.locator('[data-slot="overview-slack"]')).toContainText(
+    "Weight ± 0.3 kg around the value expected for today",
+  )
 })
 
 test("a Manter goal reads muscle as a floor and body fat and waist as ceilings", async ({

@@ -601,4 +601,63 @@ describe("buildOverview", () => {
 
     expect(secondary[0].status?.tone).toBe("away")
   })
+
+  it("states every targeted metric's accepted variation, whatever the goal's shape", () => {
+    const slack = (overrides: Partial<Goal>, extra: object = {}) => {
+      const overview = buildOverview(
+        "en",
+        [record(76, { bodyFatPercentage: 18, waistCm: 80, ...extra })],
+        goal(overrides),
+        TODAY,
+      )
+
+      return [overview.weight, ...overview.secondary].map((row) => row.slack)
+    }
+
+    expect(
+      slack({
+        startBodyFatPercentage: 22,
+        startWaistCm: 78,
+        targetBodyFatPercentage: 16,
+        targetWaistCm: 82,
+      }),
+    ).toEqual([
+      "± 0.3 kg around the value expected for today",
+      "± 0.3 p.p. around the value expected for today",
+      "no slack: it started within the limit and only has to stay there",
+    ])
+    expect(slack({ deadline: null })).toEqual([
+      "no slack: without a deadline there is no pace, only the distance",
+    ])
+    expect(slack({ deadline: null, weeklyRateKg: 0.5 })).toEqual([
+      "± 0.3 kg around the value expected for today",
+    ])
+    expect(
+      slack({
+        deadline: null,
+        targetWaistCm: 78,
+        targetWeightKg: 75,
+        toleranceKg: 1,
+        type: "maintain",
+      }),
+    ).toEqual([
+      "± 1.0 kg around the target, your tolerance",
+      "± 0.5 cm past the limit still counts as in range",
+    ])
+    expect(
+      slack({ deadline: null, targetWeightKg: 75, type: "maintain" }),
+    ).toEqual(["no tolerance set: only the distance to the target"])
+    expect(buildOverview("en", [record(76)], null, TODAY).weight.slack).toBe(
+      null,
+    )
+  })
+
+  it("states the margin in the account's units", () => {
+    const { weight } = buildOverview("pt-BR", [record(76)], goal(), TODAY, {
+      ...METRIC_UNITS,
+      weight: "lb",
+    })
+
+    expect(weight.slack).toBe("± 0,7 lb em torno do valor esperado para hoje")
+  })
 })

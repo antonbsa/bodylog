@@ -61,56 +61,57 @@ function Callout({ n }: { n: number }) {
   )
 }
 
-/** Info button and dialog that read the weight bar with the user's own numbers, one numbered pin per element. */
+/** Info button and dialog that read the card with the user's own numbers: the weight bar with one numbered pin per element when it has a start-to-target path, and every targeted metric's accepted variation. */
 export function OverviewLegendDialog({
   hasSecondary,
   legend,
-  row,
+  rows,
 }: {
   hasSecondary: boolean
-  legend: OverviewLegend
-  row: OverviewRow
+  legend: OverviewLegend | null
+  /** Weight first, then the secondary targets. */
+  rows: OverviewRow[]
 }) {
   const { t } = useLanguage()
-  const { status, track } = row
+  const [weight] = rows
+  const track = weight?.track?.kind === "path" ? weight.track : null
 
-  if (track?.kind !== "path") {
-    return null
-  }
-
-  const pins = [
-    {
-      at: 0,
-      text: t("overview.legend.start", {
-        date: legend.startDate,
-        value: legend.start,
-      }),
-    },
-    {
-      at: track.position,
-      text: t("overview.legend.you", { value: legend.current }),
-    },
-    ...(legend.windowPin !== null && legend.expected !== null
+  const pins =
+    legend && track
       ? [
           {
-            at: legend.windowPin,
-            text: t("overview.legend.window", {
-              expected: legend.expected,
-              margin: legend.margin,
+            at: 0,
+            text: t("overview.legend.start", {
+              date: legend.startDate,
+              value: legend.start,
             }),
           },
-        ]
-      : []),
-    {
-      at: 1,
-      text: legend.deadline
-        ? t("overview.legend.targetBy", {
-            date: legend.deadline,
-            value: legend.target,
-          })
-        : t("overview.legend.target", { value: legend.target }),
-    },
-  ].map((pin, index) => ({ ...pin, n: index + 1 }))
+          {
+            at: track.position,
+            text: t("overview.legend.you", { value: legend.current }),
+          },
+          ...(legend.windowPin !== null && legend.expected !== null
+            ? [
+                {
+                  at: legend.windowPin,
+                  text: t("overview.legend.window", {
+                    expected: legend.expected,
+                    margin: legend.margin,
+                  }),
+                },
+              ]
+            : []),
+          {
+            at: 1,
+            text: legend.deadline
+              ? t("overview.legend.targetBy", {
+                  date: legend.deadline,
+                  value: legend.target,
+                })
+              : t("overview.legend.target", { value: legend.target }),
+          },
+        ].map((pin, index) => ({ ...pin, n: index + 1 }))
+      : []
 
   return (
     <Dialog>
@@ -131,34 +132,38 @@ export function OverviewLegendDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-2">
-          <div aria-hidden className="relative h-4">
-            {pins.map((pin) => (
-              <span
-                className="absolute top-0 -translate-x-1/2"
-                key={pin.n}
-                style={{ left: `${pin.at * 100}%` }}
-              >
-                <Callout n={pin.n} />
-              </span>
-            ))}
-          </div>
-          <TrackBar tone={status?.tone ?? "neutral"} track={track} />
-          <div className="mt-1">
-            <TrackEnds from={track.from} to={track.to} />
-          </div>
-        </div>
+        {track ? (
+          <>
+            <div className="grid gap-2">
+              <div aria-hidden className="relative h-4">
+                {pins.map((pin) => (
+                  <span
+                    className="absolute top-0 -translate-x-1/2"
+                    key={pin.n}
+                    style={{ left: `${pin.at * 100}%` }}
+                  >
+                    <Callout n={pin.n} />
+                  </span>
+                ))}
+              </div>
+              <TrackBar tone={weight.status?.tone ?? "neutral"} track={track} />
+              <div className="mt-1">
+                <TrackEnds from={track.from} to={track.to} />
+              </div>
+            </div>
 
-        <ol className="grid gap-2">
-          {pins.map((pin) => (
-            <li className="flex gap-2" key={pin.n}>
-              <Callout n={pin.n} />
-              <span>{pin.text}</span>
-            </li>
-          ))}
-        </ol>
+            <ol className="grid gap-2">
+              {pins.map((pin) => (
+                <li className="flex gap-2" key={pin.n}>
+                  <Callout n={pin.n} />
+                  <span>{pin.text}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : null}
 
-        {track.window ? (
+        {track?.window ? (
           <div className="grid gap-2 border-t border-border pt-4">
             <p className="font-medium">{t("overview.legend.compare")}</p>
             <ul className="grid gap-2">
@@ -177,6 +182,20 @@ export function OverviewLegendDialog({
             </ul>
           </div>
         ) : null}
+
+        <div className="grid gap-2 border-t border-border pt-4">
+          <p className="font-medium">{t("overview.legend.slack")}</p>
+          <ul className="grid gap-2" data-slot="overview-slack">
+            {rows.map((row) =>
+              row.slack ? (
+                <li key={row.metric}>
+                  <span className="font-medium">{row.label}</span>{" "}
+                  <span className="text-muted-foreground">{row.slack}</span>
+                </li>
+              ) : null,
+            )}
+          </ul>
+        </div>
 
         {hasSecondary ? (
           <div className="grid gap-2 border-t border-border pt-4">
