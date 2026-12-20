@@ -84,9 +84,13 @@ async function sendOne(
   }
 }
 
-/** Builds the sync: pending entries of `userId` go out one by one, oldest date first, and the run never overlaps itself. */
+/**
+ * Builds the sync: pending entries of `userId` go out one by one, oldest date first, and the run never overlaps itself.
+ * A call made while a run is in flight makes that run pass over the queue once more, so a change queued meanwhile does not wait for the next trigger.
+ */
 export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
   let inFlight: Promise<SyncOutcome> | null = null
+  let passAgain = false
 
   async function run(userId: string, hooks: SyncHooks): Promise<SyncOutcome> {
     outbox.setSyncing(true)
@@ -95,44 +99,48 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
     let outcome: SyncOutcome = "retry-later"
 
     try {
-      for (const entry of outbox.getSnapshot()) {
-        if (entry.userId !== userId || entry.status !== "pending") {
-          continue
+      do {
+        passAgain = false
+
+        for (const entry of outbox.getSnapshot()) {
+          if (entry.userId !== userId || entry.status !== "pending") {
+            continue
+          }
+
+          const verdict = await sendOne(entry, gateway)
+
+          if (verdict.kind === "stop") {
+            outcome = verdict.outcome
+
+            return outcome
+          }
+
+          if (verdict.kind === "failed") {
+            await outbox.markFailed(
+              entry.date,
+              verdict.failure,
+              verdict.errorCode,
+            )
+            continue
+          }
+
+          // An entry replaced while it was in flight is a newer edit: it stays queued, on top of what the server now holds.
+          if (outbox.get(entry.date) === entry) {
+            await outbox.discard(entry.date)
+          } else {
+            await outbox.rebase(
+              entry.date,
+              verdict.measurement && {
+                id: verdict.measurement.id,
+                updatedAt: verdict.measurement.updatedAt,
+              },
+            )
+          }
+
+          sent += 1
+          hooks.onSent?.(entry, verdict.measurement)
         }
-
-        const verdict = await sendOne(entry, gateway)
-
-        if (verdict.kind === "stop") {
-          outcome = verdict.outcome
-
-          return outcome
-        }
-
-        if (verdict.kind === "failed") {
-          await outbox.markFailed(
-            entry.date,
-            verdict.failure,
-            verdict.errorCode,
-          )
-          continue
-        }
-
-        // An entry replaced while it was in flight is a newer edit: it stays queued, on top of what the server now holds.
-        if (outbox.get(entry.date) === entry) {
-          await outbox.discard(entry.date)
-        } else {
-          await outbox.rebase(
-            entry.date,
-            verdict.measurement && {
-              id: verdict.measurement.id,
-              updatedAt: verdict.measurement.updatedAt,
-            },
-          )
-        }
-
-        sent += 1
-        hooks.onSent?.(entry, verdict.measurement)
-      }
+      } while (passAgain)
 
       outcome = "done"
 
@@ -149,7 +157,13 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
     userId: string,
     hooks: SyncHooks = {},
   ): Promise<SyncOutcome> {
-    inFlight ??= run(userId, hooks).finally(() => {
+    if (inFlight) {
+      passAgain = true
+
+      return inFlight
+    }
+
+    inFlight = run(userId, hooks).finally(() => {
       inFlight = null
     })
 

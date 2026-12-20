@@ -241,6 +241,33 @@ describe("outbox sync", () => {
       input: { weightKg: 85 },
     })
   })
+
+  it("sends changes queued while a run was in flight before it ends", async () => {
+    let release = () => {}
+
+    gateway.save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => (release = () => resolve(record("t-sent")))),
+    )
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+
+    const running = sync("u1")
+
+    await vi.waitFor(() => expect(gateway.save).toHaveBeenCalled())
+    gateway.read.mockImplementation(async (date: string) =>
+      date === "2026-06-10" ? record("t-sent") : null,
+    )
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 85 }, null)
+    await outbox.queueSave("u1", "2026-06-11", { weightKg: 81 }, null)
+    const again = sync("u1")
+
+    release()
+    await Promise.all([running, again])
+
+    expect(gateway.save).toHaveBeenCalledWith("2026-06-10", { weightKg: 85 })
+    expect(gateway.save).toHaveBeenCalledWith("2026-06-11", { weightKg: 81 })
+    expect(outbox.getSnapshot()).toEqual([])
+  })
 })
 
 describe("outbox last sync", () => {
