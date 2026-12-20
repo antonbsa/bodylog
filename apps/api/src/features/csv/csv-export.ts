@@ -1,52 +1,37 @@
-import { JOINT_KEYS } from "../../../../../domain/joints"
 import type { Measurement } from "../../../../../contracts/measurements"
-import { jointCsvHeader } from "./csv-columns"
+import {
+  CSV_COLUMN_LIST,
+  jointOfCsvField,
+  type CsvField,
+  type JointCsvField,
+} from "./csv-columns"
 
-export const measurementCsvHeaders: readonly string[] = [
-  "date",
-  "weight_kg",
-  "body_fat_percentage",
-  "muscle_percentage",
-  "resting_metabolism_kcal",
-  "waist_cm",
-  "sleep_hours",
-  "disposition",
-  "energy",
-  "alcohol",
-  "off_protocol",
-  "sick",
-  ...JOINT_KEYS.map(jointCsvHeader),
-  "notes",
-  "created_at",
-  "updated_at",
-]
+export const measurementCsvHeaders: readonly string[] = CSV_COLUMN_LIST.map(
+  ({ aliases }) => aliases[0] as string,
+)
 
 export function serializeMeasurementsCsv(measurements: Measurement[]): string {
   const rows = measurements.map((measurement) =>
-    [
-      measurement.date,
-      measurement.weightKg,
-      measurement.bodyFatPercentage,
-      measurement.musclePercentage,
-      measurement.restingMetabolismKcal,
-      measurement.waistCm,
-      measurement.sleepHours,
-      measurement.disposition,
-      measurement.energy,
-      measurement.alcohol,
-      measurement.offProtocol,
-      measurement.sick,
-      ...JOINT_KEYS.map((joint) => measurement.jointPain[joint] ?? null),
-      measurement.notes,
-      measurement.createdAt,
-      measurement.updatedAt,
-    ].map(formatCsvCell),
+    CSV_COLUMN_LIST.map(({ field }) =>
+      formatCsvCell(cellValue(measurement, field)),
+    ),
   )
 
   return [
     measurementCsvHeaders.join(","),
     ...rows.map((row) => row.join(",")),
   ].join("\n")
+}
+
+function cellValue(
+  measurement: Measurement,
+  field: CsvField,
+): boolean | number | string | null {
+  const joint = jointOfCsvField(field)
+
+  return joint
+    ? (measurement.jointPain[joint] ?? null)
+    : measurement[field as Exclude<CsvField, JointCsvField>]
 }
 
 function formatCsvCell(value: boolean | number | string | null): string {

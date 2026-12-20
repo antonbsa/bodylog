@@ -1,135 +1,10 @@
-import { JOINT_KEYS, JOINT_PAIN_LIMIT } from "../../../../../domain/joints"
-import type { JointKey } from "../../../../../contracts/measurements"
+import { JOINT_PAIN_LIMIT } from "../../../../../domain/joints"
 import { MEASUREMENT_LIMITS } from "../../../../../domain/measurement"
 import {
-  FIELD_ALIASES,
-  jointCsvField,
+  CSV_COLUMN_LIST,
   jointOfCsvField,
   type CsvField,
-  type JointCsvField,
 } from "../csv/csv-columns"
-
-type FieldDescription = {
-  description: string
-  type: string
-  unit: string
-}
-
-/** English joint names for the agent-facing page; the web labels are pt-BR. */
-const JOINT_NAMES: Record<JointKey, string> = {
-  neck: "neck",
-  shoulderLeft: "left shoulder",
-  shoulderRight: "right shoulder",
-  elbowLeft: "left elbow",
-  elbowRight: "right elbow",
-  wristLeft: "left wrist",
-  wristRight: "right wrist",
-  lowerBack: "lower back",
-  hipLeft: "left hip",
-  hipRight: "right hip",
-  kneeLeft: "left knee",
-  kneeRight: "right knee",
-  ankleLeft: "left ankle",
-  ankleRight: "right ankle",
-}
-
-const JOINT_DESCRIPTIONS = Object.fromEntries(
-  JOINT_KEYS.map((joint) => [
-    jointCsvField(joint),
-    {
-      description: `Pain in the ${JOINT_NAMES[joint]} over the last 24 hours, from 1 (mild) to 5 (strong). No pain stays empty, never 0; see Joint pain.`,
-      type: "integer",
-      unit: "-",
-    },
-  ]),
-) as Record<JointCsvField, FieldDescription>
-
-/** Typed on every `CsvField` so a new field can't ship without a description on the page. */
-const FIELD_DESCRIPTIONS: Record<CsvField, FieldDescription> = {
-  ...JOINT_DESCRIPTIONS,
-  date: {
-    description: "Day of the measurement. Required. One measurement per date.",
-    type: "date",
-    unit: "-",
-  },
-  weightKg: {
-    description: "Body weight. Required.",
-    type: "decimal",
-    unit: "kg",
-  },
-  bodyFatPercentage: {
-    description: "Body fat percentage.",
-    type: "decimal",
-    unit: "%",
-  },
-  musclePercentage: {
-    description: "Muscle mass percentage.",
-    type: "decimal",
-    unit: "%",
-  },
-  restingMetabolismKcal: {
-    description:
-      "Resting metabolism. Fractional values are rounded; `1.696` is read as 1696.",
-    type: "decimal",
-    unit: "kcal",
-  },
-  waistCm: {
-    description: "Waist circumference.",
-    type: "decimal",
-    unit: "cm",
-  },
-  sleepHours: {
-    description: "Hours slept the previous night, as a decimal (7.5 = 7h30).",
-    type: "decimal",
-    unit: "h",
-  },
-  disposition: {
-    description: "Mood of the day, from 1 (worst) to 5 (best).",
-    type: "integer",
-    unit: "-",
-  },
-  energy: {
-    description:
-      "Energy and focus of the previous day, from 1 (no energy) to 5 (energized).",
-    type: "integer",
-    unit: "-",
-  },
-  alcohol: {
-    description:
-      "Alcohol of the previous day: 0 none, 1 little (1 to 2 drinks), 2 moderate (3 to 4), 3 a lot (5 or more). 1 drink = a can of beer, a glass of wine or a shot of spirits.",
-    type: "integer",
-    unit: "-",
-  },
-  offProtocol: {
-    description:
-      "Weigh-in outside the usual routine (another time, after eating, drinking or training, or another scale). Set with `1`, `true`, `sim` or `x`; see Flag fields.",
-    type: "flag",
-    unit: "-",
-  },
-  sick: {
-    description:
-      "Sick or with symptoms. Set with `1`, `true`, `sim` or `x`; see Flag fields.",
-    type: "flag",
-    unit: "-",
-  },
-  notes: {
-    description: "Free text.",
-    type: "text",
-    unit: "-",
-  },
-  createdAt: {
-    description:
-      "When the measurement was created. Keeps the original value of the measurement. Only present in BodyLog exports.",
-    type: "ISO 8601 timestamp",
-    unit: "-",
-  },
-  updatedAt: {
-    description:
-      "When the measurement was last changed. Keeps the original value; without the column, the import time is used. Only present in BodyLog exports.",
-    type: "ISO 8601 timestamp",
-    unit: "-",
-  },
-}
 
 const EXAMPLE_CSV = `date,weight_kg,body_fat_percentage,muscle_percentage,resting_metabolism_kcal,waist_cm,sleep_hours,disposition,joint_pain_knee_right,notes
 2026-06-01,82.4,21.5,38.2,1696,92,7.5,4,2,Leg workout
@@ -151,17 +26,22 @@ function limitsOf(field: CsvField): string {
   return "integer" in limit ? `${range} (integer)` : range
 }
 
-function fieldRow(field: CsvField): string {
-  const { description, type, unit } = FIELD_DESCRIPTIONS[field]
-  const [canonical = "", ...others] = FIELD_ALIASES[field]
-  const aliases = others.map((alias) => `\`${alias}\``).join(", ") || "-"
+function fieldRow({
+  aliases,
+  description,
+  field,
+  type,
+  unit,
+}: (typeof CSV_COLUMN_LIST)[number]): string {
+  const [canonical = "", ...others] = aliases
+  const otherHeaders = others.map((alias) => `\`${alias}\``).join(", ") || "-"
 
-  return `| \`${canonical}\` | ${aliases} | ${type} | ${unit} | ${limitsOf(field)} | ${description} |`
+  return `| \`${canonical}\` | ${otherHeaders} | ${type} | ${unit} | ${limitsOf(field)} | ${description} |`
 }
 
 /** Markdown page that tells an agent how to turn a spreadsheet into a CSV the importer accepts. */
 export function renderImportFormat(): string {
-  const rows = (Object.keys(FIELD_ALIASES) as CsvField[]).map(fieldRow)
+  const rows = CSV_COLUMN_LIST.map(fieldRow)
 
   return `# BodyLog CSV import format
 
