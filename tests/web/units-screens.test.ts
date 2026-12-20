@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest"
 import {
   emptyGoalForm,
   goalErrorParams,
-  goalPreview,
-  goalSummaryRows,
   goalToForm,
-  maintainBandHint,
   validateGoalForm,
-} from "../../apps/web/src/lib/goal-form"
+} from "../../apps/web/src/lib/goal-draft"
+import {
+  goalPreview,
+  maintainBandHint,
+} from "../../apps/web/src/lib/goal-preview"
+import { goalSummaryRows } from "../../apps/web/src/lib/goal-summary"
 import { translate, type Translate } from "../../apps/web/src/lib/language"
 import { resolveErrorText } from "../../apps/web/src/lib/error-text"
 import type { Units } from "../../apps/web/src/lib/units"

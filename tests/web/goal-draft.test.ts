@@ -1,21 +1,27 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  currentValueHint,
   earliestStart,
   emptyGoalForm,
-  formatGoalPace,
-  goalField,
-  goalPreview,
   goalStartHint,
-  goalSummaryRows,
   goalToForm,
-  maintainBandHint,
+  isGoalDirty,
+  resolveStartReference,
   setGoalType,
-  startReferenceLabel,
   validateGoalForm,
   type GoalFormState,
-} from "../../apps/web/src/lib/goal-form"
+} from "../../apps/web/src/lib/goal-draft"
+import { goalField } from "../../apps/web/src/lib/goal-fields"
+import {
+  currentValueHint,
+  goalPreview,
+  maintainBandHint,
+  startReferenceLabel,
+} from "../../apps/web/src/lib/goal-preview"
+import {
+  formatGoalPace,
+  goalSummaryRows,
+} from "../../apps/web/src/lib/goal-summary"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 import { translate, type Translate } from "../../apps/web/src/lib/language"
 import type { Goal } from "../../contracts/goals"
@@ -473,5 +479,77 @@ describe("goal summary", () => {
       goalSummaryRows("pt-BR", goal({ targetWeightKg: 90, type: "gain" }), t)[0]
         .value,
     ).toBe("Ganhar · 90,0 kg")
+  })
+})
+
+describe("start reference", () => {
+  const todayReference = { weightKg: 80 } as never
+  const atStart = { weightKg: 85 } as never
+
+  it("uses today's reference when the goal starts today, without waiting", () => {
+    expect(
+      resolveStartReference({
+        atStart: {
+          data: undefined,
+          isFetching: true,
+          isPlaceholderData: false,
+        },
+        startDate: TODAY,
+        today: TODAY,
+        todayReference,
+      }),
+    ).toEqual({ isLoading: false, startReference: todayReference })
+  })
+
+  it("uses the chosen day's reference once it has loaded", () => {
+    expect(
+      resolveStartReference({
+        atStart: { data: atStart, isFetching: false, isPlaceholderData: false },
+        startDate: "2026-06-01",
+        today: TODAY,
+        todayReference,
+      }),
+    ).toEqual({ isLoading: false, startReference: atStart })
+  })
+
+  it("keeps waiting while a refetch still shows the previous day's reference", () => {
+    expect(
+      resolveStartReference({
+        atStart: { data: atStart, isFetching: false, isPlaceholderData: true },
+        startDate: "2026-06-02",
+        today: TODAY,
+        todayReference,
+      }).isLoading,
+    ).toBe(true)
+  })
+
+  it("waits, with no reference, while the chosen day's loads", () => {
+    expect(
+      resolveStartReference({
+        atStart: {
+          data: undefined,
+          isFetching: true,
+          isPlaceholderData: false,
+        },
+        startDate: "2026-06-01",
+        today: TODAY,
+        todayReference,
+      }),
+    ).toEqual({ isLoading: true, startReference: null })
+  })
+})
+
+describe("isGoalDirty", () => {
+  it("compares every field, the secondary targets included", () => {
+    const initial = form()
+
+    expect(isGoalDirty(form(), initial)).toBe(false)
+    expect(isGoalDirty(form({ deadline: "2026-12-01" }), initial)).toBe(true)
+    expect(
+      isGoalDirty(
+        form({ secondaryDigits: { ...NO_SECONDARY, waistCm: "900" } }),
+        initial,
+      ),
+    ).toBe(true)
   })
 })
