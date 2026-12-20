@@ -51,3 +51,8 @@ export async function request<T>(
 
   return (await response.json()) as T
 }
+
+/** A request that got no answer at all (offline, dropped connection): `fetch` rejects with a TypeError, where any HTTP answer resolves. */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof TypeError
+}

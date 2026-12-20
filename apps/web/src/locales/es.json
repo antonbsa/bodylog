@@ -327,7 +327,7 @@
   "calendar.today": "Hoy",
   "calendar.selected": "seleccionado",
   "calendar.recorded": "con medición",
-  "common.retry": "Intentar de nuevo",
+  "common.retry": "Reintentar",
   "common.logToday": "Registrar hoy",
   "nav.main": "Navegación principal",
   "nav.home": "Inicio",
@@ -359,7 +359,6 @@
   "metric.alcohol": "Consumo de alcohol",
   "metric.jointPain": "Dolor articular",
   "metric.jointPainOf": "Dolor · {joint}",
-  "common.retry": "Reintentar",
   "common.done": "Listo",
   "common.edit": "Editar",
   "common.add": "Añadir",
@@ -583,5 +582,7 @@
   "privacy.controls.delete": "Para eliminar tu cuenta y todos tus datos, escribe al contacto indicado abajo. Las copias de seguridad vencen en un plazo de 30 días tras la eliminación.",
   "privacy.contact.heading": "Contacto",
   "privacy.contact.text": "Preguntas o solicitudes sobre tus datos:",
-  "privacy.back": "Volver a BodyLog"
+  "privacy.back": "Volver a BodyLog",
+  "noConnection.title": "Sin conexión",
+  "noConnection.text": "BodyLog necesita internet para iniciar tu sesión. Conéctate e inténtalo de nuevo."
 }

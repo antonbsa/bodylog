@@ -47,7 +47,8 @@ export function recordedDaysQuery(monthStart: string) {
       const { from, to } = getMonthRange(parseIsoDate(monthStart))
       const items = await listMeasurements({ from, limit: MONTH_LIMIT, to })
 
-      return new Set(items.map((item) => item.date))
+      // An array, not a Set: the query is stored on the device as JSON.
+      return items.map((item) => item.date)
     },
     queryKey: queryKeys.measurementsOfMonth(monthStart),
   }
@@ -60,7 +61,7 @@ export function useRecordedDays(
 ): ReadonlySet<string> {
   const { data } = useQuery({ ...recordedDaysQuery(monthStart), enabled })
 
-  return data ?? EMPTY_SET
+  return useMemo(() => (data ? new Set(data) : EMPTY_SET), [data])
 }
 
 const EMPTY_SET: ReadonlySet<string> = new Set()

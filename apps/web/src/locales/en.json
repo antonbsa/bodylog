@@ -582,5 +582,7 @@
   "privacy.controls.delete": "To delete your account and all your data, email the contact below. Backups expire within 30 days after the deletion.",
   "privacy.contact.heading": "Contact",
   "privacy.contact.text": "Questions or requests about your data:",
-  "privacy.back": "Back to BodyLog"
+  "privacy.back": "Back to BodyLog",
+  "noConnection.title": "No connection",
+  "noConnection.text": "BodyLog needs the internet to sign you in. Connect and try again."
 }

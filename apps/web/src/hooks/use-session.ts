@@ -10,7 +10,12 @@ import { getTimeZoneToSync } from "@/lib/time-zone-sync"
 import { unsubscribeDevice } from "@/lib/push-device"
 import type { SessionUser } from "@contracts/auth"
 
-export type SessionStatus = "checking" | "authenticated" | "unauthenticated"
+/** `offline` is a session check that got no answer and has no stored user to fall back on. */
+export type SessionStatus =
+  | "checking"
+  | "authenticated"
+  | "offline"
+  | "unauthenticated"
 
 /** Stores the device's zone when it moved, so the API's "today" follows the user; a failed sync keeps the old zone. */
 async function syncDeviceTimeZone(user: SessionUser): Promise<SessionUser> {
@@ -26,7 +31,7 @@ async function syncDeviceTimeZone(user: SessionUser): Promise<SessionUser> {
   return updateProfile({ timeZone }).catch(() => user)
 }
 
-/** Resolves to the signed-in user, or null when signed out. */
+/** Resolves to the signed-in user, or null when signed out; with no answer from the server it keeps the stored user and errors only when there is none. */
 export const sessionQueryOptions = queryOptions({
   // The sync finishes before any screen loads, so the first dashboard already uses the new zone.
   queryFn: async () => {
@@ -40,11 +45,13 @@ export const sessionQueryOptions = queryOptions({
 
 export function useSession() {
   const queryClient = useQueryClient()
-  const { data } = useQuery(sessionQueryOptions)
+  const { data, isError, isFetching, refetch } = useQuery(sessionQueryOptions)
 
   const status: SessionStatus =
     data === undefined
-      ? "checking"
+      ? isError && !isFetching
+        ? "offline"
+        : "checking"
       : data === null
         ? "unauthenticated"
         : "authenticated"
@@ -61,5 +68,12 @@ export function useSession() {
     resetSessionCache(queryClient)
   }
 
-  return { completeLogin, logout, status }
+  return {
+    completeLogin,
+    logout,
+    retry: () => {
+      refetch()
+    },
+    status,
+  }
 }

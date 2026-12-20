@@ -18,7 +18,14 @@ export function createQueryClient() {
     defaultOptions: {
       // Writes fail at once offline and show their error, instead of pausing silently.
       mutations: { networkMode: "always" },
-      queries: { refetchOnWindowFocus: false, retry: false },
+      queries: {
+        // A restored cache must outlive its observers, or it is collected before the screen mounts.
+        gcTime: Number.POSITIVE_INFINITY,
+        // Offline, a query still tries once, so it fails into its cached data instead of pausing with no state.
+        networkMode: "offlineFirst",
+        refetchOnWindowFocus: false,
+        retry: false,
+      },
     },
   })
 

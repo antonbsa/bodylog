@@ -40,3 +40,28 @@ export function resetSessionCache(queryClient: QueryClient) {
   })
   queryClient.getMutationCache().clear()
 }
+
+// The only keys written to the device (ADR 0063): what the signed-in screens read. Settings-only data (API tokens, goal history) stays online-only.
+const PERSISTED_MEASUREMENT_KEYS = new Set([
+  "seven-days",
+  "history-weeks",
+  "trends",
+  "by-date",
+  "previous",
+  "month",
+])
+
+/** Whether a query's data is kept on the device for the next cold open. */
+export function isPersistedQueryKey(queryKey: readonly unknown[]): boolean {
+  const [root, second] = queryKey
+
+  if (root === queryKeys.measurements[0]) {
+    return typeof second === "string" && PERSISTED_MEASUREMENT_KEYS.has(second)
+  }
+
+  if (root === queryKeys.goal[0]) {
+    return second === undefined || second === "at-start"
+  }
+
+  return root === queryKeys.dashboard[0] || root === queryKeys.sessionUser[0]
+}

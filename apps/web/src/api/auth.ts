@@ -10,6 +10,7 @@ import {
   createFallbackApiError,
   parseApiError,
   request,
+  throwApiError,
 } from "@/api/client"
 
 type LoginResult =
@@ -21,17 +22,22 @@ type LoginResult =
       ok: false
     }
 
-/** The signed-in user, or null when there is no live session or the request fails. */
+/**
+ * The signed-in user, or null when the server says there is no live session (401).
+ * A network error or any other failed answer throws: the server did not end the session, so the app keeps the user it has.
+ */
 export async function getSessionUser(): Promise<SessionUser | null> {
-  try {
-    const response = await api("/api/auth/session", { method: "GET" })
+  const response = await api("/api/auth/session", { method: "GET" })
 
-    return response.ok
-      ? ((await response.json()) as SessionResponse).user
-      : null
-  } catch {
+  if (response.status === 401) {
     return null
   }
+
+  if (!response.ok) {
+    await throwApiError(response, "LOGIN_FAILED")
+  }
+
+  return ((await response.json()) as SessionResponse).user
 }
 
 export async function updateProfile(
