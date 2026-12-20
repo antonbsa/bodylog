@@ -79,38 +79,21 @@ export class MeasurementRepository {
 
   async create(input: CreateMeasurementInput): Promise<Measurement> {
     const timestamp = this.currentTimestamp()
-    const measurement: Measurement = {
+    const row: MeasurementRow = {
       id: this.createId(),
       date: input.date,
-      weightKg: input.weightKg,
-      bodyFatPercentage: input.bodyFatPercentage ?? null,
-      musclePercentage: input.musclePercentage ?? null,
-      restingMetabolismKcal: input.restingMetabolismKcal ?? null,
-      waistCm: input.waistCm ?? null,
-      sleepHours: input.sleepHours ?? null,
-      disposition: input.disposition ?? null,
-      energy: input.energy ?? null,
-      alcohol: input.alcohol ?? null,
-      offProtocol: input.offProtocol || null,
-      sick: input.sick || null,
-      jointPain: recordedJointPain(input.jointPain),
-      notes: input.notes ?? null,
+      ...toColumns(input),
       createdAt: timestamp,
       updatedAt: timestamp,
     }
-    const { jointPain, ...columns } = measurement
+    const jointPain = recordedJointPain(input.jointPain)
 
     await this.db.batch([
-      this.db.insert(measurements).values({
-        ...columns,
-        userId: this.userId,
-        offProtocol: toFlag(measurement.offProtocol),
-        sick: toFlag(measurement.sick),
-      }),
-      ...this.jointPainInserts(measurement.date, jointPain),
+      this.db.insert(measurements).values({ ...row, userId: this.userId }),
+      ...this.jointPainInserts(row.date, jointPain),
     ])
 
-    return measurement
+    return mapMeasurementRow(row, jointPain)
   }
 
   async updateByDate(
@@ -120,21 +103,7 @@ export class MeasurementRepository {
     await this.db.batch([
       this.db
         .update(measurements)
-        .set({
-          weightKg: input.weightKg,
-          bodyFatPercentage: input.bodyFatPercentage ?? null,
-          musclePercentage: input.musclePercentage ?? null,
-          restingMetabolismKcal: input.restingMetabolismKcal ?? null,
-          waistCm: input.waistCm ?? null,
-          sleepHours: input.sleepHours ?? null,
-          disposition: input.disposition ?? null,
-          energy: input.energy ?? null,
-          alcohol: input.alcohol ?? null,
-          offProtocol: toFlag(input.offProtocol),
-          sick: toFlag(input.sick),
-          notes: input.notes ?? null,
-          updatedAt: this.currentTimestamp(),
-        })
+        .set({ ...toColumns(input), updatedAt: this.currentTimestamp() })
         .where(this.ownedOn(date)),
       this.db
         .delete(measurementJointPain)
@@ -384,6 +353,31 @@ export class MeasurementRepository {
 
   private currentTimestamp(): string {
     return this.now().toISOString()
+  }
+}
+
+/**
+ * Every column a create or an update writes. Requiring all of them means a field added to one write path can't be forgotten in the other:
+ * a partial `.set()` would compile and leave the field frozen on edit.
+ */
+type WrittenColumns = Required<
+  Omit<MeasurementRow, "id" | "date" | "createdAt" | "updatedAt">
+>
+
+function toColumns(input: UpdateMeasurementByDateInput): WrittenColumns {
+  return {
+    weightKg: input.weightKg,
+    bodyFatPercentage: input.bodyFatPercentage ?? null,
+    musclePercentage: input.musclePercentage ?? null,
+    restingMetabolismKcal: input.restingMetabolismKcal ?? null,
+    waistCm: input.waistCm ?? null,
+    sleepHours: input.sleepHours ?? null,
+    disposition: input.disposition ?? null,
+    energy: input.energy ?? null,
+    alcohol: input.alcohol ?? null,
+    offProtocol: toFlag(input.offProtocol),
+    sick: toFlag(input.sick),
+    notes: input.notes ?? null,
   }
 }
 
