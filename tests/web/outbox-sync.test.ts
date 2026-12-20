@@ -242,6 +242,29 @@ describe("outbox sync", () => {
     })
   })
 
+  it("keeps an entry saved again while its older version was rejected in flight pending", async () => {
+    let fail: (error: unknown) => void = () => {}
+
+    gateway.save.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => (fail = reject)),
+    )
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 999 }, null)
+
+    const running = sync("u1")
+
+    await vi.waitFor(() => expect(gateway.save).toHaveBeenCalled())
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 85 }, null)
+    const again = sync("u1")
+
+    fail(apiError(new ValidationError()))
+    await Promise.all([running, again])
+
+    expect(gateway.save).toHaveBeenLastCalledWith("2026-06-10", {
+      weightKg: 85,
+    })
+    expect(outbox.getSnapshot()).toEqual([])
+  })
+
   it("sends changes queued while a run was in flight before it ends", async () => {
     let release = () => {}
 

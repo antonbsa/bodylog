@@ -115,6 +115,11 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
             return outcome
           }
 
+          // A failure belongs to the values sent; a newer edit made meanwhile still gets its own try.
+          if (verdict.kind === "failed" && outbox.get(entry.date) !== entry) {
+            continue
+          }
+
           if (verdict.kind === "failed") {
             await outbox.markFailed(
               entry.date,
