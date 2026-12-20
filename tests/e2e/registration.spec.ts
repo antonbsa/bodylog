@@ -3,6 +3,7 @@ import type {
   SessionUser,
 } from "../../contracts/auth"
 import type { JointPain } from "../../contracts/measurements"
+import { UnauthorizedError } from "../../infra/errors"
 import {
   expect,
   type Page,
@@ -887,6 +888,76 @@ test("entry on a date with nothing cached opens blank offline and queues the sav
     page.locator("[data-slot=toast]").getByText(/saved on this device/),
   ).toBeVisible()
   expect(state.puts).toEqual([])
+})
+
+/** Queues an offline save of `2026-06-10`, then lets the next sync meet an expired session; returns the switch that signs back in. */
+async function queueSaveThenExpireSession(page: Page) {
+  const net = await simulateNetwork(page)
+  const session = { expired: false }
+
+  await page.route("**/api/**", (route) =>
+    session.expired
+      ? json(route, new UnauthorizedError().toJSON(), 401)
+      : route.fallback(),
+  )
+  await openEntry(page, "2026-06-10")
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  session.expired = true
+  net.offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
+  await expect(
+    page.getByText("1 change made offline will sync after you sign in."),
+  ).toBeVisible()
+  // The signed-out state reaches the device a moment later; a real sign-in round trip always outlasts it.
+  await page.waitForTimeout(1500)
+
+  return session
+}
+
+test("a 401 during sync keeps the queued change, and signing in again as the same user sends it", async ({
+  page,
+}) => {
+  const state = await mockApi(page)
+  const session = await queueSaveThenExpireSession(page)
+
+  expect(state.puts).toEqual([])
+
+  session.expired = false
+  await page.reload()
+
+  await expect.poll(() => state.puts.length).toBe(1)
+  expect(state.puts[0]).toMatchObject({
+    body: { weightKg: 72.5 },
+    date: "2026-06-10",
+  })
+})
+
+test("signing in as another user after a 401 discards the queued change", async ({
+  page,
+}) => {
+  const state = await mockApi(page)
+  const session = await queueSaveThenExpireSession(page)
+
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: { ...signedInSession.user, id: "another-user", language: "en" },
+    }),
+  )
+  session.expired = false
+  await page.reload()
+
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  await page.waitForTimeout(1000)
+  expect(state.puts).toEqual([])
+  await expect(page.locator("[data-slot=sync-strip]")).not.toContainText(
+    "change",
+  )
 })
 
 test("cancel without changes leaves immediately", async ({ page }) => {
