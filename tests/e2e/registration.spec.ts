@@ -839,6 +839,26 @@ test("a record that changed on the server is not overwritten by a queued save", 
   await expect(page.locator("[data-slot=failed-change]")).toHaveCount(0)
 })
 
+test("deleting offline queues the delete and sends it on reconnect", async ({
+  page,
+}) => {
+  const state = await mockApi(page, { records: [existingMeasurement] })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, EXISTING_DATE)
+  net.offline = true
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+
+  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+  expect(state.deletedIds).toEqual([])
+
+  net.offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+
+  await expect.poll(() => state.deletedIds).toEqual([existingMeasurement.id])
+})
+
 test("entry on a date with nothing cached opens blank offline and queues the save", async ({
   page,
 }) => {
