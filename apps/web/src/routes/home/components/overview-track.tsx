@@ -142,24 +142,6 @@ export function PaceGauge({
   )
 }
 
-/** The thin bar of time above the weight bar: how much of the way to the deadline has passed. */
-export function DeadlineBar({
-  elapsed,
-  total,
-}: {
-  elapsed: number
-  total: number
-}) {
-  return (
-    <div aria-hidden className="h-1 rounded-full bg-muted">
-      <div
-        className="h-full rounded-full bg-muted-foreground"
-        style={{ width: percent(Math.min(1, elapsed / total)) }}
-      />
-    </div>
-  )
-}
-
 /** A start or target end label of a path track. */
 export function TrackEnds({ from, to }: { from: string; to: string }) {
   return (

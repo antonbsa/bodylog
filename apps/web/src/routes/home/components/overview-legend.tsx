@@ -178,18 +178,6 @@ export function OverviewLegendDialog({
           </div>
         ) : null}
 
-        {track.time ? (
-          <div className="grid gap-2 border-t border-border pt-4">
-            <p className="font-medium">{t("overview.deadline")}</p>
-            <p className="text-muted-foreground">
-              {t("overview.legend.deadline", {
-                elapsed: track.time.elapsed,
-                total: track.time.total,
-              })}
-            </p>
-          </div>
-        ) : null}
-
         {hasSecondary ? (
           <div className="grid gap-2 border-t border-border pt-4">
             <p className="font-medium">{t("overview.legend.secondary")}</p>

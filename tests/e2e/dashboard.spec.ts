@@ -293,7 +293,6 @@ test("with a goal the card shows remaining, status, the track and secondary rows
 
   await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("76.0")
   await expect(card).toContainText("4.0 kg to go in 19 days")
-  await expect(card).toContainText("Day 11 of 30")
   await expect(card).toContainText("80.0 kg · 06/01")
   await expect(card).toContainText("72.0 kg · 07/01")
   // The weight track comes first; Body fat's pace gauge carries the same marks
@@ -341,7 +340,6 @@ test("the info button opens the legend with the user's own numbers", async ({
   await expect(dialog).toContainText("Start: 80.0 kg on 06/01")
   await expect(dialog).toContainText("Today's window:")
   await expect(dialog).toContainText("Target: 72.0 kg by 07/01")
-  await expect(dialog).toContainText("day 11 of 30")
 })
 
 test("a Manter goal reads muscle as a floor and body fat and waist as ceilings", async ({

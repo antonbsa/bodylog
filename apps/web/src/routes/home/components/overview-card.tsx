@@ -19,7 +19,6 @@ import {
 } from "@/routes/home/lib/overview"
 import { OverviewLegendDialog } from "@/routes/home/components/overview-legend"
 import {
-  DeadlineBar,
   PaceGauge,
   StatusIcon,
   StatusPill,
@@ -28,9 +27,8 @@ import {
 } from "@/routes/home/components/overview-track"
 import { toneTextClass } from "@/components/tone-class"
 
-/** Weight's deadline bar, bar, window and ends, or the Manter band's caption. */
+/** Weight's bar, window and ends, or the Manter band's caption. */
 function Track({ row }: { row: OverviewRow }) {
-  const { t } = useLanguage()
   const { status, track } = row
 
   if (!track) {
@@ -39,23 +37,6 @@ function Track({ row }: { row: OverviewRow }) {
 
   return (
     <div className="grid gap-2">
-      {track.kind === "path" && track.time ? (
-        <div className="grid gap-1">
-          <div
-            aria-hidden
-            className="flex justify-between text-xs text-muted-foreground tabular-nums"
-          >
-            <span>{t("overview.deadline")}</span>
-            <span>
-              {t("overview.deadline.day", {
-                elapsed: track.time.elapsed,
-                total: track.time.total,
-              })}
-            </span>
-          </div>
-          <DeadlineBar elapsed={track.time.elapsed} total={track.time.total} />
-        </div>
-      ) : null}
       <TrackBar tone={status?.tone ?? "neutral"} track={track} />
       {track.kind === "path" ? (
         <TrackEnds from={track.from} to={track.to} />
