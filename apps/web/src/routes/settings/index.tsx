@@ -35,6 +35,7 @@ import {
   SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
+import { useOutboxEntries } from "@/hooks/use-outbox"
 import { useSession } from "@/hooks/use-session"
 import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
 import { useLanguage } from "@/hooks/use-language"
@@ -63,6 +64,7 @@ const THEME_OPTIONS: Array<{ labelKey: MessageKey; value: ThemePreference }> = [
 
 export function SettingsScreen() {
   const { logout } = useSession()
+  const queuedChanges = useOutboxEntries().length
   const { language, t } = useLanguage()
   const toast = useToast()
   const user = useSessionUser().data ?? null
@@ -351,7 +353,11 @@ export function SettingsScreen() {
         confirmLabel={t("settings.logout.label")}
         confirmVariant="danger"
         confirmingLabel={t("settings.logout.confirming")}
-        description={t("settings.logout.description")}
+        description={
+          queuedChanges > 0
+            ? t("settings.logout.descriptionPending", { count: queuedChanges })
+            : t("settings.logout.description")
+        }
         isConfirming={isLoggingOut}
         onConfirm={handleConfirmLogout}
         onOpenChange={handleLogoutDialogOpenChange}

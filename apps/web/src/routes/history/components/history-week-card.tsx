@@ -9,7 +9,8 @@ import { WeekTitle } from "@/routes/history/components/week-title"
 import { getHistoryLayout } from "@/routes/history/lib/history-columns"
 import type { HistoryView } from "@/routes/history/lib/history-view"
 import type { OptionalMeasurementField } from "@contracts/auth"
-import type { HistoryWeek } from "@contracts/history"
+import { PendingSyncNote } from "@/components/pending-sync-note"
+import type { MarkedWeek } from "@/lib/outbox-overlay"
 
 export function HistoryWeekCard({
   enabled,
@@ -20,7 +21,7 @@ export function HistoryWeekCard({
   enabled: readonly OptionalMeasurementField[]
   onOpenDate: (date: string) => void
   view: HistoryView
-  week: HistoryWeek
+  week: MarkedWeek
 }) {
   const { language, t } = useLanguage()
   const units = useUnits()
@@ -47,6 +48,9 @@ export function HistoryWeekCard({
         </span>
       </WeekTitle>
       <Card className="px-0 py-1" data-slot="history-list">
+        {week.hasPendingChange ? (
+          <PendingSyncNote className="px-4 pt-2 pb-1" />
+        ) : null}
         <WeekAverages averages={averages} layout={layout} />
         <div className="divide-y divide-border">
           {week.measurements.map((measurement) => (

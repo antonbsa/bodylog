@@ -5,6 +5,8 @@ import {
   logout as logoutRequest,
   updateProfile,
 } from "@/api/auth"
+import { outbox } from "@/api/outbox"
+import { queryPersister } from "@/api/persist"
 import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { getTimeZoneToSync } from "@/lib/time-zone-sync"
 import { unsubscribeDevice } from "@/lib/push-device"
@@ -66,6 +68,8 @@ export function useSession() {
     await logoutRequest()
 
     resetSessionCache(queryClient)
+    // Nothing of the account stays on the device (ADR 0063).
+    await Promise.all([outbox.clear(), queryPersister.removeClient()])
   }
 
   return {

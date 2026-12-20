@@ -12,6 +12,7 @@ import {
   authTitleClass,
   linkClass,
 } from "@/components/shell/auth-shell"
+import { useQueuedChangeCount } from "@/hooks/use-outbox"
 import { useSession } from "@/hooks/use-session"
 import { useDevLogin } from "@/hooks/use-session-user"
 import { getSignInUrl } from "@/routes/login/lib/sign-in-url"
@@ -28,6 +29,7 @@ export function LoginScreen() {
 
     return key ? t(key) : ""
   })
+  const queuedChanges = useQueuedChangeCount()
   const devLoginMutation = useDevLogin()
   const isSubmitting = devLoginMutation.isPending
 
@@ -63,6 +65,15 @@ export function LoginScreen() {
           {t("login.title")}
         </h1>
         <p className="text-base text-muted-foreground">{t("login.intro")}</p>
+
+        {queuedChanges > 0 ? (
+          <p
+            className="text-sm text-muted-foreground"
+            data-slot="queued-changes"
+          >
+            {t("login.pendingChanges", { count: queuedChanges })}
+          </p>
+        ) : null}
 
         <div className="mt-2 grid gap-3">
           {errorMessage ? (

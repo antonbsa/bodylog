@@ -7,7 +7,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 import { useLanguage } from "@/hooks/use-language"
-import { useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo } from "react"
 
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { getWeeklyDashboard } from "@/api/dashboard"
@@ -21,6 +21,15 @@ import {
   previewMeasurementsCsv,
   saveMeasurementByDate,
 } from "@/api/measurements"
+import { isNetworkError } from "@/api/client"
+import { useOutboxEntries, useOutboxEntry } from "@/hooks/use-outbox"
+import { useSessionUser } from "@/hooks/use-session-user"
+import {
+  overlayLookup,
+  overlayRecentRecords,
+  overlayTrendPoints,
+} from "@/lib/outbox-overlay"
+import { queueDelete, queueSave, shouldQueueWrite } from "@/api/outbox"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { getTrends } from "@/api/trends"
 import {
@@ -31,6 +40,7 @@ import {
 } from "@/lib/date-format"
 import { addDays } from "@domain/date"
 import type { HistoryWeeksPage } from "@contracts/history"
+import type { TrendsResponse } from "@contracts/trends"
 import type {
   ListedMeasurement,
   Measurement,
@@ -66,11 +76,15 @@ export function useRecordedDays(
 
 const EMPTY_SET: ReadonlySet<string> = new Set()
 
+const NO_PREVIOUS: ListedMeasurement[] = []
+
 export type RegistrationData = {
   date: string
   /** The user's height, sent only with an existing record (edit mode); null while unset. */
   heightCm: number | null
   measurement: Measurement | null
+  /** True when offline with nothing cached for the date: the form opens blank, though a record may exist on the server. */
+  mayAlreadyExist: boolean
   /** Latest record before `date`, used only for the "anterior" hints. */
   previous: ListedMeasurement | null
 }
@@ -87,9 +101,7 @@ export function lookupQuery(date: string) {
 
 export function previousQuery(date: string) {
   return {
-    // The hint is optional, so a failed lookup must not block the form.
-    queryFn: () =>
-      listMeasurements({ limit: 1, to: addDays(date, -1) }).catch(() => []),
+    queryFn: () => listMeasurements({ limit: 1, to: addDays(date, -1) }),
     queryKey: queryKeys.previousMeasurement(date),
   }
 }
@@ -108,22 +120,56 @@ export function useRegistrationData(date: string): {
   const { language } = useLanguage()
   const lookup = useQuery(lookupQuery(date))
   const previous = useQuery(previousQuery(date))
-  const lookupData = lookup.data
-  const previousItems = previous.data
+  const entry = useOutboxEntry(date)
+  const sessionHeightCm = useSessionUser().data?.heightCm ?? null
+  // Offline with nothing cached the form opens blank instead of failing; a record may exist, which the sync catches as a conflict.
+  const isOfflineUncached =
+    lookup.data === undefined && lookup.isError && isNetworkError(lookup.error)
+  const lookupData = isOfflineUncached ? null : lookup.data
+  // The hint is optional, so a failed lookup must not block the form.
+  const previousItems =
+    previous.data ?? (previous.isError ? NO_PREVIOUS : undefined)
 
   // Stable while the query data is unchanged: the screen resets the form when this reference changes.
-  const data = useMemo<RegistrationData | null>(
-    () =>
-      lookupData === undefined || previousItems === undefined
-        ? null
-        : {
-            date,
-            heightCm: lookupData?.heightCm ?? null,
-            measurement: lookupData?.item ?? null,
-            previous: previousItems[0] ?? null,
-          },
-    [date, lookupData, previousItems],
-  )
+  const data = useMemo<RegistrationData | null>(() => {
+    if (lookupData === undefined || previousItems === undefined) {
+      return null
+    }
+
+    const shown = overlayLookup(entry, lookupData, sessionHeightCm)
+
+    return {
+      date,
+      heightCm: shown?.heightCm ?? null,
+      mayAlreadyExist: isOfflineUncached,
+      measurement: shown?.item ?? null,
+      previous: previousItems[0] ?? null,
+    }
+  }, [
+    date,
+    entry,
+    isOfflineUncached,
+    lookupData,
+    previousItems,
+    sessionHeightCm,
+  ])
+
+  const refetchLookup = lookup.refetch
+
+  // Back online, a form that opened blank for lack of a cache looks the record up.
+  useEffect(() => {
+    if (!isOfflineUncached) {
+      return
+    }
+
+    const retry = () => {
+      refetchLookup()
+    }
+
+    window.addEventListener("online", retry)
+
+    return () => window.removeEventListener("online", retry)
+  }, [isOfflineUncached, refetchLookup])
   const isReady = data !== null
 
   useEffect(() => {
@@ -170,9 +216,19 @@ export function useRegistrationData(date: string): {
 
 /** One record per date, so the last 7 records up to `today` hold every record of the 7-day window; an empty list means the account has no record at all. */
 export function useSevenDayRecords(today: string) {
+  const entries = useOutboxEntries()
+  const heightCm = useSessionUser().data?.heightCm ?? null
+  // Queued saves are part of the window; a new function identity is what makes the query reselect.
+  const select = useCallback(
+    (records: ListedMeasurement[]) =>
+      overlayRecentRecords(records, entries, today, heightCm, 7),
+    [entries, heightCm, today],
+  )
+
   return useQuery({
     queryFn: () => listMeasurements({ limit: 7, to: today }),
     queryKey: queryKeys.sevenDays(today),
+    select,
   })
 }
 
@@ -199,7 +255,16 @@ export function useHistoryWeeksQuery() {
 }
 
 export function useTrends() {
-  return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends })
+  const entries = useOutboxEntries()
+  const heightCm = useSessionUser().data?.heightCm ?? null
+  const select = useCallback(
+    (response: TrendsResponse) => ({
+      points: overlayTrendPoints(response.points, entries, heightCm),
+    }),
+    [entries, heightCm],
+  )
+
+  return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends, select })
 }
 
 /** Awaits fresh data for what Home reads, so it never mounts on pre-write cache; failed refetches don't throw. */
@@ -215,7 +280,10 @@ async function refreshHomeData(queryClient: QueryClient) {
   ])
 }
 
-/** Saves the record of a date; stays pending until Home's data is fresh. */
+/** How a write ended: sent to the server, or kept in the outbox to sync later. */
+export type WriteResult = "queued" | "sent"
+
+/** Saves the record of a date, or queues it when offline; a direct write stays pending until Home's data is fresh. */
 export function useSaveMeasurement() {
   const queryClient = useQueryClient()
 
@@ -226,21 +294,66 @@ export function useSaveMeasurement() {
     }: {
       date: string
       input: MeasurementInput
-    }) => {
-      await saveMeasurementByDate(date, input)
+    }): Promise<WriteResult> => {
+      if (shouldQueueWrite(date)) {
+        await queueSave(queryClient, date, input)
+
+        return "queued"
+      }
+
+      try {
+        await saveMeasurementByDate(date, input)
+      } catch (error) {
+        // The connection dropped under a device that still reported online.
+        if (!isNetworkError(error)) {
+          throw error
+        }
+
+        await queueSave(queryClient, date, input)
+
+        return "queued"
+      }
+
       await refreshHomeData(queryClient)
+
+      return "sent"
     },
   })
 }
 
-/** Deletes a record by id; stays pending until Home's data is fresh. */
+/** Deletes a record, or queues the delete when offline; a direct delete stays pending until Home's data is fresh. */
 export function useDeleteMeasurement() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (id: string) => {
-      await deleteMeasurement(id)
+    mutationFn: async ({
+      date,
+      id,
+    }: {
+      date: string
+      id: string
+    }): Promise<WriteResult> => {
+      if (shouldQueueWrite(date)) {
+        await queueDelete(queryClient, date)
+
+        return "queued"
+      }
+
+      try {
+        await deleteMeasurement(id)
+      } catch (error) {
+        if (!isNetworkError(error)) {
+          throw error
+        }
+
+        await queueDelete(queryClient, date)
+
+        return "queued"
+      }
+
       await refreshHomeData(queryClient)
+
+      return "sent"
     },
   })
 }

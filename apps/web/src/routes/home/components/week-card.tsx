@@ -2,7 +2,10 @@ import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
+import { PendingSyncNote } from "@/components/pending-sync-note"
 import { Skeleton } from "@/components/skeleton"
+import { useOutboxEntries } from "@/hooks/use-outbox"
+import { hasPendingChangeIn } from "@/lib/outbox-overlay"
 import { useGoal } from "@/hooks/use-goal"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { VariationBadge } from "@/components/variation-badge"
@@ -130,6 +133,15 @@ export function WeekCard({
   const state = getWeekCardState(dashboard, error)
   const ready = state.status === "ready" ? state.dashboard : null
   const loading = state.status === "loading"
+  const entries = useOutboxEntries()
+  // The averages and the comparison both come from the server, so a change in either week is missing from them.
+  const hasPendingChange =
+    ready !== null &&
+    hasPendingChangeIn(
+      entries,
+      ready.previous.weekStartDate,
+      ready.current.weekEndDate,
+    )
   const days = ready ? getWeekDays(ready.current, today) : null
   const count = ready?.current.measurementCount
 
@@ -226,6 +238,8 @@ export function WeekCard({
             t("home.week.vsNone")
           )}
         </p>
+
+        {hasPendingChange ? <PendingSyncNote className="mb-2" /> : null}
 
         {state.status === "error" ? (
           <div

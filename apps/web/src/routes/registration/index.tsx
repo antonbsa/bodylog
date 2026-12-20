@@ -13,6 +13,7 @@ import {
   useSaveMeasurement,
   type RegistrationData,
 } from "@/hooks/use-measurements"
+import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useToast } from "@/hooks/use-toast"
@@ -174,6 +175,7 @@ export function RegistrationScreen() {
   const isDirty = data !== null && !isSameForm(form, baseline)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
+  useUnsavedEditsFlag(isDirty && !isSubmitting && !isDeleting)
   const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = validateForm(form, t, units)
@@ -302,9 +304,11 @@ export function RegistrationScreen() {
           toast.showError(formatApiErrorMessage(language, error))
           setWriteSnapshot(null)
         },
-        onSuccess: () => {
+        onSuccess: (result) => {
           toast.showSuccess(
-            t("entry.saved", { date: formatDayMonth(language, date) }),
+            t(result === "queued" ? "entry.savedOffline" : "entry.saved", {
+              date: formatDayMonth(language, date),
+            }),
           )
           navigate("/")
         },
@@ -318,19 +322,24 @@ export function RegistrationScreen() {
     }
 
     setWriteSnapshot(data)
-    deleteMutation.mutate(data.measurement.id, {
-      onError: (error) => {
-        toast.showError(formatApiErrorMessage(language, error))
-        setWriteSnapshot(null)
-        setDialog(null)
+    deleteMutation.mutate(
+      { date, id: data.measurement.id },
+      {
+        onError: (error) => {
+          toast.showError(formatApiErrorMessage(language, error))
+          setWriteSnapshot(null)
+          setDialog(null)
+        },
+        onSuccess: (result) => {
+          toast.showSuccess(
+            t(result === "queued" ? "entry.deletedOffline" : "entry.deleted", {
+              date: formatDayMonth(language, date),
+            }),
+          )
+          navigate("/")
+        },
       },
-      onSuccess: () => {
-        toast.showSuccess(
-          t("entry.deleted", { date: formatDayMonth(language, date) }),
-        )
-        navigate("/")
-      },
-    })
+    )
   }
 
   const badge = isLoading ? (
@@ -384,6 +393,16 @@ export function RegistrationScreen() {
                   {t("common.retry")}
                 </Button>
               </div>
+            ) : null}
+
+            {data?.mayAlreadyExist ? (
+              <p
+                className="pt-4 text-sm text-muted-foreground"
+                data-slot="may-already-exist"
+                role="status"
+              >
+                {t("entry.mayAlreadyExist")}
+              </p>
             ) : null}
 
             <h2 className={sectionTitleClass}>

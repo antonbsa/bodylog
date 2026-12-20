@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router"
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 
 import { App } from "@/app"
+import { outbox } from "@/api/outbox"
 import { persistOptions } from "@/api/persist"
 import { createQueryClient } from "@/api/query-client"
 import { queryKeys } from "@/api/query-keys"
@@ -54,5 +55,8 @@ createRoot(rootElement).render(
 
 // The dev server builds no worker.
 if (!import.meta.env.DEV) {
-  registerServiceWorker()
+  registerServiceWorker({
+    isSyncing: () => outbox.isSyncing,
+    subscribe: outbox.subscribe,
+  })
 }

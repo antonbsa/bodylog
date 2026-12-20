@@ -1,4 +1,6 @@
 import { useState, type SubmitEvent } from "react"
+
+import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import {
   Dialog,
   DialogClose,
@@ -79,6 +81,7 @@ function HeightForm({
     heightToDigits(heightCm, lengthUnit),
   )
   const [showError, setShowError] = useState(false)
+  useUnsavedEditsFlag(digits !== heightToDigits(heightCm, lengthUnit))
   const error = validateHeightDigits(digits, lengthUnit, t)
   const isImperial = lengthUnit === "in"
   const inputClassName = cn("h-control text-right tabular-nums", inputClass)

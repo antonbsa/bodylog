@@ -1,7 +1,12 @@
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useLanguage } from "@/hooks/use-language"
 import { useHistoryWeeksQuery } from "@/hooks/use-measurements"
-import type { HistoryWeek } from "@contracts/history"
+import { useMemo } from "react"
+
+import { useOutboxEntries } from "@/hooks/use-outbox"
+import { useSessionUser } from "@/hooks/use-session-user"
+import { getTodayIsoDate } from "@/lib/date-format"
+import { overlayHistoryWeeks, type MarkedWeek } from "@/lib/outbox-overlay"
 
 export type HistoryWeeksState = {
   hasMore: boolean
@@ -9,7 +14,7 @@ export type HistoryWeeksState = {
   loadMoreError: string | null
   message: string | null
   status: "error" | "loaded" | "loading"
-  weeks: HistoryWeek[]
+  weeks: MarkedWeek[]
 }
 
 export function useHistoryWeeks(): {
@@ -20,7 +25,19 @@ export function useHistoryWeeks(): {
   const { language } = useLanguage()
   const query = useHistoryWeeksQuery()
 
-  const weeks = query.data?.pages.flatMap((page) => page.weeks) ?? []
+  const entries = useOutboxEntries()
+  const heightCm = useSessionUser().data?.heightCm ?? null
+  const serverWeeks = query.data?.pages
+  const weeks = useMemo(
+    () =>
+      overlayHistoryWeeks(
+        serverWeeks?.flatMap((page) => page.weeks) ?? [],
+        entries,
+        getTodayIsoDate(),
+        heightCm,
+      ),
+    [entries, heightCm, serverWeeks],
+  )
   const status = query.data ? "loaded" : query.isError ? "error" : "loading"
 
   return {

@@ -6,10 +6,18 @@ import {
   getMeasurementByDate,
   saveMeasurementByDate,
 } from "@/api/measurements"
-import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
-import { Outbox, type OutboxEntry } from "@/lib/outbox"
+import {
+  invalidateMeasurementData,
+  queryKeys,
+  resetSessionCache,
+} from "@/api/query-keys"
+import { Outbox, type OutboxBase, type OutboxEntry } from "@/lib/outbox"
 import { createOutboxSync } from "@/lib/outbox-sync"
-import type { MeasurementLookup } from "@contracts/measurements"
+import type { SessionUser } from "@contracts/auth"
+import type {
+  MeasurementInput,
+  MeasurementLookup,
+} from "@contracts/measurements"
 
 const store = createStore("bodylog-outbox", "entries")
 
@@ -55,5 +63,72 @@ export async function syncOutbox(queryClient: QueryClient, userId: string) {
     await invalidateMeasurementData(queryClient)
   }
 
+  // The outbox stays; the login screen counts what waits for the next sign-in.
+  if (outcome === "unauthorized") {
+    resetSessionCache(queryClient)
+  }
+
   return outcome
+}
+
+const sessionUserId = (queryClient: QueryClient) =>
+  queryClient.getQueryData<SessionUser | null>(queryKeys.sessionUser)?.id ?? ""
+
+/** The server's record of the date as the cache last saw it, which a queued change is based on. */
+function cachedBase(queryClient: QueryClient, date: string): OutboxBase | null {
+  const item = queryClient.getQueryData<MeasurementLookup | null>(
+    queryKeys.measurementByDate(date),
+  )?.item
+
+  return item ? { id: item.id, updatedAt: item.updatedAt } : null
+}
+
+/** A write goes through the outbox when the device is offline, or when the date already has a queued change that a direct write would overtake. */
+export function shouldQueueWrite(date: string): boolean {
+  return !navigator.onLine || outbox.get(date) !== undefined
+}
+
+function syncInBackground(queryClient: QueryClient) {
+  if (navigator.onLine) {
+    syncOutbox(queryClient, sessionUserId(queryClient)).catch(() => undefined)
+  }
+}
+
+export async function queueSave(
+  queryClient: QueryClient,
+  date: string,
+  input: MeasurementInput,
+) {
+  await outboxLoaded
+  await outbox.queueSave(
+    sessionUserId(queryClient),
+    date,
+    input,
+    cachedBase(queryClient, date),
+  )
+  syncInBackground(queryClient)
+}
+
+export async function queueDelete(queryClient: QueryClient, date: string) {
+  await outboxLoaded
+  await outbox.queueDelete(
+    sessionUserId(queryClient),
+    date,
+    cachedBase(queryClient, date),
+  )
+  syncInBackground(queryClient)
+}
+
+/** Puts a failed change back in the queue on top of the server's record as it is now; throws when the server can't be asked. */
+export async function retryFailedChange(
+  queryClient: QueryClient,
+  date: string,
+) {
+  const current = (await getMeasurementByDate(date))?.item
+
+  await outbox.retry(
+    date,
+    current ? { id: current.id, updatedAt: current.updatedAt } : null,
+  )
+  syncInBackground(queryClient)
 }
