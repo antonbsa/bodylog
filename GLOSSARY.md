@@ -68,7 +68,7 @@ _Avoid_: registration screen
 
 ## Water
 
-**Water log**: An amount of water in ml the User records as drunk at the moment of logging, which belongs to that moment's local date. It is logged by tapping a **Container** or typing another amount, and keeps its amount when its Container changes.
+**Water log**: An amount of water in ml the User records as drunk at the moment of logging, which belongs to that moment's local date, kept even if the time zone later changes. It is logged by tapping a **Container** or typing another amount, and keeps its amount when its Container changes.
 
 _Avoid_: drink (clashes with alcohol), entry, intake (for a single log)
 
@@ -92,9 +92,9 @@ _Avoid_: water goal
 
 _Avoid_: progress, score
 
-**Water check**: A moment of the **Drinking window** when **Expected water** reaches another multiple of the default **Container**'s capacity, and the window end.
+**Water check**: A moment of the **Drinking window** when **Expected water** reaches another multiple of the default **Container**'s capacity, at least 2 h after the previous check or the window start; the window end is not one.
 
-**Water reminder**: The Web Push notification a device with it on gets at a **Water check** when the User is behind; separate from the **Reminder**.
+**Water reminder**: The Web Push notification a device with it on gets at a **Water check** when the User is behind by at least half the default **Container**; separate from the **Reminder**.
 
 _Avoid_: hydration alert
 
@@ -141,6 +141,8 @@ _Avoid_: percent change (for these metrics)
 **Outbox**: The device's queue of measurement changes made without a connection, one entry per date, sent to the server while the app is open and online (ADR 0063).
 
 _Avoid_: sync queue, pending mutations
+
+**Water queue**: The device's append-only queue of **Water logs** and their deletions made without a connection, sent like the **Outbox** but never collapsed per date (ADR 0064).
 
 **Failed change**: An Outbox entry the server refused, or that was skipped because the server's record changed after the offline edit; it keeps the user's values until they re-apply or discard it.
 
