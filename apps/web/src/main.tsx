@@ -40,4 +40,7 @@ createRoot(rootElement).render(
   </StrictMode>,
 )
 
-registerServiceWorker()
+// The dev server builds no worker.
+if (!import.meta.env.DEV) {
+  registerServiceWorker()
+}

@@ -1,4 +1,4 @@
-/** Registers the push-only worker so a device can receive the daily reminder (ADR 0050). */
+/** Registers the worker that precaches the app shell and shows the daily reminder (ADR 0050, ADR 0063). */
 export function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) {
     return

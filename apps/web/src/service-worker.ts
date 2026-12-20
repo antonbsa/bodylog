@@ -1,16 +1,38 @@
-// Push-only worker (ADR 0050): no fetch handler and no caching, so it never sits between the app and the network.
+/// <reference lib="webworker" />
+import {
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from "workbox-precaching"
+import { NavigationRoute, registerRoute } from "workbox-routing"
+
+declare const self: ServiceWorkerGlobalScope & {
+  __WB_MANIFEST: Array<string | { revision: string | null; url: string }>
+}
 
 const REMINDER_TAG = "daily-reminder"
 const DEFAULT_BODY = "Hora de registrar sua medição de hoje!"
 
-// With nothing cached there is no old version to keep consistent, so a new worker takes over at once instead of waiting for every window to close.
+// Everything the Worker answers itself (API, MCP, the import format) must reach the network, never the app shell.
+const SERVER_PATHS = [/^\/api\//, /^\/mcp/, /^\/import-format\.md$/]
+
+// The build lists every hashed asset here; a new deploy changes the list, so the browser installs a new worker.
+precacheAndRoute(self.__WB_MANIFEST)
+cleanupOutdatedCaches()
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL("/index.html"), {
+    denylist: SERVER_PATHS,
+  }),
+)
+
+// A new worker takes over at once; the app reloads itself once it is safe (ADR 0063).
 self.addEventListener("install", () => self.skipWaiting())
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim())
 })
 
 self.addEventListener("push", (event) => {
-  let data = null
+  let data: { body?: unknown; title?: unknown } | null = null
 
   try {
     data = event.data ? event.data.json() : null
@@ -58,8 +80,8 @@ async function openEntry() {
 
   for (const client of windows) {
     try {
-      await client.navigate("/entry")
-      await client.focus()
+      await (client as WindowClient).navigate("/entry")
+      await (client as WindowClient).focus()
 
       return
     } catch {

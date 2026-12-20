@@ -28,6 +28,8 @@ export default defineConfig({
   },
   use: {
     baseURL: webBaseUrl,
+    // A worker answers requests before `page.route` sees them, so specs opt in only when they test offline behavior.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

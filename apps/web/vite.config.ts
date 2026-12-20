@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, loadEnv, type Plugin } from "vite"
+import { VitePWA } from "vite-plugin-pwa"
 
 const envDir = fileURLToPath(new URL("../..", import.meta.url))
 // Set by `npm run dev`, which moves both ports together when another checkout holds the defaults.
@@ -28,6 +29,17 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       react(),
+      // Builds src/service-worker.ts with the hashed asset list injected, so the shell can be served offline (ADR 0063).
+      VitePWA({
+        filename: "service-worker.ts",
+        injectManifest: {
+          globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
+        },
+        injectRegister: false,
+        manifest: false,
+        srcDir: "src",
+        strategies: "injectManifest",
+      }),
       ...(throttleMs > 0 ? [apiThrottle(throttleMs)] : []),
     ],
     resolve: {
