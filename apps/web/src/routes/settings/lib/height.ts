@@ -8,10 +8,10 @@ import {
   type LengthUnit,
 } from "@domain/units"
 import type { Translate } from "@/lib/language"
-import type { NumericFieldConfig } from "@/lib/measurement-form"
+import type { NumericFieldInput } from "@/lib/numeric-field"
 import { formatDisplayNumber } from "@/lib/number-format"
 
-export const HEIGHT_FIELD: NumericFieldConfig = {
+export const HEIGHT_FIELD: NumericFieldInput = {
   decimals: 0,
   label: "settings.height.label",
   maxDigits: 3,

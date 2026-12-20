@@ -6,7 +6,6 @@ import {
   type SubmitEvent,
 } from "react"
 import { useUnits } from "@/hooks/use-units"
-import { toDisplayValueOrNull } from "@/lib/units"
 import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
@@ -43,9 +42,7 @@ import {
   GOAL_PACE_HINTS,
   GOAL_PACE_OPTIONS,
   GOAL_TYPE_OPTIONS,
-  goalRateField,
-  goalToleranceField,
-  goalWeightField,
+  goalField,
   secondaryTargets,
   currentValueHint,
   earliestStart,
@@ -314,7 +311,7 @@ function GoalEditor({
           <Card>
             <NumberField
               {...numberFieldProps}
-              config={goalWeightField(units)}
+              config={goalField("weightKg", units).input}
               digits={state.weightDigits}
               error={errorFor("targetWeightKg")}
               hint={
@@ -329,7 +326,7 @@ function GoalEditor({
             {state.type === "maintain" ? (
               <NumberField
                 {...numberFieldProps}
-                config={goalToleranceField(units)}
+                config={goalField("toleranceKg", units).input}
                 digits={state.toleranceDigits}
                 error={errorFor("toleranceKg")}
                 hint={t("goal.tolerance.hint")}
@@ -381,7 +378,7 @@ function GoalEditor({
                 {state.paceChoice === "rate" ? (
                   <NumberField
                     {...numberFieldProps}
-                    config={goalRateField(units)}
+                    config={goalField("weeklyRateKg", units).input}
                     digits={state.rateDigits}
                     error={errorFor("weeklyRateKg")}
                     hint={t("goal.rate.hint", { unit: units.weight })}
@@ -420,13 +417,13 @@ function GoalEditor({
             {secondaryTargets(units).map(({ field, goalField, key }) => (
               <NumberField
                 {...numberFieldProps}
-                config={field}
+                config={field.input}
                 digits={state.secondaryDigits[key]}
                 error={errorFor(goalField)}
                 hint={currentValueHint(
                   language,
-                  toDisplayValueOrNull(key, startReference?.[key], units),
-                  field.decimals,
+                  field,
+                  startReference?.[key],
                   t,
                 )}
                 id={`goal-target-${key}`}

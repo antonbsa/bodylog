@@ -38,10 +38,8 @@ import {
 } from "@/lib/date-format"
 import {
   EMPTY_FORM,
-  NUMERIC_FIELDS,
   NUMERIC_FIELD_ORDER,
   buildMeasurementInput,
-  numericFieldConfig,
   deriveFromForm,
   formFromMeasurement,
   isSameForm,
@@ -56,10 +54,10 @@ import {
   isFieldVisible,
 } from "@/lib/measurement-fields"
 import type { Translate } from "@/lib/language"
-import { formatOneDecimal, getDecimalSeparator } from "@/lib/number-format"
+import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull, type Units } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
-import { formatMaskedDigits, numberToMaskedDigits } from "@/lib/numeric-mask"
+import { numericField } from "@/lib/numeric-field"
 import type { ListedMeasurement } from "@contracts/measurements"
 
 const sectionTitleClass =
@@ -100,21 +98,9 @@ function formatPreviousValue(
   key: NumericFieldKey,
   units: Units,
 ): string {
-  const value = toDisplayValueOrNull(key, previous?.[key], units)
+  const value = numericField(key, units).format(previous?.[key], language)
 
-  if (value === null) {
-    return ""
-  }
-
-  const { decimals } = NUMERIC_FIELDS[key]
-
-  return t("entry.previous", {
-    value: formatMaskedDigits(
-      numberToMaskedDigits(value, decimals),
-      decimals,
-      getDecimalSeparator(language),
-    ),
-  })
+  return value === "" ? "" : t("entry.previous", { value })
 }
 
 export function RegistrationScreen() {
@@ -265,7 +251,7 @@ export function RegistrationScreen() {
 
   function fieldProps(key: NumericFieldKey) {
     return {
-      config: numericFieldConfig(key, units),
+      config: numericField(key, units).input,
       digits: form.digits[key],
       error: visibleError(key),
       hint: formatPreviousValue(language, t, previous, key, units),
