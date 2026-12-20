@@ -16,6 +16,7 @@ import {
   formatHeight,
   heightFromDigits,
   heightToDigits,
+  heightToSave,
   validateHeightDigits,
 } from "../../apps/web/src/routes/settings/lib/height"
 import { buildOverview } from "../../apps/web/src/routes/home/lib/overview"
@@ -58,6 +59,16 @@ describe("height in the account's length unit", () => {
     expect(heightFromDigits({ primary: "6", secondary: "" }, "in")).toBe(183)
     expect(heightFromDigits({ primary: "175", secondary: "" }, "cm")).toBe(175)
     expect(heightFromDigits({ primary: "", secondary: "9" }, "in")).toBeNull()
+  })
+
+  it("keeps the stored cm when the digits are untouched", () => {
+    const shown = heightToDigits(181, "in")
+
+    expect(heightFromDigits(shown, "in")).toBe(180)
+    expect(heightToSave(shown, "in", 181)).toBe(181)
+    expect(heightToSave({ primary: "6", secondary: "0" }, "in", 181)).toBe(183)
+    expect(heightToSave({ primary: "175", secondary: "" }, "cm", 181)).toBe(175)
+    expect(heightToSave({ primary: "5", secondary: "9" }, "in", null)).toBe(175)
   })
 
   it("reads back what was typed", () => {
