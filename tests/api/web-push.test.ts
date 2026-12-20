@@ -175,7 +175,7 @@ describe("sendWebPush", () => {
 
   it.each([404, 410])("reports %i as gone", async (status) => {
     const { result } = await send(
-      "https://push.example.com/a",
+      "https://fcm.googleapis.com/a",
       new Response("expired", { status }),
     )
 
@@ -184,7 +184,7 @@ describe("sendWebPush", () => {
 
   it("reports any other rejection as failed with its status", async () => {
     const { result } = await send(
-      "https://push.example.com/a",
+      "https://fcm.googleapis.com/a",
       new Response("bad vapid", { status: 403 }),
     )
 
@@ -197,7 +197,7 @@ describe("sendWebPush", () => {
 
   it("reports a network error as failed with no status", async () => {
     const { result } = await send(
-      "https://push.example.com/a",
+      "https://fcm.googleapis.com/a",
       new Error("offline"),
     )
 
@@ -208,6 +208,38 @@ describe("sendWebPush", () => {
     })
   })
 
+  it("fails a push service that never answers once the timeout passes", async () => {
+    // Fake timers don't drive AbortSignal.timeout, so it returns an already-aborted signal.
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation(() => AbortSignal.abort(new Error("timed out")))
+
+    try {
+      const keys = await vapidKeys()
+      const fetchMock = vi.fn<typeof fetch>(
+        (_, init) =>
+          new Promise((_resolve, reject) => {
+            // Only an abort ends this request, like a push service that never answers.
+            init?.signal?.throwIfAborted()
+            init?.signal?.addEventListener("abort", () =>
+              reject(init.signal?.reason),
+            )
+          }),
+      )
+      const result = await sendWebPush(
+        keys,
+        await deviceSubscription("https://fcm.googleapis.com/a"),
+        "hello",
+        { fetch: fetchMock as unknown as typeof fetch, now: () => NOW },
+      )
+
+      expect(timeout).toHaveBeenCalledWith(5000)
+      expect(result).toMatchObject({ httpStatus: null, status: "failed" })
+    } finally {
+      timeout.mockRestore()
+    }
+  })
+
   it("reports undecodable subscription keys as gone without calling the push service", async () => {
     const keys = await vapidKeys()
     const fetchMock = vi.fn()
@@ -215,7 +247,7 @@ describe("sendWebPush", () => {
       keys,
       {
         auth: "x",
-        endpoint: "https://push.example.com/a",
+        endpoint: "https://fcm.googleapis.com/a",
         p256dh: "not-a-key",
       },
       "hello",
@@ -230,7 +262,7 @@ describe("sendWebPush", () => {
     const fetchMock = vi.fn()
     const result = await sendWebPush(
       { privateKey: "nope", publicKey: "nope" },
-      await deviceSubscription("https://push.example.com/a"),
+      await deviceSubscription("https://fcm.googleapis.com/a"),
       "hello",
       { fetch: fetchMock as unknown as typeof fetch, now: () => NOW },
     )

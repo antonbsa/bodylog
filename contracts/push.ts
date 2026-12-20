@@ -7,21 +7,52 @@ export const VapidPublicKeyResponse = z.strictObject({
 })
 export type VapidPublicKeyResponse = z.infer<typeof VapidPublicKeyResponse>
 
-/** A push service endpoint: an https URL. */
-const PushEndpoint = z.string().refine((value) => {
+/** Push services the browsers we support deliver through: FCM (Chrome), Mozilla autopush (Firefox), Apple (Safari) and WNS (Edge). */
+const PUSH_SERVICE_HOSTS = [
+  "fcm.googleapis.com",
+  "push.services.mozilla.com",
+  "push.apple.com",
+  "notify.windows.com",
+]
+
+/** A subscription endpoint can be any https URL, so a stored one is only ever sent to a known push service. */
+function isKnownPushService(value: string): boolean {
+  try {
+    const { hostname } = new URL(value)
+
+    return (
+      isHttps(value) &&
+      PUSH_SERVICE_HOSTS.some(
+        (host) => hostname === host || hostname.endsWith(`.${host}`),
+      )
+    )
+  } catch {
+    return false
+  }
+}
+
+function isHttps(value: string): boolean {
   try {
     return new URL(value).protocol === "https:"
   } catch {
     return false
   }
-})
+}
+
+/** A known push service's endpoint; real ones stay under 1 KB. */
+const PushEndpoint = z.string().max(2048).refine(isKnownPushService)
+
+/** Deleting matches by string, so a row stored on any host stays removable. */
+const StoredPushEndpoint = z.string().max(2048).refine(isHttps)
+
+const PushKey = z.string().min(1).max(256)
 
 /** Body of `POST /api/push-subscriptions`: the shape of `PushSubscription.toJSON()`. */
 export const PushSubscriptionRequest = z.object({
   endpoint: PushEndpoint,
   keys: z.object({
-    auth: z.string().min(1),
-    p256dh: z.string().min(1),
+    auth: PushKey,
+    p256dh: PushKey,
   }),
 })
 export type PushSubscriptionRequest = z.infer<typeof PushSubscriptionRequest>
@@ -36,7 +67,7 @@ export type PushDevice = z.infer<typeof PushDevice>
 
 /** Body of `DELETE /api/push-subscriptions`. */
 export const DeletePushSubscriptionRequest = z.object({
-  endpoint: PushEndpoint,
+  endpoint: StoredPushEndpoint,
 })
 export type DeletePushSubscriptionRequest = z.infer<
   typeof DeletePushSubscriptionRequest

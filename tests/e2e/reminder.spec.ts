@@ -15,7 +15,7 @@ type PushStubOptions = {
 
 type PushCounters = { permissionRequests: number; subscribes: number }
 
-const ENDPOINT = "https://push.example.com/send/device-1"
+const ENDPOINT = "https://fcm.googleapis.com/send/device-1"
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
