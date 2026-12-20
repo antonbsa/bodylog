@@ -32,11 +32,17 @@ For deterministic data, pass an explicit date:
 npm run db:seed -- --today 2026-06-11
 ```
 
+For a longer history, `--weeks N` seeds N full weeks before the current one (default 1); `--weeks 9` covers about two months:
+
+```sh
+npm run db:seed -- --weeks 9
+```
+
 ## Seed Data
 
 The seed attaches every measurement to the dev user that `POST /api/auth/dev-login` (**Entrar como dev**) signs in as, found by its `dev`/`dev` identity and created when missing. It creates:
 
-- the previous full Monday-to-Sunday week;
+- the previous full Monday-to-Sunday weeks (one by default, `--weeks N` for more, drifting further from the current values the older they are);
 - the current partial week through the selected `today` date;
 - one current-week record with missing optional values.
 

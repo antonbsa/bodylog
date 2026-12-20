@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { parseSeedOptions } from "../../infra/scripts/local-db/dates"
 import { buildDefaultSeedMeasurements } from "../../infra/scripts/local-db/seed-data"
 import { buildSeedSql } from "../../infra/scripts/local-db/seed-sql"
 import { createSqliteD1 } from "../api/sqlite-d1"
@@ -121,5 +122,36 @@ describe("local seed SQL", () => {
         )
         .get(),
     ).toEqual({ count: 1 })
+  })
+})
+
+describe("seed history length", () => {
+  const today = new Date("2026-06-11T12:00:00Z")
+
+  it("seeds one previous week by default and N with previousWeeks", () => {
+    const count = (weeks?: number) =>
+      buildDefaultSeedMeasurements(today, weeks).length
+
+    expect(count()).toBe(7 + 4)
+    expect(count(9)).toBe(9 * 7 + 4)
+  })
+
+  it("seeds one row per day with no duplicate dates", () => {
+    const dates = buildDefaultSeedMeasurements(today, 9).map(
+      (measurement) => measurement.date,
+    )
+
+    expect(new Set(dates).size).toBe(dates.length)
+    expect(dates[0]).toBe("2026-04-06")
+    expect(dates.at(-1)).toBe("2026-06-11")
+  })
+
+  it("parses --today and --weeks and rejects anything else", () => {
+    expect(
+      parseSeedOptions(["--today", "2026-06-11", "--weeks", "9"]).previousWeeks,
+    ).toBe(9)
+    expect(parseSeedOptions([]).previousWeeks).toBe(1)
+    expect(() => parseSeedOptions(["--weeks", "0"])).toThrow()
+    expect(() => parseSeedOptions(["--months", "2"])).toThrow()
   })
 })

@@ -12,29 +12,43 @@ const previousWeekDispositions = [3, 4, 5, 2, 4, 5, 3]
 const currentWeekSleepHours = [6.9, 7.7, 6.0, 8.5, 7.2, 6.5, 7.8]
 const currentWeekDispositions = [4, 3, 2, 5, 4, 1, 5]
 
-export function buildDefaultSeedMeasurements(today: Date): SeedMeasurement[] {
+export function buildDefaultSeedMeasurements(
+  today: Date,
+  previousWeeks = 1,
+): SeedMeasurement[] {
   const currentWeekStart = startOfMondayWeek(today)
-  const previousWeekStart = addDays(currentWeekStart, -7)
 
   return [
-    ...previousWeekMeasurements(previousWeekStart),
+    ...Array.from({ length: previousWeeks }, (_, index) =>
+      previousWeekMeasurements(
+        addDays(currentWeekStart, -7 * (previousWeeks - index)),
+        previousWeeks - index,
+      ),
+    ).flat(),
     ...currentWeekMeasurements(currentWeekStart, today),
   ]
 }
 
-function previousWeekMeasurements(weekStart: Date): SeedMeasurement[] {
+/** `weeksAgo` 1 is the week right before the current one; older weeks drift further from the current values. */
+function previousWeekMeasurements(
+  weekStart: Date,
+  weeksAgo: number,
+): SeedMeasurement[] {
+  const sleepOffset = weeksAgo - 1
+
   return Array.from({ length: 7 }, (_, dayIndex) => {
     const date = toIsoDate(addDays(weekStart, dayIndex))
+    const rotated = (dayIndex + sleepOffset) % 7
 
     return {
       date,
-      weightKg: roundMetric(73.4 - dayIndex * 0.08),
-      bodyFatPercentage: roundMetric(16.4 - dayIndex * 0.05),
-      musclePercentage: roundMetric(42.6 + dayIndex * 0.03),
-      restingMetabolismKcal: 1680 + dayIndex * 2,
-      waistCm: roundMetric(84 - dayIndex * 0.1),
-      sleepHours: previousWeekSleepHours[dayIndex],
-      disposition: previousWeekDispositions[dayIndex],
+      weightKg: roundMetric(72.6 + weeksAgo * 0.8 - dayIndex * 0.08),
+      bodyFatPercentage: roundMetric(15.7 + weeksAgo * 0.7 - dayIndex * 0.05),
+      musclePercentage: roundMetric(43.1 - weeksAgo * 0.5 + dayIndex * 0.03),
+      restingMetabolismKcal: 1700 - weeksAgo * 20 + dayIndex * 2,
+      waistCm: roundMetric(83 + weeksAgo - dayIndex * 0.1),
+      sleepHours: previousWeekSleepHours[rotated],
+      disposition: previousWeekDispositions[rotated],
     }
   })
 }

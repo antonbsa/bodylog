@@ -1,13 +1,39 @@
-export function parseOptionalToday(args: string[]): Date {
-  if (args.length === 0) {
-    return startOfLocalDay(new Date())
+export type SeedOptions = {
+  today: Date
+  previousWeeks: number
+}
+
+export function parseSeedOptions(args: string[]): SeedOptions {
+  const options: SeedOptions = {
+    today: startOfLocalDay(new Date()),
+    previousWeeks: 1,
   }
 
-  if (args.length !== 2 || args[0] !== "--today") {
-    throw new Error("Only `--today YYYY-MM-DD` is supported.")
+  for (let index = 0; index < args.length; index += 2) {
+    const [flag, value] = [args[index], args[index + 1]]
+
+    if (flag === "--today" && value !== undefined) {
+      options.today = parseIsoDate(value)
+    } else if (flag === "--weeks" && value !== undefined) {
+      options.previousWeeks = parseWeeks(value)
+    } else {
+      throw new Error(
+        "Only `--today YYYY-MM-DD` and `--weeks N` are supported.",
+      )
+    }
   }
 
-  return parseIsoDate(args[1])
+  return options
+}
+
+function parseWeeks(value: string): number {
+  const weeks = Number(value)
+
+  if (!Number.isInteger(weeks) || weeks < 1) {
+    throw new Error(`Invalid weeks "${value}". Expected a positive integer.`)
+  }
+
+  return weeks
 }
 
 export function parseIsoDate(value: string): Date {
