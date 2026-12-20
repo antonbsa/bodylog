@@ -2,6 +2,7 @@
 status: Accepted
 area: product
 amends: ["0012", "0030", "0031"]
+amended-by: ["0064"]
 ---
 
 # 0054 — Weight Goal with Optional Secondary Targets

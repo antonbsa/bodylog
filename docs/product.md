@@ -67,6 +67,13 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 - The user turns on "Remind me to log" in Settings on a device, which asks for notification permission, and picks a time; the first time it is 07:00.
 - At that time, a device whose account has no measurement for the day gets a notification and an app-icon badge; tapping it opens Entry on today. Logging the day, from any device, clears both.
 
+### Track Water Today
+
+1. The user turns on "Water" in Settings; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
+2. Home shows a water card first, with today's total, the target and whether the user is on pace or behind, and by how much in ml and in default containers.
+3. Each time the user drinks, they tap the container they used, or "Other amount" for any ml; "Undo" removes today's latest log.
+4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
+
 ### Import and Export CSV
 
 - To export, the user taps "Export CSV" in Settings and downloads every record as a manual backup.
@@ -128,18 +135,32 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - The reminder is per device: turning it on, or off, affects that device only, while the time is shared by the account's devices that have it on.
 - It is sent at the chosen time on the device's clock and only when that day has no measurement; it is never sent by a preview environment.
 - Where push isn't available, for example on iOS outside an installed app, the switch is disabled with a line saying to install the app. With permission denied it stays off with a line about allowing notifications ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
-- Only the daily logging reminder exists: there is no weekly summary, weekday choice or snooze.
+- A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification only when today's total is below expected water by at least half the default container, stating the shortfall; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
+- Besides these two, no reminder exists: there is no weekly summary, weekday choice or snooze.
+
+### Water
+
+- Water is off for every account until the user turns it on in Settings; with it off, Home shows no water card.
+- The water target is 500–10,000 ml. The "Suggest" action fills 35 ml/kg × the latest weight rounded to 100 ml, as a common rule of thumb the user may ignore; it is never applied on its own.
+- A user has 1 to 6 containers, each named (1–30 characters, unique among theirs) with a capacity of 10–3,000 ml, and exactly one is the default. The last container can't be deleted, and deleting the default makes the smallest remaining one the default. The first container is a 500 ml one named in the account's language when Water is turned on. "Other amount" is a whole number of ml in the same range.
+- Water is always in ml, whatever the account's units.
+- A log belongs to the local date when it is made, in the user's time zone at that moment; a later time zone change doesn't move it. There is no way to log for another time or date or to edit a log, and editing or deleting a container leaves past logs unchanged.
+- The stop-drinking time must be later than the reminder time on the same day; Settings refuses a change to either that breaks this while Water is on.
+- Expected water rises linearly from zero at the reminder time to the target at the stop-drinking time. The pace is "Target reached" once the total reaches the target, "On pace" while it reaches expected water, and otherwise "Behind" by the shortfall in ml and in default containers.
+- The water checks of a day fall each time expected water reaches another multiple of the default container's capacity before the stop-drinking time, keeping only those at least 2 hours after the previous check or the reminder time. The stop-drinking time is not a check.
+- Daily water totals stay readable by a token with Water off.
+- Entry, the weekly averages and comparison, History, Trends and CSV carry no water ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
 ### Agent Access
 
 - A user holds at most three tokens, each with a name unique among theirs. A token is shown once, and revoking it stops it at once.
-- A token reads measurements and goals and nothing else: the session cookie doesn't authorize the collector endpoint or the MCP server, a token authorizes no other route, and nothing they offer writes data ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
+- A token reads measurements, goals and daily water totals and nothing else: the session cookie doesn't authorize the collector endpoint or the MCP server, a token authorizes no other route, and nothing they offer writes data ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
 - The public page `/import-format.md` describes the CSV format as instructions for an agent.
 
 ### Interface
 
 - Interface text is English with pt-BR and es translations, chosen per account. It follows the system's light or dark theme unless the user picks one ([ADR 0034](decisions/0034-support-light-dark-and-system-themes.md)).
-- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Settings, CSV import and export, goal editing and sign-in need a connection.
+- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Water logs and Undo work offline too, and the water card counts pending logs in its total and pace ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)). Settings, CSV import and export, goal editing and sign-in need a connection.
 - Every screen has loading, empty and error states, and the interface avoids gamified fitness visuals and generic motivational copy.
 
 ## Non-Goals
@@ -148,9 +169,9 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Google Sheets integration or syncing out to external services. Reading a user's data with a personal token is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
 - Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
-- Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)).
+- Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
 - A desktop-optimized dashboard ([ADR 0003](decisions/0003-defer-desktop-optimized-dashboard.md)) and a native mobile app.
-- Notifications other than the daily logging reminder.
+- Notifications other than the daily logging reminder and the water reminder.
 
 ## Sustainability
 

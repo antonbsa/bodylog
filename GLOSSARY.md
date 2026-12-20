@@ -22,7 +22,7 @@ _Avoid_: API key, access token, session token
 
 ## Reminders
 
-**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`) belongs to the account and applies to every device; it is turned on per device, and a device that has it on holds one push subscription. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
+**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`) belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
 
 _Avoid_: alert, notification (for this feature in general), alarm
 
@@ -54,7 +54,7 @@ _Avoid_: goal summary, goal state
 
 ## Screens
 
-**Home**: The first tab, at `/`: the weekly summary and the goal overview. Labeled "Início" in pt-BR.
+**Home**: The first tab, at `/`: the weekly summary, the goal overview and, when Water is on, today's water. Labeled "Início" in pt-BR.
 
 **History**: The tab at `/history` that lists recorded days as week cards, newest first. Labeled "Histórico" in pt-BR.
 
@@ -64,7 +64,39 @@ _Avoid_: goal summary, goal state
 
 _Avoid_: registration screen
 
-**Settings**: The tab at `/settings` (and `/settings/fields`) for theme, language, reminder, visible fields, CSV export and import, AI agents and logout. Labeled "Ajustes" in pt-BR.
+**Settings**: The tab at `/settings` (and `/settings/fields`) for theme, language, reminder, visible fields, water, CSV export and import, AI agents and logout. Labeled "Ajustes" in pt-BR.
+
+## Water
+
+**Water log**: An amount of water in ml the User records as drunk at the moment of logging, which belongs to that moment's local date, kept even if the time zone later changes. It is logged by tapping a **Container** or typing another amount, and keeps its amount when its Container changes.
+
+_Avoid_: drink (clashes with alcohol), entry, intake (for a single log)
+
+**Container**: A named vessel the User drinks from, with a capacity in ml. Exactly one of the User's Containers is the default.
+
+_Avoid_: cup, bottle (for the concept)
+
+**Daily water total**: The sum of one date's **Water logs**, the only water value that leaves the app.
+
+_Avoid_: hydration, water intake (when meaning this number)
+
+**Water target**: The daily amount of water the User aims to drink, set by them. The app's suggestion is a rule of thumb the User may accept, never applied on its own. It is not a **Goal**.
+
+_Avoid_: water goal
+
+**Drinking window**: The part of the day **Expected water** is spread over, from the **Reminder** time to the User's stop-drinking time.
+
+**Expected water**: How much the User should have drunk by a moment of today: zero at the start of the **Drinking window**, rising linearly to the **Water target** at its end.
+
+**Water pace**: Whether the **Daily water total** reaches **Expected water** now: "On pace", or "Behind" by the shortfall in ml and in default **Containers**.
+
+_Avoid_: progress, score
+
+**Water check**: A moment of the **Drinking window** when **Expected water** reaches another multiple of the default **Container**'s capacity, at least 2 h after the previous check or the window start; the window end is not one.
+
+**Water reminder**: The Web Push notification a device with it on gets at a **Water check** when the User is behind by at least half the default **Container**; separate from the **Reminder**.
+
+_Avoid_: hydration alert
 
 ## Measurements
 
@@ -109,6 +141,8 @@ _Avoid_: percent change (for these metrics)
 **Outbox**: The device's queue of measurement changes made without a connection, one entry per date, sent to the server while the app is open and online (ADR 0063).
 
 _Avoid_: sync queue, pending mutations
+
+**Water queue**: The device's append-only queue of **Water logs** and their deletions made without a connection, sent like the **Outbox** but never collapsed per date (ADR 0064).
 
 **Failed change**: An Outbox entry the server refused, or that was skipped because the server's record changed after the offline edit; it keeps the user's values until they re-apply or discard it.
 
