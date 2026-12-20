@@ -795,9 +795,12 @@ test("saving offline queues the change and sends it on reconnect", async ({
   await expect(page.locator("[data-slot=sync-strip]")).toContainText(
     "1 change saved",
   )
-  await expect(page.getByText("Synced", { exact: true })).toHaveCount(0, {
-    timeout: 6000,
-  })
+  // The collapsed strip keeps its last text in the DOM, hidden.
+  await expect(page.locator("[data-slot=sync-strip]")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+    { timeout: 6000 },
+  )
 })
 
 test("two offline saves of a date leave one queued write", async ({ page }) => {
@@ -1185,11 +1188,12 @@ test("the header shows an Offline badge beside the mode badge while offline", as
   const header = page.locator("header")
 
   await expect(header.getByText("Editing", { exact: true })).toBeVisible()
-  await expect(header.getByText("Offline", { exact: true })).toHaveCount(0)
+  // The Offline badge is the icon alone: an extra status beside the mode badge.
+  await expect(header.getByRole("status")).toHaveCount(1)
 
   await context.setOffline(true)
 
-  await expect(header.getByText("Offline", { exact: true })).toBeVisible()
+  await expect(header.getByRole("status")).toHaveCount(2)
   await expect(header.getByText("Editing", { exact: true })).toBeVisible()
 })
 
