@@ -1,4 +1,4 @@
-import { parseOptionalToday } from "./dates"
+import { parseSeedOptions, type SeedOptions } from "./dates"
 import { buildDefaultSeedMeasurements } from "./seed-data"
 import { buildSeedSql } from "./seed-sql"
 import {
@@ -18,7 +18,7 @@ function main(): void {
     process.exit(1)
   }
 
-  const today = parseOptionalToday(args)
+  const options = parseSeedOptions(args)
 
   if (command === "setup") {
     applyLocalMigrations()
@@ -31,22 +31,22 @@ function main(): void {
       return
     }
 
-    seed(today)
+    seed(options)
     return
   }
 
   if (command === "reset") {
     applyLocalMigrations()
     clearMeasurements()
-    seed(today)
+    seed(options)
     return
   }
 
-  seed(today)
+  seed(options)
 }
 
-function seed(today: Date): void {
-  const measurements = buildDefaultSeedMeasurements(today)
+function seed({ today, previousWeeks }: SeedOptions): void {
+  const measurements = buildDefaultSeedMeasurements(today, previousWeeks)
   executeSql(buildSeedSql(measurements))
   console.log(`Seeded ${measurements.length} local mocked measurement(s).`)
 }
@@ -58,11 +58,12 @@ function isCommand(value: string | undefined): value is Command {
 function printUsage(): void {
   console.log(`Usage:
   npm run db:setup
-  npm run db:seed -- --today YYYY-MM-DD
-  npm run db:reset -- --today YYYY-MM-DD
+  npm run db:seed -- --today YYYY-MM-DD --weeks N
+  npm run db:reset -- --today YYYY-MM-DD --weeks N
 
 Options:
-  --today YYYY-MM-DD  Override today's date for deterministic local data.`)
+  --today YYYY-MM-DD  Override today's date for deterministic local data.
+  --weeks N           Full weeks of history before the current week (default 1).`)
 }
 
 main()

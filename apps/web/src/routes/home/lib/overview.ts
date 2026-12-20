@@ -8,6 +8,7 @@ import {
   type GoalRecord,
 } from "@domain/goal"
 import { goalProgress, type GoalMetricProgress } from "@domain/goal-progress"
+import { daysBetween } from "@domain/date"
 import type { Language } from "@contracts/auth"
 import type { Goal, GoalMetric, GoalStatusKind } from "@contracts/goals"
 import { formatDayMonth } from "@/lib/date-format"
@@ -26,15 +27,16 @@ export const OVERVIEW_MISSING = "—"
 
 /** Where the average sits on the goal, as fractions of the track (0 to 1). */
 export type OverviewTrack =
-  /** From the start reference (0) to the target (1); `expected` is today's point on the pace, null without one. */
+  /** From the start reference (0) to the target (1); `window` is clipped to the track and null without a pace status. */
   | {
       kind: "path"
       position: number
-      expected: number | null
+      window: { left: number; width: number } | null
+      time: { elapsed: number; total: number } | null
       from: string
       to: string
     }
-  /** Manter, or a Perder or Ganhar secondary that met its limit at the start: the accepted range from `start` to `end`; the track spans three margins (weight: tolerances) each side of the target, so a two-sided range fills the middle third. */
+  /** Manter, or a secondary that met its limit at the start; the track spans three margins each side of the target. */
   | {
       kind: "band"
       position: number
@@ -46,6 +48,21 @@ export type OverviewTrack =
 /** Share of the track each side of a Manter target, in margins. */
 const BAND_SPAN = 3
 
+/** Margins either side of the window on the pace-only gauge, so the window fills its middle third. */
+const PACE_SPAN = 3
+
+/** What a metric's accepted variation is measured from, in the order the legend lists them. */
+export const OVERVIEW_SLACK_KINDS = [
+  "pace",
+  "tolerance",
+  "eased",
+  "limit",
+  "noPace",
+  "none",
+] as const
+
+export type OverviewSlackKind = (typeof OVERVIEW_SLACK_KINDS)[number]
+
 export type OverviewRow = {
   /** Formatted 7-day average, or the dash when the window has no value. */
   average: string
@@ -53,18 +70,41 @@ export type OverviewRow = {
   metric: GoalMetric
   /** "X unit to go"; null once reached and for maintain bands. */
   remaining: string | null
+  /** How far the average may drift and still count as on pace or in range; `amount` is null for the kinds without slack, the row null without a goal target. */
+  slack: { kind: OverviewSlackKind; amount: string | null } | null
+  /** "X unit to go in N days" while a deadline is still ahead; null otherwise. */
+  remainingIn: string | null
+  /** Where the average sits on the pace-only gauge (0 to 1, the window being the middle third); null without a pace status. */
+  pace: { position: number } | null
   status: { kind: GoalStatusKind; label: string; tone: GoalTone } | null
   /** Formatted target with its unit, null without a goal target. */
   target: string | null
-  /** How a row states its target: "→ 72.0 kg" for weight, "min. 43.0 %" for muscle, "max. 18.0 %" for body fat and waist; null without a goal target. */
+  /** "→ 72.0 kg" for weight, "min. 43.0 %" or "max. 18.0 %" for the secondaries; null without a goal target. */
   targetLabel: string | null
   /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
   track: OverviewTrack | null
   unit: string
 }
 
+/** The weight bar's values for the legend dialog, formatted in the account's units and language. */
+export type OverviewLegend = {
+  current: string
+  /** Deadline as day and month, null without one. */
+  deadline: string | null
+  /** Today's expected value, null without a pace window. */
+  expected: string | null
+  margin: string
+  /** Position of the pin on the window's edge farther from the dot, null without a window. */
+  windowPin: number | null
+  start: string
+  startDate: string
+  target: string
+}
+
 export type Overview = {
   emptyAccount: boolean
+  /** Null unless the weight row has a path track. */
+  legend: OverviewLegend | null
   secondary: OverviewRow[]
   weight: OverviewRow
 }
@@ -85,6 +125,8 @@ const STATUS_LABEL_KEY: Partial<Record<GoalStatusKind, MessageKey>> = {
   out_of_band: "overview.status.out_of_band",
   reached: "overview.status.reached",
 }
+
+const PACE_STATUSES: readonly GoalStatusKind[] = ["ahead", "on_pace", "behind"]
 
 function clampFraction(value: number): number {
   return Math.min(1, Math.max(0, value))
@@ -123,6 +165,8 @@ function buildTrack(
   target: number,
   current: number,
   expected: number | null,
+  today: string,
+  status: GoalStatusKind,
 ): OverviewTrack | null {
   const format = (value: number) => `${show(value)} ${config.unit}`
 
@@ -165,15 +209,37 @@ function buildTrack(
   const fraction = (value: number) =>
     clampFraction((value - start) / (target - start))
   const deadline = effectiveDeadline(goal)
+  const margin = GOAL_MARGIN[metric]
+  // `fraction` clips to the track: near the start or the deadline part of the window falls outside it
+  const edges =
+    expected !== null && PACE_STATUSES.includes(status)
+      ? [fraction(expected - margin), fraction(expected + margin)]
+      : null
+  const totalDays = deadline ? daysBetween(goal.startDate, deadline) : 0
 
   return {
-    expected: expected === null ? null : fraction(expected),
     from: `${format(start)} · ${formatDayMonth(language, goal.startDate)}`,
     kind: "path",
     position: fraction(current),
+    time:
+      deadline && totalDays > 0
+        ? {
+            elapsed: Math.min(
+              totalDays,
+              Math.max(0, daysBetween(goal.startDate, today)),
+            ),
+            total: totalDays,
+          }
+        : null,
     to: deadline
       ? `${format(target)} · ${formatDayMonth(language, deadline)}`
       : format(target),
+    window: edges
+      ? {
+          left: Math.min(...edges),
+          width: Math.abs(edges[1] - edges[0]),
+        }
+      : null,
   }
 }
 
@@ -197,11 +263,65 @@ function buildTargetLabel(
   return t("overview.target.reach", { value })
 }
 
+/** The accepted variation of a targeted metric for every goal shape: the margin around today's expected value, Manter's band, or none when the metric has no pace. */
+function buildSlack(
+  config: CatalogEntry,
+  show: ShowValue,
+  metric: GoalMetric,
+  goal: Goal,
+): NonNullable<OverviewRow["slack"]> {
+  const amount = (value: number) => `± ${show(value)} ${config.changeUnit}`
+
+  if (goal.type === "maintain") {
+    const range = maintainRange(goal, metric)
+
+    if (!range) {
+      return { amount: null, kind: "none" }
+    }
+
+    return {
+      amount: amount(range.margin),
+      kind: metric === "weight" ? "tolerance" : "eased",
+    }
+  }
+
+  if (metric !== "weight" && startsWithinLimit(goal, metric)) {
+    return { amount: null, kind: "limit" }
+  }
+
+  // A secondary target without a start value is tracked by distance only: no expected value
+  if (!effectiveDeadline(goal) || startOf(goal, metric) === null) {
+    return { amount: null, kind: "noPace" }
+  }
+
+  return { amount: amount(GOAL_MARGIN[metric]), kind: "pace" }
+}
+
+/** Pace-only gauge: the window is the middle third, behind to its left and ahead to its right, a third of the way per margin on each side. */
+function buildPace(
+  goal: Goal,
+  metric: GoalMetric,
+  current: number,
+  expected: number,
+): { position: number } {
+  const aheadBy =
+    goalDirection(goal, metric) === "down"
+      ? expected - current
+      : current - expected
+
+  return {
+    position: clampFraction(
+      0.5 + aheadBy / (2 * PACE_SPAN * GOAL_MARGIN[metric]),
+    ),
+  }
+}
+
 function buildRow(
   language: Language,
   progress: GoalMetricProgress,
   goal: Goal | null,
   units: Units,
+  today: string,
 ): OverviewRow {
   const { current, expected, metric, remaining, status, target } = progress
   const key = OVERVIEW_CATALOG_KEYS[metric]
@@ -210,6 +330,25 @@ function buildRow(
     formatOneDecimal(language, toDisplayValue(key, value, units))
   const t = translatorFor(language)
   const labelKey = status ? STATUS_LABEL_KEY[status] : undefined
+  const track =
+    goal && status && target !== null && current !== null
+      ? buildTrack(
+          language,
+          config,
+          show,
+          metric,
+          goal,
+          target,
+          current,
+          expected,
+          today,
+          status,
+        )
+      : null
+  const daysLeft =
+    track?.kind === "path" && track.time
+      ? track.time.total - track.time.elapsed
+      : 0
 
   return {
     average: current === null ? OVERVIEW_MISSING : show(current),
@@ -222,6 +361,24 @@ function buildRow(
             unit: config.changeUnit,
             value: show(remaining),
           }),
+    remainingIn:
+      remaining !== null && daysLeft > 0
+        ? t("overview.remainingIn", {
+            count: daysLeft,
+            unit: config.changeUnit,
+            value: show(remaining),
+          })
+        : null,
+    pace:
+      goal &&
+      track?.kind === "path" &&
+      track.window !== null &&
+      current !== null &&
+      expected !== null
+        ? buildPace(goal, metric, current, expected)
+        : null,
+    slack:
+      goal && target !== null ? buildSlack(config, show, metric, goal) : null,
     status:
       status && labelKey
         ? { kind: status, label: t(labelKey), tone: getStatusTone(status) }
@@ -231,20 +388,49 @@ function buildRow(
       goal && target !== null
         ? buildTargetLabel(language, config, show, metric, goal, target)
         : null,
-    track:
-      goal && status && target !== null && current !== null
-        ? buildTrack(
-            language,
-            config,
-            show,
-            metric,
-            goal,
-            target,
-            current,
-            expected,
-          )
-        : null,
+    track,
     unit: config.unit,
+  }
+}
+
+/** The weight bar's values for the legend; null unless the weight row has a path track. */
+function buildLegend(
+  language: Language,
+  progress: GoalMetricProgress,
+  weight: OverviewRow,
+  goal: Goal | null,
+  units: Units,
+): OverviewLegend | null {
+  const { track } = weight
+  const start = goal ? startOf(goal, "weight") : null
+
+  if (!goal || track?.kind !== "path" || start === null) {
+    return null
+  }
+
+  const key = OVERVIEW_CATALOG_KEYS.weight
+  const unit = withAccountUnits(key, METRIC_CATALOG[key], units).unit
+  const show = (value: number) =>
+    `${formatOneDecimal(language, toDisplayValue(key, value, units))} ${unit}`
+  const deadline = effectiveDeadline(goal)
+  const { window } = track
+  // The pin sits on the edge farther from the dot, so it doesn't cover it
+  const windowPin = window
+    ? track.position >= window.left + window.width / 2
+      ? window.left
+      : window.left + window.width
+    : null
+
+  return {
+    current: `${weight.average} ${unit}`,
+    deadline: deadline ? formatDayMonth(language, deadline) : null,
+    expected:
+      window && progress.expected !== null ? show(progress.expected) : null,
+    margin: show(GOAL_MARGIN.weight),
+    start: show(start),
+    startDate: formatDayMonth(language, goal.startDate),
+    target: weight.target ?? "",
+    windowPin,
   }
 }
 
@@ -257,12 +443,14 @@ export function buildOverview(
   units: Units = METRIC_UNITS,
 ): Overview {
   const progress = goalProgress(records, goal, today)
+  const weight = buildRow(language, progress.weight, goal, units, today)
 
   return {
     emptyAccount: records.length === 0,
+    legend: buildLegend(language, progress.weight, weight, goal, units),
     secondary: progress.secondary.map((row) =>
-      buildRow(language, row, goal, units),
+      buildRow(language, row, goal, units, today),
     ),
-    weight: buildRow(language, progress.weight, goal, units),
+    weight,
   }
 }

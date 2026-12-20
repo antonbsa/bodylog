@@ -12,7 +12,7 @@ export const modalDescriptionClass = "text-sm text-muted-foreground"
 export const modalFooterClass = "flex flex-col gap-2 pt-2 [&>*]:w-full"
 export const modalHeaderClass = "flex flex-col gap-2"
 export const dialogContentClass =
-  "fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-full max-w-dialog -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+  "fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-5/6 max-w-dialog -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
 
 function Dialog({
   ...props

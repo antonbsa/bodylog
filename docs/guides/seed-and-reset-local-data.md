@@ -27,7 +27,13 @@ Use this page to change the measurements in your local database: reseed them, wi
    npm run db:reset -- --today 2026-06-11
    ```
 
-4. Query the local database.
+4. For a longer history, add `--weeks N`: it seeds N full weeks before the current one (default 1). Nine weeks cover about two months.
+
+   ```sh
+   npm run db:seed -- --weeks 9
+   ```
+
+5. Query the local database.
 
    ```sh
    npm run db:query -- "SELECT COUNT(*) AS count FROM measurements"

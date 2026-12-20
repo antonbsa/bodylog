@@ -233,6 +233,19 @@ test("an account without records shows Log today and opens today's registration"
   await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
 })
 
+test("an account without records has no legend button even with a goal", async ({
+  page,
+}) => {
+  await mockHome(page, { goal: overviewGoal })
+
+  await page.goto("/")
+
+  await expect(overviewCard(page)).toContainText("No measurements yet.")
+  await expect(
+    overviewCard(page).getByRole("button", { name: "How to read this card" }),
+  ).toHaveCount(0)
+})
+
 test("with records and no goal the card shows the 7-day average and Set a goal opens the goal page", async ({
   page,
 }) => {
@@ -292,14 +305,14 @@ test("with a goal the card shows remaining, status, the track and secondary rows
   const card = overviewCard(page)
 
   await expect(card.locator('[data-slot="overview-weight"]')).toHaveText("76.0")
-  await expect(card).toContainText("4.0 kg to go")
+  await expect(card).toContainText("4.0 kg to go in 19 days")
   await expect(card).toContainText("80.0 kg · 06/01")
   await expect(card).toContainText("72.0 kg · 07/01")
-  // The weight track comes first; Body fat's small track carries the same marks
+  // The weight track comes first; Body fat's pace gauge carries the same marks
   await expect(
     card.locator('[data-slot="overview-position"]').first(),
   ).toHaveCSS("left", /px$/)
-  await expect(card.locator('[data-slot="overview-expected"]')).toHaveCount(2)
+  await expect(card.locator('[data-slot="overview-window"]')).toHaveCount(2)
   await expect(
     card.locator('[data-slot="overview-status"]').first(),
   ).toHaveText("Ahead")
@@ -313,7 +326,6 @@ test("with a goal the card shows remaining, status, the track and secondary rows
   await expect(secondary).toContainText("Body fat")
   await expect(secondary).toContainText("max. 12.0 %")
   await expect(secondary).toContainText("14.5")
-  await expect(secondary).toContainText("2.5 p.p. to go")
   await expect(secondary.locator('[data-slot="overview-status"]')).toHaveText(
     "Behind",
   )
@@ -321,6 +333,36 @@ test("with a goal the card shows remaining, status, the track and secondary rows
     secondary.locator('[data-slot="overview-status"]'),
   ).toHaveAttribute("data-tone", "away")
   await expect(card.getByRole("button", { name: "Set a goal" })).toHaveCount(0)
+})
+
+test("the info button opens the legend with the user's own numbers", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    goal: overviewGoal,
+    measurements: [createMeasurement(TODAY, { weightKg: 76.2 })],
+  })
+
+  await page.goto("/")
+  await overviewCard(page)
+    .getByRole("button", { name: "How to read this card" })
+    .click()
+
+  const dialog = page.getByRole("dialog", { name: "How to read this card" })
+
+  await expect(dialog).toContainText("Start: 80.0 kg on 06/01")
+  // 76.2 kg is ahead of the window, so the pins number window (2) before you (3)
+  const pins = dialog.getByRole("list").first().getByRole("listitem")
+  await expect(pins.nth(1)).toContainText("Today's window:")
+  await expect(pins.nth(2)).toContainText("You:")
+  await expect(dialog).toContainText("Status compares (3) with (2)")
+  await expect(dialog).toContainText("Target: 72.0 kg by 07/01")
+  const slack = dialog.locator('[data-slot="overview-slack"]')
+
+  await expect(slack).toContainText("Around the value expected for today")
+  await expect(slack.getByRole("listitem").first()).toHaveText(
+    /^Weight\s*± 0\.3 kg$/,
+  )
 })
 
 test("a Manter goal reads muscle as a floor and body fat and waist as ceilings", async ({
@@ -364,7 +406,6 @@ test("a Manter goal reads muscle as a floor and body fat and waist as ceilings",
     "In range",
   )
   await expect(rows.nth(2)).toContainText("max. 78.0 cm")
-  await expect(rows.nth(2)).toContainText("5.5 cm to go")
   await expect(
     rows.nth(2).locator('[data-slot="overview-status"]'),
   ).toHaveCount(0)

@@ -44,6 +44,10 @@ _Avoid_: baseline, initial weight
 
 _Avoid_: score, grade, performance
 
+**Pace window**: The band around today's expected value, ± the margin, drawn on the weight bar. It is clipped to the track, and its position moves from the start toward the target as the deadline nears, so it shows the time elapsed. The Pace status compares the 7-day average with it: inside is "No ritmo", past it toward the target is "Adiantado", before it is "Atrasado". Only a Perder or Ganhar goal with a pace has one.
+
+_Avoid_: tolerance (that is Manter's band), range
+
 **Goal progress**: Per targeted metric, its current 7-day average, Pace status, remaining distance and expected value on a given date; computed, never stored.
 
 _Avoid_: goal summary, goal state
