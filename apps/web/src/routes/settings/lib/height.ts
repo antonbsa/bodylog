@@ -57,6 +57,20 @@ export function heightFromDigits(
     : feetInchesToCm(Number(digits.primary), Number(digits.secondary || "0"))
 }
 
+/** The cm to save: the stored height when the digits still show it, since neighboring cm can share one feet and inches pair. */
+export function heightToSave(
+  digits: HeightDigits,
+  unit: LengthUnit,
+  storedCm: number | null,
+): number | null {
+  const shown = heightToDigits(storedCm, unit)
+
+  return digits.primary === shown.primary &&
+    digits.secondary === shown.secondary
+    ? storedCm
+    : heightFromDigits(digits, unit)
+}
+
 function formatFeetInches({ feet, inches }: FeetInches): string {
   return `${feet}′ ${inches}″`
 }

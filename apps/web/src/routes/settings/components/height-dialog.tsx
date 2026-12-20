@@ -23,8 +23,8 @@ import {
   FEET_FIELD,
   HEIGHT_FIELD,
   INCHES_FIELD,
-  heightFromDigits,
   heightToDigits,
+  heightToSave,
   validateHeightDigits,
 } from "@/routes/settings/lib/height"
 
@@ -87,7 +87,7 @@ function HeightForm({
     event.preventDefault()
     setShowError(true)
 
-    const height = heightFromDigits(digits, lengthUnit)
+    const height = heightToSave(digits, lengthUnit, heightCm)
 
     if (error === "" && height !== null && !isSaving) {
       onSave(height)
