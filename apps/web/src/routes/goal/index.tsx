@@ -42,23 +42,26 @@ import {
   GOAL_PACE_HINTS,
   GOAL_PACE_OPTIONS,
   GOAL_TYPE_OPTIONS,
-  goalField,
-  secondaryTargets,
-  currentValueHint,
   earliestStart,
   emptyGoalForm,
   goalErrorParams,
-  goalPreview,
   goalStartHint,
   goalToForm,
-  maintainBandHint,
+  isGoalDirty,
+  resolveStartReference,
   setGoalType,
   setPaceChoice,
-  startReferenceLabel,
   validateGoalForm,
   type GoalFormState,
   type GoalPaceChoice,
-} from "@/lib/goal-form"
+} from "@/lib/goal-draft"
+import { goalField, secondaryTargets } from "@/lib/goal-fields"
+import {
+  currentValueHint,
+  goalPreview,
+  maintainBandHint,
+  startReferenceLabel,
+} from "@/lib/goal-preview"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   CalendarSheet,
@@ -161,14 +164,17 @@ function GoalEditor({
   )
   const saveMutation = useSaveGoal()
   const isSaving = saveMutation.isPending
-  const startReference =
-    state.startDate === today
-      ? todayReference
-      : (referenceQuery.data?.startReference ?? null)
-  // Saving waits for the reference of the chosen date, which the checks and the saved goal use
-  const isLoadingReference =
-    state.startDate !== today &&
-    (referenceQuery.isFetching || referenceQuery.isPlaceholderData)
+  const { isLoading: isLoadingReference, startReference } =
+    resolveStartReference({
+      atStart: {
+        data: referenceQuery.data?.startReference,
+        isFetching: referenceQuery.isFetching,
+        isPlaceholderData: referenceQuery.isPlaceholderData,
+      },
+      startDate: state.startDate,
+      today,
+      todayReference,
+    })
   const [showErrors, setShowErrors] = useState(false)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const footerRef = useRef<HTMLElement | null>(null)
@@ -187,7 +193,7 @@ function GoalEditor({
           .message
       : ""
   const startHint = goalStartHint(goal, result, t)
-  const isDirty = JSON.stringify(state) !== JSON.stringify(initial)
+  const isDirty = isGoalDirty(state, initial)
   const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
 

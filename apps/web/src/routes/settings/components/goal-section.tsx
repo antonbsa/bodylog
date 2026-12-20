@@ -10,7 +10,7 @@ import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
-import { goalSummaryRows } from "@/lib/goal-form"
+import { goalSummaryRows } from "@/lib/goal-summary"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   SettingsSection,

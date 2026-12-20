@@ -5,7 +5,6 @@ import {
   type GoalField,
   type GoalValidation,
 } from "@domain/goal"
-import type { Language } from "@contracts/auth"
 import type { ErrorParams } from "@contracts/http"
 import type {
   Goal,
@@ -14,27 +13,15 @@ import type {
   GoalType,
 } from "@contracts/goals"
 import type { MessageKey, Translate } from "@/lib/language"
-import { formatDayMonth, formatDisplayDateFromIso } from "@/lib/date-format"
-import { formatFixed, formatPreciseDisplayNumber } from "@/lib/number-format"
-import { maskedDigitsToNumber } from "@/lib/numeric-mask"
+import { numericField, type FieldKey } from "@/lib/numeric-field"
 import {
-  numericField,
-  type FieldKey,
-  type NumericField,
-} from "@/lib/numeric-field"
-import {
-  METRIC_UNITS,
-  toDisplayValue,
-  toDisplayValueOrNull,
-  type Units,
-} from "@/lib/units"
+  goalField,
+  secondaryTargets,
+  type SecondaryTargetKey,
+} from "@/lib/goal-fields"
+import { METRIC_UNITS, type Units } from "@/lib/units"
 
 export type GoalPaceChoice = "none" | "deadline" | "rate"
-
-export type SecondaryTargetKey =
-  | "bodyFatPercentage"
-  | "musclePercentage"
-  | "waistCm"
 
 /** Masked digits per field and the deadline and start as ISO dates, "" when unset; an empty secondary target means none. */
 export type GoalFormState = {
@@ -69,40 +56,6 @@ export const GOAL_PACE_HINTS: Record<GoalPaceChoice, MessageKey> = {
   deadline: "goal.pace.hint.deadline",
   none: "goal.pace.hint.none",
   rate: "goal.pace.hint.rate",
-}
-
-/** Goal's own label where it differs from the catalog's, as the screen shows it. */
-const GOAL_LABELS: Partial<Record<FieldKey, MessageKey>> = {
-  bodyFatPercentage: "goal.bodyFat.label",
-  weightKg: "goal.weight.target",
-}
-
-/** A numeric field as Goal renders it: the shared field with Goal's label. */
-export function goalField(key: FieldKey, units: Units) {
-  const field = numericField(key, units)
-  const label = GOAL_LABELS[key]
-
-  return label ? { ...field, input: { ...field.input, label } } : field
-}
-
-const SECONDARY_TARGET_SPECS: Array<{
-  goalField: Extract<
-    GoalField,
-    "targetBodyFatPercentage" | "targetMusclePercentage" | "targetWaistCm"
-  >
-  key: SecondaryTargetKey
-}> = [
-  { goalField: "targetBodyFatPercentage", key: "bodyFatPercentage" },
-  { goalField: "targetMusclePercentage", key: "musclePercentage" },
-  { goalField: "targetWaistCm", key: "waistCm" },
-]
-
-/** The secondary targets with their field in the account's units. */
-export function secondaryTargets(units: Units = METRIC_UNITS) {
-  return SECONDARY_TARGET_SPECS.map((target) => ({
-    ...target,
-    field: goalField(target.key, units),
-  }))
 }
 
 /** @param startDate the goal's start, today for a new goal */
@@ -183,6 +136,53 @@ export function setPaceChoice(
   paceChoice: GoalPaceChoice,
 ): GoalFormState {
   return { ...state, paceChoice }
+}
+
+/** Whether the form differs from its starting state. */
+export function isGoalDirty(
+  state: GoalFormState,
+  initial: GoalFormState,
+): boolean {
+  const { secondaryDigits, ...rest } = state
+  const { secondaryDigits: initialSecondary, ...initialRest } = initial
+
+  return (
+    (Object.keys(rest) as Array<keyof typeof rest>).some(
+      (key) => rest[key] !== initialRest[key],
+    ) ||
+    (Object.keys(secondaryDigits) as SecondaryTargetKey[]).some(
+      (key) => secondaryDigits[key] !== initialSecondary[key],
+    )
+  )
+}
+
+/** The reference query's state as the draft needs it. */
+type StartReferenceQuery = {
+  data: GoalMetricValues | undefined
+  isFetching: boolean
+  isPlaceholderData: boolean
+}
+
+/**
+ * The start reference the checks and the saved goal use: today's when the goal starts today, else the chosen day's.
+ * Saving waits (`isLoading`) while that day's loads, and a placeholder from the previous day still counts as loading.
+ */
+export function resolveStartReference(input: {
+  atStart: StartReferenceQuery
+  startDate: string
+  today: string
+  todayReference: GoalMetricValues
+}): { isLoading: boolean; startReference: GoalMetricValues | null } {
+  const { atStart, startDate, today, todayReference } = input
+
+  if (startDate === today) {
+    return { isLoading: false, startReference: todayReference }
+  }
+
+  return {
+    isLoading: atStart.isFetching || atStart.isPlaceholderData,
+    startReference: atStart.data ?? null,
+  }
 }
 
 /** The saved goal the form edits; its stored targets are what a field left as shown keeps. */
@@ -294,186 +294,6 @@ export function goalStartHint(
     !hasSameTargets(goal, result.value)
     ? t("goal.start.hint")
     : null
-}
-
-/** For Maintain: a hint suggesting Lose or Gain when the current weight sits outside the target band. */
-export function maintainBandHint(
-  language: Language,
-  state: GoalFormState,
-  currentWeightKg: number | null,
-  t: Translate,
-  units: Units = METRIC_UNITS,
-): string | null {
-  const target = goalField("weightKg", units).stored(state.weightDigits, null)
-  const tolerance = goalField("toleranceKg", units).stored(
-    state.toleranceDigits,
-    null,
-  )
-
-  if (
-    state.type !== "maintain" ||
-    currentWeightKg === null ||
-    target === null ||
-    tolerance === null ||
-    Math.abs(currentWeightKg - target) <= tolerance
-  ) {
-    return null
-  }
-
-  return t("goal.band.hint", {
-    suggestion: t(
-      target < currentWeightKg ? "goal.type.lose" : "goal.type.gain",
-    ),
-    unit: units.weight,
-    value: formatPreciseDisplayNumber(
-      language,
-      toDisplayValue("weightKg", currentWeightKg, units),
-    ),
-  })
-}
-
-/** The current value under a goal field, like Entry's "previous:" hint; "" without one. */
-export function currentValueHint(
-  language: Language,
-  field: NumericField,
-  stored: number | null | undefined,
-  t: Translate,
-): string {
-  const value = field.format(stored, language)
-
-  return value === "" ? "" : t("goal.current", { value })
-}
-
-/** The preview's left label: the start reference is today's ("Current") or the chosen day's ("On DD/MM"). */
-export function startReferenceLabel(
-  language: Language,
-  startDate: string,
-  today: string,
-  t: Translate,
-): string {
-  return startDate === today || startDate === ""
-    ? t("goal.preview.current")
-    : t("goal.preview.on", { date: formatDayMonth(language, startDate) })
-}
-
-export type GoalPreview = {
-  current: string
-  /** The distance to the target, or Maintain's band; null until both ends are known. */
-  detail: string | null
-  target: string
-}
-
-/** The "Current → Target" summary at the top of the goal page, recomputed as the form changes. */
-export function goalPreview(
-  language: Language,
-  state: GoalFormState,
-  currentWeightKg: number | null,
-  t: Translate,
-  units: Units = METRIC_UNITS,
-): GoalPreview {
-  // The preview reads in the unit the user typed, so the target shows as typed.
-  const target = maskedDigitsToNumber(
-    state.weightDigits,
-    numericField("weightKg", units).input.decimals,
-  )
-  const tolerance = maskedDigitsToNumber(
-    state.toleranceDigits,
-    numericField("toleranceKg", units).input.decimals,
-  )
-  const current = toDisplayValueOrNull("weightKg", currentWeightKg, units)
-  const format = (value: number | null) =>
-    value === null ? "—" : formatFixed(language, value, 1)
-  let detail: string | null = null
-
-  if (state.type === "maintain") {
-    if (target !== null && tolerance !== null && tolerance > 0) {
-      detail = t("goal.preview.band", {
-        from: formatFixed(language, target - tolerance, 1),
-        to: formatFixed(language, target + tolerance, 1),
-        unit: units.weight,
-      })
-    }
-  } else if (target !== null && current !== null) {
-    detail = t("goal.preview.distance", {
-      distance: formatFixed(language, Math.abs(target - current), 1),
-      unit: units.weight,
-    })
-  }
-
-  return {
-    current: format(current),
-    detail,
-    target: format(target),
-  }
-}
-
-export type GoalSummaryRow = { label: string; value: string }
-
-/** The rows of the Goal card for an active goal: type and target, then tolerance or pace, then each secondary target. */
-export function goalSummaryRows(
-  language: Language,
-  goal: Goal,
-  t: Translate,
-  units: Units = METRIC_UNITS,
-): GoalSummaryRow[] {
-  const weight = (kg: number) =>
-    formatFixed(language, toDisplayValue("weightKg", kg, units), 1)
-  const rows: GoalSummaryRow[] = [
-    {
-      label: t("goal.type.label"),
-      value: `${t(`goal.type.${goal.type}`)} · ${weight(goal.targetWeightKg)} ${units.weight}`,
-    },
-  ]
-
-  if (goal.type === "maintain") {
-    rows.push({
-      label: t("goal.tolerance.label"),
-      value: `± ${weight(goal.toleranceKg ?? 0)} ${units.weight}`,
-    })
-  } else {
-    rows.push({
-      label: t("goal.pace.rate"),
-      value: formatGoalPace(language, goal, t, units),
-    })
-  }
-
-  for (const { field, goalField, key } of secondaryTargets(units)) {
-    const value = goal[goalField]
-
-    if (value !== null) {
-      rows.push({
-        label: t(field.input.label),
-        value: `${formatFixed(language, toDisplayValue(key, value, units), 1)} ${field.input.unit}`,
-      })
-    }
-  }
-
-  return rows
-}
-
-export function formatGoalPace(
-  language: Language,
-  goal: Goal,
-  t: Translate,
-  units: Units = METRIC_UNITS,
-): string {
-  if (goal.deadline !== null) {
-    return t("goal.pace.until", {
-      date: formatDisplayDateFromIso(language, goal.deadline),
-    })
-  }
-
-  if (goal.weeklyRateKg !== null) {
-    return t("goal.pace.perWeek", {
-      rate: formatPreciseDisplayNumber(
-        language,
-        toDisplayValue("weightKg", goal.weeklyRateKg, units),
-      ),
-      unit: units.weight,
-    })
-  }
-
-  return t("goal.pace.noDeadline")
 }
 
 /** The field each failure's limits and current value are about. */
