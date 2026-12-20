@@ -1,6 +1,12 @@
 import { ApiError } from "@errors"
-import type { Measurement, MeasurementInput } from "@contracts/measurements"
+import { normalizeNotes } from "@domain/measurement"
+import type {
+  JointKey,
+  Measurement,
+  MeasurementInput,
+} from "@contracts/measurements"
 import type { Outbox, OutboxEntry } from "@/lib/outbox"
+import { measurementFromEntry } from "@/lib/outbox-overlay"
 
 /** The API calls a sync makes; injected so the policy runs without a network. */
 export type SyncGateway = {
@@ -43,6 +49,23 @@ function conflicts(entry: OutboxEntry, current: Measurement | null): boolean {
   return (current?.updatedAt ?? null) !== entry.baseUpdatedAt
 }
 
+/** Whether the server's record already holds a save's values, as it does when the save was applied but its answer never arrived. */
+function holdsValuesOf(entry: OutboxEntry, current: Measurement): boolean {
+  const { jointPain, notes, ...values } = measurementFromEntry(entry, current)
+  const joints = Object.entries(jointPain)
+
+  return (
+    Object.entries(values).every(
+      ([field, value]) => current[field as keyof typeof values] === value,
+    ) &&
+    (notes === null ? null : normalizeNotes(notes)) === current.notes &&
+    joints.length === Object.keys(current.jointPain).length &&
+    joints.every(
+      ([joint, level]) => current.jointPain[joint as JointKey] === level,
+    )
+  )
+}
+
 async function sendOne(
   entry: OutboxEntry,
   gateway: SyncGateway,
@@ -56,6 +79,10 @@ async function sendOne(
     }
 
     if (conflicts(entry, current)) {
+      if (entry.op === "put" && current && holdsValuesOf(entry, current)) {
+        return { kind: "sent", measurement: current }
+      }
+
       return { failure: "conflict", kind: "failed" }
     }
 

@@ -15,8 +15,25 @@ import {
 } from "../../apps/web/src/lib/outbox-sync"
 import type { Measurement } from "../../contracts/measurements"
 
-const record = (updatedAt: string, id = "m1"): Measurement =>
-  ({ date: "2026-06-10", id, updatedAt, weightKg: 80 }) as Measurement
+const record = (updatedAt: string, id = "m1"): Measurement => ({
+  alcohol: null,
+  bodyFatPercentage: null,
+  createdAt: "t0",
+  date: "2026-06-10",
+  disposition: null,
+  energy: null,
+  id,
+  jointPain: {},
+  musclePercentage: null,
+  notes: null,
+  offProtocol: null,
+  restingMetabolismKcal: null,
+  sick: null,
+  sleepHours: null,
+  updatedAt,
+  waistCm: null,
+  weightKg: 80,
+})
 
 const apiError = (error: AppError) => new ApiError(error.toJSON())
 
@@ -76,7 +93,7 @@ describe("outbox sync", () => {
     await outbox.queueSave(
       "u1",
       "2026-06-10",
-      { weightKg: 80 },
+      { weightKg: 81 },
       {
         id: "m1",
         updatedAt: "t1",
@@ -87,14 +104,55 @@ describe("outbox sync", () => {
     expect(gateway.save).not.toHaveBeenCalled()
     expect(entryOf("2026-06-10")).toMatchObject({
       failure: "conflict",
-      input: { weightKg: 80 },
+      input: { weightKg: 81 },
       status: "failed",
     })
   })
 
+  it("counts a save as sent when the changed server record already holds its values", async () => {
+    const applied: Measurement = {
+      alcohol: null,
+      bodyFatPercentage: 20.5,
+      createdAt: "t0",
+      date: "2026-06-10",
+      disposition: null,
+      energy: null,
+      id: "m1",
+      jointPain: { kneeLeft: 2 },
+      musclePercentage: null,
+      notes: "after run",
+      offProtocol: true,
+      restingMetabolismKcal: null,
+      sick: null,
+      sleepHours: null,
+      updatedAt: "t2",
+      waistCm: null,
+      weightKg: 80,
+    }
+
+    gateway.read.mockResolvedValue(applied)
+    await outbox.queueSave(
+      "u1",
+      "2026-06-10",
+      {
+        bodyFatPercentage: 20.5,
+        jointPain: { kneeLeft: 2, neck: null },
+        notes: " after run ",
+        offProtocol: true,
+        sick: false,
+        weightKg: 80,
+      },
+      { id: "m1", updatedAt: "t1" },
+    )
+
+    expect(await sync("u1")).toBe("done")
+    expect(gateway.save).not.toHaveBeenCalled()
+    expect(outbox.getSnapshot()).toEqual([])
+  })
+
   it("fails the entry as a conflict when a record exists where the entry knew of none", async () => {
     gateway.read.mockResolvedValue(record("t1"))
-    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 81 }, null)
 
     await sync("u1")
 
