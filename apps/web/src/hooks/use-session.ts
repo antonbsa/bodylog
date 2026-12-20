@@ -5,7 +5,7 @@ import {
   logout as logoutRequest,
   updateProfile,
 } from "@/api/auth"
-import { outbox } from "@/api/outbox"
+import { outbox } from "@/api/outbox-store"
 import { queryPersister } from "@/api/persist"
 import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { getTimeZoneToSync } from "@/lib/time-zone-sync"

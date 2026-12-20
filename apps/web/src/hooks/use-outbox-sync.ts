@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
-import { syncOutbox } from "@/api/outbox"
+import { syncOutbox } from "@/api/outbox-store"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useSessionUser } from "@/hooks/use-session-user"
 

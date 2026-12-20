@@ -29,7 +29,7 @@ import {
   overlayRecentRecords,
   overlayTrendPoints,
 } from "@/lib/outbox-overlay"
-import { queueDelete, queueSave, shouldQueueWrite } from "@/api/outbox"
+import { queueDelete, queueSave, shouldQueueWrite } from "@/api/outbox-store"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { getTrends } from "@/api/trends"
 import {

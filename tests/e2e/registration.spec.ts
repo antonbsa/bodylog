@@ -746,23 +746,118 @@ test("a failed save keeps the values and shows a persistent failure toast", asyn
   await expect(toast).toHaveCount(0)
 })
 
-test("saving offline fails at once with the error toast instead of staying busy", async ({
+/** Fails every API call but the session check with a network error while `net.offline` holds; registered after `mockApi`, so it runs first. */
+async function simulateNetwork(page: Page) {
+  const net = { offline: false }
+
+  await page.route("**/api/**", (route) =>
+    net.offline && !route.request().url().endsWith("/api/auth/session")
+      ? route.abort("internetdisconnected")
+      : route.fallback(),
+  )
+
+  return net
+}
+
+test("saving offline queues the change and sends it on reconnect", async ({
   context,
   page,
 }) => {
-  await mockApi(page)
+  const state = await mockApi(page)
+  const net = await simulateNetwork(page)
+
   await openEntry(page, "2026-06-10")
   await field(page, "Weight").pressSequentially("725")
   await context.setOffline(true)
-  // Mocked routes answer even offline, so the write fails the way a real offline fetch does.
-  await page.route("**/api/measurements/by-date/**", (route) =>
-    route.abort("internetdisconnected"),
-  )
+  net.offline = true
   await page.getByRole("button", { name: "Save" }).click()
 
-  await expect(page.getByRole("alert")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled()
-  await expect(page).toHaveURL(/\/entry/)
+  await expect(
+    page.locator("[data-slot=toast]").getByText(/saved on this device/),
+  ).toBeVisible()
+  await expect(page).toHaveURL("/")
+  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+  expect(state.puts).toEqual([])
+
+  await context.setOffline(false)
+  net.offline = false
+
+  await expect.poll(() => state.puts.length).toBe(1)
+  expect(state.puts[0]).toMatchObject({
+    body: { weightKg: 72.5 },
+    date: "2026-06-10",
+  })
+  await expect(page.getByText("1 change waiting to sync")).toHaveCount(0)
+})
+
+test("two offline saves of a date leave one queued write", async ({ page }) => {
+  const state = await mockApi(page)
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-10")
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Weight")).toHaveValue("72.5")
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("731")
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+
+  net.offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+
+  await expect.poll(() => state.puts.length).toBe(1)
+  expect(state.puts[0].body).toMatchObject({ weightKg: 73.1 })
+})
+
+test("a record that changed on the server is not overwritten by a queued save", async ({
+  page,
+}) => {
+  const records = [existingMeasurement]
+  const state = await mockApi(page, { records })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, EXISTING_DATE)
+  net.offline = true
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("700")
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect(page.getByText("1 change waiting to sync")).toBeVisible()
+
+  records[0] = { ...records[0], updatedAt: "2026-06-11T09:00:00.000Z" }
+  net.offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+
+  await expect(page.getByText(/the record changed elsewhere/)).toBeVisible()
+  expect(state.puts).toEqual([])
+
+  await page.getByRole("button", { name: "Discard" }).click()
+  await expect(page.locator("[data-slot=failed-change]")).toHaveCount(0)
+})
+
+test("entry on a date with nothing cached opens blank offline and queues the save", async ({
+  page,
+}) => {
+  const state = await mockApi(page)
+  const net = await simulateNetwork(page)
+
+  net.offline = true
+  await openEntry(page, "2026-06-10")
+
+  await expect(page.locator("[data-slot=may-already-exist]")).toBeVisible()
+  await expect(field(page, "Weight")).toHaveValue("")
+
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+
+  await expect(
+    page.locator("[data-slot=toast]").getByText(/saved on this device/),
+  ).toBeVisible()
+  expect(state.puts).toEqual([])
 })
 
 test("cancel without changes leaves immediately", async ({ page }) => {

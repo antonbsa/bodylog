@@ -4,7 +4,7 @@ import { BrowserRouter } from "react-router"
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 
 import { App } from "@/app"
-import { outbox } from "@/api/outbox"
+import { outbox } from "@/api/outbox-store"
 import { persistOptions } from "@/api/persist"
 import { createQueryClient } from "@/api/query-client"
 import { queryKeys } from "@/api/query-keys"

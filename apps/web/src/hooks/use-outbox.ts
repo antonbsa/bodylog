@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react"
 
-import { outbox } from "@/api/outbox"
+import { outbox } from "@/api/outbox-store"
 import { useSessionUser } from "@/hooks/use-session-user"
 import type { OutboxEntry } from "@/lib/outbox"
 

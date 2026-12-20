@@ -4,7 +4,7 @@ import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle"
 import { useLocation } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
 
-import { outbox, retryFailedChange } from "@/api/outbox"
+import { outbox, retryFailedChange } from "@/api/outbox-store"
 import { Button } from "@/components/busy-button"
 import { useLanguage } from "@/hooks/use-language"
 import { useOnlineStatus } from "@/hooks/use-online-status"
