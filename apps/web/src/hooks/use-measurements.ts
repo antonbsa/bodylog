@@ -34,7 +34,6 @@ import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { getTrends } from "@/api/trends"
 import {
   getMonthRange,
-  getTodayIsoDate,
   isPastOrTodayIsoDate,
   parseIsoDate,
 } from "@/lib/date-format"
@@ -227,7 +226,7 @@ export function useSevenDayRecords(today: string) {
 
   return useQuery({
     queryFn: () => listMeasurements({ limit: 7, to: today }),
-    queryKey: queryKeys.sevenDays(today),
+    queryKey: queryKeys.sevenDays,
     select,
   })
 }
@@ -269,12 +268,10 @@ export function useTrends() {
 
 /** Awaits fresh data for what Home reads, so it never mounts on pre-write cache; failed refetches don't throw. */
 async function refreshHomeData(queryClient: QueryClient) {
-  const today = getTodayIsoDate()
-
   // Invalidation refetches only active queries; Home's queries are inactive while Entry is open.
   await Promise.all([
     invalidateMeasurementData(queryClient),
-    ...[queryKeys.dashboard, queryKeys.sevenDays(today)].map((queryKey) =>
+    ...[queryKeys.dashboard, queryKeys.sevenDays].map((queryKey) =>
       queryClient.refetchQueries({ exact: true, queryKey, type: "inactive" }),
     ),
   ])

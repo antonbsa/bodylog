@@ -40,7 +40,7 @@ describe("persisted query keys", () => {
     ["API tokens", queryKeys.apiTokens],
     ["goal", queryKeys.goal],
     ["goal at a start date", queryKeys.goalAtStart("2026-06-01")],
-    ["seven days", queryKeys.sevenDays("2026-06-10")],
+    ["seven days", queryKeys.sevenDays],
     ["history weeks", queryKeys.historyWeeks],
     ["trends", queryKeys.trends],
     ["measurement by date", queryKeys.measurementByDate("2026-06-10")],
@@ -163,5 +163,25 @@ describe("persisted cache", () => {
     })
 
     expect(target.getQueryData(queryKeys.dashboard)).toEqual({ week: 1 })
+  })
+
+  it("serves the 7-day records stored on one day to a cold open on the next", async () => {
+    const records = [{ date: "2026-06-10" }]
+    const source = new QueryClient()
+
+    source.setQueryData(queryKeys.sevenDays, records)
+
+    const persister = await save(source)
+    const target = new QueryClient()
+
+    await persistQueryClientRestore({
+      buster: PERSIST_FORMAT_VERSION,
+      maxAge: persistOptions.maxAge,
+      persister,
+      queryClient: target,
+    })
+
+    // Home reads the same key on June 11, so its overview has data offline.
+    expect(target.getQueryData(queryKeys.sevenDays)).toEqual(records)
   })
 })
