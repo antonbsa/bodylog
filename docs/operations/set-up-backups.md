@@ -36,9 +36,9 @@ The run succeeds, its job summary names the uploaded `bodylog-prod-<UTC timestam
 
 ## When It Fails
 
-| Symptom                                                                          | Cause                                                         | Fix                                                                            |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| The run fails early naming missing secrets or variables                          | A `B2_*` secret or variable isn't set                         | Add the one it names (step 7).                                                 |
-| The run fails saying `age-recipient.txt` has no `age1...` public key             | Step 2 wasn't committed                                       | Commit the public key.                                                         |
+| Symptom                                                                          | Cause                                                         | Fix                                                                                |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| The run fails early naming missing secrets or variables                          | A `B2_*` secret or variable isn't set                         | Add the one it names (step 7).                                                     |
+| The run fails saying `age-recipient.txt` has no `age1...` public key             | Step 2 wasn't committed                                       | Commit the public key.                                                             |
 | The import verification fails because `measurements` or `d1_migrations` is empty | The export is empty or broken                                 | Open the failed step's log; run `npx wrangler d1 export` by hand to see the error. |
-| The upload is refused with `403`                                                 | A daily cap is hit, or the application key lacks write access | Check **Caps & Alerts** and the key's bucket and access type.                  |
+| The upload is refused with `403`                                                 | A daily cap is hit, or the application key lacks write access | Check **Caps & Alerts** and the key's bucket and access type.                      |
