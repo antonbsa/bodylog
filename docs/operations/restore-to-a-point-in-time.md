@@ -25,7 +25,7 @@ Use this page for a bad write or a bad migration in production when the damage i
    cat keep-credentials.sql
    ```
 
-   The file has two `DELETE` lines, each listing the ids that exist now.
+   The file has two `DELETE` lines, each listing the ids that exist now. An empty list is valid SQL and deletes every row of that table.
 
 3. Restore. **Destructive:** this rewrites the production database in place.
 

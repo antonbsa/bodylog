@@ -31,7 +31,7 @@ Use this page after a production release applied a migration that damaged data o
 npx wrangler d1 execute DB --env production --remote --command "SELECT COUNT(*) AS count, MAX(date) AS latest FROM measurements"
 ```
 
-The count and latest date match the state before the bad release, and the app signs in and shows History.
+The count and latest date match the state before the bad release, and the app signs in and shows History. A personal token revoked after the bookmark answers `401` on `/api/collector/measurements`.
 
 ## When It Fails
 
