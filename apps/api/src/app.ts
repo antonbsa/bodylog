@@ -19,6 +19,7 @@ import { measurementRoutes } from "./features/measurements/routes"
 import { trendsRoutes } from "./features/trends/routes"
 import { pushRoutes, pushSubscriptionRoutes } from "./features/push/routes"
 import { waterRoutes } from "./features/water/routes"
+import { describeError } from "./db/describe-error"
 import { requireSession } from "./http/require-session"
 import type { OkResponse, SerializedAppError } from "../../../contracts/http"
 import type { AppEnv } from "./types"
@@ -31,10 +32,9 @@ export const handleAppError: ErrorHandler<AppEnv> = (error, c) => {
   }
 
   console.error({
-    message: error.message,
+    error: describeError(error),
     method: c.req.method,
     path: c.req.path,
-    stack: error.stack,
   })
 
   const appError = new InternalServerError({ cause: error })
