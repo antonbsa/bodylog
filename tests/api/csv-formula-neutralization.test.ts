@@ -37,16 +37,8 @@ function measurementWithNotes(notes: string): Measurement {
   }
 }
 
-function exportedNotesCell(notes: string): string {
-  const csv = serializeMeasurementsCsv([measurementWithNotes(notes)])
-  const header = csv.split("\n")[0] as string
-  const notesIndex = header.split(",").indexOf("notes")
-
-  // Notes sit before the two timestamp columns, which never hold a comma.
-  return csv
-    .slice(header.length + 1)
-    .split(",")
-    .slice(notesIndex)[0] as string
+function exportedRow(notes: string): string {
+  return serializeMeasurementsCsv([measurementWithNotes(notes)])
 }
 
 function importedNotes(csv: string): string | null | undefined {
@@ -58,18 +50,28 @@ function importedNotes(csv: string): string | null | undefined {
 }
 
 describe("spreadsheet formula neutralization", () => {
-  it.each(["=1+1", "+1", "-1", "@SUM(A1)", "\tx", "\rx"])(
-    "exports a note starting with %j as literal text",
-    (notes) => {
-      const cell = exportedNotesCell(notes).replace(/^"/, "")
-
-      expect(cell.startsWith("'")).toBe(true)
-    },
-  )
+  it.each([
+    ["=1+1", ",'=1+1,"],
+    ["+1", ",'+1,"],
+    ["-1", ",'-1,"],
+    ["@SUM(A1)", ",'@SUM(A1),"],
+    ["\tx", ",'\tx,"],
+    ["\rx", ',"\'\rx",'],
+  ])("exports a note starting with %j as literal text", (notes, cell) => {
+    expect(exportedRow(notes)).toContain(cell)
+  })
 
   it("leaves ordinary notes untouched", () => {
-    expect(exportedNotesCell("slept badly")).toBe("slept badly")
-    expect(exportedNotesCell("a=b")).toBe("a=b")
+    expect(exportedRow("slept badly")).toContain(",slept badly,")
+    expect(exportedRow("a=b")).toContain(",a=b,")
+  })
+
+  it("does not touch negative numbers", () => {
+    const row = serializeMeasurementsCsv([
+      { ...measurementWithNotes("x"), waistCm: -1 },
+    ])
+
+    expect(row).toContain(",-1,")
   })
 
   it.each([
@@ -81,8 +83,6 @@ describe("spreadsheet formula neutralization", () => {
     "''@x",
     "'plain",
   ])("keeps the note %j unchanged through export and import", (notes) => {
-    const csv = serializeMeasurementsCsv([measurementWithNotes(notes)])
-
-    expect(importedNotes(csv)).toBe(notes)
+    expect(importedNotes(exportedRow(notes))).toBe(notes)
   })
 })

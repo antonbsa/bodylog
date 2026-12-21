@@ -44,7 +44,8 @@ function formatCsvCell(value: boolean | number | string | null): string {
     return value ? "1" : ""
   }
 
-  const text = neutralizeFormula(String(value))
+  const text =
+    typeof value === "string" ? neutralizeFormula(value) : String(value)
 
   if (!/[",\n\r]/.test(text)) {
     return text
