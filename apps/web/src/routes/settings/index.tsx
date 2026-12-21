@@ -96,13 +96,16 @@ export function SettingsScreen() {
 
   function handleSaveHeight(heightCm: number) {
     saveHeight.mutate(heightCm, {
-      onError: (error) =>
-        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
         setIsHeightDialogOpen(false)
         toast.showSuccess(t("settings.height.saved"))
       },
     })
+  }
+
+  function openHeightDialog() {
+    saveHeight.reset()
+    setIsHeightDialogOpen(true)
   }
 
   function handleHeightDialogOpenChange(open: boolean) {
@@ -230,7 +233,7 @@ export function SettingsScreen() {
         <button
           className={settingsRowClass}
           disabled={user === null}
-          onClick={() => setIsHeightDialogOpen(true)}
+          onClick={openHeightDialog}
           type="button"
         >
           <SettingsRowText
@@ -335,6 +338,11 @@ export function SettingsScreen() {
       </Card>
 
       <HeightDialog
+        error={
+          saveHeight.isError
+            ? formatApiErrorMessage(language, saveHeight.error)
+            : ""
+        }
         heightCm={user?.heightCm ?? null}
         isSaving={isSavingHeight}
         lengthUnit={units.length}

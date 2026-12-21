@@ -212,3 +212,43 @@ test("a new deploy waits for a form's unsaved edits before reloading", async ({
 
   await expect.poll(() => reloadedSinceDeploy(page)).toBe(true)
 })
+
+test("a new deploy waits while a new API token is on screen", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await page.route("**/api/tokens", (route) =>
+    route.fulfill({
+      body: JSON.stringify(
+        route.request().method() === "POST"
+          ? {
+              createdAt: "2026-06-12T10:00:00.000Z",
+              id: "t1",
+              lastFour: "wxyz",
+              lastUsedAt: null,
+              name: "Agent",
+              token: "blt_secret_wxyz",
+            }
+          : { items: [] },
+      ),
+      contentType: "application/json",
+    }),
+  )
+  await openControlled(page, "/settings")
+
+  await page.getByRole("button", { name: "Create token" }).click()
+  const dialog = page.getByRole("dialog")
+
+  await dialog.getByRole("textbox").fill("Agent")
+  await dialog.getByRole("button", { name: "Create token" }).click()
+  await expect(dialog.getByRole("textbox")).toHaveValue("blt_secret_wxyz")
+  await announceNewDeploy(page)
+  await page.waitForTimeout(1000)
+
+  expect(await reloadedSinceDeploy(page)).toBe(false)
+  await expect(dialog.getByRole("textbox")).toHaveValue("blt_secret_wxyz")
+
+  await dialog.getByRole("button", { name: "Done" }).click()
+
+  await expect.poll(() => reloadedSinceDeploy(page)).toBe(true)
+})

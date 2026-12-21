@@ -270,6 +270,35 @@ test("the time saves from its dialog and survives turning the switch off and on"
   ])
 })
 
+test("a refused time shows the reason in the dialog, which stays open", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+  await mockApi(page, "08:15")
+  await page.route("**/api/me", (route) =>
+    json(
+      route,
+      {
+        action: "",
+        code: "INVALID_WATER_WINDOW",
+        message: "",
+        name: "ValidationError",
+        statusCode: 400,
+      },
+      400,
+    ),
+  )
+  await page.goto("/settings")
+  await timeRow(page).click()
+  await timeDialog(page).getByLabel("Horário").fill("22:00")
+  await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
+
+  await expect(timeDialog(page).getByRole("alert")).toContainText(
+    "O horário de parar deve ser depois do horário do lembrete.",
+  )
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+})
+
 test("opening Settings with a subscription shows it on and sends it again silently", async ({
   page,
 }) => {
@@ -425,4 +454,20 @@ test("cancelling the time dialog keeps the stored time and saves nothing", async
   await expect(timeDialog(page)).toBeHidden()
   await expect(timeRow(page)).toContainText("07:00")
   expect(calls.patches).toEqual([])
+})
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test("the time opens as a sheet without focusing its field, so the picker waits for a tap", async ({
+    page,
+  }) => {
+    await stubPush(page, { existingSubscription: true, permission: "granted" })
+    await mockApi(page, "08:15")
+    await page.goto("/settings")
+    await timeRow(page).click()
+
+    await expect(timeDialog(page)).toHaveAttribute("data-layout", "sheet")
+    await expect(timeDialog(page).getByLabel("Horário")).not.toBeFocused()
+  })
 })

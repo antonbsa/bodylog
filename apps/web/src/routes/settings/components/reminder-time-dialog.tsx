@@ -1,18 +1,19 @@
 import { useState, type SubmitEvent } from "react"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  FormSheet,
+  FormSheetClose,
+  FormSheetContent,
+  FormSheetForm,
+  FormSheetLayout,
+  FormSheetSubmit,
+} from "@/components/ui/form-sheet"
 import { isReminderTime } from "@domain/reminder"
-import { Button } from "@/components/busy-button"
 import { useLanguage } from "@/hooks/use-language"
 import { TimePicker } from "@/routes/settings/components/time-picker"
 
 type ReminderTimeDialogProps = {
+  /** The API's refusal of the last save, shown next to the field. */
+  error: string
   isSaving: boolean
   onOpenChange: (open: boolean) => void
   onSave: (reminderTime: string) => void
@@ -23,35 +24,21 @@ type ReminderTimeDialogProps = {
 
 /** Edits the reminder time; mounted only while open, so each opening starts from the stored value. */
 export function ReminderTimeDialog({
-  isSaving,
   onOpenChange,
-  onSave,
   open,
-  reminderTime,
-  timeZone,
+  ...form
 }: ReminderTimeDialogProps) {
-  const { t } = useLanguage()
-
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>{t("settings.reminder.timeTitle")}</DialogTitle>
-        </DialogHeader>
-        {open ? (
-          <ReminderTimeForm
-            isSaving={isSaving}
-            onSave={onSave}
-            reminderTime={reminderTime}
-            timeZone={timeZone}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <FormSheet onOpenChange={onOpenChange} open={open}>
+      <FormSheetContent aria-describedby={undefined}>
+        <ReminderTimeForm {...form} />
+      </FormSheetContent>
+    </FormSheet>
   )
 }
 
 function ReminderTimeForm({
+  error,
   isSaving,
   onSave,
   reminderTime,
@@ -70,30 +57,33 @@ function ReminderTimeForm({
   }
 
   return (
-    <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
-      <TimePicker
-        hint={t("settings.reminder.timeZone", { timeZone })}
-        id="field-reminder-time"
-        label={t("settings.reminder.time")}
-        onChange={setTime}
-        value={time}
-      />
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button disabled={isSaving} type="button" variant="secondary">
+    <FormSheetForm onSubmit={handleSubmit}>
+      <FormSheetLayout
+        action={
+          <FormSheetSubmit
+            busy={isSaving}
+            busyLabel={t("common.saving")}
+            disabled={isSaving || !isValid}
+          >
+            {t("common.save")}
+          </FormSheetSubmit>
+        }
+        cancel={
+          <FormSheetClose disabled={isSaving}>
             {t("common.cancel")}
-          </Button>
-        </DialogClose>
-        <Button
-          busy={isSaving}
-          busyLabel={t("common.saving")}
-          disabled={isSaving || !isValid}
-          type="submit"
-          variant="primary"
-        >
-          {t("common.save")}
-        </Button>
-      </DialogFooter>
-    </form>
+          </FormSheetClose>
+        }
+        title={t("settings.reminder.timeTitle")}
+      >
+        <TimePicker
+          error={error}
+          hint={t("settings.reminder.timeZone", { timeZone })}
+          id="field-reminder-time"
+          label={t("settings.reminder.time")}
+          onChange={setTime}
+          value={time}
+        />
+      </FormSheetLayout>
+    </FormSheetForm>
   )
 }

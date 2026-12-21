@@ -881,6 +881,22 @@ test("an out-of-range height shows the limits and sends nothing", async ({
   expect(updates).toEqual([])
 })
 
+test("a height that fails to save shows the error in the dialog, which stays open", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { heightCm: 180 })
+  await page.route("**/api/me", (route) => json(route, {}, 500))
+  await page.goto("/settings")
+  await heightRow(page).click()
+  await heightDialog(page).getByRole("button", { name: "Salvar" }).click()
+
+  await expect(heightDialog(page).getByRole("alert")).toContainText(
+    "Não foi possível salvar o perfil.",
+  )
+  await expect(toast(page)).toHaveCount(0)
+})
+
 test("app start sends the device zone when it differs from the stored one", async ({
   page,
 }) => {

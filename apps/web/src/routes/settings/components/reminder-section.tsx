@@ -37,14 +37,17 @@ export function ReminderSection() {
     saveTime.mutate(
       { reminderTime },
       {
-        onError: (error) =>
-          toast.showError(formatApiErrorMessage(language, error)),
         onSuccess: () => {
           setIsTimeDialogOpen(false)
           toast.showSuccess(t("settings.reminder.timeSaved"))
         },
       },
     )
+  }
+
+  function openTimeDialog() {
+    saveTime.reset()
+    setIsTimeDialogOpen(true)
   }
 
   function handleTimeDialogOpenChange(open: boolean) {
@@ -92,7 +95,7 @@ export function ReminderSection() {
             <CollapsibleContent>
               <button
                 className={cn(settingsRowClass, "border-t border-border")}
-                onClick={() => setIsTimeDialogOpen(true)}
+                onClick={openTimeDialog}
                 type="button"
               >
                 <SettingsRowText
@@ -110,6 +113,11 @@ export function ReminderSection() {
         )}
       </SettingsSection>
       <ReminderTimeDialog
+        error={
+          saveTime.isError
+            ? formatApiErrorMessage(language, saveTime.error)
+            : ""
+        }
         isSaving={isSavingTime}
         onOpenChange={handleTimeDialogOpenChange}
         onSave={handleSaveTime}
