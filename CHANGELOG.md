@@ -21,6 +21,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - In an account that shows feet and inches, saving your height without changing it no longer shifts it by a centimeter.
 - A slow or unresponsive push service no longer delays other people's daily reminders.
 - Visible fields and the other screens of the tab bar always open at the top, instead of at the height you had scrolled the previous screen to.
+- Coming back to Settings from a screen you opened there, such as visible fields or the goal, returns you to where you were in the list.
 
 ### Changed
 

@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type SubmitEvent,
-} from "react"
+import { useRef, useState, type ReactNode, type SubmitEvent } from "react"
 import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
@@ -34,6 +28,7 @@ import type {
 import { Button } from "@/components/busy-button"
 import { LoadingText } from "@/components/loading-text"
 import { useGoal, useGoalAtStart, useSaveGoal } from "@/hooks/use-goal"
+import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
@@ -95,12 +90,7 @@ export function GoalScreen() {
   const { language, t } = useLanguage()
   const goalQuery = useGoal()
 
-  // Shares Entry's document scrolling and footer padding.
-  useEffect(() => {
-    document.documentElement.classList.add("reg-page")
-
-    return () => document.documentElement.classList.remove("reg-page")
-  }, [])
+  useDocumentScroll()
 
   if (goalQuery.isSuccess) {
     return (
