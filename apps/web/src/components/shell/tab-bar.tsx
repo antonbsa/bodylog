@@ -21,19 +21,24 @@ function Tab({
   end,
   icon: Icon,
   label,
+  onActiveClick,
   to,
 }: {
   end?: boolean
   icon: typeof House
   label: string
+  onActiveClick: () => void
   to: string
 }) {
   const { replace } = useTabNavigate()
+  // Not isActive, which also covers subscreens such as /settings/fields, where the tab navigates.
+  const isCurrentScreen = useLocation().pathname === to
 
   return (
     <NavLink
       className="flex min-h-control flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary"
       end={end}
+      onClick={isCurrentScreen ? onActiveClick : undefined}
       replace={replace}
       to={to}
     >
@@ -51,7 +56,7 @@ function Tab({
   )
 }
 
-export function TabBar() {
+export function TabBar({ onActiveTabClick }: { onActiveTabClick: () => void }) {
   const { t } = useLanguage()
   const { replace } = useTabNavigate()
   const { pathname } = useLocation()
@@ -94,8 +99,19 @@ export function TabBar() {
         aria-label={t("nav.main")}
         className="mx-auto grid max-w-form grid-cols-5 items-center px-safe-2 py-2"
       >
-        <Tab end icon={House} label={t("nav.home")} to="/" />
-        <Tab icon={List} label={t("nav.history")} to="/history" />
+        <Tab
+          end
+          icon={House}
+          label={t("nav.home")}
+          onActiveClick={onActiveTabClick}
+          to="/"
+        />
+        <Tab
+          icon={List}
+          label={t("nav.history")}
+          onActiveClick={onActiveTabClick}
+          to="/history"
+        />
         <NavLink
           aria-label={t(hasTodayRecord ? "nav.entry.edit" : "nav.entry.create")}
           className={cn(
@@ -114,8 +130,18 @@ export function TabBar() {
             <Plus aria-hidden="true" size={26} weight="bold" />
           )}
         </NavLink>
-        <Tab icon={ChartLineUp} label={t("nav.trends")} to="/trends" />
-        <Tab icon={GearSix} label={t("nav.settings")} to="/settings" />
+        <Tab
+          icon={ChartLineUp}
+          label={t("nav.trends")}
+          onActiveClick={onActiveTabClick}
+          to="/trends"
+        />
+        <Tab
+          icon={GearSix}
+          label={t("nav.settings")}
+          onActiveClick={onActiveTabClick}
+          to="/settings"
+        />
       </nav>
     </div>
   )

@@ -5,7 +5,7 @@ import { TabBar } from "@/components/shell/tab-bar"
 import { useTabScroll } from "@/hooks/use-tab-scroll"
 
 export function TabLayout() {
-  const scrollProps = useTabScroll()
+  const { scrollProps, scrollToTop } = useTabScroll()
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -18,7 +18,7 @@ export function TabLayout() {
           <Outlet />
         </div>
       </main>
-      <TabBar />
+      <TabBar onActiveTabClick={scrollToTop} />
     </div>
   )
 }

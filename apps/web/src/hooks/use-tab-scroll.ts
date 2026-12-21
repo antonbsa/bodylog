@@ -7,7 +7,7 @@ const SETTINGS_PATH = "/settings"
 let settingsScrollTop = 0
 
 /**
- * Props for the element every tab screen scrolls in: a screen opens at the top, except Settings,
+ * Scroll of the element every tab screen shares: a screen opens at the top, except Settings,
  * which returns to where it was until another tab is visited.
  */
 export function useTabScroll() {
@@ -31,5 +31,13 @@ export function useTabScroll() {
     }
   }
 
-  return { onScroll, ref }
+  function scrollToTop() {
+    const isReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+
+    ref.current?.scrollTo({ behavior: isReduced ? "auto" : "smooth", top: 0 })
+  }
+
+  return { scrollProps: { onScroll, ref }, scrollToTop }
 }
