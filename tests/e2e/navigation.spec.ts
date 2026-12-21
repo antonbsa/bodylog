@@ -170,6 +170,59 @@ test("navigates between tabs and focuses the new page title", async ({
   }
 })
 
+const tabScrollTop = (page: Page) =>
+  page.getByRole("main").evaluate((element) => element.scrollTop)
+
+/** Scrolls the tab content to its end on a screen short enough for every tab to overflow. */
+async function scrollToEnd(page: Page) {
+  // Retried, since the screen is too short to scroll until its content renders.
+  await expect
+    .poll(() =>
+      page.getByRole("main").evaluate((element) => {
+        element.scrollTo(0, element.scrollHeight)
+
+        return element.scrollTop
+      }),
+    )
+    .toBeGreaterThan(0)
+}
+
+test("Home opens at the top after Settings was scrolled to the end", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 300, width: 390 })
+  await mockApi(page)
+  await page.goto("/")
+  await scrollToEnd(page)
+  await mainNav(page).getByRole("link", { name: "Settings" }).click()
+  await expect(page).toHaveURL("/settings")
+  await scrollToEnd(page)
+  await mainNav(page).getByRole("link", { name: "Home" }).click()
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Home" }),
+  ).toBeInViewport()
+  expect(await tabScrollTop(page)).toBe(0)
+})
+
+for (const route of MAIN_ROUTES) {
+  test(`tapping the active ${route.tab} tab scrolls it to the top`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 200, width: 390 })
+    await mockApi(page)
+    await page.goto(route.path)
+    await expect(
+      page.getByRole("heading", { level: 1, name: route.heading }),
+    ).toBeVisible()
+    await scrollToEnd(page)
+    await mainNav(page).getByRole("link", { name: route.tab }).click()
+
+    await expect.poll(() => tabScrollTop(page)).toBe(0)
+    await expect(page).toHaveURL(route.path)
+  })
+}
+
 test("central button opens the registration route without the bar", async ({
   page,
 }) => {
