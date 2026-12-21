@@ -30,7 +30,13 @@ Use this page when the production database is deleted or the Cloudflare account 
    npx wrangler d1 execute DB --remote --env production --file=dump.sql
    ```
 
-5. **Clean up.** Delete `dump.sql`, the downloaded `.sql.age` file and the local key file.
+5. **Sign everyone out and revoke every token.** The dump is up to 24 hours old and nothing records what was revoked since, so a session or token revoked in that time works again. **Writes to production.** Owners sign in again and create their API tokens again in their agents.
+
+   ```sh
+   npx wrangler d1 execute DB --remote --env production --command "DELETE FROM sessions; DELETE FROM api_tokens"
+   ```
+
+6. **Clean up.** Delete `dump.sql`, the downloaded `.sql.age` file and the local key file.
 
 ## Check
 
@@ -38,7 +44,7 @@ Use this page when the production database is deleted or the Cloudflare account 
 npx wrangler d1 execute DB --env production --remote --command "SELECT COUNT(*) AS count, MAX(date) AS latest FROM measurements"
 ```
 
-The count and latest date match production at the dump's time. Then sign in and open History. The dump loses up to 24 hours: tell users, who can re-enter or re-import the gap.
+The count and latest date match production at the dump's time. Then sign in and open History; a token from before the restore answers `401`. The dump loses up to 24 hours: tell users, who can re-enter or re-import the gap.
 
 ## When It Fails
 

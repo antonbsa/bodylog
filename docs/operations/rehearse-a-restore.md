@@ -31,11 +31,18 @@ Use this page every few months, and after changing the backup process, to prove 
    npx wrangler d1 execute DB --remote --env preview --command "SELECT COUNT(*) AS count, MAX(date) AS latest FROM measurements"
    ```
 
-5. Delete `dump.sql`, the downloaded `.sql.age` file and the local key file.
+5. Reset preview again: run the command of step 2. The preview Worker is public on `workers.dev` and runs unreleased `main` code, so it must not keep every account's data, sessions and API tokens. The next preview deploy migrates the empty database again.
+6. Delete `dump.sql`, the downloaded `.sql.age` file and the local key file.
 
 ## Check
 
-The count and latest date match production at the dump's time. Note the date and result in the pull request that changes the backup process, or in a comment on the tracking issue for a routine rehearsal.
+Preview holds no tables. This lists none:
+
+```sh
+npx wrangler d1 execute DB --remote --env preview --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'sqlite_%'"
+```
+
+The step 4 count and latest date matched production at the dump's time. Note the date and result in the pull request that changes the backup process, or in a comment on the tracking issue for a routine rehearsal.
 
 ## When It Fails
 
