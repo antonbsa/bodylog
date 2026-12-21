@@ -157,6 +157,8 @@ The response is `200` with `content-type: text/markdown; charset=utf-8` and no e
 
 Every route outside `/api/auth/*`, `/api/health` and `/import-format.md` needs the `bodylog_session` cookie and answers a missing, unknown or expired session with the 401 above. A session lasts 30 days, is renewed (and its cookie re-sent) on a request in its last 7 days, and ends at most 180 days after sign-in.
 
+A write (`POST`, `PUT`, `PATCH`, `DELETE`) to a session route, and `POST /api/auth/logout`, answers 403 with a plain `Forbidden` body when it is form-encoded or `text/plain` (or has no `Content-Type`) and the browser marks it neither `Sec-Fetch-Site: same-origin` nor `Origin:` the app's own origin (Hono's `csrf` middleware). A JSON write needs a CORS preflight, which the API never grants, so it isn't checked. The session check runs first, so a write without a session still answers 401.
+
 ### GET /api/auth/github
 
 Starts the GitHub sign-in. Takes an optional `language` query parameter (`en`, `pt-BR` or `es`): the device language the web resolved, which a new account is created with. An absent or unknown value means `en`, and an existing account keeps its stored language. Sets a 10-minute `bodylog_github_oauth` cookie on `Path=/api/auth/github` holding the `state`, PKCE `code_verifier` and that language, then answers 302 to `https://github.com/login/oauth/authorize` with `client_id`, `redirect_uri` (`<origin>/api/auth/github/callback`), `scope=read:user user:email`, `state` and an `S256` `code_challenge`.

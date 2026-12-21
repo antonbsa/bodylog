@@ -6,7 +6,7 @@ import { renderImportFormat } from "../../apps/api/src/features/import-format/re
 import { GoalListResponse } from "../../contracts/goals"
 import { CollectorMeasurementsResponse } from "../../contracts/measurements"
 import { readBody } from "./contracts"
-import { createTestEnv } from "./test-env"
+import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
 type ToolResult<T = CollectorMeasurementsResponse> = {
   content: { text: string; type: string }[]
@@ -418,7 +418,10 @@ describe("POST /mcp", () => {
 
     await app.request(
       `/api/tokens/${anaToken.item.id}`,
-      { headers: { cookie: anaCookie }, method: "DELETE" },
+      {
+        headers: { cookie: anaCookie, origin: TEST_ORIGIN },
+        method: "DELETE",
+      },
       env,
     )
 

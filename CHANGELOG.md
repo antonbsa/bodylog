@@ -16,6 +16,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ### Fixed
 
+- Another page on the same domain can no longer import, change or delete your data, or sign you out, through your signed-in session.
 - A note starting with `=`, `+`, `-` or `@` no longer runs as a formula when you open the CSV export in a spreadsheet, and it still imports back unchanged.
 - In an account that shows feet and inches, saving your height without changing it no longer shifts it by a centimeter.
 - A slow or unresponsive push service no longer delays other people's daily reminders.

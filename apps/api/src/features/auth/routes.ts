@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import { csrf } from "hono/csrf"
 
 import type { OkResponse } from "../../../../../contracts/http"
 import type { SessionResponse } from "../../../../../contracts/auth"
@@ -21,7 +22,7 @@ authRoutes.get("/session", requireSession, async (c) => {
   return c.json({ user: c.get("user") } satisfies SessionResponse)
 })
 
-authRoutes.post("/logout", async (c) => {
+authRoutes.post("/logout", csrf(), async (c) => {
   await endSession(c)
 
   return c.json({ ok: true } satisfies OkResponse)

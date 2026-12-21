@@ -1,4 +1,6 @@
 import { type ErrorHandler, Hono, type NotFoundHandler } from "hono"
+import { csrf } from "hono/csrf"
+import { HTTPException } from "hono/http-exception"
 
 import {
   AppError,
@@ -29,6 +31,11 @@ export const app = new Hono<AppEnv>()
 export const handleAppError: ErrorHandler<AppEnv> = (error, c) => {
   if (error instanceof AppError) {
     return c.json(error.toJSON(), error.statusCode)
+  }
+
+  // csrf() rejects with an HTTPException that already carries the 403 response.
+  if (error instanceof HTTPException) {
+    return error.getResponse()
   }
 
   console.error({
@@ -71,6 +78,7 @@ app.route("/api/auth", authRoutes)
 
 app.route("/api/collector", collectorRoutes)
 
+// csrf() answers 403 to a write whose Sec-Fetch-Site/Origin is not this origin; it only inspects form-encoded and text/plain bodies, the ones a cross-site page can send without a preflight.
 // Guarding each prefix rather than /api/* keeps unknown /api paths a 404 instead of a 401.
 const protectedApi = new Hono<AppEnv>()
 
@@ -89,7 +97,7 @@ for (const [prefix, routes] of [
   ["/tokens", apiTokenRoutes],
   ["/water", waterRoutes],
 ] as const) {
-  protectedApi.use(`${prefix}/*`, requireSession)
+  protectedApi.use(`${prefix}/*`, requireSession, csrf())
   protectedApi.route(prefix, routes)
 }
 

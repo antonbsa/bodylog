@@ -4,7 +4,7 @@ import { app } from "../../apps/api/src/app"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
 import { type ResponseRoute, readBody } from "./contracts"
-import { createTestEnv } from "./test-env"
+import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const NOW = new Date("2026-06-10T12:00:00.000Z")
@@ -200,7 +200,7 @@ describe("auth logout", () => {
     const cookie = await signIn()
     const response = await app.request(
       "/api/auth/logout",
-      { headers: { cookie }, method: "POST" },
+      { headers: { cookie, origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
 
@@ -223,7 +223,7 @@ describe("auth logout", () => {
     const { env } = createTestEnv()
     const response = await app.request(
       "/api/auth/logout",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
 
@@ -257,12 +257,12 @@ describe("dev login", () => {
     const { env, sqlite } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const first = await app.request(
       "/api/auth/dev-login",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
     const second = await app.request(
       "/api/auth/dev-login",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
     const firstBody = await readBody(first, "POST /api/auth/dev-login", 200)
@@ -314,7 +314,7 @@ describe("dev login", () => {
     const { env, sqlite } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const first = await app.request(
       "/api/auth/dev-login",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
     const oldCookie = `${SESSION_COOKIE_NAME}=${sessionCookieFrom(first)}`
@@ -341,7 +341,7 @@ describe("dev login", () => {
     const { env, sqlite } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const response = await app.request(
       "/api/auth/dev-login",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
     const sessionId = sessionCookieFrom(response)
@@ -390,7 +390,7 @@ describe("sign-in language", () => {
   ) {
     const response = await app.request(
       `/api/auth/dev-login${query}`,
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
 
@@ -424,7 +424,7 @@ describe("session cookie attributes", () => {
     const { env } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const response = await app.request(
       "https://bodylog.example/api/auth/dev-login",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
     const setCookie = response.headers.get("set-cookie")
@@ -439,7 +439,7 @@ describe("session cookie attributes", () => {
     const { env } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const response = await app.request(
       "http://localhost:8787/api/auth/dev-login",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
 
