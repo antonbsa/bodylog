@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { app } from "../../apps/api/src/app"
 import type { Goal, GoalListResponse } from "../../contracts/goals"
 import { readBody } from "./contracts"
-import { createTestEnv } from "./test-env"
+import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
 const TODAY = "2026-06-10"
 
@@ -15,7 +15,7 @@ function setup() {
   const request = (cookie: string, path: string, init: RequestInit = {}) =>
     app.request(
       path,
-      { ...init, headers: { ...init.headers, cookie } },
+      { ...init, headers: { ...init.headers, cookie, origin: TEST_ORIGIN } },
       testEnv.env,
     )
   const putGoal = (cookie: string, body: unknown) =>

@@ -4,7 +4,7 @@ import { app } from "../../apps/api/src/app"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
 import { type ResponseRoute, readBody } from "./contracts"
-import { createTestEnv } from "./test-env"
+import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const NOW = new Date("2026-06-10T12:00:00.000Z")
@@ -200,7 +200,7 @@ describe("auth logout", () => {
     const cookie = await signIn()
     const response = await app.request(
       "/api/auth/logout",
-      { headers: { cookie }, method: "POST" },
+      { headers: { cookie, origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
 
@@ -223,7 +223,7 @@ describe("auth logout", () => {
     const { env } = createTestEnv()
     const response = await app.request(
       "/api/auth/logout",
-      { method: "POST" },
+      { headers: { origin: TEST_ORIGIN }, method: "POST" },
       env,
     )
 

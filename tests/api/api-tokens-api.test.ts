@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { readBody } from "./contracts"
-import { createTestEnv } from "./test-env"
+import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
 function setup() {
   const testEnv = createTestEnv()
@@ -14,7 +14,12 @@ function setup() {
     headers: Record<string, string>,
     path: string,
     init: RequestInit = {},
-  ) => app.request(path, { ...init, headers }, testEnv.env)
+  ) =>
+    app.request(
+      path,
+      { ...init, headers: { ...headers, origin: TEST_ORIGIN } },
+      testEnv.env,
+    )
 
   const create = (cookie: string, name: unknown) =>
     request({ cookie, "content-type": "application/json" }, "/api/tokens", {

@@ -170,6 +170,9 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
   }
 }
 
+/** The origin `app.request` resolves relative paths against; the app's own writes carry it, as a browser sends it. */
+export const TEST_ORIGIN = "http://localhost"
+
 export const SIGNED_IN_USER_ID = "user-a"
 /** The cookie header every `createSignedInEnv` env accepts, since each one stores the same fixed session id. */
 export const SIGNED_IN_COOKIE = `${SESSION_COOKIE_NAME}=test-session`

@@ -1,4 +1,6 @@
 import { type ErrorHandler, Hono, type NotFoundHandler } from "hono"
+import { csrf } from "hono/csrf"
+import { HTTPException } from "hono/http-exception"
 
 import {
   AppError,
@@ -29,6 +31,11 @@ export const app = new Hono<AppEnv>()
 export const handleAppError: ErrorHandler<AppEnv> = (error, c) => {
   if (error instanceof AppError) {
     return c.json(error.toJSON(), error.statusCode)
+  }
+
+  // csrf() throws an HTTPException that already carries its 403 response.
+  if (error instanceof HTTPException) {
+    return error.getResponse()
   }
 
   console.error({
@@ -89,7 +96,8 @@ for (const [prefix, routes] of [
   ["/tokens", apiTokenRoutes],
   ["/water", waterRoutes],
 ] as const) {
-  protectedApi.use(`${prefix}/*`, requireSession)
+  // csrf() only inspects form-encoded and text/plain bodies, the ones a cross-site page can send without a preflight.
+  protectedApi.use(`${prefix}/*`, requireSession, csrf())
   protectedApi.route(prefix, routes)
 }
 

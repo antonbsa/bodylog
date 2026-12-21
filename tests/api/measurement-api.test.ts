@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { readBody } from "./contracts"
-import { createSignedInEnv, SIGNED_IN_COOKIE } from "./test-env"
+import { createSignedInEnv, SIGNED_IN_COOKIE, TEST_ORIGIN } from "./test-env"
 
 type MeasurementRow = {
   id: string
@@ -804,6 +804,7 @@ describe("measurement api", () => {
       {
         headers: {
           cookie: await createSessionCookieHeader(),
+          origin: TEST_ORIGIN,
         },
         method: "DELETE",
       },
@@ -836,6 +837,7 @@ describe("measurement api", () => {
       {
         headers: {
           cookie: await createSessionCookieHeader(),
+          origin: TEST_ORIGIN,
         },
         method: "DELETE",
       },

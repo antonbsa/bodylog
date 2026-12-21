@@ -12,6 +12,7 @@ import {
   type MeasurementSeed,
   SIGNED_IN_COOKIE,
   SIGNED_IN_USER_ID,
+  TEST_ORIGIN,
 } from "./test-env"
 
 const SPREADSHEET = Buffer.from(
@@ -84,7 +85,7 @@ async function post(
 
   return app.request(
     path,
-    { body: form, headers: { cookie }, method: "POST" },
+    { body: form, headers: { cookie, origin: TEST_ORIGIN }, method: "POST" },
     env,
   )
 }
@@ -523,7 +524,7 @@ describe("POST /api/import/csv", () => {
       "/api/import/csv",
       {
         body: new FormData(),
-        headers: { cookie: SIGNED_IN_COOKIE },
+        headers: { cookie: SIGNED_IN_COOKIE, origin: TEST_ORIGIN },
         method: "POST",
       },
       env,

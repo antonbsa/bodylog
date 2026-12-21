@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { readBody } from "./contracts"
-import { createTestEnv } from "./test-env"
+import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
 /** Ana (180 cm) and Bia each sign in, own measurements and create one token through `POST /api/tokens`. */
 async function setup() {
@@ -300,7 +300,10 @@ describe("GET /api/collector/measurements", () => {
 
     await app.request(
       `/api/tokens/${anaToken.item.id}`,
-      { headers: { cookie: anaCookie }, method: "DELETE" },
+      {
+        headers: { cookie: anaCookie, origin: TEST_ORIGIN },
+        method: "DELETE",
+      },
       env,
     )
 
