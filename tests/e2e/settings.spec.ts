@@ -1110,6 +1110,35 @@ test("the field screen has four groups and the Settings tab stays current", asyn
   ).toHaveAttribute("aria-current", "page")
 })
 
+test("the field screen and other tabs open at the top after Settings was scrolled", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 500, width: 390 })
+  await mockApi(page)
+  await page.goto("/settings")
+
+  const link = page.getByRole("link", { name: /Campos visíveis/ })
+  const main = page.getByRole("main")
+  const scrollTop = () => main.evaluate((element) => element.scrollTop)
+
+  await link.evaluate((element) => element.scrollIntoView({ block: "center" }))
+  expect(await scrollTop()).toBeGreaterThan(0)
+  await link.click()
+
+  await expect(page).toHaveURL("/settings/fields")
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Campos do registro" }),
+  ).toBeInViewport()
+  expect(await scrollTop()).toBe(0)
+
+  await main.evaluate((element) => element.scrollTo(0, 200))
+  expect(await scrollTop()).toBeGreaterThan(0)
+  await page.getByRole("link", { name: "Tendências" }).click()
+
+  await expect(page).toHaveURL("/trends")
+  expect(await scrollTop()).toBe(0)
+})
+
 test("Voltar on the field screen returns to Settings with the updated count", async ({
   page,
 }) => {
