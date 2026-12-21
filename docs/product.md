@@ -70,8 +70,8 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 ### Track Water Today
 
 1. The user turns on "Water" in Settings; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
-2. Home shows a water card first, with today's total, the target and whether the user is on pace or behind, and by how much in ml and in default containers.
-3. Each time the user drinks, they tap the container they used, or "Other amount" for any ml; "Undo" removes today's latest log.
+2. Home shows a water card first, with today's total, the target and whether the user is on pace or behind, and by how much in ml.
+3. Each time the user drinks, they tap the container they used; a message after each log offers "Undo". The pencil adds any amount to today's total or removes some of it.
 4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
 ### Import and Export CSV
@@ -142,11 +142,11 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 - Water is off for every account until the user turns it on in Settings; with it off, Home shows no water card.
 - The water target is 500–10,000 ml. The "Suggest" action fills 35 ml/kg × the latest weight rounded to 100 ml, as a common rule of thumb the user may ignore; it is never applied on its own.
-- A user has 1 to 6 containers, each named (1–30 characters, unique among theirs) with a capacity of 10–3,000 ml, and exactly one is the default. The last container can't be deleted, and deleting the default makes the smallest remaining one the default. The first container is a 500 ml one named in the account's language when Water is turned on. "Other amount" is a whole number of ml in the same range.
+- A user has 1 to 6 containers, each named (1–30 characters, unique among theirs) with a capacity of 10–3,000 ml, and exactly one is the default. The last container can't be deleted, and deleting the default makes the smallest remaining one the default. The first container is a 500 ml one named in the account's language when Water is turned on. Adjusting today's water adds a whole number of ml in the same range or removes up to today's total, which never goes below 0.
 - Water is always in ml, whatever the account's units.
-- A log belongs to the local date when it is made, in the user's time zone at that moment; a later time zone change doesn't move it. There is no way to log for another time or date or to edit a log, and editing or deleting a container leaves past logs unchanged.
+- A log belongs to the local date when it is made, in the user's time zone at that moment; a later time zone change doesn't move it. There is no way to log for another time or date or to edit a log; "Undo" deletes the log just made, and editing or deleting a container leaves past logs unchanged.
 - The stop-drinking time must be later than the reminder time on the same day; Settings refuses a change to either that breaks this while Water is on.
-- Expected water rises linearly from zero at the reminder time to the target at the stop-drinking time. The pace is "Target reached" once the total reaches the target, "On pace" while it reaches expected water, and otherwise "Behind" by the shortfall in ml and in default containers.
+- Expected water rises linearly from zero at the reminder time to the target at the stop-drinking time. The pace is "Target reached" once the total reaches the target, "On pace" while it reaches expected water, and otherwise "Behind" by the shortfall in ml.
 - The water checks of a day fall each time expected water reaches another multiple of the default container's capacity before the stop-drinking time, keeping only those at least 2 hours after the previous check or the reminder time. The stop-drinking time is not a check.
 - Daily water totals stay readable by a token with Water off.
 - Entry, the weekly averages and comparison, History, Trends and CSV carry no water ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).

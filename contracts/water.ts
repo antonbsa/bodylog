@@ -58,9 +58,16 @@ export const WaterContainerResponse = z.strictObject({
 })
 export type WaterContainerResponse = z.infer<typeof WaterContainerResponse>
 
-/** Body of `PUT /api/water/logs/:id`; the id is made by the client. */
+/** Body of `PUT /api/water/logs/:id`; the id is made by the client. A negative amount removes water from the day's total. */
 export const WaterLogInput = z.strictObject({
-  amountMl: z.number().int().min(WATER_LOG_MIN_ML).max(WATER_LOG_MAX_ML),
+  amountMl: z
+    .number()
+    .int()
+    .refine(
+      (amount) =>
+        Math.abs(amount) >= WATER_LOG_MIN_ML &&
+        Math.abs(amount) <= WATER_LOG_MAX_ML,
+    ),
   /** The device's ISO 8601 UTC instant. */
   loggedAt: z.iso.datetime(),
 })
@@ -75,7 +82,7 @@ export const WaterLog = z.strictObject({
 })
 export type WaterLog = z.infer<typeof WaterLog>
 
-/** Response of `PUT /api/water/logs/:id`. */
+/** Response of `PUT` on a log. */
 export const WaterLogResponse = z.strictObject({ log: WaterLog })
 export type WaterLogResponse = z.infer<typeof WaterLogResponse>
 

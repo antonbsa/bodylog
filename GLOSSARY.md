@@ -68,7 +68,7 @@ _Avoid_: registration screen
 
 ## Water
 
-**Water log**: An amount of water in ml the User records as drunk at the moment of logging, which belongs to that moment's local date, kept even if the time zone later changes. It is logged by tapping a **Container** or typing another amount, and keeps its amount when its Container changes.
+**Water log**: An amount of water in ml the User records at the moment of logging, which belongs to that moment's local date, kept even if the time zone later changes. It is logged by tapping a **Container** or adding any amount, and keeps its amount when its Container changes. It may be negative to correct the day's total (the **Daily water total** never goes below 0); it is never edited, only deleted by Undo.
 
 _Avoid_: drink (clashes with alcohol), entry, intake (for a single log)
 
@@ -88,7 +88,7 @@ _Avoid_: water goal
 
 **Expected water**: How much the User should have drunk by a moment of today: zero at the start of the **Drinking window**, rising linearly to the **Water target** at its end.
 
-**Water pace**: Whether the **Daily water total** reaches **Expected water** now: "On pace", or "Behind" by the shortfall in ml and in default **Containers**.
+**Water pace**: Whether the **Daily water total** reaches **Expected water** now: "On pace", or "Behind" by the shortfall in ml.
 
 _Avoid_: progress, score
 

@@ -44,6 +44,7 @@ export const ErrorCode = z.enum([
   "WATER_CONTAINER_NAME_TAKEN",
   "WATER_LAST_CONTAINER",
   "WATER_LOG_TIME_OUT_OF_RANGE",
+  "WATER_TOTAL_BELOW_ZERO",
   // Not found
   "API_TOKEN_NOT_FOUND",
   "GOAL_NOT_FOUND",
