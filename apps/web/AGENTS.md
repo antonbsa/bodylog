@@ -14,3 +14,4 @@ The React app in `apps/web/src`. Text and formatting follow ADR 0056.
 - `npm run check-i18n` fails on a key a catalog lacks or has extra, an empty value or different `{param}` sets.
 - `npm run typecheck:web` fails on a key `t()` doesn't know and on an error code without catalog text.
 - To see the app in another language, set the account language in Settings (or the `language` of the mocked session in E2E).
+- Keyboard, focus and sheet motion on the iPhone can't be confirmed in Playwright: Chromium has no iOS keyboard, so a fix passes there and still jumps on the device. Report it as unconfirmed and ask the user to try it on the iPhone through `npm run dev:lan`.
