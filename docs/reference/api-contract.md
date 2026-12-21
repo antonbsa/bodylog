@@ -343,6 +343,7 @@ Downloads all measurements as CSV, in the canonical column format of [Measuremen
 - Includes raw measurement fields and audit timestamps.
 - Does not include internal database identifiers.
 - Empty optional values are exported as empty cells; a set flag (`off_protocol`, `sick`) is exported as `1`.
+- A text cell starting with `=`, `+`, `-`, `@`, tab or carriage return (in practice `notes`) gets a leading `'` so spreadsheets show it as text instead of running it as a formula; a text that already starts with `'` before one of those characters gets one more.
 - Every catalog joint has a `joint_pain_<joint>` column (snake_case key, head to toe), holding the 1–5 level or empty when the joint is not recorded that day.
 
 ## CSV Import
@@ -361,7 +362,7 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 - Numbers accept a dot or comma decimal (`72.5`, `72,5`). A dot is a thousands separator only in `resting_metabolism_kcal` (`1.696` is 1696). Values with units or symbols (`72,5 kg`, `14%`, `7h`) and ranges (`6-7`) are invalid.
 - `off_protocol` and `sick` are flags: a trimmed, case-insensitive `1`, `true`, `sim` or `x` sets it, and any other non-empty value is a row error ("Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia."). An empty cell keeps the stored value, so a CSV can set a flag but never clear it.
 - `joint_pain_<joint>` columns (`joint_pain_knee_right`, one per catalog joint) take an integer 1–5; `0` or any other value is a row error ("Fora do limite. Use um número inteiro de 1 a 5."), since no pain is an empty cell, not 0. An empty cell keeps the stored level, so a CSV can record a joint's pain but never clear it (ADR 0058, ADR 0049); a row with only joint cells counts as a measurement.
-- Values follow the limits in [measurements](measurements.md#csv-format) and `domain/measurement.ts`; `notes` are trimmed and blank notes are stored as `null`.
+- Values follow the limits in [measurements](measurements.md#csv-format) and `domain/measurement.ts`; `notes` are trimmed and blank notes are stored as `null`; a leading `'` before `=`, `+`, `-`, `@`, tab or carriage return is the export's formula guard and is stripped, so an exported file imports back to the same notes.
 
 The accepted headers of each field are listed on the public [Import Format](#import-format) page, which renders them from the importer's own column table (`CSV_COLUMNS`), so they never drift from the code.
 

@@ -351,7 +351,7 @@ function parseRowValues(
         break
       }
       case "text":
-        fields[column.field] = normalizeNotes(text)
+        fields[column.field] = normalizeNotes(stripFormulaGuard(text))
         break
       case "timestamp": {
         const timestamp = parseTimestamp(text)
@@ -438,4 +438,9 @@ function parseTimestamp(text: string): string | null {
   const time = Date.parse(text)
 
   return Number.isNaN(time) ? null : new Date(time).toISOString()
+}
+
+/** Undoes the export's leading `'` on a text that would otherwise read as a spreadsheet formula. */
+function stripFormulaGuard(text: string): string {
+  return /^'+[=+\-@\t\r]/.test(text) ? text.slice(1) : text
 }

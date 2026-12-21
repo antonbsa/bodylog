@@ -44,11 +44,20 @@ function formatCsvCell(value: boolean | number | string | null): string {
     return value ? "1" : ""
   }
 
-  const text = String(value)
+  const text =
+    typeof value === "string" ? neutralizeFormula(value) : String(value)
 
   if (!/[",\n\r]/.test(text)) {
     return text
   }
 
   return `"${text.replaceAll('"', '""')}"`
+}
+
+/**
+ * Spreadsheets run a cell starting with `=`, `+`, `-`, `@`, tab or CR as a formula, so it gets a leading `'`.
+ * A text already starting with `'` before such a character is prefixed too, so the import can strip exactly one.
+ */
+function neutralizeFormula(text: string): string {
+  return /^'*[=+\-@\t\r]/.test(text) ? `'${text}` : text
 }
