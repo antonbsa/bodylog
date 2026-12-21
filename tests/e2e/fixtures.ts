@@ -12,7 +12,7 @@ import type {
 
 import type { Page } from "@playwright/test"
 
-export { expect, type Page, type Route } from "@playwright/test"
+export { expect, type Locator, type Page, type Route } from "@playwright/test"
 
 export const test = base.extend<{ unmockedApi: void }>({
   // Registered before each spec's own routes, so those take precedence. 500 is what the

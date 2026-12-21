@@ -1,5 +1,5 @@
 import type { Language, OptionalMeasurementField } from "@contracts/auth"
-import { useEffect, useRef, useState, type SubmitEvent } from "react"
+import { useRef, useState, type SubmitEvent } from "react"
 import { useLanguage } from "@/hooks/use-language"
 import { useLocation, useSearchParams } from "react-router"
 import { CloudSlash } from "@phosphor-icons/react/dist/csr/CloudSlash"
@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-measurements"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
+import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
@@ -139,12 +140,7 @@ export function RegistrationScreen() {
 
   useKeyboardOpenFlag(footerRef)
 
-  // Scopes the document-level scroll padding to this screen so the tab screens are unaffected.
-  useEffect(() => {
-    document.documentElement.classList.add("reg-page")
-
-    return () => document.documentElement.classList.remove("reg-page")
-  }, [])
+  useDocumentScroll()
 
   // Synced before paint, so another date's values never show.
   if (data !== draft.base) {

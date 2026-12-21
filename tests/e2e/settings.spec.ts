@@ -1,5 +1,6 @@
 import {
   expect,
+  type Locator,
   type Page,
   type Route,
   signedInSession,
@@ -1137,6 +1138,110 @@ test("the field screen and other tabs open at the top after Settings was scrolle
 
   await expect(page).toHaveURL("/trends")
   expect(await scrollTop()).toBe(0)
+})
+
+const settingsScrollTop = (page: Page) =>
+  page.getByRole("main").evaluate((element) => element.scrollTop)
+
+/** Opens Settings on a short phone and scrolls it so `target` is centered; returns the resulting position. */
+async function scrollSettingsTo(page: Page, target: Locator) {
+  await page.setViewportSize({ height: 500, width: 390 })
+  await page.goto("/settings")
+  await target.evaluate((element) =>
+    element.scrollIntoView({ block: "center" }),
+  )
+
+  const position = await settingsScrollTop(page)
+
+  expect(position).toBeGreaterThan(0)
+
+  return position
+}
+
+test("coming back from the field screen restores the Settings position", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const link = page.getByRole("link", { name: /^Campos visíveis/ })
+  const position = await scrollSettingsTo(page, link)
+
+  await link.click()
+  await page.getByRole("main").evaluate((element) => element.scrollTo(0, 50))
+  await page.getByRole("link", { name: "Voltar" }).click()
+  await expect(page).toHaveURL("/settings")
+  await expect.poll(() => settingsScrollTop(page)).toBe(position)
+
+  // The iOS edge swipe goes back through browser history instead of the link.
+  await link.click()
+  await expect(page).toHaveURL("/settings/fields")
+  await page.goBack()
+  await expect(page).toHaveURL("/settings")
+  await expect.poll(() => settingsScrollTop(page)).toBe(position)
+})
+
+test("coming back from the goal page restores the Settings position", async ({
+  page,
+}) => {
+  await mockApi(page)
+  // Registered after mockApi, so this answer takes precedence.
+  await page.route("**/api/goal", (route) =>
+    json(route, {
+      goal: null,
+      minStart: null,
+      startReference: {
+        bodyFatPercentage: null,
+        musclePercentage: null,
+        waistCm: null,
+        weightKg: 76,
+      },
+    }),
+  )
+
+  const button = page.getByRole("button", { name: "Definir meta" })
+  const position = await scrollSettingsTo(page, button)
+
+  await button.click()
+  await expect(page).toHaveURL("/meta")
+  await page.getByRole("button", { name: "Cancelar" }).click()
+  await expect(page).toHaveURL("/settings")
+  await expect.poll(() => settingsScrollTop(page)).toBe(position)
+})
+
+test("canceling Entry opened from Settings restores the Settings position", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/measurements/by-date/*", (route) =>
+    json(route, { item: null, previous: null }),
+  )
+
+  const position = await scrollSettingsTo(
+    page,
+    page.getByRole("link", { name: /^Campos visíveis/ }),
+  )
+
+  await page.getByRole("link", { name: "Registrar medida" }).click()
+  await expect(page).toHaveURL(/\/entry/)
+  await page.getByRole("button", { name: "Cancelar" }).click()
+  await expect(page).toHaveURL("/settings")
+  await expect.poll(() => settingsScrollTop(page)).toBe(position)
+})
+
+test("Settings opens at the top after visiting another tab", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await scrollSettingsTo(
+    page,
+    page.getByRole("link", { name: /^Campos visíveis/ }),
+  )
+  await page.getByRole("link", { name: "Tendências" }).click()
+  await expect(page).toHaveURL("/trends")
+  await page.getByRole("link", { name: "Ajustes" }).click()
+
+  await expect(page.getByRole("heading", { name: "Ajustes" })).toBeInViewport()
+  expect(await settingsScrollTop(page)).toBe(0)
 })
 
 test("Voltar on the field screen returns to Settings with the updated count", async ({
