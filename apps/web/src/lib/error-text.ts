@@ -31,6 +31,8 @@ export type FallbackErrorCode =
   | "LOAD_API_TOKENS_FAILED"
   | "CREATE_API_TOKEN_FAILED"
   | "REVOKE_API_TOKEN_FAILED"
+  | "LOAD_WATER_FAILED"
+  | "SAVE_WATER_FAILED"
 
 /** Codes the web raises itself: the request fallbacks, a form-only check and the generic text. Never in the server `ErrorCode` enum. */
 type WebErrorCode =

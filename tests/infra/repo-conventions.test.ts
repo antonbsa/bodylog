@@ -278,6 +278,15 @@ describe("eslint", () => {
     ).toHaveLength(3)
   }, 30_000)
 
+  it("rejects crypto.randomUUID in web source", () => {
+    expect(
+      lintedRules(
+        "apps/web/src/hooks/x.ts",
+        "export const id = crypto.randomUUID()\n",
+      ),
+    ).toContain("no-restricted-syntax")
+  }, 30_000)
+
   // The web app reaches its own source and the shared root code only through aliases.
   it("rejects relative imports in web source", () => {
     for (const specifier of [

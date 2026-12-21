@@ -46,6 +46,8 @@ describe("persisted query keys", () => {
     ["measurement by date", queryKeys.measurementByDate("2026-06-10")],
     ["previous measurement", queryKeys.previousMeasurement("2026-06-10")],
     ["month", queryKeys.measurementsOfMonth("2026-06-01")],
+    ["water containers", queryKeys.waterContainers],
+    ["today's water", queryKeys.waterToday("2026-06-10")],
   ])("persists %s", (_name, key) => {
     expect(isPersistedQueryKey(key)).toBe(true)
   })
@@ -54,8 +56,21 @@ describe("persisted query keys", () => {
     ["goal history", queryKeys.goalHistory],
     ["an unknown key", ["something-else"]],
     ["the bare measurements prefix", queryKeys.measurements],
+    ["the bare water prefix", queryKeys.water],
   ])("does not persist %s", (_name, key) => {
     expect(isPersistedQueryKey(key)).toBe(false)
+  })
+})
+
+describe("today's water key", () => {
+  it("carries the date, so a cold open on another day starts from its own entry", () => {
+    expect(queryKeys.waterToday("2026-06-10")).not.toEqual(
+      queryKeys.waterToday("2026-06-11"),
+    )
+    expect(queryKeys.waterToday("2026-06-10")).toEqual([
+      ...queryKeys.waterTodayPrefix,
+      "2026-06-10",
+    ])
   })
 })
 
