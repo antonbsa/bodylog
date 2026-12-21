@@ -257,12 +257,12 @@ describe("dev login", () => {
     const { env, sqlite } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const first = await app.request(
       "/api/auth/dev-login",
-      { headers: { origin: TEST_ORIGIN }, method: "POST" },
+      { method: "POST" },
       env,
     )
     const second = await app.request(
       "/api/auth/dev-login",
-      { headers: { origin: TEST_ORIGIN }, method: "POST" },
+      { method: "POST" },
       env,
     )
     const firstBody = await readBody(first, "POST /api/auth/dev-login", 200)
@@ -314,7 +314,7 @@ describe("dev login", () => {
     const { env, sqlite } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const first = await app.request(
       "/api/auth/dev-login",
-      { headers: { origin: TEST_ORIGIN }, method: "POST" },
+      { method: "POST" },
       env,
     )
     const oldCookie = `${SESSION_COOKIE_NAME}=${sessionCookieFrom(first)}`
@@ -341,7 +341,7 @@ describe("dev login", () => {
     const { env, sqlite } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const response = await app.request(
       "/api/auth/dev-login",
-      { headers: { origin: TEST_ORIGIN }, method: "POST" },
+      { method: "POST" },
       env,
     )
     const sessionId = sessionCookieFrom(response)
@@ -390,7 +390,7 @@ describe("sign-in language", () => {
   ) {
     const response = await app.request(
       `/api/auth/dev-login${query}`,
-      { headers: { origin: TEST_ORIGIN }, method: "POST" },
+      { method: "POST" },
       env,
     )
 
@@ -424,7 +424,7 @@ describe("session cookie attributes", () => {
     const { env } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const response = await app.request(
       "https://bodylog.example/api/auth/dev-login",
-      { headers: { origin: TEST_ORIGIN }, method: "POST" },
+      { method: "POST" },
       env,
     )
     const setCookie = response.headers.get("set-cookie")
@@ -439,7 +439,7 @@ describe("session cookie attributes", () => {
     const { env } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const response = await app.request(
       "http://localhost:8787/api/auth/dev-login",
-      { headers: { origin: TEST_ORIGIN }, method: "POST" },
+      { method: "POST" },
       env,
     )
 
