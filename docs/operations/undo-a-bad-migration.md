@@ -6,12 +6,14 @@ Use this page after a production release applied a migration that damaged data o
 
 - The `Deploy release` run of the bad release and its job summary, which holds "D1 bookmark before migrations".
 - Wrangler authenticated for the account; the command runs from `apps/api`.
+- `jq`, to save which sessions and API tokens exist now.
 - If the app was used after the deploy, a CSV export of what was logged since: the restore replaces the whole database.
 
 ## Steps
 
 1. Copy the bookmark from the run's job summary.
-2. Restore. **Destructive:** this replaces the whole production database, including every measurement written after the bookmark.
+2. Save the credentials that exist now: step 2 of [Restore to a point in time](restore-to-a-point-in-time.md#steps). The restore brings back sessions and API tokens revoked after the bookmark.
+3. Restore. **Destructive:** this replaces the whole production database, including every measurement written after the bookmark.
 
    ```sh
    npx wrangler d1 time-travel restore DB --env production --bookmark=<bookmark>
@@ -19,8 +21,9 @@ Use this page after a production release applied a migration that damaged data o
 
    It prints the bookmark from just before the restore; keep it, since restoring to that one undoes this step.
 
-3. Ship code that matches the restored schema: publish a new release on an earlier commit, or a fix ([Cut a release](cut-a-release.md)). The next release re-applies every migration the restored database no longer records.
-4. Enter again the measurements logged since the bookmark.
+4. Remove the credentials revoked since the bookmark: steps 4 and 5 of [Restore to a point in time](restore-to-a-point-in-time.md#steps), before anyone uses the app again.
+5. Ship code that matches the restored schema: publish a new release on an earlier commit, or a fix ([Cut a release](cut-a-release.md)). The next release re-applies every migration the restored database no longer records.
+6. Enter again the measurements logged since the bookmark.
 
 ## Check
 
@@ -36,5 +39,5 @@ The count and latest date match the state before the bad release, and the app si
 | -------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | The job summary has no bookmark                    | The run stopped before the bookmark step, so no migration ran | Nothing to undo; fix the cause of the failed run.           |
 | The next release fails at the migration step again | The bad migration is still in the code                        | Revert or fix it before publishing.                         |
-| The app errors after the restore                   | The deployed code expects the newer schema                    | Publish a release on the earlier commit (step 3).           |
+| The app errors after the restore                   | The deployed code expects the newer schema                    | Publish a release on the earlier commit (step 5).           |
 | The bookmark is rejected                           | It is older than the 30-day Time Travel window                | Use the [off-site dump](restore-from-the-off-site-dump.md). |
