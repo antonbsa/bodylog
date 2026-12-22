@@ -12,6 +12,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 - Settings is now a short list: each row shows what is set (your goal, water target, reminder time, visible fields) and opens its own screen.
 - Height, language, units, theme and the calendar's first day moved to Settings > Preferences, and CSV import and export and AI agents have their own screens.
+- The reminder time is now called "Weigh-in time" and says what it does: when the reminder to log arrives and when water reminders start.
 - "End goal" is at the end of the goal page, which opens from the Goal row in Settings.
 - In the Trends metric list, the current metric is marked by its background instead of a check.
 - With two or three secondary targets on Home, each block shows its status beside the average, and the unit only there.

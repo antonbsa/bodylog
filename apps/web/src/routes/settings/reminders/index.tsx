@@ -34,7 +34,9 @@ export function RemindersScreen() {
   const isSavingTime = saveTime.isPending
   const waterEnabled = user?.waterEnabled === true
   // The reminder time also starts the Water window, so it stays editable with only the water reminder on.
-  const showsTime = isOn?.daily === true || (isOn?.water && waterEnabled)
+  const waterReminds = isOn?.water === true && waterEnabled
+  const showsTime = isOn?.daily === true || waterReminds
+  const timeNote = !waterReminds ? "daily" : isOn.daily ? "both" : "water"
   const time = user?.reminderTime ?? DEFAULT_REMINDER_TIME
   const switchDisabled = !online || !isSupported || isBusy || user === null
   const timeZone =
@@ -125,7 +127,7 @@ export function RemindersScreen() {
                 caret
                 className="border-t border-border"
                 label={t("settings.reminder.time")}
-                note={t("settings.reminder.timeZone", { timeZone })}
+                note={t(`settings.reminder.timeNote.${timeNote}`)}
                 onClick={openTimeDialog}
                 value={time}
               />

@@ -199,13 +199,16 @@ async function mockApi(
 
 const reminderSwitch = (page: Page) =>
   page.getByRole("switch", { name: /Lembrar de registrar/ })
-const timeRow = (page: Page) => page.getByRole("button", { name: /^Horário/ })
+const timeRow = (page: Page) =>
+  page.getByRole("button", { name: /^Horário da pesagem/ })
 const timeDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Horário do lembrete" })
+  page.getByRole("dialog", { name: "Horário da pesagem" })
 
 async function changeTime(page: Page, time: string) {
   await timeRow(page).click()
-  await timeDialog(page).getByLabel("Horário").fill(time)
+  await timeDialog(page)
+    .getByLabel("Horário da pesagem", { exact: true })
+    .fill(time)
   await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
   await expect(timeDialog(page)).toBeHidden()
 }
@@ -257,7 +260,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(detail(page)).toHaveAttribute("data-state", "open")
   await expect(timeRow(page)).toContainText("07:00")
-  await expect(page.getByText(/^Fuso: /)).toBeVisible()
+  await expect(timeRow(page)).toContainText("O lembrete chega nesta hora.")
   expect(calls.patches).toEqual([{ reminderTime: "07:00" }])
   expect(calls.posts).toEqual([
     {
@@ -319,11 +322,13 @@ test("a refused time shows the reason in the dialog, which stays open", async ({
   )
   await page.goto("/settings/reminders")
   await timeRow(page).click()
-  await timeDialog(page).getByLabel("Horário").fill("22:00")
+  await timeDialog(page)
+    .getByLabel("Horário da pesagem", { exact: true })
+    .fill("22:00")
   await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
 
   await expect(timeDialog(page).getByRole("alert")).toContainText(
-    "O horário de parar deve ser depois do horário do lembrete.",
+    "O horário de parar deve ser depois do horário da pesagem.",
   )
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
 })
@@ -394,6 +399,9 @@ test("turning one reminder off on a device keeps the other on", async ({
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await waterSwitch(page).click()
   await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(timeRow(page)).toContainText(
+    "O lembrete de registrar chega nesta hora; os de água, a partir dela.",
+  )
 
   await reminderSwitch(page).click()
 
@@ -401,6 +409,9 @@ test("turning one reminder off on a device keeps the other on", async ({
   await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
   // The reminder time starts the water window, so it stays editable.
   await expect(timeRow(page)).toContainText("07:00")
+  await expect(timeRow(page)).toContainText(
+    "Os lembretes de água começam a partir desta hora.",
+  )
   expect(calls.deletes).toEqual([])
   expect(calls.posts.at(-1)).toMatchObject({ dailyReminder: false })
 })
@@ -472,7 +483,7 @@ test("a denied permission leaves the switch off with one line about settings", a
       "Permita as notificações nas configurações do sistema ou do navegador.",
     ),
   ).toBeVisible()
-  await expect(page.getByText(/^Fuso: /)).toBeHidden()
+  await expect(timeRow(page)).toBeHidden()
 })
 
 test("refusing the permission prompt keeps the switch off and shows the line", async ({
@@ -559,7 +570,10 @@ test("cancelling the time dialog keeps the stored time and saves nothing", async
 
   await page.goto("/settings/reminders")
   await timeRow(page).click()
-  await timeDialog(page).getByLabel("Horário").fill("06:30")
+  await expect(timeDialog(page).getByText(/^Fuso: /)).toBeVisible()
+  await timeDialog(page)
+    .getByLabel("Horário da pesagem", { exact: true })
+    .fill("06:30")
   await timeDialog(page).getByRole("button", { name: "Cancelar" }).click()
 
   await expect(timeDialog(page)).toBeHidden()
@@ -579,7 +593,9 @@ test.describe("on a phone", () => {
     await timeRow(page).click()
 
     await expect(timeDialog(page)).toHaveAttribute("data-layout", "sheet")
-    await expect(timeDialog(page).getByLabel("Horário")).not.toBeFocused()
+    await expect(
+      timeDialog(page).getByLabel("Horário da pesagem", { exact: true }),
+    ).not.toBeFocused()
   })
 })
 
@@ -686,3 +702,18 @@ for (const [water, text] of [
     await expect(remindersRow(page)).toContainText(text)
   })
 }
+
+test("a long note leaves the row's caret in place", async ({ page }) => {
+  await page.setViewportSize({ height: 844, width: 390 })
+  await stubPush(page)
+  await mockApi(page, "07:00", true)
+  await page.goto("/settings/reminders")
+  await reminderSwitch(page).click()
+  await waterSwitch(page).click()
+  await expect(timeRow(page)).toContainText("a partir dela")
+
+  const row = (await timeRow(page).boundingBox())!
+  const caret = (await timeRow(page).locator("svg").boundingBox())!
+
+  expect(caret.x + caret.width).toBeLessThanOrEqual(row.x + row.width)
+})

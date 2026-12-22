@@ -45,7 +45,7 @@ export function SettingsRowText({
   note?: ReactNode
 }) {
   return (
-    <span className="grid min-w-0 gap-1">
+    <span className="grid min-w-0 flex-1 gap-1">
       <span>{children}</span>
       {note ? (
         <span className="text-xs text-muted-foreground">{note}</span>

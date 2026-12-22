@@ -384,7 +384,7 @@ test("a refused stop time shows the reason next to the field", async ({
   await form.getByRole("button", { name: "Save" }).click()
 
   await expect(form.getByRole("alert")).toContainText(
-    "The stop time must be after the reminder time.",
+    "The stop time must be after the weigh-in time.",
   )
 })
 

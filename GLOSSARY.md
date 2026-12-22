@@ -22,7 +22,7 @@ _Avoid_: API key, access token, session token
 
 ## Reminders
 
-**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`) belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
+**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`), labeled "Weigh-in time" in the app, belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
 
 _Avoid_: alert, notification (for this feature in general), alarm
 
