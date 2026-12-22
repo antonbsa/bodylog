@@ -533,3 +533,61 @@ test("ending the goal asks for confirmation and returns to Set goal", async ({
   ).toBeVisible()
   expect(mock.deletes()).toBe(1)
 })
+
+test.describe("when a new deploy takes over", () => {
+  test.use({ serviceWorkers: "allow" })
+
+  /** Opens a new goal with a typed weight, on a page the worker already controls, as after any earlier visit. */
+  async function startGoalEdit(page: Page) {
+    await mockGoalApi(page)
+    await page.goto("/settings")
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.reload()
+    await section(page).getByRole("button", { name: "Set goal" }).click()
+    await form(page).getByLabel("Target weight").pressSequentially("720")
+  }
+
+  /** Swaps in a worker under a new URL, as a deploy does, and marks the document so a reload shows. */
+  async function deploy(page: Page) {
+    await page.evaluate(async () => {
+      document.documentElement.dataset.beforeDeploy = ""
+      const takenOver = new Promise((resolve) =>
+        navigator.serviceWorker.addEventListener("controllerchange", resolve, {
+          once: true,
+        }),
+      )
+
+      await navigator.serviceWorker.register("/service-worker.js?deploy=2")
+      await takenOver
+    })
+  }
+
+  const oldDocument = (page: Page) => page.locator("html[data-before-deploy]")
+
+  const endings = {
+    discarded: async (page: Page) => {
+      await page.getByRole("button", { name: "Cancel" }).click()
+      await page.getByRole("button", { name: "Discard" }).click()
+    },
+    saved: (page: Page) => save(page).click(),
+  }
+
+  for (const [ending, endEdit] of Object.entries(endings)) {
+    test(`the app reloads only after the goal edits are ${ending}`, async ({
+      page,
+    }) => {
+      await startGoalEdit(page)
+      await deploy(page)
+
+      // A reload takes a moment to show, so give a wrong one the time to happen.
+      await page.waitForTimeout(1000)
+      await expect(oldDocument(page)).toHaveCount(1)
+      await expect(form(page).getByLabel("Target weight")).toHaveValue("72.0")
+
+      await endEdit(page)
+
+      await expect(oldDocument(page)).toHaveCount(0)
+      await expect(page).toHaveURL("/settings")
+    })
+  }
+})

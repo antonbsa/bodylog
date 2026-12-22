@@ -33,6 +33,7 @@ import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
+import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
 import {
   GOAL_PACE_HINTS,
@@ -190,6 +191,7 @@ function GoalEditor({
   const preview = goalPreview(language, state, currentWeightKg, t, units)
 
   useKeyboardOpenFlag(footerRef)
+  useUnsavedEditsFlag(isDirty)
 
   function leave() {
     navigate(SETTINGS_PATH)

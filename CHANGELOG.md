@@ -29,6 +29,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - Coming back to Settings from a screen you opened there, such as visible fields or the goal, returns you to where you were in the list.
 - On a phone, tapping a field in a form sheet, such as a container's capacity, no longer pushes Cancel and Save off the screen.
 - In History, the note, off-protocol and sick icons line up from one day to the next, even on a day that has only some of them.
+- An app update no longer reloads the app while you're editing your goal, so your unsaved changes are kept until you save or discard them.
 
 ### Changed
 
