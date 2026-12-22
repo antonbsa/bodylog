@@ -545,6 +545,7 @@ export function RegistrationScreen() {
                       caption={t("entry.caption.offProtocol")}
                       id="field-off-protocol"
                       label={t("settings.fields.field.offProtocol")}
+                      metric="offProtocol"
                       onChange={(offProtocol) =>
                         setDraft((current) =>
                           setFields(current, { offProtocol }),
@@ -557,6 +558,7 @@ export function RegistrationScreen() {
                     <FlagField
                       id="field-sick"
                       label={t("settings.fields.field.sick")}
+                      metric="sick"
                       onChange={(sick) =>
                         setDraft((current) => setFields(current, { sick }))
                       }
