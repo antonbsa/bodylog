@@ -68,8 +68,7 @@ export async function saveMeasurementByDate(
   const payload = await request<MeasurementSaveResponse>(
     `/api/measurements/by-date/${date}`,
     {
-      body: JSON.stringify(input),
-      headers: { "content-type": "application/json" },
+      json: input,
       method: "PUT",
     },
     "SAVE_MEASUREMENT_FAILED",

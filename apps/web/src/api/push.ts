@@ -27,8 +27,7 @@ export async function savePushSubscription(
   return request<PushSubscriptionResponse>(
     "/api/push-subscriptions",
     {
-      body: JSON.stringify(subscription),
-      headers: { "content-type": "application/json" },
+      json: subscription,
       method: "POST",
     },
     turningOff && !turningOn
@@ -43,8 +42,7 @@ export async function deletePushSubscription(
   await request<unknown>(
     "/api/push-subscriptions",
     {
-      body: JSON.stringify(subscription),
-      headers: { "content-type": "application/json" },
+      json: subscription,
       method: "DELETE",
     },
     "DISABLE_REMINDER_FAILED",

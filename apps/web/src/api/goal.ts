@@ -36,8 +36,7 @@ export async function saveGoal(input: GoalInput): Promise<Goal> {
   const payload = await request<GoalSaveResponse>(
     "/api/goal",
     {
-      body: JSON.stringify(input),
-      headers: { "content-type": "application/json" },
+      json: input,
       method: "PUT",
     },
     "SAVE_GOAL_FAILED",
