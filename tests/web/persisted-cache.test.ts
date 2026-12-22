@@ -41,6 +41,7 @@ describe("persisted query keys", () => {
     ["API tokens", queryKeys.apiTokens],
     ["goal", queryKeys.goal],
     ["goal at a start date", queryKeys.goalAtStart("2026-06-01")],
+    ["goal history", queryKeys.goalHistory],
     ["seven days", queryKeys.sevenDays],
     ["history weeks", queryKeys.historyWeeks],
     ["trends", queryKeys.trends],
@@ -54,7 +55,6 @@ describe("persisted query keys", () => {
   })
 
   it.each([
-    ["goal history", queryKeys.goalHistory],
     ["an unknown key", ["something-else"]],
     ["the bare measurements prefix", queryKeys.measurements],
     ["the bare water prefix", queryKeys.water],
@@ -93,7 +93,7 @@ describe("persisted cache", () => {
     client.setQueryData(queryKeys.sessionUser, { id: "u1" })
     client.setQueryData(queryKeys.dashboard, { week: 1 })
     client.setQueryData(queryKeys.apiTokens, [{ id: "t1" }])
-    client.setQueryData(queryKeys.goalHistory, [])
+    client.setQueryData(["something-else"], [])
     await client
       .fetchQuery({
         queryFn: () => Promise.reject(new Error("offline")),
