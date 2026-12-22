@@ -19,7 +19,7 @@ Render the signed-in app on a phone: log and edit measurements, show the week ag
 
 ### The service worker
 
-The service worker precaches the app shell from a build-generated, hashed manifest (`vite-plugin-pwa` in `injectManifest` mode), so the installed app opens offline; navigations outside `/api`, `/mcp` and `/import-format.md` get the cached shell. It does not cache API responses. It also shows the push notifications: the daily reminder badges the app icon and opens Entry when tapped, and the [water reminder](water-reminder.md) opens Home. A new version takes over at once, and the app then reloads itself once no form sheet is open, Entry has no unsaved edits and no outbox sync is running. The dev server builds no worker; try it with `vite build` and `vite preview`. Home clears the badge and the notification once today is logged. Settings registers this device's push subscription ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md), [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [daily reminder](daily-reminder.md)).
+The service worker precaches the app shell from a build-generated, hashed manifest (`vite-plugin-pwa` in `injectManifest` mode), so the installed app opens offline; navigations outside `/api`, `/mcp` and `/import-format.md` get the cached shell. It does not cache API responses. It also shows the push notifications: the daily reminder badges the app icon and opens Entry when tapped, and the [water reminder](water-reminder.md) opens Home. A new version takes over at once, and the app then reloads itself once no form sheet is open, neither Entry nor Goal has unsaved edits and no outbox sync is running. The dev server builds no worker; try it with `vite build` and `vite preview`. Home clears the badge and the notification once today is logged. Settings registers this device's push subscription ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md), [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [daily reminder](daily-reminder.md)).
 
 ## Failure Modes
 
@@ -30,7 +30,7 @@ The service worker precaches the app shell from a build-generated, hashed manife
 | Cold open offline with no stored user          | A "No connection" screen with a retry, not sign-in                                                                             |
 | A refetch lands while the user is editing      | The form resets from fresh data only while it has no edits                                                                     |
 | A session expires mid-use                      | The next request answers 401 and the app shows the login screen, which counts the queued changes that sync after sign-in       |
-| A new deploy changes the API under an open app | The app reloads itself once no form sheet is open, Entry has no unsaved edits and no sync is running                           |
+| A new deploy changes the API under an open app | The app reloads itself once no form sheet is open, neither Entry nor Goal has unsaved edits and no sync is running             |
 | Push is unsupported or denied                  | The reminder switches are disabled or off with a line explaining why; logging is unaffected                                    |
 
 ## Known Limits
