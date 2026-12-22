@@ -11,27 +11,8 @@ permissions:
 
 jobs:
   # A merged PR already passed Code quality and Automated tests on its pull_request run; only a direct push is checked here.
-  # Asks GitHub instead of parsing the commit message, which carries no PR number after a rebase merge.
   check-pr-origin:
-    name: Check push origin
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      via_pr: ${{ steps.check.outputs.via_pr }}
-    steps:
-      - name: Look up merged PRs for this commit
-        id: check
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          count=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'map(select(.merged_at != null)) | length')
-          if [ "$count" -gt 0 ]; then
-            echo "via_pr=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "via_pr=false" >> "$GITHUB_OUTPUT"
-          fi
+    uses: ./.github/workflows/check-pr-origin.yaml
 
   code-quality:
     needs: [check-pr-origin]

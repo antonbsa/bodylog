@@ -6,22 +6,28 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  # Always re-run: a release can tag any commit, not only one that was just checked. Called workflows check out the tagged commit.
+  # A release can tag any commit, so only one that merging a PR produced skips the checks. Called workflows check out the tagged commit.
+  check-pr-origin:
+    uses: ./.github/workflows/check-pr-origin.yaml
+
   code-quality:
+    needs: [check-pr-origin]
+    if: needs.check-pr-origin.outputs.via_pr != 'true'
     uses: ./.github/workflows/code-quality.yaml
 
   tests:
-    # A called workflow's jobs can't exceed the caller's permissions, and its `changes` job asks for pull-requests: read.
-    permissions:
-      contents: read
-      pull-requests: read
+    needs: [check-pr-origin]
+    if: needs.check-pr-origin.outputs.via_pr != 'true'
     uses: ./.github/workflows/tests.yaml
 
   deploy:
     name: Deploy to Cloudflare (production)
-    needs: [code-quality, tests]
+    needs: [check-pr-origin, code-quality, tests]
+    # Skipped checks (a merged PR) must not skip the deploy, while a failed or cancelled one still blocks it.
+    if: ${{ !failure() && !cancelled() }}
     # Deploys queue instead of overlapping, and one is never cancelled mid-migration.
     concurrency:
       group: deploy-production

@@ -8,7 +8,7 @@ Turn a merged change into a running Worker without a manual step, make productio
 
 ## How It Works
 
-- **Checks.** Every pull request runs lint and formatting, typechecking, the web build, the documentation link check, the translation catalogs check and the automated tests (unit, and end-to-end against a mocked and a real API). Draft pull requests skip them, and a docs-only change skips the test jobs. A new push to the same pull request cancels the superseded run.
+- **Checks.** Every pull request runs lint and formatting, typechecking, the web build, the documentation link check, the translation catalogs check and the automated tests (unit, and end-to-end against a mocked and a real API). Draft pull requests skip them, and a docs-only change skips the test jobs. A new push to the same pull request cancels the superseded run. A pull request merges only with its branch up to date with `main`, so the checks ran on exactly what lands there ([ADR 0067](../decisions/0067-skip-release-checks-on-merged-pull-requests.md)).
 - **Two environments.** Preview and production are separate Workers, each with its own D1 database, secrets and OAuth apps ([ADR 0041](../decisions/0041-release-gated-production-deploys-with-a-preview-environment.md)). Each Worker serves the API and the built client on one origin ([ADR 0040](../decisions/0040-serve-the-web-app-from-the-api-worker.md)).
 
 ```mermaid
@@ -17,11 +17,11 @@ flowchart LR
     main -->|merge| prev[Preview deploy]
     main -->|owner publishes a release| rel[Production deploy]
     prev --> m1[Check secrets, apply migrations, deploy]
-    rel --> m2[Re-run checks on the tag, check secrets, record a Time Travel bookmark, apply migrations, deploy]
+    rel --> m2[Check secrets, record a Time Travel bookmark, apply migrations, deploy]
 ```
 
 - **Preview** deploys on every merge to `main`. A commit that arrives through a merged pull request skips the checks it already passed; a direct push runs them first.
-- **Production** deploys when a GitHub release is published. The tag's commit re-runs every check, then the pipeline records a database bookmark in its summary, applies pending migrations and deploys. Migrations are generated from the schema and applied by the pipeline in each environment ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md), [ADR 0045](../decisions/0045-timestamp-prefixed-d1-migrations.md)).
+- **Production** deploys when a GitHub release is published. A tag on a pull request's merge commit skips the checks it already passed; a tag on any other commit runs them first. Then the pipeline checks the secrets, records a database bookmark in its summary, applies pending migrations and deploys. Migrations are generated from the schema and applied by the pipeline in each environment ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md), [ADR 0045](../decisions/0045-timestamp-prefixed-d1-migrations.md)).
 - **A deploy never half-runs.** A failed check, a missing secret or a failed migration stops the job before the deploy; deploys of one environment queue and are never cancelled mid-run.
 
 ### Backups

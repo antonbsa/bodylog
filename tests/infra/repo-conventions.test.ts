@@ -334,6 +334,29 @@ describe("CI Playwright image", () => {
   })
 })
 
+describe("deploy workflows", () => {
+  // A deploy that ignores a failed origin lookup, or skips checks for another reason, ships unchecked code.
+  it.each(["deploy-preview", "deploy-release"])(
+    "%s skips the checks only for a merged PR and still waits for them",
+    (name) => {
+      const { jobs } = parse(read(`.github/workflows/${name}.yaml`))
+
+      for (const check of ["code-quality", "tests"]) {
+        expect(jobs[check].needs).toEqual(["check-pr-origin"])
+        expect(jobs[check].if).toBe(
+          "needs.check-pr-origin.outputs.via_pr != 'true'",
+        )
+      }
+      expect(jobs.deploy.needs).toEqual([
+        "check-pr-origin",
+        "code-quality",
+        "tests",
+      ])
+      expect(jobs.deploy.if).toContain("!failure() && !cancelled()")
+    },
+  )
+})
+
 describe("commit-msg hook", () => {
   /** Runs `.husky/commit-msg` on `message` and returns its exit status. */
   function check(message: string) {
