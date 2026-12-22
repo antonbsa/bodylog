@@ -27,9 +27,9 @@ The `Deploy release` run succeeds (`gh run list --workflow deploy-release.yaml`)
 
 ## When It Fails
 
-| Symptom                                        | Cause                                              | Fix                                                                                                                  |
-| ---------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| The deploy stops at `Check production secrets` | A required Worker secret is missing in production  | The log names it; set it ([Set an environment's secrets](set-secrets.md)) and re-run the failed job.                 |
-| The deploy stops at the checks                 | The tagged commit fails lint, typecheck or tests   | Fix on `main`, then publish a new release; the tag is not moved.                                                     |
-| The migration step fails                       | A migration doesn't work against production's data | Nothing is deployed. Fix forward in a new release; if data changed, [Undo a bad migration](undo-a-bad-migration.md). |
-| The release deployed and is wrong              | A bug in the shipped code                          | [Incident](incident.md), step 1.                                                                                     |
+| Symptom                                        | Cause                                               | Fix                                                                                                                  |
+| ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| The deploy stops at `Check production secrets` | A required Worker secret is missing in production   | The log names it; set it ([Set an environment's secrets](set-secrets.md)) and re-run the failed job.                 |
+| The deploy stops at the checks                 | The tag isn't a PR's merge commit and fails a check | Fix on `main`, then publish a new release; the tag is not moved.                                                     |
+| The migration step fails                       | A migration doesn't work against production's data  | Nothing is deployed. Fix forward in a new release; if data changed, [Undo a bad migration](undo-a-bad-migration.md). |
+| The release deployed and is wrong              | A bug in the shipped code                           | [Incident](incident.md), step 1.                                                                                     |

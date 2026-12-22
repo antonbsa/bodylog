@@ -6,7 +6,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
-  # On main this runs only inside Deploy preview (direct pushes) and Deploy release, where it gates the deploy.
+  # On main this runs only inside Deploy preview and Deploy release, for a commit that no PR merge produced, where it gates the deploy.
   workflow_call:
 
 permissions:
