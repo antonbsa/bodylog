@@ -231,6 +231,7 @@ export function HistoryRow({
   }
 
   return (
+    // eslint-disable-next-line no-restricted-syntax -- a History row is a grid of metric columns, not a shared button
     <button
       className={className}
       data-slot="history-row"

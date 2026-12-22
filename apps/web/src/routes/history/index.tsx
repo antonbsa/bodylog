@@ -46,6 +46,7 @@ export function HistoryScreen() {
     <>
       <div className="flex items-center justify-between gap-2">
         <PageTitle>{t("history.title")}</PageTitle>
+        {/* eslint-disable-next-line no-restricted-syntax -- History's Simple/Detailed switch uses 12px text to fit beside the page title */}
         <button
           aria-checked={view === "detailed"}
           aria-label={t("history.view.label")}

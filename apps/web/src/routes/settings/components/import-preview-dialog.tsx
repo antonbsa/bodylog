@@ -225,6 +225,7 @@ function DetailRow({
   return (
     <Sheet>
       <SheetTrigger asChild>
+        {/* eslint-disable-next-line no-restricted-syntax -- the preview's detail row has its own padding, pressed state and text sizes */}
         <button
           className="flex min-h-control w-full items-center gap-2 px-3 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-border"
           type="button"

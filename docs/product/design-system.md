@@ -11,7 +11,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 - **Numeric display exceptions.** The only text sizes outside the subset: the Home hero (today's weight) `5xl` 48px, the Trends stats `2xl` 24px and the calendar day cells `lg` 18px.
 - **Radii.** From the `vega` style.
 - **Touch.** One button size, 48px tall with 16px text. Any tap target is at least 44px and body text is 16px.
-- **Lint.** `npm run lint` flags arbitrary values (`p-[13px]`, `[mask-type:luminance]`) in `apps/web/src`; bracketed variants such as `data-[state=open]:` pass. It also flags a utility outside the scale (`h-5`, `gap-0.5`), which would otherwise generate no CSS without any error.
+- **Lint.** `npm run lint` flags arbitrary values (`p-[13px]`, `[mask-type:luminance]`) in `apps/web/src`; bracketed variants such as `data-[state=open]:` pass. It also flags a utility outside the scale (`h-5`, `gap-0.5`), which would otherwise generate no CSS without any error. A raw `<button>` in `apps/web/src/routes` fails too: use a component from the table below, or disable the line with the reason it is an exception.
 
 ## Which component
 

@@ -60,6 +60,27 @@ const WEB_BARREL_IMPORTS = [
       'Import each locale from its own path: "react-day-picker/locale/en-US", "react-day-picker/locale/es" or "react-day-picker/locale/pt-BR".',
   },
 ]
+const WEB_SYNTAX = [
+  {
+    selector: `Literal[value=/${ARBITRARY_VALUE}/]`,
+    message: ARBITRARY_VALUE_MESSAGE,
+  },
+  {
+    selector: `TemplateElement[value.raw=/${ARBITRARY_VALUE}/]`,
+    message: ARBITRARY_VALUE_MESSAGE,
+  },
+  ...ASCII_ELLIPSIS,
+  {
+    selector: "MemberExpression[property.name='randomUUID']",
+    message:
+      "crypto.randomUUID is undefined over plain HTTP (dev:lan on a phone): use newUuid() from @/lib/uuid.",
+  },
+]
+const NO_RAW_BUTTON_IN_ROUTES = {
+  selector: "JSXOpeningElement[name.name='button']",
+  message:
+    "Routes use a shared button (SettingsRow, Button, IconButton, OptionRow); docs/product/design-system.md says which. An exception is disabled in place with its reason.",
+}
 // Selectors every api file gets.
 const API_SYNTAX = [
   ...ASCII_ELLIPSIS,
@@ -191,23 +212,7 @@ export default [
           ],
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: `Literal[value=/${ARBITRARY_VALUE}/]`,
-          message: ARBITRARY_VALUE_MESSAGE,
-        },
-        {
-          selector: `TemplateElement[value.raw=/${ARBITRARY_VALUE}/]`,
-          message: ARBITRARY_VALUE_MESSAGE,
-        },
-        ...ASCII_ELLIPSIS,
-        {
-          selector: "MemberExpression[property.name='randomUUID']",
-          message:
-            "crypto.randomUUID is undefined over plain HTTP (dev:lan on a phone): use newUuid() from @/lib/uuid.",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...WEB_SYNTAX],
       "no-restricted-globals": [
         "error",
         {
@@ -222,6 +227,7 @@ export default [
     // Flat config replaces rule options, so the apps/web/src entries are repeated.
     files: ["apps/web/src/routes/**"],
     rules: {
+      "no-restricted-syntax": ["error", ...WEB_SYNTAX, NO_RAW_BUTTON_IN_ROUTES],
       "@typescript-eslint/no-restricted-imports": [
         "error",
         {
