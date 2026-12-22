@@ -20,6 +20,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 | A short form                              | `FormSheet`: a sheet on a touch screen, a dialog with a mouse |
 | A long form                               | A page, as Entry and Goal                                     |
 | A header with Cancel                      | `ScreenHeader`                                                |
+| The submit button of a full-screen page   | `ScreenFooter`                                                |
 | The way back from a Settings subscreen    | `BackLink`                                                    |
 | Confirming an action                      | `ConfirmationDialog`                                          |
 | Reading something, such as instructions   | `Dialog`                                                      |
@@ -32,6 +33,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 | Turning something on or off               | A row with a `Switch`                                         |
 | A group of settings                       | `SettingsSection` with rows                                   |
 | A settings row that acts or opens         | `SettingsRow`                                                 |
+| A field in a card row (Entry, Goal)       | `FieldRow`, as `NumberField` and `ScaleField`                 |
 | A label with helper text beside a control | `FieldHeading`, or `SettingsRowText` in a settings row        |
 | A millilitre or time value in a form      | `MlField` or `TimePicker`                                     |
 
@@ -50,6 +52,10 @@ On a touch screen (`pointer: coarse`), focusing a filled `Input` or number field
 
 Entry, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.
 
+## Footers
+
+Entry and Goal share `ScreenFooter`: a bar fixed at the bottom with a border above and the full-width submit button on the 16px inset, 12px from the bar's edges plus the safe area below. It is hidden while the iOS keyboard is open, and the page leaves room for its height.
+
 ## Gaps
 
 | Between                                                | Gap  |
@@ -59,6 +65,8 @@ Entry, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `pla
 | A dialog's edge and its content                        | 24px |
 | A section title and the content above it               | 16px |
 | A section title and its card                           | 8px  |
+| Cards and controls stacked without section titles      | 12px |
+| A field in a card row and the divider on each side     | 8px  |
 | Fields and other blocks of a form                      | 16px |
 | A field's label and its control                        | 8px  |
 | A label and the helper text under it                   | 4px  |
@@ -77,4 +85,5 @@ A form sheet's title shows once: when the form has one field and the title alrea
 ## Exceptions
 
 - History's Simple/Detailed switch uses 12px text, to fit beside the page title.
+- History's week title keeps the section title's gaps but not its component: it is in the text color, holds the record count on the right and has a fixed 24px height, so it doesn't move when its skeleton is replaced.
 - The group headings inside the "Visible fields" card use 12px.

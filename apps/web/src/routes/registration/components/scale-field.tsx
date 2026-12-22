@@ -1,10 +1,9 @@
 import {
-  Field,
   FieldDescription,
   FieldHeading,
   FieldLabel,
+  FieldRow,
 } from "@/components/ui/field"
-import { cn } from "@/lib/utils"
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -52,12 +51,7 @@ export function ScaleField({
   const labelId = `${id}-label`
 
   return (
-    <Field
-      className={cn(
-        "gap-0 py-2 not-first:border-t not-first:border-border",
-        className,
-      )}
-    >
+    <FieldRow className={className}>
       <div className="flex min-h-control items-center">
         <FieldHeading>
           <FieldLabel id={labelId}>{label}</FieldLabel>
@@ -106,6 +100,6 @@ export function ScaleField({
           <span>{endLabels.high}</span>
         </div>
       ) : null}
-    </Field>
+    </FieldRow>
   )
 }

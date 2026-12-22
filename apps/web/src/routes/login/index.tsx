@@ -75,7 +75,7 @@ export function LoginScreen() {
           </p>
         ) : null}
 
-        <div className="mt-2 grid gap-3">
+        <div className="mt-2 grid gap-2">
           {errorMessage ? (
             <p className="text-sm text-destructive" role="alert">
               {errorMessage}

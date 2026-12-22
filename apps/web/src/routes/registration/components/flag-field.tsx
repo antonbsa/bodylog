@@ -1,4 +1,4 @@
-import { FieldHeading } from "@/components/ui/field"
+import { FieldHeading, FieldRow } from "@/components/ui/field"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 
@@ -20,23 +20,25 @@ export function FlagField({
   value,
 }: FlagFieldProps) {
   return (
-    <Label
-      className="flex min-h-control w-full cursor-pointer items-center justify-between gap-3 py-2 text-base font-normal not-first:border-t not-first:border-border"
-      htmlFor={id}
+    <FieldRow
+      asChild
+      className="flex min-h-control w-full cursor-pointer items-center justify-between gap-3 text-base font-normal"
     >
-      <FieldHeading asChild>
-        <span>
-          {label}
-          {caption ? (
-            <span className="text-xs text-muted-foreground">{caption}</span>
-          ) : null}
-        </span>
-      </FieldHeading>
-      <Switch
-        checked={value === true}
-        id={id}
-        onCheckedChange={(checked) => onChange(checked ? true : null)}
-      />
-    </Label>
+      <Label htmlFor={id}>
+        <FieldHeading asChild>
+          <span>
+            {label}
+            {caption ? (
+              <span className="text-xs text-muted-foreground">{caption}</span>
+            ) : null}
+          </span>
+        </FieldHeading>
+        <Switch
+          checked={value === true}
+          id={id}
+          onCheckedChange={(checked) => onChange(checked ? true : null)}
+        />
+      </Label>
+    </FieldRow>
   )
 }

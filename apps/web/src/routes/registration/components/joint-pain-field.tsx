@@ -3,7 +3,7 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
 import { Button } from "@/components/ui/button"
-import { FieldDescription, FieldHeading } from "@/components/ui/field"
+import { FieldDescription, FieldHeading, FieldRow } from "@/components/ui/field"
 import {
   Sheet,
   SheetClose,
@@ -53,7 +53,7 @@ export function JointPainField({
   const picked = pickedJoints(value)
 
   return (
-    <div className="flex flex-col py-2 not-first:border-t not-first:border-border">
+    <FieldRow>
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
           <span className="text-base font-medium text-foreground">
@@ -141,6 +141,6 @@ export function JointPainField({
           ))}
         </div>
       ) : null}
-    </div>
+    </FieldRow>
   )
 }

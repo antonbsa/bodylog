@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type SubmitEvent } from "react"
+import { useState, type ReactNode, type SubmitEvent } from "react"
 import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
@@ -6,11 +6,11 @@ import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 
 import { Card } from "@/components/ui/card"
 import {
-  Field,
   FieldDescription,
   FieldError,
   FieldHeading,
   FieldLabel,
+  FieldRow,
 } from "@/components/ui/field"
 import {
   SegmentedControl,
@@ -31,7 +31,6 @@ import { LoadError } from "@/components/load-error"
 import { LoadingText } from "@/components/loading-text"
 import { useGoal, useGoalAtStart, useSaveGoal } from "@/hooks/use-goal"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
-import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
@@ -66,13 +65,12 @@ import {
   type CalendarRange,
 } from "@/components/date-picker-sheet"
 import { NumberField } from "@/components/number-field"
+import { ScreenFooter } from "@/components/screen-footer"
 import { ScreenHeader } from "@/components/screen-header"
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 import { SectionTitle } from "@/components/section-title"
 
 const SETTINGS_PATH = "/settings"
-
-const rowClass = "gap-0 py-2 not-first:border-t not-first:border-border"
 
 /** The input each validation field focuses on a failed save. */
 const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
@@ -161,7 +159,6 @@ function GoalEditor({
     })
   const [showErrors, setShowErrors] = useState(false)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
-  const footerRef = useRef<HTMLElement | null>(null)
   const currentWeightKg = startReference?.weightKg ?? null
   const result = validateGoalForm(
     state,
@@ -181,7 +178,6 @@ function GoalEditor({
   const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
 
-  useKeyboardOpenFlag(footerRef)
   useUnsavedEditsFlag(isDirty)
 
   function leave() {
@@ -224,10 +220,7 @@ function GoalEditor({
     <GoalPage
       cancelDisabled={isSaving}
       footer={
-        <footer
-          className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-form border-t border-border bg-background px-gutter pt-3 pb-safe-bottom data-keyboard-open:pointer-events-none data-keyboard-open:invisible"
-          ref={footerRef}
-        >
+        <ScreenFooter>
           <Button
             busy={isSaving}
             busyLabel={t("common.saving")}
@@ -238,7 +231,7 @@ function GoalEditor({
           >
             {t("common.save")}
           </Button>
-        </footer>
+        </ScreenFooter>
       }
       onCancel={() => (isDirty ? setIsDiscardOpen(true) : leave())}
       title={goal ? t("goal.title.edit") : t("settings.goal.set")}
@@ -326,7 +319,7 @@ function GoalEditor({
               />
             ) : (
               <>
-                <Field className={cn(rowClass, "pb-3")}>
+                <FieldRow className="pb-3">
                   <FieldHeading className="min-h-control justify-center">
                     <FieldLabel id="goal-pace-label">
                       {t("goal.pace.label")}
@@ -352,7 +345,7 @@ function GoalEditor({
                       </SegmentedControlItem>
                     ))}
                   </SegmentedControl>
-                </Field>
+                </FieldRow>
                 {state.paceChoice === "deadline" ? (
                   <DateField
                     error={errorFor("deadline")}
@@ -538,7 +531,7 @@ function DateField({
   const display = value ? formatDisplayDateFromIso(language, value) : null
 
   return (
-    <Field className={rowClass}>
+    <FieldRow>
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -597,6 +590,6 @@ function DateField({
           }
         />
       </div>
-    </Field>
+    </FieldRow>
   )
 }
