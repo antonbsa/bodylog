@@ -8,6 +8,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { MetricIcon } from "@/components/metric-icon"
 import { OptionRow } from "@/components/ui/option-row"
 import { SelectCaret, selectTriggerClass } from "@/components/ui/select"
 import type { TrendPoint } from "@contracts/trends"
@@ -105,7 +106,10 @@ export function TrendMetricSheet({
           className={selectTriggerClass}
           type="button"
         >
-          {currentLabel}
+          <span className="flex min-w-0 items-center gap-3">
+            <MetricIcon metric={selection} />
+            {currentLabel}
+          </span>
           <SelectCaret />
         </button>
       </SheetTrigger>
@@ -130,6 +134,7 @@ export function TrendMetricSheet({
 
             return (
               <OptionRow
+                icon={<MetricIcon metric={item.key} />}
                 key={item.key}
                 onClick={() => {
                   onSelect(item.key)
