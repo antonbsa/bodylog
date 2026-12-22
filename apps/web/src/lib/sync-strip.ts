@@ -8,6 +8,22 @@ export type SyncStripState = {
   kind: "offline" | "pending" | "synced" | "syncing"
 }
 
+/** Two queues confirm as one: runs that ended within the confirmation window of each other add up. */
+export function mergeLastSync(
+  a: LastSync | null,
+  b: LastSync | null,
+): LastSync | null {
+  if (!a || !b) {
+    return a ?? b
+  }
+
+  const [older, newer] = a.at <= b.at ? [a, b] : [b, a]
+
+  return newer.at - older.at < SYNCED_VISIBLE_MS
+    ? { at: newer.at, sent: older.sent + newer.sent }
+    : newer
+}
+
 /** What the strip shows, by precedence: offline, syncing, waiting, then a short "synced"; null hides it. */
 export function syncStripState(input: {
   lastSync: LastSync | null

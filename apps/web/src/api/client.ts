@@ -4,6 +4,7 @@ import {
   throwApiError as throwInfraApiError,
   type ApiError,
 } from "@errors"
+import type { ErrorCode } from "@contracts/http"
 import type { FallbackErrorCode } from "@/lib/error-text"
 
 // Typed over the shared helpers so every web call site names a code the error table has.
@@ -14,7 +15,9 @@ export function parseApiError(
   return parseInfraApiError(response, fallbackCode)
 }
 
-export function createFallbackApiError(code: FallbackErrorCode): ApiError {
+export function createFallbackApiError(
+  code: ErrorCode | FallbackErrorCode,
+): ApiError {
   return createInfraFallbackApiError(code)
 }
 

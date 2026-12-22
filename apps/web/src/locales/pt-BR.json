@@ -630,6 +630,8 @@
   "sync.failed.edit": "Editar",
   "sync.failed.discard": "Descartar",
   "sync.failed.reapplyError": "Não foi possível consultar o servidor. Tente de novo quando estiver online.",
+  "sync.failed.water": "{date}: o servidor recusou um registro de {ml} ml de água.",
+  "sync.failed.waterUndo": "{date}: o servidor recusou desfazer um registro de {ml} ml de água.",
   "trends.pendingPoint": "Pontos vazados aguardam sincronização e ficam fora da linha de tendência.",
   "settings.logout.descriptionPending_one": "{count} alteração ainda não foi sincronizada e será perdida. Deseja encerrar a sessão atual?",
   "settings.logout.descriptionPending_other": "{count} alterações ainda não foram sincronizadas e serão perdidas. Deseja encerrar a sessão atual?",

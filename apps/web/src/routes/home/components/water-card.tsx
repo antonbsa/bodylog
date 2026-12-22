@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
 import { ClockCountdown } from "@phosphor-icons/react/dist/csr/ClockCountdown"
+import { CloudArrowUp } from "@phosphor-icons/react/dist/csr/CloudArrowUp"
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
@@ -22,8 +23,8 @@ import { useToast } from "@/hooks/use-toast"
 import {
   useDeleteWaterLog,
   useLogWater,
+  useShownWaterToday,
   useWaterContainers,
-  useWaterToday,
 } from "@/hooks/use-water"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { toIsoDate } from "@/lib/date-format"
@@ -53,7 +54,8 @@ function WaterCardBody() {
   const user = useSessionUser().data ?? null
   const containers = useWaterContainers(true)
   const now = useNow()
-  const today = useWaterToday(toIsoDate(now), true)
+  const date = toIsoDate(now)
+  const water = useShownWaterToday(date)
   const [isAdjustOpen, setIsAdjustOpen] = useState(false)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const isAdjustShownRef = useRef(false)
@@ -69,7 +71,7 @@ function WaterCardBody() {
         showError(error)
       }
     },
-    onSuccess: (logId, amountMl) => {
+    onSuccess: (log, amountMl) => {
       setIsAdjustOpen(false)
       toast.showSuccess(
         t(amountMl < 0 ? "water.removed" : "water.logged", {
@@ -77,7 +79,7 @@ function WaterCardBody() {
         }),
         {
           label: t("water.undo"),
-          onAction: () => deleteLog.mutate(logId),
+          onAction: () => deleteLog.mutate(log),
         },
       )
     },
@@ -94,16 +96,16 @@ function WaterCardBody() {
 
   useRefreshOnResume(() => {
     containers.refetch()
-    today.refetch()
+    water.refetch()
   })
 
   if (
     !containers.data ||
-    !today.data ||
+    !water.today ||
     targetMl === null ||
     stopTime === null
   ) {
-    const hasError = containers.isError || today.isError
+    const hasError = containers.isError || water.isError
 
     return (
       <WaterCardLayout
@@ -131,7 +133,7 @@ function WaterCardBody() {
               <p className="line-clamp-2 text-sm text-destructive" role="alert">
                 {formatApiErrorMessage(
                   language,
-                  containers.error ?? today.error,
+                  containers.error ?? water.error,
                 )}
               </p>
             ) : (
@@ -143,6 +145,7 @@ function WaterCardBody() {
     )
   }
 
+  const { hasPending, totalMl } = water.today
   const {
     defaultContainer,
     expectedRatio,
@@ -156,7 +159,7 @@ function WaterCardBody() {
     startTime: user?.reminderTime ?? DEFAULT_REMINDER_TIME,
     stopTime,
     targetMl,
-    totalMl: today.data.totalMl,
+    totalMl,
   })
   const hasOtherContainers = otherContainers.length > 0
   const tone = pace.state === "behind" ? "away" : "toward"
@@ -267,14 +270,20 @@ function WaterCardBody() {
           </div>
         }
         title={
-          <h2 className="text-sm font-semibold text-muted-foreground">
+          <h2 className="flex items-center gap-1 text-sm font-semibold text-muted-foreground">
             {t("water.title")}
+            {hasPending ? (
+              <span data-slot="water-pending">
+                <CloudArrowUp aria-hidden="true" size={14} />
+                <span className="sr-only">{t("sync.pendingSave")}</span>
+              </span>
+            ) : null}
           </h2>
         }
         total={
           <p className="-my-1 flex min-h-tap items-center text-2xl font-bold tabular-nums">
             <span>
-              {formatDisplayNumber(language, today.data.totalMl)}{" "}
+              {formatDisplayNumber(language, totalMl)}{" "}
               <small className="text-sm font-normal text-muted-foreground">
                 {t("water.ofTarget", {
                   target: formatDisplayNumber(language, targetMl),
@@ -314,7 +323,7 @@ function WaterCardBody() {
         onOpenChange={(open) => !isSaving && setIsAdjustOpen(open)}
         onSave={handleLog}
         open={isAdjustOpen}
-        totalMl={today.data.totalMl}
+        totalMl={totalMl}
       />
     </>
   )

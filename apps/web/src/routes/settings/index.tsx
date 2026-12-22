@@ -38,6 +38,7 @@ import {
 } from "@/routes/settings/components/settings-row"
 import { useOutboxEntries, usePendingProfileCount } from "@/hooks/use-outbox"
 import { useOnlineStatus } from "@/hooks/use-online-status"
+import { useWaterQueueEntries } from "@/hooks/use-water-queue"
 import { useSession } from "@/hooks/use-session"
 import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
 import { useLanguage } from "@/hooks/use-language"
@@ -66,7 +67,10 @@ const THEME_OPTIONS: Array<{ labelKey: MessageKey; value: ThemePreference }> = [
 
 export function SettingsScreen() {
   const { logout } = useSession()
-  const queuedChanges = useOutboxEntries().length + usePendingProfileCount()
+  const queuedChanges =
+    useOutboxEntries().length +
+    useWaterQueueEntries().length +
+    usePendingProfileCount()
   const online = useOnlineStatus()
   const { language, t } = useLanguage()
   const toast = useToast()

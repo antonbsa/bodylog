@@ -2,11 +2,17 @@ import type { QueryClient } from "@tanstack/react-query"
 import { del, get, set } from "idb-keyval"
 
 import { ApiError } from "@errors"
+import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
+import { isValidWaterWindow } from "@domain/water"
 import type { SessionUser, UpdateProfileRequest } from "@contracts/auth"
 import { isConfirmedSessionUser, updateProfile } from "@/api/auth"
-import { isNetworkError } from "@/api/client"
+import { createFallbackApiError, isNetworkError } from "@/api/client"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
-import { ProfileQueue, type PendingProfile } from "@/lib/profile-queue"
+import {
+  needsServerAnswer,
+  ProfileQueue,
+  type PendingProfile,
+} from "@/lib/profile-queue"
 
 const STORAGE_KEY = "bodylog-pending-profile"
 
@@ -19,6 +25,8 @@ export const profileQueue = new ProfileQueue({
 
 /** Resolves once the stored patch is in memory; reads and writes wait for it so they never run on an empty queue. */
 export const profileQueueLoaded = profileQueue.load().catch(() => undefined)
+
+const WATER_FIELDS = ["waterEnabled", "waterTargetMl", "waterStopTime"]
 
 let inFlight: Promise<void> | null = null
 
@@ -48,6 +56,11 @@ async function send(queryClient: QueryClient, userId: string) {
     await profileQueue.settle(sent)
     queryClient.setQueryData(queryKeys.sessionUser, profileQueue.applyTo(user))
 
+    // The server picks the containers and today's water goes with the settings.
+    if (WATER_FIELDS.some((field) => field in sent.patch)) {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.water })
+    }
+
     // BMI on every screen comes from the height.
     if ("heightCm" in sent.patch) {
       await invalidateMeasurementData(queryClient)
@@ -75,9 +88,23 @@ export function flushProfileQueue(queryClient: QueryClient, userId: string) {
   return inFlight
 }
 
+/** A queued patch the server refuses is dropped whole, so the Water window is checked before queueing. */
+function assertWaterWindow(user: SessionUser) {
+  if (
+    user.waterEnabled &&
+    user.waterStopTime !== null &&
+    !isValidWaterWindow(
+      user.reminderTime ?? DEFAULT_REMINDER_TIME,
+      user.waterStopTime,
+    )
+  ) {
+    throw createFallbackApiError("INVALID_WATER_WINDOW")
+  }
+}
+
 /**
  * Saves profile fields. Offline, or behind edits already queued, or after a network error, the edit is queued, applied to the cached user and sent on reconnect.
- * `queued` tells the caller the server has not seen it yet.
+ * Turning Water on for the first time is never queued. `queued` tells the caller the server has not seen it yet.
  */
 export async function saveProfile(
   queryClient: QueryClient,
@@ -85,6 +112,22 @@ export async function saveProfile(
   signal?: AbortSignal,
 ): Promise<{ queued: boolean; user: SessionUser }> {
   await profileQueueLoaded
+
+  const cached = queryClient.getQueryData<SessionUser | null>(
+    queryKeys.sessionUser,
+  )
+
+  if (needsServerAnswer(update, cached)) {
+    try {
+      const user = await updateProfile(update, signal)
+
+      return { queued: false, user: profileQueue.applyTo(user) }
+    } catch (error) {
+      throw isNetworkError(error)
+        ? createFallbackApiError("SAVE_PROFILE_FAILED")
+        : error
+    }
+  }
 
   if (navigator.onLine && !profileQueue.getSnapshot()) {
     try {
@@ -96,19 +139,18 @@ export async function saveProfile(
     }
   }
 
-  const cached = queryClient.getQueryData<SessionUser | null>(
-    queryKeys.sessionUser,
-  )
-
   if (!cached) {
     throw new Error("No signed-in user to save the profile for")
   }
 
+  const next = { ...cached, ...update }
+
+  assertWaterWindow(next)
   await profileQueue.queue(cached.id, update)
 
   if (navigator.onLine) {
     flushProfileQueue(queryClient, cached.id).catch(() => undefined)
   }
 
-  return { queued: true, user: { ...cached, ...update } }
+  return { queued: true, user: next }
 }

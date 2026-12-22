@@ -8,6 +8,7 @@ import { outbox } from "@/api/outbox-store"
 import { persistOptions } from "@/api/persist"
 import { createQueryClient } from "@/api/query-client"
 import { queryKeys } from "@/api/query-keys"
+import { waterQueue } from "@/api/water-queue-store"
 import { LanguageProvider } from "@/components/language-provider"
 import { ToastProvider } from "@/components/toast-provider"
 import { registerServiceWorker } from "@/lib/register-service-worker"
@@ -56,7 +57,13 @@ createRoot(rootElement).render(
 // The dev server builds no worker.
 if (!import.meta.env.DEV) {
   registerServiceWorker({
-    isSyncing: () => outbox.isSyncing,
-    subscribe: outbox.subscribe,
+    isSyncing: () => outbox.isSyncing || waterQueue.isSyncing,
+    subscribe: (listener) => {
+      const unsubscribers = [outbox, waterQueue].map((queue) =>
+        queue.subscribe(listener),
+      )
+
+      return () => unsubscribers.forEach((unsubscribe) => unsubscribe())
+    },
   })
 }

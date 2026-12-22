@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   SYNCED_VISIBLE_MS,
+  mergeLastSync,
   syncStripState,
 } from "../../apps/web/src/lib/sync-strip"
 
@@ -74,5 +75,22 @@ describe("sync strip state", () => {
     expect(syncStripState({ ...base, lastSync, online: false })?.kind).toBe(
       "offline",
     )
+  })
+})
+
+describe("mergeLastSync", () => {
+  const run = (at: number, sent: number) => ({ at, sent })
+
+  it("adds up runs that ended within the confirmation window", () => {
+    expect(mergeLastSync(run(2000, 1), run(1000, 2))).toEqual(run(2000, 3))
+  })
+
+  it("keeps the newer run when the other is old", () => {
+    expect(mergeLastSync(run(1000, 2), run(60_000, 1))).toEqual(run(60_000, 1))
+  })
+
+  it("takes whichever exists", () => {
+    expect(mergeLastSync(null, run(1000, 2))).toEqual(run(1000, 2))
+    expect(mergeLastSync(null, null)).toBeNull()
   })
 })

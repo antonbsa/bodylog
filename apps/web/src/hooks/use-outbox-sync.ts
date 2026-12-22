@@ -5,6 +5,7 @@ import { isConfirmedSessionUser } from "@/api/auth"
 import { syncOutbox } from "@/api/outbox-store"
 import { flushProfileQueue } from "@/api/profile-queue-store"
 import { queryKeys } from "@/api/query-keys"
+import { syncWaterQueue } from "@/api/water-queue-store"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useSessionUser } from "@/hooks/use-session-user"
 
@@ -38,6 +39,7 @@ export function useOutboxSync() {
 
     syncOutbox(queryClient, userId).catch(() => undefined)
     flushProfileQueue(queryClient, userId).catch(() => undefined)
+    syncWaterQueue(queryClient, userId).catch(() => undefined)
   }
 
   useEffect(() => {

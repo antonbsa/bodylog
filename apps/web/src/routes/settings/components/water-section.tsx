@@ -14,6 +14,7 @@ import { useSaveWaterSettings, useWaterContainers } from "@/hooks/use-water"
 import { getTodayIsoDate } from "@/lib/date-format"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { formatDisplayNumber } from "@/lib/number-format"
+import { needsServerAnswer } from "@/lib/profile-queue"
 import { latestWeightKg } from "@/lib/water-amount"
 import { cn } from "@/lib/utils"
 import { WaterStopTimeDialog } from "@/routes/settings/components/water-stop-time-dialog"
@@ -81,7 +82,11 @@ export function WaterSection() {
           {t("settings.water.label")}
           <Switch
             checked={enabled}
-            disabled={!online || user === null || saveProfile.isPending}
+            disabled={
+              user === null ||
+              saveProfile.isPending ||
+              (!online && needsServerAnswer({ waterEnabled: !enabled }, user))
+            }
             id="water-switch"
             onCheckedChange={handleToggle}
           />
@@ -91,7 +96,6 @@ export function WaterSection() {
             <div className="divide-y divide-border border-t border-border">
               <button
                 className={settingsRowClass}
-                disabled={!online}
                 onClick={() => open("target")}
                 type="button"
               >
@@ -105,7 +109,6 @@ export function WaterSection() {
               </button>
               <button
                 className={settingsRowClass}
-                disabled={!online}
                 onClick={() => open("stop-time")}
                 type="button"
               >
