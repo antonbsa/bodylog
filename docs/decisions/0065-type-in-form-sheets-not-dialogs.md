@@ -2,6 +2,7 @@
 status: Accepted
 area: web
 amends: ["0051"]
+amended-by: ["0066"]
 ---
 
 # 0065 — Type in Form Sheets, Not Dialogs

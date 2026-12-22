@@ -7,6 +7,7 @@ The [case study](case-study.md) covers BodyLog on one page; every page below goe
 - **[Case study](case-study.md)**: the whole project in ten minutes; start here to judge it as a whole.
 - **[Product](product.md)**: why BodyLog exists, who it is for, how it behaves, what it deliberately doesn't do and how it keeps running.
 - **[UI direction](product/ui-direction.md)**: how each screen looks and behaves, with the approved [prototype](product/prototype/mobile-redesign.html) as the visual reference.
+- **[Design system](product/design-system.md)**: which component to use for each case and which gap goes between which blocks.
 - **[Architecture](architecture/overview.md)**: how the app works end to end and why: constraints, stack, components, the main paths, trade-offs, limits, security and recovery.
   - **[Auth and sessions](architecture/auth-and-sessions.md)**: GitHub and Google sign-in, server-side sessions and account isolation.
   - **[The client](architecture/client.md)**: the PWA, routing, server state, languages and the service worker.

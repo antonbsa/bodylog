@@ -106,7 +106,7 @@ async function mockApi(page: Page, waterEnabled = true) {
 const card = (page: Page) => page.locator('[data-slot="water-card"]')
 const toast = (page: Page) => page.locator('[data-slot="toast"]')
 const adjustForm = (page: Page) =>
-  page.getByRole("dialog", { name: "Adjust today's water" })
+  page.getByRole("dialog", { name: "Adjust water" })
 const amounts = (logs: Log[]) => logs.map((log) => log.amountMl)
 
 async function openAdjust(page: Page) {

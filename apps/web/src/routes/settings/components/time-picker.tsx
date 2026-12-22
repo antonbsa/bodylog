@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 type TimePickerProps = {
   disabled?: boolean
   error: string
+  hideLabel?: boolean
   hint?: string
   id: string
   label: string
@@ -20,6 +21,7 @@ type TimePickerProps = {
 export function TimePicker({
   disabled,
   error,
+  hideLabel = false,
   hint,
   id,
   label,
@@ -31,7 +33,9 @@ export function TimePicker({
 
   return (
     <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} srOnly={hideLabel}>
+        {label}
+      </FieldLabel>
       <Input
         aria-describedby={hint ? `${hintId} ${errorId}` : errorId}
         aria-invalid={error ? true : undefined}

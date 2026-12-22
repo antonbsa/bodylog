@@ -9,6 +9,7 @@ import {
   Field,
   FieldDescription,
   FieldError,
+  FieldHeading,
   FieldLabel,
 } from "@/components/ui/field"
 import {
@@ -334,14 +335,14 @@ function GoalEditor({
             ) : (
               <>
                 <Field className={cn(rowClass, "pb-3")}>
-                  <div className="flex min-h-control flex-col justify-center">
+                  <FieldHeading className="min-h-control justify-center">
                     <FieldLabel id="goal-pace-label">
                       {t("goal.pace.label")}
                     </FieldLabel>
                     <FieldDescription className="min-h-4">
                       {t(GOAL_PACE_HINTS[state.paceChoice])}
                     </FieldDescription>
-                  </div>
+                  </FieldHeading>
                   <SegmentedControl
                     aria-labelledby="goal-pace-label"
                     className="mt-1"
@@ -545,7 +546,7 @@ function DateField({
   return (
     <Field className={rowClass}>
       <div className="flex min-h-control items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col">
+        <FieldHeading>
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
           {/* The hint stays in the DOM for aria-describedby, only visually hidden while an error shows. */}
           {hint ? (
@@ -561,7 +562,7 @@ function DateField({
               {error}
             </FieldError>
           ) : null}
-        </div>
+        </FieldHeading>
         <CalendarSheet
           date={value || null}
           minDate={minDate}

@@ -103,7 +103,7 @@ function HeightForm({
         title={t("settings.height.label")}
       >
         <Field>
-          <FieldLabel htmlFor="field-height">
+          <FieldLabel htmlFor="field-height" srOnly>
             {t("settings.height.label")}
           </FieldLabel>
           <div className="flex items-center gap-2">

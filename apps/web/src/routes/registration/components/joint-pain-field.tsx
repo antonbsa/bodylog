@@ -3,11 +3,12 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
 import { Button } from "@/components/ui/button"
-import { FieldDescription } from "@/components/ui/field"
+import { FieldDescription, FieldHeading } from "@/components/ui/field"
 import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetFooter,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
@@ -54,12 +55,12 @@ export function JointPainField({
   return (
     <div className="flex flex-col py-2 not-first:border-t not-first:border-border">
       <div className="flex min-h-control items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col">
+        <FieldHeading>
           <span className="text-base font-medium text-foreground">
             {t("settings.fields.field.jointPain")}
           </span>
           <FieldDescription>{t("entry.caption.jointPain")}</FieldDescription>
-        </div>
+        </FieldHeading>
         <Sheet onOpenChange={setOpen} open={open}>
           <SheetTrigger asChild>
             <Button
@@ -107,9 +108,11 @@ export function JointPainField({
                 )
               })}
             </div>
-            <SheetClose asChild>
-              <Button type="button">{t("common.done")}</Button>
-            </SheetClose>
+            <SheetFooter>
+              <SheetClose asChild>
+                <Button type="button">{t("common.done")}</Button>
+              </SheetClose>
+            </SheetFooter>
           </SheetContent>
         </Sheet>
       </div>

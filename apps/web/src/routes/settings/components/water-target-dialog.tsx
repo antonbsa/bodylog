@@ -96,6 +96,7 @@ function TargetForm({
                 })
               : error
           }
+          hideLabel
           hint={t("settings.water.suggestNote")}
           id="field-water-target"
           label={t("settings.water.target")}

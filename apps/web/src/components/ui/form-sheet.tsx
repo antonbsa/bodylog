@@ -192,8 +192,6 @@ type FormSheetLayoutProps = {
   /** A `FormSheetClose` that discards the form. */
   cancel?: React.ReactNode
   children: React.ReactNode
-  /** For the fields' container, a grid with no gap since each field reserves its own error line. */
-  className?: string
   /** A secondary action such as Delete: below the fields in the sheet, last among the dialog's actions. */
   extraAction?: React.ReactNode
   title: React.ReactNode
@@ -204,7 +202,6 @@ function FormSheetLayout({
   action,
   cancel,
   children,
-  className,
   extraAction,
   title,
 }: FormSheetLayoutProps) {
@@ -218,7 +215,7 @@ function FormSheetLayout({
             {title}
           </SheetPrimitive.Title>
         </div>
-        <div className={cn("grid", className)} data-slot="form-sheet-body">
+        <div className="grid gap-4" data-slot="form-sheet-body">
           {children}
         </div>
         <div className={modalFooterClass} data-slot="form-sheet-footer">
@@ -234,7 +231,7 @@ function FormSheetLayout({
     <>
       {/* The sides grow alike to center the title but never shrink below their labels, so only the title truncates. */}
       <header
-        className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1"
+        className="flex shrink-0 items-center gap-2 border-b border-border px-1 py-1"
         data-slot="form-sheet-header"
       >
         <div className="flex min-w-fit flex-1 basis-0 justify-start">
@@ -248,10 +245,7 @@ function FormSheetLayout({
         </div>
       </header>
       <div
-        className={cn(
-          "grid min-h-0 flex-1 content-start overflow-y-auto px-6 pt-6 pb-sheet",
-          className,
-        )}
+        className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 pt-4 pb-sheet"
         data-slot="form-sheet-body"
       >
         {children}

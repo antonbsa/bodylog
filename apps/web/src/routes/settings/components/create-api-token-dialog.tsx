@@ -103,7 +103,6 @@ export function CreateApiTokenDialog({
                   {t("settings.tokens.done")}
                 </FormSheetClose>
               }
-              className="gap-2"
               title={t("settings.tokens.createdTitle")}
             >
               <p className="text-xs text-muted-foreground">

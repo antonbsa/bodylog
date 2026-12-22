@@ -135,19 +135,11 @@ test("a name the user already has is flagged while typing and blocks creation", 
   const dialog = page.getByRole("dialog")
   const submit = dialog.getByRole("button", { name: "Criar token" })
 
-  await dialog.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
-  )
-  const submitTop = (await submit.boundingBox())?.y
-
   await dialog.getByLabel("Nome").fill(" Agente ")
   await expect(dialog.getByRole("alert")).toHaveText(
     "Já existe um token com esse nome.",
   )
   await expect(submit).toBeDisabled()
-  // The message has reserved room, so it doesn't push the buttons down.
-  expect((await submit.boundingBox())?.y).toBe(submitTop)
-
   await dialog.getByLabel("Nome").fill("Agente 2")
   await expect(dialog.getByRole("alert")).toHaveCount(0)
   await expect(submit).toBeEnabled()

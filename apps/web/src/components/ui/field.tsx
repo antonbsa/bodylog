@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Slot } from "radix-ui"
 
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
@@ -10,8 +11,38 @@ function Field({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function FieldLabel(props: React.ComponentProps<typeof Label>) {
-  return <Label data-slot="field-label" {...props} />
+function FieldLabel({
+  className,
+  srOnly = false,
+  ...props
+}: React.ComponentProps<typeof Label> & {
+  /** Keeps the label for screen readers only, when a title already shows it. */
+  srOnly?: boolean
+}) {
+  return (
+    <Label
+      className={cn(srOnly && "sr-only", className)}
+      data-slot="field-label"
+      {...props}
+    />
+  )
+}
+
+/** A label with its helper text under it, for the rows where the two sit beside a control. */
+function FieldHeading({
+  asChild = false,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "div"
+
+  return (
+    <Comp
+      className={cn("flex min-w-0 flex-col gap-1", className)}
+      data-slot="field-heading"
+      {...props}
+    />
+  )
 }
 
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
@@ -24,15 +55,14 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-/** Holds one line even when empty, so an error never moves what is below it. */
 function FieldError({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      className={cn("min-h-6 text-sm text-destructive", className)}
+      className={cn("text-sm text-destructive empty:hidden", className)}
       data-slot="field-error"
       {...props}
     />
   )
 }
 
-export { Field, FieldDescription, FieldError, FieldLabel }
+export { Field, FieldDescription, FieldError, FieldHeading, FieldLabel }

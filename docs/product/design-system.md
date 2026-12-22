@@ -1,0 +1,65 @@
+# Design System
+
+Which component to use for each case and which gap goes between which blocks. Read it before changing the UI; how each screen looks and behaves is in [UI direction](ui-direction.md). The reasoning is in [ADR 0051](../decisions/0051-adopt-tailwind-and-shadcn-ui-design-system.md), [ADR 0065](../decisions/0065-type-in-form-sheets-not-dialogs.md) and [ADR 0066](../decisions/0066-compose-forms-with-one-inset-and-gap-scale.md).
+
+## Foundations
+
+- **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons. Colors and themes are in [UI direction](ui-direction.md#themes-and-tokens).
+- **Components.** Each control is built once from shadcn's components, which follow shadcn's look and are overridden only where a mobile touch UI requires it. The component holds its own spacing, so a screen doesn't repeat it.
+- **Spacing.** 4, 8, 12, 16, 24, 32.
+- **Text.** `xs` 12 (notes and helper text, metadata, chart axes), `sm` 14 (secondary values, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
+- **Numeric display exceptions.** The only text sizes outside the subset: the Home hero (today's weight) `5xl` 48px, the Trends stats `2xl` 24px and the calendar day cells `lg` 18px.
+- **Radii.** From the `vega` style.
+- **Touch.** One button size, 48px tall with 16px text. Any tap target is at least 44px and body text is 16px.
+- **Lint.** `npm run lint` flags arbitrary values (`p-[13px]`, `[mask-type:luminance]`) in `apps/web/src`; bracketed variants such as `data-[state=open]:` pass. It also flags a utility outside the scale (`h-5`, `gap-0.5`), which would otherwise generate no CSS without any error.
+
+## Which component
+
+| Case                                      | Component                                                     |
+| ----------------------------------------- | ------------------------------------------------------------- |
+| A short form                              | `FormSheet`: a sheet on a touch screen, a dialog with a mouse |
+| A long form                               | A page, as Entry and Goal                                     |
+| Confirming an action                      | `ConfirmationDialog`                                          |
+| Reading something, such as instructions   | `Dialog`                                                      |
+| Picking from a list                       | `Sheet`, as `ChoiceRow` and the calendar                      |
+| Choosing among a few exclusive options    | `SegmentedControl`                                            |
+| Turning something on or off               | A row with a `Switch`                                         |
+| A group of settings                       | `SettingsSection` with rows                                   |
+| A label with helper text beside a control | `FieldHeading`, or `SettingsRowText` in a settings row        |
+| A millilitre or time value in a form      | `MlField` or `TimePicker`                                     |
+
+**Buttons.** `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Entry's "Cancel", pulled left so its label lines up with the gutter) and `plain-danger` (a destructive text action such as "Delete record"), with no larger page-level size.
+
+**Text fields** have two styles:
+
+- In a card row (Entry, Goal): muted fill and no border.
+- Stacked in a form (form sheets and their dialogs): card fill and a border.
+
+## Gaps
+
+| Between                                                | Gap  |
+| ------------------------------------------------------ | ---- |
+| The screen edge and its content                        | 16px |
+| A sheet's edge and its content, header labels included | 16px |
+| A dialog's edge and its content                        | 24px |
+| A section title and the content above it               | 16px |
+| A section title and its card                           | 8px  |
+| Fields and other blocks of a form                      | 16px |
+| A field's label and its control                        | 8px  |
+| A label and the helper text under it                   | 4px  |
+| A form's content and its buttons                       | 24px |
+| Stacked buttons                                        | 8px  |
+
+An error line takes space only while there is an error, so what is below it moves when it appears.
+
+A form sheet's title shows once: when the form has one field and the title already names it, the field's label is for screen readers only.
+
+## Dialogs and sheets
+
+- **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs. Dialogs are 340px wide at most; the "How to connect" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`), as is the Home card's "How to read the card". A dialog is at most 5/6 of the screen tall, like the bottom sheet, so the page behind always shows; past that a long-read dialog scrolls its body while the title and actions stay in place. The scrolling body clips anything drawn past its edges, so marks centred on a bar's ends sit inside an inset of half their width.
+- **Form sheets.** On a touch screen a form is a sheet that slides up to 12px below the safe area, at most the sheet width, with a header row of Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the buttons) in the middle and the submit action (a semibold `plain` button, whose label a spinner replaces while busy) on the right, and the fields below from the top; an extra action such as Delete comes last, below the fields. Nothing in it follows the keyboard; it opens with its first text field focused (a time or date field, which brings up a picker instead, isn't), focused while briefly moved above the screen since iOS ignores `preventScroll` inside the sliding sheet, and with the caret hidden until the slide ends. With a mouse (a fine pointer) the same form is a regular dialog: title on top, then the fields, then Cancel, the submit action and the extra action stacked.
+
+## Exceptions
+
+- History's Simple/Detailed switch uses 12px text, to fit beside the page title.
+- The group headings inside the "Visible fields" card use 12px.

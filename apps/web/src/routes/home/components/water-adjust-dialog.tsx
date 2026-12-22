@@ -100,7 +100,6 @@ function AdjustForm({
       >
         <SegmentedControl
           aria-label={t("water.adjustMode")}
-          className="mb-2"
           onValueChange={(value) => setMode(value as WaterAdjustMode)}
           value={mode}
         >
