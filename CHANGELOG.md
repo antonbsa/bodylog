@@ -31,6 +31,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - An info button on the Home card explains how to read it with your own numbers, including how much variation each goal accepts.
 - On a phone, adjusting today's water, adding or editing a container, creating an API token and editing the height, water target, stop time or reminder time open as a tall sheet with Cancel and the save button at the top, so the keyboard never covers them or makes the screen jump; with a mouse they stay dialogs.
 - After an update, the app reloads itself to the new version once you have no unsaved edits and nothing is syncing.
+- Lists that slide up from the bottom, section titles, icon buttons and the "Try again" message now look the same on every screen, "Set a goal" on Home reads as a link and "Revoke" on an API token is a full-size button.
 
 ### Fixed
 
