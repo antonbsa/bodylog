@@ -1,3 +1,4 @@
+import { MetricIcon, type MetricIconKey } from "@/components/metric-icon"
 import {
   FieldDescription,
   FieldHeading,
@@ -25,6 +26,7 @@ type ScaleFieldProps = {
   hint: string
   id: string
   label: string
+  metric?: MetricIconKey
   onChange: (value: number | null) => void
   options: readonly ScaleOption[]
   value: number | null
@@ -45,6 +47,7 @@ export function ScaleField({
   hint,
   id,
   label,
+  metric,
   onChange,
   options,
   value,
@@ -57,7 +60,10 @@ export function ScaleField({
     <FieldRow className={className}>
       <div className="flex min-h-control items-center">
         <FieldHeading>
-          <FieldLabel id={labelId}>{label}</FieldLabel>
+          <FieldLabel className="flex items-baseline gap-2" id={labelId}>
+            {metric ? <MetricIcon metric={metric} /> : null}
+            {label}
+          </FieldLabel>
           {caption ? <FieldDescription>{caption}</FieldDescription> : null}
           {hint ? (
             <FieldDescription className="min-h-4">{hint}</FieldDescription>

@@ -12,6 +12,7 @@ import {
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
+import { MetricIcon } from "@/components/metric-icon"
 import { PageTitle } from "@/components/page-title"
 import { BackLink } from "@/routes/settings/components/back-link"
 import {
@@ -67,9 +68,12 @@ export function MeasurementFieldsScreen() {
             </h2>
             {group.id === "scale" ? (
               <div className={cn(settingsRowClass, "text-muted-foreground")}>
-                <SettingsRowText>
-                  {t("settings.fields.field.weightKg")}
-                </SettingsRowText>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <MetricIcon metric="weightKg" />
+                  <SettingsRowText>
+                    {t("settings.fields.field.weightKg")}
+                  </SettingsRowText>
+                </span>
                 <span className="text-sm">
                   {t("settings.fields.alwaysVisible")}
                 </span>
@@ -109,7 +113,10 @@ function FieldRow({
       className={cn(settingsRowClass, "cursor-pointer font-normal")}
       htmlFor={`field-switch-${field}`}
     >
-      {t(`settings.fields.field.${field}`)}
+      <span className="flex min-w-0 items-baseline gap-2">
+        <MetricIcon metric={field} />
+        {t(`settings.fields.field.${field}`)}
+      </span>
       <Switch
         checked={checked}
         disabled={disabled}

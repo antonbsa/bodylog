@@ -154,7 +154,7 @@ test("Home's card titles share the section title look", async ({ page }) => {
 })
 
 async function iconSize(button: Locator) {
-  const box = (await button.locator("svg").boundingBox())!
+  const box = (await button.locator("svg").last().boundingBox())!
 
   return box.width
 }

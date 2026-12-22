@@ -1668,3 +1668,15 @@ test("the height sheet takes feet and inches for an account in inches", async ({
 
   await expect.poll(() => patches).toEqual([{ heightCm: 152 }])
 })
+
+test("every field on the field screen has an icon", async ({ page }) => {
+  await mockApi(page)
+  await mockProfile(page, {})
+  await page.goto("/settings/fields")
+
+  const region = page.getByRole("region", { name: "Campos do registro" })
+
+  await expect(region.getByRole("switch")).toHaveCount(12)
+  // The twelve optional fields and weight.
+  await expect(region.locator("[data-metric-icon]")).toHaveCount(13)
+})

@@ -217,6 +217,7 @@ export function RegistrationScreen() {
       inputRef: (element: HTMLInputElement | null) => {
         inputRefs.current[key] = element
       },
+      metric: key,
       onBlur: () => setDraft((current) => blurField(current, key)),
       onDigitsChange: (digits: string) => updateDigits(key, digits),
     }
@@ -465,6 +466,7 @@ export function RegistrationScreen() {
                       }
                       id="disposition"
                       label={t("settings.fields.field.disposition")}
+                      metric="disposition"
                       onChange={(disposition) =>
                         setDraft((current) =>
                           setFields(current, { disposition }),
@@ -488,6 +490,7 @@ export function RegistrationScreen() {
                       }
                       id="energy"
                       label={t("settings.fields.field.energy")}
+                      metric="energy"
                       onChange={(energy) =>
                         setDraft((current) => setFields(current, { energy }))
                       }
@@ -510,6 +513,7 @@ export function RegistrationScreen() {
                       }
                       id="alcohol"
                       label={t("settings.fields.field.alcohol")}
+                      metric="alcohol"
                       onChange={(alcohol) =>
                         setDraft((current) => setFields(current, { alcohol }))
                       }
@@ -541,6 +545,7 @@ export function RegistrationScreen() {
                       caption={t("entry.caption.offProtocol")}
                       id="field-off-protocol"
                       label={t("settings.fields.field.offProtocol")}
+                      metric="offProtocol"
                       onChange={(offProtocol) =>
                         setDraft((current) =>
                           setFields(current, { offProtocol }),
@@ -553,6 +558,7 @@ export function RegistrationScreen() {
                     <FlagField
                       id="field-sick"
                       label={t("settings.fields.field.sick")}
+                      metric="sick"
                       onChange={(sick) =>
                         setDraft((current) => setFields(current, { sick }))
                       }

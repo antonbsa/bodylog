@@ -26,6 +26,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 | Reading something, such as instructions   | `Dialog`                                                      |
 | Picking from a list                       | `Sheet`, as `ChoiceRow` and the calendar                      |
 | A row of a list in a sheet                | `OptionRow`                                                   |
+| The icon of a metric                      | `MetricIcon`                                                  |
 | The title of a group or of a Home card    | `SectionTitle`                                                |
 | A button holding only an icon             | `IconButton`                                                  |
 | A failed load that can be retried         | `LoadError`                                                   |
@@ -40,6 +41,8 @@ Which component to use for each case and which gap goes between which blocks. Re
 **Buttons.** `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Entry's "Cancel", or a header's action) and `plain-danger` (a destructive text action such as "Delete record"), with no larger page-level size.
 
 **Icons.** An `IconButton` icon is 20px, as is a row's right caret; a down caret is 16px.
+
+**Metric icons.** `MetricIcon` is the one icon of each measurement field, in the muted color and at the font size of its label, which is at least 14px so the icon stays readable. Its row is `items-baseline`: the icon centers itself on the capital letters, up from the baseline, which centering on the line box would miss. It identifies the metric and never carries status, so the name always sits beside it. The glyphs Phosphor has no good match for are in `metric-glyphs.tsx`, at the line width of Phosphor's regular weight; one copied from another set adds its license to [Third-party notices](../../THIRD_PARTY_NOTICES.md).
 
 **Text fields** have two styles:
 

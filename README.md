@@ -58,4 +58,4 @@ BodyLog is maintained by [@antonbsa](https://github.com/antonbsa). Issues are we
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The licenses of the icons copied from other sets are in [Third-party notices](THIRD_PARTY_NOTICES.md).

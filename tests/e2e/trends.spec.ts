@@ -800,3 +800,32 @@ test("shows the goal line with the averages on a cold open, before the API answe
   await expect(summary(page)).toBeVisible()
   await expect(page.getByTestId("goal-line")).toHaveCount(1)
 })
+
+test("the picker and its rows show each metric's icon, and the chosen row has a fill instead of a check", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.goto("/trends")
+
+  await expect(picker(page).locator("[data-metric-icon]")).toHaveAttribute(
+    "data-metric-icon",
+    "weightKg",
+  )
+
+  await pickMetric(page, "Body fat")
+  await expect(picker(page).locator("[data-metric-icon]")).toHaveAttribute(
+    "data-metric-icon",
+    "bodyFatPercentage",
+  )
+
+  await openPicker(page)
+
+  const chosen = sheetRow(page, "Body fat")
+  const other = sheetRow(page, "Waist")
+
+  await expect(chosen).toHaveAttribute("aria-checked", "true")
+  await expect(chosen.locator("svg")).toHaveCount(1)
+  await expect(other.locator("[data-metric-icon=waistCm]")).toBeVisible()
+  await expect(other).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await expect(chosen).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+})

@@ -591,3 +591,26 @@ test.describe("when a new deploy takes over", () => {
     })
   }
 })
+
+test("each goal type has an icon above its name, and every name fits at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 800, width: 320 })
+  await mockGoalApi(page)
+  await page.goto("/meta")
+
+  const types = page
+    .getByRole("radiogroup", { name: "Objective" })
+    .getByRole("radio")
+
+  await expect(types).toHaveText(["Lose", "Gain", "Maintain"])
+
+  for (const type of await types.all()) {
+    await expect(type.locator("svg")).toBeVisible()
+    expect(
+      await type.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
+  }
+})

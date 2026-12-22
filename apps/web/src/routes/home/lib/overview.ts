@@ -81,6 +81,8 @@ export type OverviewRow = {
   target: string | null
   /** "→ 72.0 kg" for weight, "min. 43.0 %" or "max. 18.0 %" for the secondaries; null without a goal target. */
   targetLabel: string | null
+  /** `targetLabel` without the unit, for a tile that already shows it beside the average. */
+  targetLabelNoUnit: string | null
   /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
   track: OverviewTrack | null
   unit: string
@@ -245,13 +247,10 @@ function buildTrack(
 
 function buildTargetLabel(
   language: Language,
-  config: CatalogEntry,
-  show: ShowValue,
   metric: GoalMetric,
   goal: Goal,
-  target: number,
+  value: string,
 ): string {
-  const value = `${show(target)} ${config.unit}`
   const t = translatorFor(language)
 
   if (metric !== "weight") {
@@ -386,7 +385,16 @@ function buildRow(
     target: target === null ? null : `${show(target)} ${config.unit}`,
     targetLabel:
       goal && target !== null
-        ? buildTargetLabel(language, config, show, metric, goal, target)
+        ? buildTargetLabel(
+            language,
+            metric,
+            goal,
+            `${show(target)} ${config.unit}`,
+          )
+        : null,
+    targetLabelNoUnit:
+      goal && target !== null
+        ? buildTargetLabel(language, metric, goal, show(target))
         : null,
     track,
     unit: config.unit,

@@ -2145,3 +2145,35 @@ for (const { language, option, entry, privacy } of [
     await expect(page.getByRole("heading", { name: privacy })).toBeVisible()
   })
 }
+
+test("fields show their metric's icon, which number and switch rows drop at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 800, width: 360 })
+  await mockApi(page, {
+    measurementFields: [
+      ...signedInSession.user.measurementFields,
+      "offProtocol",
+      "sick",
+    ],
+  })
+  await openEntry(page, "2026-06-10")
+
+  const number = page.locator("[data-metric-icon=restingMetabolismKcal]")
+  const scale = page.locator("[data-metric-icon=disposition]")
+  const offProtocol = page.locator("[data-metric-icon=offProtocol]")
+  const sick = page.locator("[data-metric-icon=sick]")
+
+  await expect(number).toBeVisible()
+  await expect(number).toHaveCSS("height", "16px")
+  await expect(scale).toBeVisible()
+  await expect(offProtocol).toBeVisible()
+  await expect(sick).toBeVisible()
+
+  await page.setViewportSize({ height: 800, width: 320 })
+
+  await expect(number).toBeHidden()
+  await expect(offProtocol).toBeHidden()
+  await expect(sick).toBeHidden()
+  await expect(scale).toBeVisible()
+})

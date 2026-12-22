@@ -12,6 +12,7 @@ import {
 import { inputClass } from "@/components/ui/input"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
+import { MetricIcon, type MetricIconKey } from "@/components/metric-icon"
 import { MaskedNumberInput } from "@/components/masked-number-input"
 import type { NumericFieldInput } from "@/lib/numeric-field"
 import { IconButton } from "@/components/ui/icon-button"
@@ -24,6 +25,7 @@ type NumberFieldProps = {
   hint: string
   id: string
   inputRef: Ref<HTMLInputElement>
+  metric?: MetricIconKey
   onBlur: () => void
   onDigitsChange: (digits: string) => void
   onStep?: (direction: 1 | -1) => void
@@ -41,6 +43,7 @@ export function NumberField({
   hint,
   id,
   inputRef,
+  metric,
   onBlur,
   onDigitsChange,
   onStep,
@@ -53,7 +56,12 @@ export function NumberField({
     <FieldRow>
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
-          <FieldLabel htmlFor={id}>{t(config.label)}</FieldLabel>
+          <FieldLabel className="flex items-baseline gap-2" htmlFor={id}>
+            {metric ? (
+              <MetricIcon className="hidden xs:block" metric={metric} />
+            ) : null}
+            {t(config.label)}
+          </FieldLabel>
           {caption ? (
             <FieldDescription className="min-h-4">{caption}</FieldDescription>
           ) : null}
