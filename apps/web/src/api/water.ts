@@ -9,8 +9,6 @@ import type {
 } from "@contracts/water"
 import { request } from "@/api/client"
 
-const JSON_HEADERS = { "content-type": "application/json" }
-
 /** The account's containers: the default first, then by capacity. */
 export async function getWaterContainers(): Promise<WaterContainer[]> {
   const payload = await request<WaterContainerListResponse>(
@@ -28,8 +26,7 @@ export async function createWaterContainer(
   const payload = await request<WaterContainerResponse>(
     "/api/water/containers",
     {
-      body: JSON.stringify(input),
-      headers: JSON_HEADERS,
+      json: input,
       method: "POST",
     },
     "SAVE_WATER_FAILED",
@@ -45,8 +42,7 @@ export async function updateWaterContainer(
   const payload = await request<WaterContainerResponse>(
     `/api/water/containers/${encodeURIComponent(id)}`,
     {
-      body: JSON.stringify(update),
-      headers: JSON_HEADERS,
+      json: update,
       method: "PATCH",
     },
     "SAVE_WATER_FAILED",
@@ -87,7 +83,7 @@ export async function putWaterLog(
 ): Promise<void> {
   await request<unknown>(
     `/api/water/logs/${encodeURIComponent(id)}`,
-    { body: JSON.stringify(input), headers: JSON_HEADERS, method: "PUT" },
+    { json: input, method: "PUT" },
     "SAVE_WATER_FAILED",
   )
 }

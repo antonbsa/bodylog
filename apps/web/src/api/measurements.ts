@@ -10,7 +10,9 @@ import type {
   Measurement,
   ListedMeasurement,
   MeasurementInput,
+  MeasurementListResponse,
   MeasurementLookup,
+  MeasurementSaveResponse,
 } from "@contracts/measurements"
 
 export async function listMeasurements(options: {
@@ -32,7 +34,7 @@ export async function listMeasurements(options: {
     query.set("to", options.to)
   }
 
-  const payload = await request<{ items: ListedMeasurement[] }>(
+  const payload = await request<MeasurementListResponse>(
     `/api/measurements?${query}`,
     { method: "GET" },
     "LOAD_HISTORY_FAILED",
@@ -63,11 +65,10 @@ export async function saveMeasurementByDate(
   date: string,
   input: MeasurementInput,
 ): Promise<Measurement> {
-  const payload = await request<{ item: Measurement }>(
+  const payload = await request<MeasurementSaveResponse>(
     `/api/measurements/by-date/${date}`,
     {
-      body: JSON.stringify(input),
-      headers: { "content-type": "application/json" },
+      json: input,
       method: "PUT",
     },
     "SAVE_MEASUREMENT_FAILED",
