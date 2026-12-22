@@ -9,7 +9,7 @@ import type {
 import { createDb, type Db, excluded } from "../client"
 import { pushSubscriptions, users, waterContainers } from "../schema"
 
-/** A user with a reminder time and at least one device, as the scheduler reads it. */
+/** A user with a reminder time and at least one device with the daily reminder on. */
 export type ReminderCandidate = {
   userId: string
   timeZone: string | null
@@ -55,7 +55,7 @@ export class PushSubscriptionRepository {
     subscription: PushSubscriptionRequest,
   ): Promise<PushSubscriptionResponse> {
     const { dailyReminder, waterReminder } = subscription
-    const [flags] = await this.db
+    const save = this.db
       .insert(pushSubscriptions)
       .values({
         id: this.createId(),
@@ -82,10 +82,20 @@ export class PushSubscriptionRepository {
         dailyReminder: pushSubscriptions.dailyReminder,
         waterReminder: pushSubscriptions.waterReminder,
       })
-
-    if (!flags.dailyReminder && !flags.waterReminder) {
-      await this.deleteForUser(userId, subscription.endpoint)
-    }
+    // One transaction, so no other request sees or changes a row with both off.
+    const [[flags]] = await this.db.batch([
+      save,
+      this.db
+        .delete(pushSubscriptions)
+        .where(
+          and(
+            eq(pushSubscriptions.userId, userId),
+            eq(pushSubscriptions.endpoint, subscription.endpoint),
+            eq(pushSubscriptions.dailyReminder, false),
+            eq(pushSubscriptions.waterReminder, false),
+          ),
+        ),
+    ])
 
     return flags
   }

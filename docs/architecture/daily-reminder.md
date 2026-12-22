@@ -4,7 +4,7 @@ How a phone gets the notification asking to log today. Part of the [architecture
 
 ## Responsibility
 
-At each account's chosen time, send one notification to every device that turned the reminder on, unless that account already logged its local date. The only other notification the app sends is the [water reminder](water-reminder.md) ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
+At each account's chosen time, send one notification to every device that turned the reminder on, unless that account already logged its local date. The only other notification the app sends is the [water reminder](water-reminder.md) ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)).
 
 ## How It Works
 

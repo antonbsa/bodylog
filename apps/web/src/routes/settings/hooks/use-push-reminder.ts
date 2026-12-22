@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { useLanguage } from "@/hooks/use-language"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
@@ -15,7 +15,7 @@ import {
 import {
   getCachedReminderOn,
   type Reminder,
-  saveCachedReminderOn,
+  saveCachedReminders,
 } from "@/lib/reminder-cache"
 import {
   useFetchVapidPublicKey,
@@ -65,13 +65,14 @@ export function usePushReminder() {
   )
   const [isBusy, setIsBusy] = useState(false)
   const syncRef = useRef<Promise<void>>(Promise.resolve())
+  // What the server last answered for this device, never a guess; read after awaits, where `isOn` is stale.
+  const confirmedRef = useRef(isSupported ? getCachedReminders() : ALL_OFF)
 
-  useEffect(() => {
-    if (isOn !== null) {
-      saveCachedReminderOn("daily", isOn.daily)
-      saveCachedReminderOn("water", isOn.water)
-    }
-  }, [isOn])
+  const confirm = useCallback((next: RemindersOn) => {
+    confirmedRef.current = next
+    saveCachedReminders(next)
+    setIsOn(next)
+  }, [])
 
   // A subscription the browser already holds is re-sent silently, so a row the API lost comes back.
   useEffect(() => {
@@ -89,7 +90,7 @@ export function usePushReminder() {
       }
 
       if (!subscription) {
-        setIsOn(ALL_OFF)
+        confirm(ALL_OFF)
 
         return
       }
@@ -97,8 +98,6 @@ export function usePushReminder() {
       const cached = getCachedReminders()
       // With nothing known to be on, the server keeps what it has, or turns the daily reminder on.
       const known = cached?.daily || cached?.water ? cached : null
-
-      setIsOn(known ?? { daily: true, water: false })
 
       const flags = await saveSubscription({
         ...toRequest(subscription),
@@ -108,21 +107,28 @@ export function usePushReminder() {
         }),
       }).catch(() => null)
 
-      if (flags && isCurrent) {
-        setIsOn(toRemindersOn(flags))
+      if (!isCurrent) {
+        return
+      }
+
+      if (flags) {
+        confirm(toRemindersOn(flags))
+      } else if (!known) {
+        // Shown, but neither cached nor sent back: the server may hold something else.
+        setIsOn({ daily: true, water: false })
       }
     }
 
     syncRef.current = sync().catch(() => {
       if (isCurrent) {
-        setIsOn(ALL_OFF)
+        confirm(ALL_OFF)
       }
     })
 
     return () => {
       isCurrent = false
     }
-  }, [isSupported, saveSubscription])
+  }, [confirm, isSupported, saveSubscription])
 
   async function enable(reminder: Reminder) {
     if (Notification.permission !== "granted") {
@@ -141,21 +147,29 @@ export function usePushReminder() {
     }
 
     const registration = await navigator.serviceWorker.ready
+    const existing = await registration.pushManager.getSubscription()
     const subscription = await registration.pushManager.subscribe({
       applicationServerKey: urlBase64ToUint8Array(await fetchVapidPublicKey()),
       userVisibleOnly: true,
     })
 
+    const confirmed = confirmedRef.current
+
     try {
       const flags = await saveSubscription({
         ...toRequest(subscription),
+        // The other reminder goes along, so a row the API lost comes back whole.
+        ...(confirmed && {
+          dailyReminder: confirmed.daily,
+          waterReminder: confirmed.water,
+        }),
         [`${reminder}Reminder`]: true,
       })
 
-      setIsOn(toRemindersOn(flags))
+      confirm(toRemindersOn(flags))
     } catch (error) {
       // A browser subscription without an API row would look on while nothing is sent.
-      if (!isOn?.daily && !isOn?.water) {
+      if (!existing) {
         await subscription.unsubscribe().catch(() => undefined)
       }
 
@@ -165,12 +179,15 @@ export function usePushReminder() {
 
   async function disable(reminder: Reminder) {
     const other: Reminder = reminder === "daily" ? "water" : "daily"
-    const subscription = isOn?.[other] ? await getDeviceSubscription() : null
+    const confirmed = confirmedRef.current
+    // With the other one possibly on, only the server can tell whether the row survives.
+    const subscription =
+      confirmed && !confirmed[other] ? null : await getDeviceSubscription()
 
     // The last reminder going off drops the subscription altogether.
     if (!subscription) {
       await unsubscribe()
-      setIsOn(ALL_OFF)
+      confirm(ALL_OFF)
 
       return
     }
@@ -180,7 +197,11 @@ export function usePushReminder() {
       [`${reminder}Reminder`]: false,
     })
 
-    setIsOn(toRemindersOn(flags))
+    if (!flags.dailyReminder && !flags.waterReminder) {
+      await unsubscribe()
+    }
+
+    confirm(toRemindersOn(flags))
   }
 
   async function toggle(reminder: Reminder) {

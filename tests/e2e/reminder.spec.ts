@@ -265,6 +265,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
       dailyReminder: true,
       endpoint: ENDPOINT,
       keys: { auth: "auth", p256dh: "p256dh" },
+      waterReminder: false,
     },
   ])
   expect(await counters(page)).toEqual({ permissionRequests: 1, subscribes: 1 })
@@ -579,5 +580,74 @@ test.describe("on a phone", () => {
 
     await expect(timeDialog(page)).toHaveAttribute("data-layout", "sheet")
     await expect(timeDialog(page).getByLabel("Horário")).not.toBeFocused()
+  })
+})
+
+const storedFlags = (dailyReminder: boolean, waterReminder: boolean) => ({
+  dailyReminder,
+  waterReminder,
+})
+
+test("with nothing cached, no switch can be tapped before the server answers", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+  await mockApi(page, "07:00", true)
+
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+
+  await page.route("**/api/push-subscriptions", async (route) => {
+    await held
+    await json(route, storedFlags(false, true))
+  })
+  await page.goto("/settings")
+  await expect(page.getByText("Lembrar de beber água")).toBeVisible()
+  await expect(reminderSwitch(page)).toHaveCount(0)
+  answer()
+
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
+})
+
+test("a failed re-send doesn't turn its guess into what the device sends next", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+  await mockApi(page, "07:00", true)
+
+  const posts: unknown[] = []
+
+  await page.route("**/api/push-subscriptions", (route) => {
+    posts.push(route.request().postDataJSON())
+
+    return route.fulfill({ status: 500 })
+  })
+  await page.goto("/settings")
+  await expect.poll(() => posts).toHaveLength(1)
+  await page.reload()
+  await expect.poll(() => posts).toHaveLength(2)
+
+  expect(posts[1]).not.toHaveProperty("dailyReminder")
+  expect(posts[1]).not.toHaveProperty("waterReminder")
+})
+
+test("turning water on sends the daily reminder along, so a lost row keeps it", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+
+  const calls = await mockApi(page, "07:00", true)
+
+  await page.goto("/settings")
+  await expect.poll(() => calls.posts).toHaveLength(1)
+  await waterSwitch(page).click()
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+
+  expect(calls.posts[1]).toMatchObject({
+    dailyReminder: true,
+    waterReminder: true,
   })
 })

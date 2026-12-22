@@ -17,6 +17,13 @@ export function getCachedReminderOn(reminder: Reminder): boolean | null {
   }
 }
 
+/** Stores the same state for every reminder, or one state each. */
+export function saveCachedReminders(on: boolean | Record<Reminder, boolean>) {
+  for (const reminder of ["daily", "water"] as const) {
+    saveCachedReminderOn(reminder, typeof on === "boolean" ? on : on[reminder])
+  }
+}
+
 export function saveCachedReminderOn(reminder: Reminder, on: boolean) {
   try {
     window.localStorage.setItem(STORAGE_KEYS[reminder], String(on))
