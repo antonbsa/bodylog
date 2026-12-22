@@ -22,7 +22,7 @@ To use curl instead, send `Accept: application/json, text/event-stream` and your
 
 ## Check
 
-The Tools tab lists `list_measurements` and `list_goals`, and running `list_measurements` returns the seeded measurements.
+The Tools tab lists `list_measurements`, `list_goals` and `list_water_totals`, and running `list_measurements` returns the seeded measurements.
 
 ## When It Fails
 

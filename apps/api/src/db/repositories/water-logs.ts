@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq, gte, lte, sql } from "drizzle-orm"
 
 import type { WaterLog } from "../../../../../contracts/water"
 import { columnsWithout, createDb, type Db } from "../client"
@@ -77,6 +77,30 @@ export class WaterLogRepository {
       .where(and(eq(waterLogs.userId, this.userId), eq(waterLogs.date, date)))
 
     return Number(row.total)
+  }
+
+  /** Each date's sum within the inclusive range, oldest first; a date with no log is absent. */
+  async totalsPerDate({
+    from,
+    to,
+  }: { from?: string; to?: string } = {}): Promise<
+    { date: string; totalMl: number }[]
+  > {
+    return this.db
+      .select({
+        date: waterLogs.date,
+        totalMl: sql<number>`sum(${waterLogs.amountMl})`.mapWith(Number),
+      })
+      .from(waterLogs)
+      .where(
+        and(
+          eq(waterLogs.userId, this.userId),
+          from === undefined ? undefined : gte(waterLogs.date, from),
+          to === undefined ? undefined : lte(waterLogs.date, to),
+        ),
+      )
+      .groupBy(waterLogs.date)
+      .orderBy(asc(waterLogs.date))
   }
 
   private owned(id: string) {

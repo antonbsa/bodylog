@@ -116,6 +116,7 @@ Auth is `none` (public), `session` (the `bodylog_session` cookie) or `token` (`A
 | `POST /api/auth/logout`                 | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 | `POST /api/auth/dev-login`              | none    |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
 | `GET /api/collector/measurements`       | token   | query `from`, `to`                                         | [`CollectorMeasurementsResponse`](../../contracts/measurements.ts) |
+| `GET /api/collector/water`              | token   | query `from`, `to`                                         | [`CollectorWaterResponse`](../../contracts/water.ts)               |
 | `GET /api/measurements`                 | session | [`MeasurementListQuery`](../../contracts/measurements.ts)  | [`MeasurementListResponse`](../../contracts/measurements.ts)       |
 | `GET /api/measurements/by-date/:date`   | session |                                                            | [`MeasurementLookup`](../../contracts/measurements.ts)             |
 | `PUT /api/measurements/by-date/:date`   | session | [`MeasurementInput`](../../contracts/measurements.ts)      | [`MeasurementSaveResponse`](../../contracts/measurements.ts)       |
@@ -411,7 +412,7 @@ Returns the token owner's measurements as JSON for external clients and agents (
 
 #### Authentication
 
-`Authorization: Bearer <personal API token>` (scheme case-insensitive), with a token created in Settings (see [Personal API Tokens](#personal-api-tokens)). Each authorized call updates the token's `lastUsedAt`. The session cookie does not authorize this route, and the token authorizes no route besides this one and [`/mcp`](#mcp). A missing, malformed, unknown or revoked token returns an `UnauthorizedError` with status 401 and code `API_TOKEN_INVALID`.
+`Authorization: Bearer <personal API token>` (scheme case-insensitive), with a token created in Settings (see [Personal API Tokens](#personal-api-tokens)). Each authorized call updates the token's `lastUsedAt`. The session cookie does not authorize this route, and the token authorizes no route besides the collector ones and [`/mcp`](#mcp). A missing, malformed, unknown or revoked token returns an `UnauthorizedError` with status 401 and code `API_TOKEN_INVALID`.
 
 Non-browser clients must send their own `User-Agent`: production sits behind Cloudflare, which answers a request with the default `urllib` one (`Python-urllib/3.x`) with a 403 `error code: 1010` before it reaches the Worker. Any custom value (`my-client/1.0`) passes, and the same applies to [`/mcp`](#mcp).
 
@@ -422,6 +423,14 @@ Non-browser clients must send their own `User-Agent`: production sits behind Clo
 - Returns every matching measurement of the token owner, ordered by date ascending, with no pagination.
 - Empty optional values are `null`; the internal `id` is not included, since `date` identifies a measurement.
 - `heightCm` is the user's height, or `null` while it isn't set, and then `derived.bmi` is `null`.
+
+### GET /api/collector/water
+
+Returns the token owner's water total per date ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)), for the same [token](#authentication) as the measurements route. The body is `count`, `filters` and `items`, each item `{ date, totalMl }`.
+
+- `from` and `to` are inclusive and validated as in [the measurements route](#rules): a malformed or impossible date answers 400 `INVALID_DATE`, and `from` after `to` returns an empty list.
+- Items are ordered by date ascending, with no pagination. A date with no log is absent; a date whose removals cancel out its drinks is present with `totalMl` 0.
+- Totals are returned whether Water is on or off. Single logs and containers are not exposed.
 
 ## MCP
 
@@ -440,6 +449,10 @@ The same personal API token as the [collector](#collector), checked for every me
 #### Tool `list_measurements`
 
 Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [collector response](#get-apicollectormeasurements) as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date returns a tool result with `isError: true` and the English text "Invalid date. Use a real calendar date in the format YYYY-MM-DD.", not a JSON-RPC error.
+
+#### Tool `list_water_totals`
+
+Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [water collector response](#get-apicollectorwater) as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date returns a tool result with `isError: true`, as in `list_measurements`.
 
 #### Tool `list_goals`
 

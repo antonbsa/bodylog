@@ -136,6 +136,21 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
       .run(measurementId, joint, level)
   }
 
+  function insertWaterLog(userId: string, date: string, amountMl: number) {
+    sqlite
+      .prepare(
+        "INSERT INTO water_logs (id, user_id, amount_ml, logged_at, date, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        crypto.randomUUID(),
+        userId,
+        amountMl,
+        `${date}T12:00:00.000Z`,
+        date,
+        `${date}T12:00:00.000Z`,
+      )
+  }
+
   /** Every joint row of the user's measurements, by measurement id then joint. */
   function jointPainRows(userId: string) {
     return sqlite
@@ -163,6 +178,7 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
     env,
     insertJointPain,
     insertMeasurement,
+    insertWaterLog,
     jointPainRows,
     measurementRows,
     signIn,

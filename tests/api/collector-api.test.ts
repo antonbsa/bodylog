@@ -361,3 +361,117 @@ describe("GET /api/collector/measurements", () => {
     }
   })
 })
+
+describe("GET /api/collector/water", () => {
+  async function setupWater() {
+    const testEnv = await setup()
+
+    testEnv.insertWaterLog("ana", "2026-06-12", 500)
+    testEnv.insertWaterLog("ana", "2026-06-10", 500)
+    testEnv.insertWaterLog("ana", "2026-06-10", 1100)
+    testEnv.insertWaterLog("ana", "2026-06-10", -100)
+    testEnv.insertWaterLog("bia", "2026-06-10", 300)
+    testEnv.insertWaterLog("bia", "2026-06-11", 200)
+
+    const collectWater = (headers: Record<string, string>, query = "") =>
+      app.request(`/api/collector/water${query}`, { headers }, testEnv.env)
+    const readWater = async (query = "") =>
+      readBody(
+        await collectWater(bearer(testEnv.anaToken.token), query),
+        "GET /api/collector/water",
+        200,
+      )
+
+    return { ...testEnv, collectWater, readWater }
+  }
+
+  it("returns the token owner's total per date with a log, oldest first", async () => {
+    const { readWater } = await setupWater()
+
+    expect(await readWater()).toEqual({
+      count: 2,
+      filters: { from: null, to: null },
+      items: [
+        { date: "2026-06-10", totalMl: 1500 },
+        { date: "2026-06-12", totalMl: 500 },
+      ],
+    })
+  })
+
+  it("keeps a date whose logs cancel out, with a zero total", async () => {
+    const testEnv = await setupWater()
+
+    testEnv.insertWaterLog("ana", "2026-06-11", 300)
+    testEnv.insertWaterLog("ana", "2026-06-11", -300)
+
+    expect((await testEnv.readWater()).items).toContainEqual({
+      date: "2026-06-11",
+      totalMl: 0,
+    })
+  })
+
+  it("filters by an inclusive date range, open on an omitted side", async () => {
+    const testEnv = await setupWater()
+
+    testEnv.insertWaterLog("ana", "2026-06-11", 200)
+
+    for (const [query, dates] of [
+      ["?from=2026-06-11&to=2026-06-12", ["2026-06-11", "2026-06-12"]],
+      ["?from=2026-06-11", ["2026-06-11", "2026-06-12"]],
+      ["?to=2026-06-11", ["2026-06-10", "2026-06-11"]],
+      ["?from=2026-06-12&to=2026-06-10", []],
+    ] as const) {
+      const body = await testEnv.readWater(query)
+
+      expect(
+        body.items.map((item) => item.date),
+        query,
+      ).toEqual(dates)
+    }
+  })
+
+  it("rejects a malformed or impossible date with 400", async () => {
+    const { anaToken, collectWater } = await setupWater()
+
+    for (const query of ["?from=11/06/2026", "?from=", "?to=2026-02-31"]) {
+      const response = await collectWater(bearer(anaToken.token), query)
+
+      expect(
+        await readBody(response, "GET /api/collector/water", 400),
+      ).toMatchObject({ code: "INVALID_DATE" })
+    }
+  })
+
+  it("does not accept the session cookie alone", async () => {
+    const { anaCookie, collectWater } = await setupWater()
+
+    expect((await collectWater({ cookie: anaCookie })).status).toBe(401)
+  })
+
+  it("returns totals whether Water is on or off", async () => {
+    const testEnv = await setupWater()
+    const switchWater = async (waterEnabled: boolean) => {
+      const response = await app.request(
+        "/api/me",
+        {
+          body: JSON.stringify({ waterEnabled }),
+          headers: {
+            cookie: testEnv.anaCookie,
+            "content-type": "application/json",
+          },
+          method: "PATCH",
+        },
+        testEnv.env,
+      )
+
+      expect(response.status).toBe(200)
+    }
+
+    // Off is the default, then turned on and back off.
+    expect((await testEnv.readWater()).count).toBe(2)
+    await switchWater(true)
+    expect((await testEnv.readWater()).count).toBe(2)
+    await switchWater(false)
+    expect((await testEnv.readWater()).count).toBe(2)
+  })
+})

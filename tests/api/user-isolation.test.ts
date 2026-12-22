@@ -440,6 +440,37 @@ describe("per-user data", () => {
     ])
   })
 
+  it("totals only the token owner's water through the collector", async () => {
+    const { ana, bia, env, insertWaterLog, request } = setup()
+
+    insertWaterLog("ana", "2026-06-08", 500)
+    insertWaterLog("bia", "2026-06-08", 900)
+
+    for (const [cookie, totalMl] of [
+      [ana, 500],
+      [bia, 900],
+    ] as const) {
+      const { token } = await readBody(
+        await request(cookie, "/api/tokens", {
+          body: JSON.stringify({ name: "Agente" }),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        }),
+        "POST /api/tokens",
+        201,
+      )
+      const response = await app.request(
+        "/api/collector/water",
+        { headers: { authorization: `Bearer ${token}` } },
+        env,
+      )
+
+      expect(
+        (await readBody(response, "GET /api/collector/water", 200)).items,
+      ).toEqual([{ date: "2026-06-08", totalMl }])
+    }
+  })
+
   it("keeps water containers and logs apart, even under the same ids", async () => {
     const { ana, bia, request } = setup()
     const send = (

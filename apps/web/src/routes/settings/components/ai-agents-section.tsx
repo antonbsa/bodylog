@@ -7,7 +7,7 @@ import { ConnectAgentDialog } from "@/routes/settings/components/connect-agent-d
 import { CopyButton } from "@/routes/settings/components/copy-button"
 import { SettingsSection } from "@/routes/settings/components/settings-row"
 
-/** Settings group with everything an AI agent needs to read the user's measurements: the MCP URL, the API tokens and the setup guide. */
+/** Settings group with everything an AI agent needs to read the user's data: the MCP URL, the API tokens and the setup guide. */
 export function AiAgentsSection() {
   const mcpUrl = `${window.location.origin}/mcp`
   const { copy, isJustCopied } = useCopyFeedback()

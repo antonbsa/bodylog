@@ -93,3 +93,14 @@ export const WaterTodayResponse = z.strictObject({
   logs: z.array(WaterLog),
 })
 export type WaterTodayResponse = z.infer<typeof WaterTodayResponse>
+
+/** Response of `GET /api/collector/water` and the MCP tool `list_water_totals`: one item per date with a log, oldest first. */
+export const CollectorWaterResponse = z.strictObject({
+  count: z.number(),
+  filters: z.strictObject({
+    from: z.string().nullable(),
+    to: z.string().nullable(),
+  }),
+  items: z.array(z.strictObject({ date: z.string(), totalMl: z.number() })),
+})
+export type CollectorWaterResponse = z.infer<typeof CollectorWaterResponse>
