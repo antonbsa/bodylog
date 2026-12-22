@@ -9,24 +9,49 @@ permissions:
   pull-requests: read
 
 jobs:
-  # A release can tag any commit, so only one that merging a PR produced skips the checks. Called workflows check out the tagged commit.
-  check-pr-origin:
-    uses: ./.github/workflows/check-pr-origin.yaml
+  # A red commit fails here and blocks the deploy; one that Main checks never finished on runs the checks below.
+  main-checks:
+    name: Look up Main checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.lookup.outputs.passed }}
+    steps:
+      - name: Wait for the tagged commit's result
+        id: lookup
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          while true; do
+            run=$(gh api "repos/$REPO/actions/workflows/main-checks.yaml/runs?head_sha=$SHA&branch=main&event=push" --jq '.workflow_runs[0] | "\(.status)/\(.conclusion) \(.html_url)"')
+            echo "$run"
+            case "$run" in
+              completed/success*) passed=true; break ;;
+              completed/cancelled* | null/*) passed=false; break ;;
+              completed/*) echo "::error::Main checks failed on this commit: ${run#* }"; exit 1 ;;
+              *) sleep 15 ;;
+            esac
+          done
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
 
   code-quality:
-    needs: [check-pr-origin]
-    if: needs.check-pr-origin.outputs.via_pr != 'true'
+    needs: [main-checks]
+    if: needs.main-checks.outputs.passed != 'true'
     uses: ./.github/workflows/code-quality.yaml
 
   tests:
-    needs: [check-pr-origin]
-    if: needs.check-pr-origin.outputs.via_pr != 'true'
+    needs: [main-checks]
+    if: needs.main-checks.outputs.passed != 'true'
     uses: ./.github/workflows/tests.yaml
 
   deploy:
     name: Deploy to Cloudflare (production)
-    needs: [check-pr-origin, code-quality, tests]
-    # Skipped checks (a merged PR) must not skip the deploy, while a failed or cancelled one still blocks it.
+    needs: [main-checks, code-quality, tests]
+    # Skipped checks (already green on main) must not skip the deploy, while a failed or cancelled one still blocks it.
     if: ${{ !failure() && !cancelled() }}
     # Deploys queue instead of overlapping, and one is never cancelled mid-migration.
     concurrency:

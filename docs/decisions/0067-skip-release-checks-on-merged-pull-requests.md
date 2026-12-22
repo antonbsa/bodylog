@@ -1,14 +1,15 @@
 ---
-status: Accepted
+status: Superseded
 area: delivery
 amends: ["0041"]
+superseded-by: ["0068"]
 ---
 
 # 0067 — Skip Release Checks on Merged Pull Requests
 
 ## Status
 
-Accepted
+Superseded by [0068 — Check Main After Each Merge and Release from Green](./0068-check-main-after-each-merge-and-release-from-green.md)
 
 ## Context
 
