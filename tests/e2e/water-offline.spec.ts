@@ -274,6 +274,8 @@ test("drinks queued by one user are never sent under another's session", async (
   await openOnline(page)
   await goOffline(page, server)
   await addBottle(page)
+  // The toast shows only once the drink is stored on the device; reloading earlier can lose it.
+  await expect(toast(page)).toContainText("Logged 500 ml")
 
   // Signing in as someone else goes through a redirect, so the app opens anew: unconfirmed, on the stored user.
   await page.reload()
