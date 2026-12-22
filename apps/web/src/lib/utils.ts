@@ -14,7 +14,7 @@ const twMerge = extendTailwindMerge({
         "field",
         "field-sm",
       ],
-      spacing: ["control", "tap"],
+      spacing: ["control", "tap", "icon"],
     },
   },
 })
