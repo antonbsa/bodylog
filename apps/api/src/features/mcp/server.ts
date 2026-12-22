@@ -13,7 +13,7 @@ import { listCollectorWaterTotals } from "../collector/list-water-totals"
 import { listGoals } from "../goals/list-goals"
 import { renderImportFormat } from "../import-format/render-import-format"
 
-const IMPORT_FORMAT_URI = "bodylog://import-format"
+const IMPORT_FORMAT_URI = "weekilo://import-format"
 
 const dateRangeInput = z.object({
   from: z
@@ -58,10 +58,10 @@ export function createMcpServer(
   user: User,
 ): McpServer {
   const server = new McpServer({
-    name: "bodylog",
-    title: "BodyLog",
+    name: "weekilo",
+    title: "Weekilo",
     description:
-      "Read-only access to the body measurements, weight goals and water intake recorded in BodyLog.",
+      "Read-only access to the body measurements, weight goals and water intake recorded in Weekilo.",
     version: "1.0.0",
   })
 
@@ -128,7 +128,7 @@ export function createMcpServer(
     {
       title: "Import format",
       description:
-        "Instructions for the CSV format BodyLog imports, for converting a spreadsheet.",
+        "Instructions for the CSV format Weekilo imports, for converting a spreadsheet.",
       mimeType: "text/markdown",
     },
     () => ({
@@ -147,7 +147,7 @@ export function createMcpServer(
     {
       title: "Convert spreadsheet",
       description:
-        "Converts the user's spreadsheet into a CSV in the BodyLog import format.",
+        "Converts the user's spreadsheet into a CSV in the Weekilo import format.",
     },
     () => ({
       messages: [

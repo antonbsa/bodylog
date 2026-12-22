@@ -940,7 +940,7 @@ test("Copiar instruções para agente copies the prompt with the origin's format
 
   await expect(toast(page)).toHaveText("Instruções copiadas")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `I want to import my measurement history into BodyLog. Follow the instructions at ${webOrigin(page)}/import-format.md to convert the spreadsheet I'm about to send you into a CSV file. Extract only the data the format describes and don't invent values. Don't ask me anything during the conversion: whatever doesn't fit is left out. Give me back the file so I can import it in Settings, along with the list of what was ignored.`,
+    `I want to import my measurement history into Weekilo. Follow the instructions at ${webOrigin(page)}/import-format.md to convert the spreadsheet I'm about to send you into a CSV file. Extract only the data the format describes and don't invent values. Don't ask me anything during the conversion: whatever doesn't fit is left out. Give me back the file so I can import it in Settings, along with the list of what was ignored.`,
   )
 })
 
@@ -1136,7 +1136,7 @@ test("Como conectar shows the steps per client and copies the Claude Code comman
 
   const guide = page.getByRole("dialog", { name: "Como conectar" })
   const mcpUrl = `${webOrigin(page)}/mcp`
-  const command = `claude mcp add --transport http bodylog ${mcpUrl} --header "Authorization: Bearer <token>"`
+  const command = `claude mcp add --transport http weekilo ${mcpUrl} --header "Authorization: Bearer <token>"`
 
   await expect(guide.getByRole("radio", { name: "Claude.ai" })).toHaveAttribute(
     "aria-checked",
