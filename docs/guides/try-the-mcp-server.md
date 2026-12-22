@@ -5,7 +5,7 @@ Use this page to connect an MCP client to your local server and call its tools. 
 ## Prerequisites
 
 - The app runs locally and you are signed in ([Run locally](run-locally.md)).
-- A personal API token: create one in Settings and copy it, since it is shown once.
+- A personal API token: create one in Settings > AI agents and copy it, since it is shown once.
 
 ## Steps
 

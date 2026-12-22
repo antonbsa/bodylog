@@ -116,7 +116,7 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
     })
   })
 
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
   await expect(page.getByText("Laptop")).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.waitForTimeout(1500)
@@ -130,8 +130,18 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
   await expect(
     page.getByRole("button", { name: "Create token" }),
   ).toBeDisabled()
+  await page.getByRole("link", { name: "Back" }).click()
+  await expect(page.getByRole("button", { name: /^Goal/ })).toBeDisabled()
+  await expect(page.getByRole("link", { name: /^AI agents/ })).toContainText(
+    "1 token",
+  )
+
+  await page.getByRole("link", { name: "Import and export" }).click()
   await expect(page.getByRole("button", { name: /Export CSV/ })).toBeDisabled()
   await expect(page.getByRole("button", { name: /Import CSV/ })).toBeDisabled()
+
+  await page.getByRole("link", { name: "Back" }).click()
+  await page.getByRole("link", { name: /^Preferences/ }).click()
 
   await page
     .getByRole("region", { name: "Language & units" })
@@ -195,7 +205,7 @@ test("a new deploy waits for a form's unsaved edits before reloading", async ({
       contentType: "application/json",
     }),
   )
-  await openControlled(page, "/settings")
+  await openControlled(page, "/settings/preferences")
 
   await page.getByRole("button", { name: /^Height/ }).click()
   const dialog = page.getByRole("dialog", { name: "Height" })
@@ -234,7 +244,7 @@ test("a new deploy waits while a new API token is on screen", async ({
       contentType: "application/json",
     }),
   )
-  await openControlled(page, "/settings")
+  await openControlled(page, "/settings/ai-agents")
 
   await page.getByRole("button", { name: "Create token" }).click()
   const dialog = page.getByRole("dialog")

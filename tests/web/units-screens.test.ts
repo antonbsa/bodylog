@@ -10,7 +10,7 @@ import {
   goalPreview,
   maintainBandHint,
 } from "../../apps/web/src/lib/goal-preview"
-import { goalSummaryRows } from "../../apps/web/src/lib/goal-summary"
+import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
 import { translate, type Translate } from "../../apps/web/src/lib/language"
 import { resolveErrorText } from "../../apps/web/src/lib/error-text"
 import type { Units } from "../../apps/web/src/lib/units"
@@ -20,7 +20,7 @@ import {
   heightToDigits,
   heightToSave,
   validateHeightDigits,
-} from "../../apps/web/src/routes/settings/lib/height"
+} from "../../apps/web/src/routes/settings/preferences/lib/height"
 import { buildOverview } from "../../apps/web/src/routes/home/lib/overview"
 import {
   getMetricPoints,
@@ -150,12 +150,7 @@ describe("goal form in lb", () => {
   })
 
   it("summarizes and previews in lb", () => {
-    expect(
-      goalSummaryRows("en", goal({ weeklyRateKg: 0.23 }), t, IMPERIAL),
-    ).toEqual([
-      { label: "Objective", value: "Lose · 160.0 lb" },
-      { label: "Pace", value: "0.5 lb per week" },
-    ])
+    expect(goalTargetSummary("en", goal(), t, IMPERIAL)).toBe("Lose · 160.0 lb")
 
     const state = { ...emptyGoalForm(TODAY), weightDigits: "1600" }
 

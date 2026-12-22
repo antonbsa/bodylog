@@ -20,9 +20,9 @@
     "../apps/web/src/routes/history/lib/history-view.ts",
     "../apps/web/src/routes/trends/lib/trend-metrics.ts",
     "../apps/web/src/routes/trends/lib/goal-line.ts",
-    "../apps/web/src/routes/settings/lib/api-token-details.ts",
-    "../apps/web/src/routes/settings/lib/csv-import-summary.ts",
-    "../apps/web/src/routes/settings/lib/height.ts",
+    "../apps/web/src/routes/settings/ai-agents/lib/api-token-details.ts",
+    "../apps/web/src/routes/settings/data/lib/csv-import-summary.ts",
+    "../apps/web/src/routes/settings/preferences/lib/height.ts",
     "../apps/web/src/routes/settings/lib/push-support.ts",
     "../apps/web/src/routes/login/lib/sign-in-error.ts"
   ]

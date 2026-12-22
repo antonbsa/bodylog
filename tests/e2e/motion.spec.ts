@@ -74,49 +74,59 @@ async function positionsDuring(control: Locator, segment: Locator) {
   return positions
 }
 
+/** Opens the goal page, whose Objective is a segmented control. */
+async function openObjective(page: Page) {
+  await page.route("**/api/goal", (route) =>
+    json(route, { goal: null, minStart: null, startReference: {} }),
+  )
+  await page.goto("/meta")
+
+  return page.getByRole("radiogroup", { name: "Objective" })
+}
+
 test("the segmented control's fill slides to the chosen option", async ({
   page,
 }) => {
-  await page.goto("/settings")
+  const objective = await openObjective(page)
+  const lose = objective.getByRole("radio", { name: "Lose" })
+  const maintain = objective.getByRole("radio", { name: "Maintain" })
 
-  const theme = page.getByRole("radiogroup", { name: "Theme" })
-  const system = theme.getByRole("radio", { name: "System" })
-  const dark = theme.getByRole("radio", { name: "Dark" })
+  await expectOver(objective, lose)
 
-  await expectOver(theme, system)
-
-  const start = (await system.boundingBox())!.x
-  const end = (await dark.boundingBox())!.x
-  const positions = await positionsDuring(theme, dark)
+  const start = (await lose.boundingBox())!.x
+  const end = (await maintain.boundingBox())!.x
+  const positions = await positionsDuring(objective, maintain)
 
   expect(positions.some((x) => x > start + 5 && x < end - 5)).toBe(true)
-  await expectOver(theme, dark)
+  await expectOver(objective, maintain)
 })
 
 test("with reduced motion the segmented control's fill jumps", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/settings")
+  const objective = await openObjective(page)
 
-  const theme = page.getByRole("radiogroup", { name: "Theme" })
-
-  await expect(indicatorOf(theme)).toHaveCSS("transition-duration", "1e-05s")
-  await theme.getByRole("radio", { name: "Dark" }).click()
-  await expectOver(theme, theme.getByRole("radio", { name: "Dark" }))
+  await expect(indicatorOf(objective)).toHaveCSS(
+    "transition-duration",
+    "1e-05s",
+  )
+  await objective.getByRole("radio", { name: "Maintain" }).click()
+  await expectOver(
+    objective,
+    objective.getByRole("radio", { name: "Maintain" }),
+  )
 })
 
 test("the fill follows its segment when the control changes width", async ({
   page,
 }) => {
-  await page.goto("/settings")
+  const objective = await openObjective(page)
+  const maintain = objective.getByRole("radio", { name: "Maintain" })
 
-  const theme = page.getByRole("radiogroup", { name: "Theme" })
-  const dark = theme.getByRole("radio", { name: "Dark" })
-
-  await dark.click()
+  await maintain.click()
   await page.setViewportSize({ height: 844, width: 330 })
-  await expectOver(theme, dark)
+  await expectOver(objective, maintain)
 })
 
 test("an Entry scale slides through its values, and its fill leaves when cleared", async ({
@@ -175,13 +185,16 @@ async function expectShown(icon: Locator, shown: "check" | "copy") {
   await expect(check).toHaveCSS("opacity", shown === "check" ? "1" : "0")
 }
 
-for (const name of ["Copy URL", "Copy instructions"]) {
+for (const [name, path] of [
+  ["Copy URL", "/settings/ai-agents"],
+  ["Copy instructions", "/settings/data"],
+] as const) {
   test(`the icon of "${name}" turns into a check and back`, async ({
     context,
     page,
   }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"])
-    await page.goto("/settings")
+    await page.goto(path)
 
     const button = page.getByRole("button", { name })
 
@@ -214,7 +227,7 @@ test("a pressed button shrinks and a pressed row dims", async ({ page }) => {
   await page.mouse.up()
   await expect(retry).toHaveCSS("scale", "none")
 
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   const row = page.getByRole("button", { name: "How to connect" })
 
@@ -246,7 +259,7 @@ test("a closed toast fades out, can't be tapped meanwhile, and is removed", asyn
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { value: undefined })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
   await page.getByRole("button", { name: "Copy URL" }).click()
 
   const pill = page.locator('[data-slot="toast"]')
@@ -277,7 +290,7 @@ test("a closed toast is removed with reduced motion too", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { value: undefined })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
   await page.getByRole("button", { name: "Copy URL" }).click()
 
   const pill = page.locator('[data-slot="toast"]')
@@ -601,18 +614,27 @@ test("a tab turns from gray to blue without dimming when pressed", async ({
 })
 
 test("holding a control doesn't select its text", async ({ page }) => {
-  await page.goto("/settings")
-
-  for (const control of [
-    page.getByRole("link", { name: "Trends" }),
-    page.getByRole("button", { name: "How to connect" }),
-    page.getByRole("link", { name: /^Visible fields/ }),
-    page.getByRole("radio", { name: "Dark" }),
-    page.locator("label").first(),
-  ]) {
-    await expect(control).toHaveCSS("user-select", "none")
+  const expectUnselectable = async (...controls: Locator[]) => {
+    for (const control of controls) {
+      await expect(control).toHaveCSS("user-select", "none")
+    }
   }
 
+  await page.goto("/settings")
+  await expectUnselectable(
+    page.getByRole("link", { name: "Trends" }),
+    page.getByRole("link", { name: /^Entry fields/ }),
+  )
+
+  await page.goto("/settings/preferences")
+  await expectUnselectable(page.locator("label").first())
+
+  const objective = await openObjective(page)
+
+  await expectUnselectable(objective.getByRole("radio", { name: "Maintain" }))
+
+  await page.goto("/settings/ai-agents")
+  await expectUnselectable(page.getByRole("button", { name: "How to connect" }))
   await expect(page.getByLabel("MCP server URL")).not.toHaveCSS(
     "user-select",
     "none",

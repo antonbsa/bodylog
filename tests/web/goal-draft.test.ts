@@ -18,10 +18,7 @@ import {
   maintainBandHint,
   startReferenceLabel,
 } from "../../apps/web/src/lib/goal-preview"
-import {
-  formatGoalPace,
-  goalSummaryRows,
-} from "../../apps/web/src/lib/goal-summary"
+import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 import { translate, type Translate } from "../../apps/web/src/lib/language"
 import type { Goal } from "../../contracts/goals"
@@ -435,50 +432,18 @@ describe("validateGoalForm", () => {
 })
 
 describe("goal summary", () => {
-  it("formats a Perder goal with a deadline and secondary targets", () => {
+  it("names the type and the target weight", () => {
+    expect(goalTargetSummary("pt-BR", goal(), t)).toBe("Perder · 72,0 kg")
     expect(
-      goalSummaryRows(
-        "pt-BR",
-        goal({
-          deadline: "2027-03-15",
-          targetBodyFatPercentage: 15,
-          targetWaistCm: 85,
-        }),
-        t,
-      ),
-    ).toEqual([
-      { label: "Objetivo", value: "Perder · 72,0 kg" },
-      { label: "Ritmo", value: "Prazo 15/03/2027" },
-      { label: "Gordura corporal", value: "15,0 %" },
-      { label: "Cintura", value: "85,0 cm" },
-    ])
-  })
-
-  it("formats Manter with its tolerance and no pace", () => {
+      goalTargetSummary("pt-BR", goal({ targetWeightKg: 90, type: "gain" }), t),
+    ).toBe("Ganhar · 90,0 kg")
     expect(
-      goalSummaryRows(
+      goalTargetSummary(
         "pt-BR",
         goal({ targetWeightKg: 75, toleranceKg: 1, type: "maintain" }),
         t,
       ),
-    ).toEqual([
-      { label: "Objetivo", value: "Manter · 75,0 kg" },
-      { label: "Tolerância", value: "± 1,0 kg" },
-    ])
-  })
-
-  it("formats the three paces", () => {
-    expect(formatGoalPace("pt-BR", goal({ weeklyRateKg: 0.5 }), t)).toBe(
-      "0,5 kg por semana",
-    )
-    expect(formatGoalPace("pt-BR", goal({ weeklyRateKg: 0.25 }), t)).toBe(
-      "0,25 kg por semana",
-    )
-    expect(formatGoalPace("pt-BR", goal(), t)).toBe("Sem prazo")
-    expect(
-      goalSummaryRows("pt-BR", goal({ targetWeightKg: 90, type: "gain" }), t)[0]
-        .value,
-    ).toBe("Ganhar · 90,0 kg")
+    ).toBe("Manter · 75,0 kg")
   })
 })
 

@@ -10,7 +10,7 @@ Use this page to make the daily and water reminder notifications fire on your ma
 ## Daily Reminder
 
 1. Run `npm run dev` and sign in at `http://localhost:5173`.
-2. In Settings, turn on the reminder (**Lembrar de registrar** in pt-BR), grant the permission, and set the time to the current minute in the time zone shown.
+2. In Settings > Reminders, turn on the reminder (**Lembrar de registrar** in pt-BR), grant the permission, and set the time to the current minute in the time zone shown.
 3. Make sure the date has no measurement.
 4. Fire the job:
 
@@ -28,7 +28,7 @@ A notification appears when the time matches the minute of the call and the acco
 
 The job looks for water checks only on minutes 00, 15, 30 and 45, so the call simulates a time instead of waiting for one.
 
-1. With the app running and signed in, turn on Water in Settings, set the daily target to 1,000 ml, "Stop drinking at" to 21:00 and the reminder time to 07:00, and keep a 500 ml default container. The first check of a day with nothing logged is then 14:00.
+1. With the app running and signed in, turn on Water in Settings > Water, set the daily target to 1,000 ml, "Stop drinking at" to 21:00 and, in Settings > Reminders, the reminder time to 07:00, and keep a 500 ml default container. The first check of a day with nothing logged is then 14:00.
 2. Turn on the water reminder (**Lembrar de beber água** in pt-BR) and grant the permission.
 3. Make sure nothing is logged today, then fire the job as if it were 14:00:
 

@@ -5,7 +5,7 @@ import {
   getImportAction,
   describeImportErrorGroup,
   groupImportErrors,
-} from "../../apps/web/src/routes/settings/lib/csv-import-summary"
+} from "../../apps/web/src/routes/settings/data/lib/csv-import-summary"
 import { translate, type Translate } from "../../apps/web/src/lib/language"
 import type { CsvImportPreview } from "../../contracts/measurements"
 

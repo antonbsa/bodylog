@@ -310,6 +310,7 @@ test("Water settings queue offline and refresh the water once flushed", async ({
   })
   await openOnline(page)
   await page.getByRole("link", { name: "Settings" }).click()
+  await page.getByRole("link", { name: /^Water/ }).click()
   await expect(
     page.getByRole("button", { name: /^Daily target/ }),
   ).toBeVisible()
@@ -344,7 +345,7 @@ test("turning Water on for the first time waits for the server", async ({
     waterTargetMl: null,
   })
   await page.route("**/api/me", (route) => route.abort("internetdisconnected"))
-  await page.goto("/settings")
+  await page.goto("/settings/water")
 
   const water = page.getByRole("switch", { name: "Track water" })
 

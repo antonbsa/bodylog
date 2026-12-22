@@ -6,6 +6,11 @@ import { GoalScreen } from "@/routes/goal"
 import { HistoryScreen } from "@/routes/history"
 import { HomeScreen } from "@/routes/home"
 import { MeasurementFieldsScreen } from "@/routes/settings/fields"
+import { AiAgentsScreen } from "@/routes/settings/ai-agents"
+import { DataScreen } from "@/routes/settings/data"
+import { PreferencesScreen } from "@/routes/settings/preferences"
+import { RemindersScreen } from "@/routes/settings/reminders"
+import { WaterSettingsScreen } from "@/routes/settings/water"
 import { WaterContainersScreen } from "@/routes/settings/water-containers"
 import { NotFoundScreen } from "@/routes/not-found"
 import { PrivacyScreen } from "@/routes/privacy"
@@ -22,6 +27,11 @@ export function App() {
           <Route path="history" element={<HistoryScreen />} />
           <Route path="trends" element={<TrendsScreen />} />
           <Route path="settings" element={<SettingsScreen />} />
+          <Route path="settings/water" element={<WaterSettingsScreen />} />
+          <Route path="settings/reminders" element={<RemindersScreen />} />
+          <Route path="settings/preferences" element={<PreferencesScreen />} />
+          <Route path="settings/data" element={<DataScreen />} />
+          <Route path="settings/ai-agents" element={<AiAgentsScreen />} />
           <Route path="settings/fields" element={<MeasurementFieldsScreen />} />
           <Route
             path="settings/water/containers"

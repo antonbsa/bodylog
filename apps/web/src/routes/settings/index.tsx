@@ -1,70 +1,28 @@
-import { useRef, useState, useSyncExternalStore } from "react"
+import { useState } from "react"
 
-import { Card } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@/components/ui/segmented-control"
-import { Switch } from "@/components/ui/switch"
-import { cn } from "@/lib/utils"
-
-import { OPTIONAL_MEASUREMENT_FIELDS } from "@domain/measurement-fields"
-import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
-import { formatApiErrorMessage } from "@/lib/error-text"
-import { BusyLabel } from "@/components/busy-button"
-import { PageTitle } from "@/components/page-title"
-import {
-  useExportMeasurementsCsv,
-  useImportMeasurementsCsv,
-  usePreviewMeasurementsCsv,
-} from "@/hooks/use-measurements"
-import type { CsvImportPreview } from "@contracts/measurements"
-import { AiAgentsSection } from "@/routes/settings/components/ai-agents-section"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
-import { CsvFormatDialog } from "@/routes/settings/components/csv-format-dialog"
-import { GoalSection } from "@/routes/settings/components/goal-section"
-import { HeightDialog } from "@/routes/settings/components/height-dialog"
-import { ImportPreviewDialog } from "@/routes/settings/components/import-preview-dialog"
-import { LanguageSection } from "@/routes/settings/components/language-section"
-import { WaterSection } from "@/routes/settings/components/water-section"
-import { ReminderSection } from "@/routes/settings/components/reminder-section"
-import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
-import { CopyIcon } from "@/routes/settings/components/copy-icon"
-import {
-  SettingsRow,
-  SettingsSection,
-  settingsRowClass,
-} from "@/routes/settings/components/settings-row"
-import { useOutboxEntries, usePendingProfileCount } from "@/hooks/use-outbox"
-import { useOnlineStatus } from "@/hooks/use-online-status"
-import { useWaterQueueEntries } from "@/hooks/use-water-queue"
-import { useSession } from "@/hooks/use-session"
-import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
+import { PageTitle } from "@/components/page-title"
+import { Card } from "@/components/ui/card"
+import { OPTIONAL_MEASUREMENT_FIELDS } from "@domain/measurement-fields"
+import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
+import { useApiTokens } from "@/hooks/use-api-tokens"
+import { useGoal } from "@/hooks/use-goal"
 import { useLanguage } from "@/hooks/use-language"
-import { useToast } from "@/hooks/use-toast"
-import {
-  getThemePreference,
-  setThemePreference,
-  subscribeToTheme,
-  type ThemePreference,
-} from "@/theme"
-import {
-  getCalendarWeekStart,
-  saveCalendarWeekStart,
-} from "@/lib/calendar-week-start"
-import { formatImportResultMessage } from "@/routes/settings/lib/csv-import-summary"
-import { formatHeight } from "@/routes/settings/lib/height"
+import { useOnlineStatus } from "@/hooks/use-online-status"
+import { useOutboxEntries, usePendingProfileCount } from "@/hooks/use-outbox"
+import { useSession } from "@/hooks/use-session"
+import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useUnits } from "@/hooks/use-units"
+import { useWaterQueueEntries } from "@/hooks/use-water-queue"
+import { goalTargetSummary } from "@/lib/goal-summary"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
-import type { MessageKey } from "@/lib/language"
+import { formatDisplayNumber } from "@/lib/number-format"
+import { SettingsRow } from "@/routes/settings/components/settings-row"
+import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
 
-const THEME_OPTIONS: Array<{ labelKey: MessageKey; value: ThemePreference }> = [
-  { labelKey: "settings.theme.system", value: "system" },
-  { labelKey: "settings.theme.light", value: "light" },
-  { labelKey: "settings.theme.dark", value: "dark" },
-]
+const UNKNOWN = "—"
 
+/** The Settings index: each row shows the current state and opens the screen that changes it. */
 export function SettingsScreen() {
   const { logout } = useSession()
   const queuedChanges =
@@ -73,115 +31,46 @@ export function SettingsScreen() {
     usePendingProfileCount()
   const online = useOnlineStatus()
   const { language, t } = useLanguage()
-  const toast = useToast()
-  const user = useSessionUser().data ?? null
+  const { navigate } = useTabNavigate()
   const units = useUnits()
-  const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
-  const saveHeight = useSaveHeight()
-  const isSavingHeight = saveHeight.isPending
-  const themePreference = useSyncExternalStore(
-    subscribeToTheme,
-    getThemePreference,
-  )
-  const [calendarWeekStart, setCalendarWeekStart] =
-    useState(getCalendarWeekStart)
-  const exportMutation = useExportMeasurementsCsv()
-  const previewMutation = usePreviewMeasurementsCsv()
-  const importMutation = useImportMeasurementsCsv()
-  const isExporting = exportMutation.isPending
-  const isPreviewing = previewMutation.isPending
-  const isImporting = importMutation.isPending
-  const [pendingImport, setPendingImport] = useState<{
-    file: File
-    preview: CsvImportPreview
-  } | null>(null)
+  const goal = useGoal().data?.goal
+  const tokenCount = useApiTokens().data?.length ?? 0
+  const { isOn, user } = usePushReminder()
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const agentPrompt = useCopyFeedback()
-  const importFileInputRef = useRef<HTMLInputElement | null>(null)
 
-  function handleSaveHeight(heightCm: number) {
-    saveHeight.mutate(heightCm, {
-      onSuccess: () => {
-        setIsHeightDialogOpen(false)
-        toast.showSuccess(t("settings.height.saved"))
-      },
-    })
-  }
-
-  function openHeightDialog() {
-    saveHeight.reset()
-    setIsHeightDialogOpen(true)
-  }
-
-  function handleHeightDialogOpenChange(open: boolean) {
-    if (!isSavingHeight) {
-      setIsHeightDialogOpen(open)
-    }
-  }
-
-  function handleCopyAgentPrompt() {
-    const prompt = buildImportAgentPrompt(
-      `at ${window.location.origin}/import-format.md`,
-    )
-
-    agentPrompt
-      .copy(prompt)
-      .then((copied) =>
-        copied
-          ? toast.showSuccess(t("settings.data.agentPromptCopied"))
-          : toast.showError(t("settings.data.agentPromptCopyFailed")),
-      )
-  }
-
-  function handleExportCsv() {
-    exportMutation.mutate(undefined, {
-      onError: (error) =>
-        toast.showError(formatApiErrorMessage(language, error)),
-      onSuccess: (csvBlob) => {
-        const url = URL.createObjectURL(csvBlob)
-        const link = document.createElement("a")
-
-        link.href = url
-        link.download = "bodylog-measurements.csv"
-        link.click()
-        URL.revokeObjectURL(url)
-        toast.showSuccess(t("settings.data.exported"))
-      },
-    })
-  }
-
-  function handleChooseImportFile(file: File | undefined) {
-    if (importFileInputRef.current) {
-      importFileInputRef.current.value = ""
+  function goalValue() {
+    if (goal === undefined) {
+      return UNKNOWN
     }
 
-    if (!file) {
-      return
-    }
-
-    previewMutation.mutate(file, {
-      onError: (error) =>
-        toast.showError(formatApiErrorMessage(language, error)),
-      onSuccess: (preview) => setPendingImport({ file, preview }),
-    })
+    return goal
+      ? goalTargetSummary(language, goal, t, units)
+      : t("settings.goal.none")
   }
 
-  function handleConfirmImport(skipInvalid: boolean) {
-    if (!pendingImport) {
-      return
+  function waterValue() {
+    if (user === null) {
+      return UNKNOWN
     }
 
-    importMutation.mutate(
-      { file: pendingImport.file, skipInvalid },
-      {
-        onError: (error) =>
-          toast.showError(formatApiErrorMessage(language, error)),
-        onSettled: () => setPendingImport(null),
-        onSuccess: (result) =>
-          toast.showSuccess(formatImportResultMessage(result, t)),
-      },
-    )
+    return user.waterEnabled
+      ? `${formatDisplayNumber(language, user.waterTargetMl ?? 0)} ml`
+      : t("settings.water.off")
+  }
+
+  function remindersValue() {
+    if (isOn === null || user === null) {
+      return UNKNOWN
+    }
+
+    if (isOn.daily) {
+      return user.reminderTime ?? DEFAULT_REMINDER_TIME
+    }
+
+    return isOn.water && user.waterEnabled
+      ? t("settings.reminder.onlyWater")
+      : t("settings.reminder.off")
   }
 
   function handleLogoutDialogOpenChange(open: boolean) {
@@ -202,67 +91,28 @@ export function SettingsScreen() {
       <PageTitle>{t("settings.title")}</PageTitle>
 
       <Card className="divide-y divide-border">
-        <div className="py-3">
-          <span className="mb-2 block text-base" id="theme-label">
-            {t("settings.theme.label")}
-          </span>
-          <SegmentedControl
-            aria-labelledby="theme-label"
-            onValueChange={(value) =>
-              setThemePreference(value as ThemePreference)
-            }
-            value={themePreference}
-          >
-            {THEME_OPTIONS.map((option) => (
-              <SegmentedControlItem key={option.value} value={option.value}>
-                {t(option.labelKey)}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </div>
-        <Label
-          className={cn(settingsRowClass, "cursor-pointer font-normal")}
-          htmlFor="calendar-week-start"
-        >
-          {t("settings.calendarWeekStart")}
-          <Switch
-            checked={calendarWeekStart === "sunday"}
-            id="calendar-week-start"
-            onCheckedChange={(checked) => {
-              const next = checked ? "sunday" : "monday"
-
-              saveCalendarWeekStart(next)
-              setCalendarWeekStart(next)
-            }}
-          />
-        </Label>
         <SettingsRow
           caret
-          disabled={user === null}
-          label={t("settings.height.label")}
-          note={user?.heightCm === null ? t("settings.height.prompt") : null}
-          onClick={openHeightDialog}
-          value={
-            user ? formatHeight(language, user.heightCm, t, units.length) : "—"
-          }
+          disabled={!online}
+          label={t("settings.goal.section")}
+          onClick={() => navigate("/meta")}
+          value={goalValue()}
         />
-      </Card>
-
-      <LanguageSection />
-
-      <GoalSection />
-
-      <ReminderSection />
-
-      <WaterSection />
-
-      <SettingsSection
-        id="measurement-fields-title"
-        title={t("settings.fields.title")}
-      >
         <SettingsRow
           caret
-          label={t("settings.fields.visible")}
+          label={t("settings.water.section")}
+          to="/settings/water"
+          value={waterValue()}
+        />
+        <SettingsRow
+          caret
+          label={t("settings.reminder.section")}
+          to="/settings/reminders"
+          value={remindersValue()}
+        />
+        <SettingsRow
+          caret
+          label={t("settings.fields.title")}
           to="/settings/fields"
           value={
             user
@@ -270,58 +120,38 @@ export function SettingsScreen() {
                   enabled: enabledMeasurementFields(user).length,
                   total: OPTIONAL_MEASUREMENT_FIELDS.length,
                 })
-              : "—"
+              : UNKNOWN
           }
         />
-      </SettingsSection>
+      </Card>
 
-      <input
-        ref={importFileInputRef}
-        accept=".csv,text/csv"
-        hidden
-        onChange={(event) => handleChooseImportFile(event.target.files?.[0])}
-        type="file"
-      />
-
-      <SettingsSection id="data-title" title={t("settings.data.section")}>
+      <Card className="mt-4 divide-y divide-border">
         <SettingsRow
-          disabled={!online || isExporting}
-          label={
-            <BusyLabel
-              busy={isExporting}
-              busyLabel={t("settings.data.exporting")}
-              className="justify-items-start"
-            >
-              {t("settings.data.export")}
-            </BusyLabel>
+          caret
+          label={t("settings.preferences.title")}
+          note={
+            user?.heightCm === null
+              ? t("settings.height.prompt")
+              : t("settings.preferences.note")
           }
-          onClick={handleExportCsv}
+          to="/settings/preferences"
         />
-        <div className="flex items-center">
-          <SettingsRow
-            disabled={!online || isPreviewing || isImporting}
-            label={
-              <BusyLabel
-                busy={isPreviewing}
-                busyLabel={t("settings.data.analyzing")}
-                className="justify-items-start"
-              >
-                {t("settings.data.import")}
-              </BusyLabel>
-            }
-            onClick={() => importFileInputRef.current?.click()}
-          />
-          <CsvFormatDialog />
-        </div>
         <SettingsRow
-          label={t("settings.data.agentPrompt")}
-          note={t("settings.data.agentPromptNote")}
-          onClick={handleCopyAgentPrompt}
-          value={<CopyIcon copied={agentPrompt.isJustCopied} />}
+          caret
+          label={t("settings.data.section")}
+          to="/settings/data"
         />
-      </SettingsSection>
-
-      <AiAgentsSection />
+        <SettingsRow
+          caret
+          label={t("settings.aiAgents.section")}
+          to="/settings/ai-agents"
+          value={
+            tokenCount > 0
+              ? t("settings.tokens.count", { count: tokenCount })
+              : undefined
+          }
+        />
+      </Card>
 
       <Card className="mt-4">
         <SettingsRow
@@ -330,27 +160,6 @@ export function SettingsScreen() {
           tone="destructive"
         />
       </Card>
-
-      <HeightDialog
-        error={
-          saveHeight.isError
-            ? formatApiErrorMessage(language, saveHeight.error)
-            : ""
-        }
-        heightCm={user?.heightCm ?? null}
-        isSaving={isSavingHeight}
-        lengthUnit={units.length}
-        onOpenChange={handleHeightDialogOpenChange}
-        onSave={handleSaveHeight}
-        open={isHeightDialogOpen}
-      />
-
-      <ImportPreviewDialog
-        isImporting={isImporting}
-        onCancel={() => setPendingImport(null)}
-        onConfirm={handleConfirmImport}
-        preview={pendingImport?.preview ?? null}
-      />
 
       <ConfirmationDialog
         cancelLabel={t("common.cancel")}

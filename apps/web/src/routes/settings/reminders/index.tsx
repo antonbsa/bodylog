@@ -1,27 +1,29 @@
 import { useState } from "react"
 
+import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
+import { PageTitle } from "@/components/page-title"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useUpdateProfile } from "@/hooks/use-session-user"
 import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
-import { ReminderTimeDialog } from "@/routes/settings/components/reminder-time-dialog"
+import { BackLink } from "@/routes/settings/components/back-link"
+import { ReminderTimeDialog } from "@/routes/settings/reminders/components/reminder-time-dialog"
 import {
   SettingsRow,
   SettingsRowText,
-  SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
-/** Settings group for the reminders: a per-device switch for each and the account's reminder time. */
-export function ReminderSection() {
+/** Settings subscreen for the reminders: a per-device switch for each and the account's reminder time. */
+export function RemindersScreen() {
   const toast = useToast()
   const { language, t } = useLanguage()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
@@ -63,11 +65,9 @@ export function ReminderSection() {
 
   return (
     <>
-      <SettingsSection
-        className="divide-y-0"
-        id="reminder-title"
-        title={t("settings.reminder.section")}
-      >
+      <BackLink />
+      <PageTitle>{t("settings.reminder.section")}</PageTitle>
+      <Card aria-label={t("settings.reminder.section")} role="region">
         <Label
           className={cn(settingsRowClass, "cursor-pointer font-normal")}
           htmlFor="reminder-switch"
@@ -132,7 +132,7 @@ export function ReminderSection() {
             </CollapsibleContent>
           </Collapsible>
         )}
-      </SettingsSection>
+      </Card>
       <ReminderTimeDialog
         error={
           saveTime.isError
