@@ -95,7 +95,7 @@
   "settings.import.result": "{total} ({created}, {updated})",
   "settings.import.resultWithSkipped": "{result} · {skipped}",
   "settings.aiAgents.section": "Agentes de IA",
-  "settings.aiAgents.intro": "Conecta un agente con esta URL y un token. Solo puede leer tus mediciones.",
+  "settings.aiAgents.intro": "Conecta un agente con esta URL y un token. Solo puede leer tus mediciones, metas y consumo de agua.",
   "settings.aiAgents.urlLabel": "URL del servidor MCP",
   "settings.aiAgents.copyUrl": "Copiar URL",
   "settings.aiAgents.urlCopied": "URL copiada.",
