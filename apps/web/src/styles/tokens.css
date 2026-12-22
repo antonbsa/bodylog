@@ -116,6 +116,13 @@
     cursor: pointer;
   }
 
+  /* Holding a finger on a control would otherwise select its text. */
+  button,
+  label {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   /* iOS Safari zooms the page on focus when a control computes below 16px. */
   input,
   select,

@@ -541,3 +541,22 @@ test("a tab turns from gray to blue without dimming when pressed", async ({
   )
   expect(await color()).not.toBe(gray)
 })
+
+test("holding a control doesn't select its text", async ({ page }) => {
+  await page.goto("/settings")
+
+  for (const control of [
+    page.getByRole("link", { name: "Trends" }),
+    page.getByRole("button", { name: "How to connect" }),
+    page.getByRole("link", { name: /^Visible fields/ }),
+    page.getByRole("radio", { name: "Dark" }),
+    page.locator("label").first(),
+  ]) {
+    await expect(control).toHaveCSS("user-select", "none")
+  }
+
+  await expect(page.getByLabel("MCP server URL")).not.toHaveCSS(
+    "user-select",
+    "none",
+  )
+})

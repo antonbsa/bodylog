@@ -8,7 +8,7 @@ import { SectionTitle } from "@/components/section-title"
 
 /** A 48px row: label (with an optional note under it) on the left, value or control on the right. */
 export const settingsRowClass =
-  "flex min-h-control w-full items-center justify-between gap-3 rounded-none py-2 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:text-muted-foreground"
+  "flex min-h-control w-full items-center justify-between gap-3 rounded-none py-2 text-left text-base outline-none select-none touch-callout-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:text-muted-foreground"
 
 /** A group title (16px above, 8px below) and its card of rows. */
 export function SettingsSection({

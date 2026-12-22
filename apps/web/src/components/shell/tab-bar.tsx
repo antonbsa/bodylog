@@ -36,7 +36,7 @@ function Tab({
 
   return (
     <NavLink
-      className="flex min-h-control flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary"
+      className="flex min-h-control flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors duration-200 outline-none select-none touch-callout-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary"
       end={end}
       onClick={isCurrentScreen ? onActiveClick : undefined}
       replace={replace}
@@ -115,7 +115,7 @@ export function TabBar({ onActiveTabClick }: { onActiveTabClick: () => void }) {
         <NavLink
           aria-label={t(hasTodayRecord ? "nav.entry.edit" : "nav.entry.create")}
           className={cn(
-            "grid size-control place-items-center justify-self-center rounded-full transition-transform outline-none active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/50",
+            "grid size-control place-items-center justify-self-center rounded-full transition-transform outline-none select-none touch-callout-none active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/50",
             hasTodayRecord
               ? "border border-border bg-card text-foreground"
               : "bg-primary text-primary-foreground",
