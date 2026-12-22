@@ -28,7 +28,7 @@ In use. Try it at [bodylog.antonbsa.dev](https://bodylog.antonbsa.dev).
 - One Cloudflare Worker serves the API and the web app, so there is one origin, no CORS and a first-party session cookie.
 - Sign-in is OAuth only, with sessions in D1 and every query bound to one account, because sign-up is open and the data is personal.
 - Merges deploy to a preview environment and only a published release reaches production, with a daily encrypted off-site backup.
-- An AI agent can read an account's data through a read-only MCP server and collector route behind personal tokens.
+- An AI agent can read an account's data through a read-only MCP server and collector routes behind personal tokens.
 
 The [case study](docs/case-study.md) covers the problem, the constraints, the design and its trade-offs on one page.
 

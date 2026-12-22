@@ -29,6 +29,7 @@ import {
 import { VapidPublicKeyResponse } from "../../contracts/push"
 import { TrendsResponse } from "../../contracts/trends"
 import {
+  CollectorWaterResponse,
   WaterContainerListResponse,
   WaterContainerResponse,
   WaterLogResponse,
@@ -51,6 +52,7 @@ export const RESPONSE_CONTRACTS = {
   "POST /api/auth/logout": { 200: OkResponse },
   "POST /api/auth/dev-login": { 200: SessionResponse },
   "GET /api/collector/measurements": { 200: CollectorMeasurementsResponse },
+  "GET /api/collector/water": { 200: CollectorWaterResponse },
   "GET /api/measurements": { 200: MeasurementListResponse },
   "GET /api/measurements/by-date/:date": { 200: MeasurementLookup },
   "PUT /api/measurements/by-date/:date": { 200: MeasurementSaveResponse },

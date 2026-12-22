@@ -15,6 +15,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - Language, units, height, reminder time and visible fields can be changed offline and sync when you reconnect.
 - Tapping the tab you are already on scrolls its screen back to the top.
 - You can turn on Water in Settings, choose a daily target (with a suggestion), a stop-drinking time and your containers, then log each drink from a card at the top of Home: a glass fills with your water and a line marks where you should be by now, with how far behind pace you are. One tap adds your default container, the arrow beside it offers the rest, and a message after each log lets you undo it. The pencil beside them lets you add any amount or remove some of it, so a wrong tap or a forgotten drink is easy to fix; the day's total never goes below 0.
+- An AI agent or script with your API token can read how much water you drank each day, even while Water is off; single drinks and containers stay in the app.
 
 ### Fixed
 

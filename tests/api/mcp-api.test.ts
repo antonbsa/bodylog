@@ -5,6 +5,7 @@ import { buildImportAgentPrompt } from "../../domain/import-agent-prompt"
 import { renderImportFormat } from "../../apps/api/src/features/import-format/render-import-format"
 import { GoalListResponse } from "../../contracts/goals"
 import { CollectorMeasurementsResponse } from "../../contracts/measurements"
+import type { CollectorWaterResponse } from "../../contracts/water"
 import { readBody } from "./contracts"
 import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
@@ -111,6 +112,21 @@ async function setup() {
     return body.result
   }
 
+  const callWaterTool = async (
+    token: string,
+    args: Record<string, unknown> = {},
+  ) => {
+    const response = await rpc(bearer(token), "tools/call", {
+      arguments: args,
+      name: "list_water_totals",
+    })
+    const body = await readRpc<{ result: ToolResult<CollectorWaterResponse> }>(
+      response,
+    )
+
+    return body.result
+  }
+
   const collect = async (token: string, query = "") =>
     readBody(
       await app.request(
@@ -129,6 +145,7 @@ async function setup() {
     biaToken,
     callGoalsTool,
     callTool,
+    callWaterTool,
     collect,
     rpc,
   }
@@ -190,6 +207,7 @@ describe("POST /mcp", () => {
     expect(body.result.tools.map((tool) => tool.name)).toEqual([
       "list_measurements",
       "list_goals",
+      "list_water_totals",
     ])
     expect(body.result.tools[0]).toMatchObject({
       annotations: { readOnlyHint: true },
@@ -227,6 +245,69 @@ describe("POST /mcp", () => {
       "to",
     ])
     expect(tool?.outputSchema).toBeDefined()
+  })
+
+  it("lists list_water_totals as read-only with from and to", async () => {
+    const { anaToken, rpc } = await setup()
+    const body = await readRpc<{
+      result: {
+        tools: {
+          annotations?: { readOnlyHint?: boolean }
+          inputSchema: { properties: Record<string, unknown> }
+          name: string
+          outputSchema?: unknown
+          title: string
+        }[]
+      }
+    }>(await rpc(bearer(anaToken.token), "tools/list"))
+    const tool = body.result.tools.find(
+      (item) => item.name === "list_water_totals",
+    )
+
+    expect(tool).toMatchObject({
+      annotations: { readOnlyHint: true },
+      title: "List water totals",
+    })
+    expect(Object.keys(tool?.inputSchema.properties ?? {})).toEqual([
+      "from",
+      "to",
+    ])
+    expect(tool?.outputSchema).toBeDefined()
+  })
+
+  it("returns the owner's daily water totals in range, equal to the HTTP collector", async () => {
+    const testEnv = await setup()
+
+    testEnv.insertWaterLog("ana", "2026-06-10", 500)
+    testEnv.insertWaterLog("ana", "2026-06-10", 300)
+    testEnv.insertWaterLog("ana", "2026-06-12", 200)
+    testEnv.insertWaterLog("bia", "2026-06-10", 900)
+
+    const result = await testEnv.callWaterTool(testEnv.anaToken.token, {
+      to: "2026-06-11",
+    })
+    const http = await app.request(
+      "/api/collector/water?to=2026-06-11",
+      { headers: bearer(testEnv.anaToken.token) },
+      testEnv.env,
+    )
+
+    expect(result.isError).toBeUndefined()
+    expect(result.structuredContent?.items).toEqual([
+      { date: "2026-06-10", totalMl: 800 },
+    ])
+    expect(result.structuredContent).toEqual(
+      await readBody(http, "GET /api/collector/water", 200),
+    )
+    expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent)
+  })
+
+  it("answers an invalid water date with an English tool error", async () => {
+    const { anaToken, callWaterTool } = await setup()
+    const result = await callWaterTool(anaToken.token, { from: "11/06/2026" })
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain("Invalid date.")
   })
 
   it("returns the owner's goals in range and never another user's", async () => {

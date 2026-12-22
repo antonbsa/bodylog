@@ -1,26 +1,15 @@
-import { isDateOnly } from "../../../../../domain/date"
 import { calculateDerivedValues } from "../../../../../domain/measurement"
 import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
 import type { MeasurementRepository } from "../../db/repositories/measurements"
-import { createValidationError } from "../../http/request-validation"
-
-type CollectorMeasurementsFilters = {
-  from: string | null
-  to: string | null
-}
+import { assertDateBounds, type DateBounds } from "./date-bounds"
 
 /** Lists the user's measurements oldest first for the collector HTTP route and the MCP tool; throws the `INVALID_DATE` validation error for a malformed bound. */
 export async function listCollectorMeasurements(
   measurements: MeasurementRepository,
   heightCm: number | null,
-  { from, to }: CollectorMeasurementsFilters,
+  { from, to }: DateBounds,
 ): Promise<CollectorMeasurementsResponse> {
-  if (
-    (from !== null && !isDateOnly(from)) ||
-    (to !== null && !isDateOnly(to))
-  ) {
-    throw createValidationError("INVALID_DATE")
-  }
+  assertDateBounds({ from, to })
 
   const records = await measurements.list({
     ...(from === null ? {} : { from }),
