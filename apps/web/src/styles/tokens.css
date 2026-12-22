@@ -6,7 +6,7 @@
 
 /* Bottom padding that clears the iOS home indicator. */
 @utility pb-sheet {
-  padding-bottom: calc(var(--spacing-6) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--spacing-4) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Screen gutter and safe-area insets for the pinned Entry header and footer (notch, rounded corners, home indicator). */

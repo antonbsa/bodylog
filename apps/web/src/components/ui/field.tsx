@@ -14,6 +14,17 @@ function FieldLabel(props: React.ComponentProps<typeof Label>) {
   return <Label data-slot="field-label" {...props} />
 }
 
+/** A label with its helper text under it, for the rows where the two sit beside a control. */
+function FieldHeading({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn("flex min-w-0 flex-col gap-1", className)}
+      data-slot="field-heading"
+      {...props}
+    />
+  )
+}
+
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
@@ -24,15 +35,15 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-/** Holds one line even when empty, so an error never moves what is below it. */
+/** Takes no space while empty. */
 function FieldError({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      className={cn("min-h-6 text-sm text-destructive", className)}
+      className={cn("text-sm text-destructive empty:hidden", className)}
       data-slot="field-error"
       {...props}
     />
   )
 }
 
-export { Field, FieldDescription, FieldError, FieldLabel }
+export { Field, FieldDescription, FieldError, FieldHeading, FieldLabel }

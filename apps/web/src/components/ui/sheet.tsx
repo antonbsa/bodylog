@@ -50,7 +50,7 @@ function SheetContent({
       />
       <SheetPrimitive.Content
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto grid max-h-5/6 max-w-sheet gap-4 overflow-y-auto rounded-t-xl border border-border bg-popover px-6 pt-6 pb-sheet text-sm text-popover-foreground duration-200 outline-none data-open:animate-in data-open:slide-in-from-bottom-full data-closed:animate-out data-closed:slide-out-to-bottom-full",
+          "fixed inset-x-0 bottom-0 z-50 mx-auto grid max-h-5/6 max-w-sheet gap-4 overflow-y-auto rounded-t-xl border border-border bg-popover px-4 pt-4 pb-sheet text-sm text-popover-foreground duration-200 outline-none data-open:animate-in data-open:slide-in-from-bottom-full data-closed:animate-out data-closed:slide-out-to-bottom-full",
           className,
         )}
         data-slot="sheet-content"

@@ -1,6 +1,6 @@
 # Web Guidance
 
-The React app in `apps/web/src`. Text and formatting follow ADR 0056.
+The React app in `apps/web/src`. Text and formatting follow ADR 0056. Before UI work, read `docs/product/design-system.md`: which component to use for each case and which gap goes between blocks.
 
 ## Rules no check enforces
 

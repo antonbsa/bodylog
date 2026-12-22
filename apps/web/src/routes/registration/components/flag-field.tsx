@@ -23,7 +23,7 @@ export function FlagField({
       className="flex min-h-control w-full cursor-pointer items-center justify-between gap-3 py-2 text-base font-normal not-first:border-t not-first:border-border"
       htmlFor={id}
     >
-      <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 flex-col gap-1">
         {label}
         {caption ? (
           <span className="text-xs text-muted-foreground">{caption}</span>

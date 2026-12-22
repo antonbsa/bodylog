@@ -6,7 +6,7 @@ Current-state description of the mobile UI. The approved interactive prototype i
 
 Mobile is the target and must be fully functional as an installed iPhone PWA. Desktop only needs to stay consistent with mobile. Registration is the product: it must be fast, practical and accessible above everything else.
 
-Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see Design system below.
+Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see [Design system](design-system.md).
 
 ## Principles
 
@@ -43,7 +43,7 @@ The "BodyLog" eyebrow, the "Sign in" title, one line of intro and a "Sign in wit
 1. Water card (shown first on Home, only when Water is on; ADR 0064).
    - A conical glass on the left, filled to today's total (the level is linear in height) with a dashed line at the level expected now; the line is amber with a hatched gap down to the water while behind, muted otherwise, and absent once the target is reached. The glass is decorative; the text carries the same information.
    - The card is compact and keeps the same height in every state (while loading, the glass is empty and the text lines and buttons are placeholder blocks of their own height; a failed load shows its message in the total's place): the glass is about 58 px wide, centered in the left quarter, and the text takes the other three quarters, with "Ideal now: {ml} ml" on the title row instead of a line of its own.
-   - On the right: the total as a large number with "of {target} ml" (plain text), the pace line with an icon ("{ml} ml behind pace" in amber with a clock, "On pace" or "Target reached" in green with a check), and "Ideal now: {ml} ml" right of the "Water" title, hidden once the target is reached. The "Adjust today's water" form sheet has Cancel and "Add" or "Remove" in its header, an "Add" / "Remove" segmented control (Add by default) and an amount field with "ml" beside it; it opens with the amount focused, and shows an inline error under the field only when there is one (an amount outside 10 to 3,000 ml, or "You can remove at most {ml} ml."). There is no time field and no list of logs.
+   - On the right: the total as a large number with "of {target} ml" (plain text), the pace line with an icon ("{ml} ml behind pace" in amber with a clock, "On pace" or "Target reached" in green with a check), and "Ideal now: {ml} ml" right of the "Water" title, hidden once the target is reached. The "Adjust water" form sheet has Cancel and "Add" or "Remove" in its header, an "Add" / "Remove" segmented control (Add by default) and an amount field with "ml" beside it; it opens with the amount focused, and shows an inline error under the field only when there is one (an amount outside 10 to 3,000 ml, or "You can remove at most {ml} ml."). There is no time field and no list of logs.
    - One row of actions: on the left a 48 px square secondary button with a pencil, read aloud as "Adjust today's water", that opens the form sheet; then, filling the rest of the row where the thumb reaches, a primary split button: "+ {default container}" logs it, and a 48 px caret segment on its right, read aloud as "Other containers" and shown only when there are other containers, opens the "Add water" bottom sheet listing them by capacity. On a narrow screen the container name truncates; the two icon buttons never shrink. Each log shows the toast "Logged {ml} ml" (or "Removed {ml} ml") with an "Undo" action that deletes that log. One log saves at a time and further taps are ignored until the total is refreshed; a log that fails refreshes the total too, and counts as logged when the server turns out to have it.
 2. "Last 7 days" card.
    - The 7-day weight average (today and the six days before it) as a large value, an em dash when the window has no record.
@@ -179,19 +179,7 @@ Manrope (bundled through `@fontsource-variable/manrope`, no font CDN) with `tabu
 
 ### Design system
 
-(`0051-adopt-tailwind-and-shadcn-ui-design-system.md`)
-
-- **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons.
-- **Components.** Each control is built once from shadcn's components, which follow shadcn's look and are overridden only where a mobile touch UI requires it.
-- **Spacing.** 4, 8, 12, 16, 24, 32.
-- **Text.** `xs` 12 (notes and helper text, metadata, chart axes), `sm` 14 (secondary values, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
-- **Numeric display exceptions.** The only text sizes outside the subset: the Home hero (today's weight) `5xl` 48px, the Trends stats `2xl` 24px and the calendar day cells `lg` 18px.
-- **Radii.** From the `vega` style.
-- **Touch overrides.** One button size, 48px tall with 16px text, in `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Entry's "Cancelar", pulled left so its label lines up with the gutter) and `plain-danger` (a destructive text action such as "Excluir medida"), with no larger page-level size. Any tap target is at least 44px and body text is 16px.
-- **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs. Dialogs are 340px wide at most; the "Como conectar" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`), as is the Home card's "Como ler o card". A dialog is at most 5/6 of the screen tall, like the bottom sheet, so the page behind always shows; past that a long-read dialog scrolls its body while the title and actions stay in place. The scrolling body clips anything drawn past its edges, so marks centred on a bar's ends sit inside an inset of half their width.
-- **Form sheets.** On a touch screen, a form is a form sheet, not a dialog (ADR 0065): it slides up to 12px below the safe area, at most the sheet width, with a header row of Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the buttons) in the middle and the submit action (a semibold `plain` button, whose label a spinner replaces while busy) on the right, both buttons' labels lining up with the 24px body inset, and the fields below from the top with no gap beyond each field's reserved error line; an extra action such as Delete comes last, below the fields. Nothing in it follows the keyboard; it opens with its first text field focused (a time or date field, which brings up a picker instead, isn't), focused while briefly moved above the screen since iOS ignores `preventScroll` inside the sliding sheet, and with the caret hidden until the slide ends. With a mouse (a fine pointer) the same form is a regular dialog: title on top, then the fields, then Cancel, the submit action and the extra action stacked.
-- **Layout.** 16px screen gutter on every screen; a section title sits 16px above and 8px below its card.
-- **Lint.** `npm run lint` flags arbitrary values (`p-[13px]`, `[mask-type:luminance]`) in `apps/web/src`; bracketed variants such as `data-[state=open]:` pass. It also flags a utility outside the scale (`h-5`, `gap-0.5`), which would otherwise generate no CSS without any error.
+Which component to use for each case, the scale and the gaps between blocks are in [Design system](design-system.md).
 
 ### Icons
 
@@ -218,7 +206,7 @@ Numbers and dates follow the UI language through `Intl`: English uses `72.4 kg` 
 ## States
 
 - Empty: Home and History offer "Registrar hoje"; Trends shows the "not enough data" message. The empty History is not drawn in the prototype.
-- Validation and error: inline and reserved-space, see Entry.
+- Validation and error: inline, taking space only while there is an error ([Design system](design-system.md#gaps)).
 - Confirmation: discard and delete dialogs, see Entry.
 - Feedback: toasts.
 - Loading, submitting and request-error states are not drawn in the prototype and are defined in the implementation tasks, following the same patterns: reserved space, no layout shift, errors in text and not color alone.

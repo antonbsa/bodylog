@@ -76,6 +76,7 @@ function StopTimeForm({
       >
         <TimePicker
           error={error}
+          hideLabel
           hint={t("settings.water.stopTimeHint")}
           id="field-water-stop-time"
           label={t("settings.water.stopTime")}

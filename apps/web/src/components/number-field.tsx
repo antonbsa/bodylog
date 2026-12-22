@@ -6,6 +6,7 @@ import {
   Field,
   FieldDescription,
   FieldError,
+  FieldHeading,
   FieldLabel,
 } from "@/components/ui/field"
 import { inputClass } from "@/components/ui/input"
@@ -53,7 +54,7 @@ export function NumberField({
   return (
     <Field className="gap-0 py-2 not-first:border-t not-first:border-border">
       <div className="flex min-h-control items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col">
+        <FieldHeading>
           <FieldLabel htmlFor={id}>{t(config.label)}</FieldLabel>
           {caption ? (
             <FieldDescription className="min-h-4">{caption}</FieldDescription>
@@ -76,7 +77,7 @@ export function NumberField({
               ) : null}
             </>
           ) : null}
-        </div>
+        </FieldHeading>
         <div className="flex items-center gap-1">
           {onStep ? (
             <button

@@ -1,11 +1,13 @@
 import {
   expect,
+  type Locator,
   type Page,
   type Route,
   signedInEnglishSession,
   signedInSession,
   test,
 } from "./fixtures"
+import type { Language } from "../../contracts/auth"
 
 const containers = [
   { capacityMl: 250, id: "c1", isDefault: true, name: "Glass" },
@@ -76,6 +78,40 @@ test("editing a container focuses no field, so the phone keyboard stays down", a
 
   await expect(form).toBeVisible()
   await expect(form.locator("input:focus")).toHaveCount(0)
+})
+
+/** The empty space between the bottom of `above` and the top of `below`. */
+async function gapBetween(above: Locator, below: Locator) {
+  const upper = await above.boundingBox()
+  const lower = await below.boundingBox()
+
+  return Math.round(lower!.y - (upper!.y + upper!.height))
+}
+
+test("a form keeps 24px before its buttons, plus the error line only while there is an error", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/settings/water/containers")
+  await page.getByRole("button", { name: /^Bottle/ }).click()
+
+  const form = page.getByRole("dialog", { name: "Edit container" })
+  const capacity = form.getByLabel("Capacity")
+  const cancel = form.getByRole("button", { name: "Cancel" })
+
+  // The zoom-in scales the boxes until it ends.
+  await form.evaluate((el) =>
+    Promise.all(el.getAnimations().map((animation) => animation.finished)),
+  )
+  expect(await gapBetween(capacity, cancel)).toBe(24)
+
+  await capacity.fill("1")
+  await form.getByRole("button", { name: "Save" }).click()
+
+  const error = form.getByRole("alert")
+
+  await expect(error).toBeVisible()
+  expect(await gapBetween(error, cancel)).toBe(24)
 })
 
 test("adjusting today's water focuses the amount", async ({ page }) => {
@@ -258,6 +294,145 @@ test.describe("on a phone", () => {
         ]),
       ).toEqual(label === "Name" ? [6, 6] : [3, 3])
     }
+  })
+
+  test("a form sheet insets its header and fields 16px, with 16px between blocks", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/")
+    await page.getByRole("button", { name: "Adjust today's water" }).click()
+
+    const sheet = page.getByRole("dialog")
+    const mode = sheet.getByRole("radiogroup", { name: "Add or remove" })
+
+    // Let the opening slide finish before measuring.
+    await page.waitForTimeout(400)
+
+    const left = async (locator: Locator) => (await locator.boundingBox())!.x
+    const cancelText = await sheet
+      .getByRole("button", { name: "Cancel" })
+      .evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+
+        return range.getBoundingClientRect().left
+      })
+
+    // The inset plus the sheet's border.
+    expect(await left(mode)).toBe(17)
+    expect(cancelText).toBe(17)
+    expect(await gapBetween(mode, sheet.getByText("Amount"))).toBe(16)
+  })
+
+  test("a bottom sheet insets its content 16px", async ({ page }) => {
+    await mockApi(page)
+    await page.goto("/settings")
+    await page.getByRole("button", { name: /^Language/ }).click()
+
+    const sheet = page.getByRole("dialog", { name: "Language" })
+
+    await page.waitForTimeout(400)
+    expect(
+      (await sheet.getByRole("radiogroup").boundingBox())!.x -
+        (await sheet.boundingBox())!.x,
+    ).toBe(17) // The inset plus the sheet's border.
+  })
+
+  for (const [language, rows] of Object.entries({
+    en: {
+      adjust: "Adjust today's water",
+      height: /^Height/,
+      stop: /^Stop drinking at/,
+      target: /^Daily target/,
+    },
+    es: {
+      adjust: "Ajustar el agua de hoy",
+      height: /^Altura/,
+      stop: /^Dejar de beber/,
+      target: /^Meta diaria/,
+    },
+    "pt-BR": {
+      adjust: "Ajustar a água de hoje",
+      height: /^Altura/,
+      stop: /^Parar de beber/,
+      target: /^Meta diária/,
+    },
+  })) {
+    test(`no form sheet title is cut in ${language}`, async ({ page }) => {
+      await mockApi(page, {
+        user: { ...signedInSession.user!, language: language as Language },
+      })
+
+      const expectWholeTitle = async (opener: Locator) => {
+        await opener.click()
+
+        const title = page.getByRole("dialog").getByRole("heading")
+
+        await expect(title).toBeVisible()
+        expect(
+          await title.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          await title.innerText(),
+        ).toBe(true)
+        await page.keyboard.press("Escape")
+        await expect(page.getByRole("dialog")).toBeHidden()
+      }
+
+      await page.goto("/")
+      await expectWholeTitle(page.getByRole("button", { name: rows.adjust }))
+      await page.goto("/settings")
+
+      for (const row of [rows.target, rows.stop, rows.height]) {
+        await expectWholeTitle(page.getByRole("button", { name: row }))
+      }
+
+      await page.goto("/settings/water/containers")
+      await expectWholeTitle(page.getByRole("button", { name: /^Bottle/ }))
+    })
+  }
+
+  for (const [row, label] of [
+    ["Daily target", "Daily target"],
+    ["Stop drinking at", "Stop drinking at"],
+    ["Height", "Height"],
+  ] as const) {
+    test(`${row} shows its title once, with the field still labeled`, async ({
+      page,
+    }) => {
+      await mockApi(page)
+      await page.goto("/settings")
+      await page.getByRole("button", { name: new RegExp(`^${row}`) }).click()
+
+      const sheet = page.getByRole("dialog", { name: row })
+
+      await expect(sheet.getByLabel(label, { exact: true })).toBeVisible()
+      expect(
+        (await sheet.locator("label").boundingBox())!.width,
+      ).toBeLessThanOrEqual(1)
+    })
+  }
+
+  test("helper text sits 4px under its label in Settings and in Entry", async ({
+    page,
+  }) => {
+    await mockApi(page, {
+      user: {
+        ...signedInEnglishSession.user!,
+        measurementFields: ["jointPain"],
+      },
+    })
+
+    const gap = async (label: string, helper: string) =>
+      gapBetween(
+        page.getByText(label, { exact: true }),
+        page.getByText(helper, { exact: true }),
+      )
+
+    await page.goto("/settings")
+    expect(await gap("Stop drinking at", "1–2 h before bed")).toBe(4)
+
+    await page.goto("/entry")
+    expect(await gap("Joint pain", "last 24h")).toBe(4)
   })
 
   for (const [row, field] of [

@@ -248,7 +248,7 @@ function DetailRow({
             <p className="text-xs text-muted-foreground">{detail.subtitle}</p>
           )}
         </SheetHeader>
-        <ul className="-mr-6 min-h-0 flex-1 divide-y divide-border overflow-y-auto pr-6 tabular-nums">
+        <ul className="-mr-4 min-h-0 flex-1 divide-y divide-border overflow-y-auto pr-4 tabular-nums">
           {detail.items.map((item) => (
             <li
               className="flex justify-between gap-3 py-3 text-base"

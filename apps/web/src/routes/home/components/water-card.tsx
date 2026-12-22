@@ -182,7 +182,7 @@ function WaterCardBody() {
           <>
             <Button
               aria-haspopup="dialog"
-              aria-label={t("water.adjustTitle")}
+              aria-label={t("water.adjustOpen")}
               className="w-control px-0"
               disabled={isSaving}
               onClick={openAdjust}

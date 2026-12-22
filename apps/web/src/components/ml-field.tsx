@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 type MlFieldProps = {
   digits: string
   error: string
+  hideLabel?: boolean
   hint?: string
   id: string
   label: string
@@ -18,10 +19,11 @@ type MlFieldProps = {
   onDigitsChange: (digits: string) => void
 }
 
-/** A labeled whole-millilitre input; the error holds its line so it never moves what is below. */
+/** A labeled whole-millilitre input; `hideLabel` keeps the label for screen readers when a title already shows it. */
 export function MlField({
   digits,
   error,
+  hideLabel = false,
   hint,
   id,
   label,
@@ -30,7 +32,9 @@ export function MlField({
 }: MlFieldProps) {
   return (
     <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel className={cn(hideLabel && "sr-only")} htmlFor={id}>
+        {label}
+      </FieldLabel>
       <div className="flex items-center gap-2">
         <MaskedNumberInput
           aria-describedby={`${id}-hint ${id}-error`}

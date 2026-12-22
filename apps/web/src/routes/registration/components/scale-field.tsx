@@ -1,4 +1,9 @@
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldHeading,
+  FieldLabel,
+} from "@/components/ui/field"
 import { cn } from "@/lib/utils"
 import {
   SegmentedControl,
@@ -54,13 +59,13 @@ export function ScaleField({
       )}
     >
       <div className="flex min-h-control items-center">
-        <div className="flex min-w-0 flex-col">
+        <FieldHeading>
           <FieldLabel id={labelId}>{label}</FieldLabel>
           {caption ? <FieldDescription>{caption}</FieldDescription> : null}
           {hint ? (
             <FieldDescription className="min-h-4">{hint}</FieldDescription>
           ) : null}
-        </div>
+        </FieldHeading>
       </div>
       <SegmentedControl
         aria-labelledby={labelId}
