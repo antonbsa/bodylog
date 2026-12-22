@@ -4,6 +4,8 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
 ### Added
 
 - Each metric has its own icon beside its name on Home, Trends, the measurement and goal screens and the list of visible fields, and Lose, Gain and Maintain each have one too.
@@ -25,6 +27,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - On a phone, tapping a filled field selects its whole value, so what you type replaces it; leave without typing and the value stays. Tap again to edit it from the end instead. With a mouse, fields work as before.
 - The buttons on the sign-in screen sit as close together as stacked buttons elsewhere in the app.
 - The goal line on Trends shows together with the averages when you open the app, instead of a moment later, and also offline.
+- Lists that slide up from the bottom, section titles, icon buttons and the "Try again" message now look the same on every screen, "Set a goal" on Home reads as a link and "Revoke" on an API token is a full-size button.
 
 ## [0.7.0] - 2026-12-22
 
@@ -53,7 +56,6 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - An info button on the Home card explains how to read it with your own numbers, including how much variation each goal accepts.
 - On a phone, adjusting today's water, adding or editing a container, creating an API token and editing the height, water target, stop time or reminder time open as a tall sheet with Cancel and the save button at the top, so the keyboard never covers them or makes the screen jump; with a mouse they stay dialogs.
 - After an update, the app reloads itself to the new version once you have no unsaved edits and nothing is syncing.
-- Lists that slide up from the bottom, section titles, icon buttons and the "Try again" message now look the same on every screen, "Set a goal" on Home reads as a link and "Revoke" on an API token is a full-size button.
 
 ### Fixed
 
@@ -176,7 +178,8 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/antonbsa/bodylog/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/antonbsa/bodylog/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/antonbsa/bodylog/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/antonbsa/bodylog/compare/v0.4.0...v0.5.0
