@@ -188,7 +188,11 @@ async function changeTime(page: Page, time: string) {
   await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
   await expect(timeDialog(page)).toBeHidden()
 }
-const detail = (page: Page) => page.locator('[data-slot="collapsible-content"]')
+// Scoped to the section: the Water section below has its own collapsible.
+const detail = (page: Page) =>
+  page
+    .getByRole("region", { name: "Lembrete" })
+    .locator('[data-slot="collapsible-content"]')
 const counters = (page: Page) =>
   page.evaluate(() => (window as unknown as { __push: PushCounters }).__push)
 

@@ -64,7 +64,7 @@ _Avoid_: goal summary, goal state
 
 _Avoid_: registration screen
 
-**Settings**: The tab at `/settings` (and `/settings/fields`) for theme, language, reminder, visible fields, water, CSV export and import, AI agents and logout. Labeled "Ajustes" in pt-BR.
+**Settings**: The tab at `/settings` (and `/settings/fields` and `/settings/water/containers`) for theme, language, reminder, visible fields, water, CSV export and import, AI agents and logout. Labeled "Ajustes" in pt-BR.
 
 ## Water
 

@@ -22,7 +22,8 @@ Reloading a screen shows its loading state for about the delay you set. Unset or
 
 ## When It Fails
 
-| Symptom                            | Cause                                                           | Fix                                                          |
-| ---------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| No delay                           | The value is `0`, not a number, or is set in `.env.development` | Use the inline form or `.env.local`, with a positive number. |
-| Calls to `:8787` directly are fast | The throttle applies only to calls through the Vite dev server  | Browse through `http://localhost:5173`.                      |
+| Symptom                              | Cause                                                           | Fix                                                                                                                             |
+| ------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| No delay                             | The value is `0`, not a number, or is set in `.env.development` | Use the inline form or `.env.local`, with a positive number.                                                                    |
+| Calls to `:8787` directly are fast   | The throttle applies only to calls through the Vite dev server  | Browse through `http://localhost:5173`.                                                                                         |
+| Data shows at once, with no skeleton | The query is persisted on the device                            | In DevTools, under Application > IndexedDB > `keyval-store` > `keyval`, delete only the `bodylog-query-cache` key, then reload. |

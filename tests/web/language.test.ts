@@ -60,6 +60,7 @@ describe("Spanish catalog", () => {
     "settings.tokens.tokenLabel",
     "week.day.sat",
     "overview.target.reach",
+    "water.container",
   ])
 
   it("translates every key instead of mirroring English", () => {

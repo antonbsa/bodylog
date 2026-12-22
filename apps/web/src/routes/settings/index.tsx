@@ -29,6 +29,7 @@ import { GoalSection } from "@/routes/settings/components/goal-section"
 import { HeightDialog } from "@/routes/settings/components/height-dialog"
 import { ImportPreviewDialog } from "@/routes/settings/components/import-preview-dialog"
 import { LanguageSection } from "@/routes/settings/components/language-section"
+import { WaterSection } from "@/routes/settings/components/water-section"
 import { ReminderSection } from "@/routes/settings/components/reminder-section"
 import {
   SettingsRowText,
@@ -255,6 +256,8 @@ export function SettingsScreen() {
       <GoalSection />
 
       <ReminderSection />
+
+      <WaterSection />
 
       <SettingsSection
         id="measurement-fields-title"

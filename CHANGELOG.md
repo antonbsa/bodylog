@@ -14,6 +14,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - Settings opens offline with your goal and API tokens still shown; actions that need a connection (goal changes, reminders, CSV export and import, API tokens) are disabled until you're back online.
 - Language, units, height, reminder time and visible fields can be changed offline and sync when you reconnect.
 - Tapping the tab you are already on scrolls its screen back to the top.
+- You can turn on Water in Settings, choose a daily target (with a suggestion), a stop-drinking time and your containers, then log each drink from a card at the top of Home: a glass fills with your water and a line marks where you should be by now, with how far behind pace you are. One tap adds your default container, the arrow beside it offers the rest, and a message after each log lets you undo it. The pencil beside them lets you add any amount or remove some of it, so a wrong tap or a forgotten drink is easy to fix; the day's total never goes below 0.
 
 ### Fixed
 
@@ -23,13 +24,14 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - A slow or unresponsive push service no longer delays other people's daily reminders.
 - Visible fields and the other screens of the tab bar always open at the top, instead of at the height you had scrolled the previous screen to.
 - Coming back to Settings from a screen you opened there, such as visible fields or the goal, returns you to where you were in the list.
+- On a phone, tapping a field in a form sheet, such as a container's capacity, no longer pushes Cancel and Save off the screen.
 
 ### Changed
 
 - The Home goal bar shows a pace window around where you should be today, and how many days are left to the deadline.
 - Body fat, muscle and waist goals appear as tiles with a small gauge that shows whether you are behind, on pace or ahead.
 - An info button on the Home card explains how to read it with your own numbers, including how much variation each goal accepts.
-- On a phone, creating an API token and editing the height or reminder time open as a tall sheet with Cancel and the save button at the top, so the keyboard never covers them or makes the screen jump; with a mouse they stay dialogs. A save that fails shows its error inside the form.
+- On a phone, adjusting today's water, adding or editing a container, creating an API token and editing the height, water target, stop time or reminder time open as a tall sheet with Cancel and the save button at the top, so the keyboard never covers them or makes the screen jump; with a mouse they stay dialogs. Editing a container no longer brings up the keyboard on its own.
 
 ### Fixed
 

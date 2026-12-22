@@ -6,6 +6,7 @@ import { GoalScreen } from "@/routes/goal"
 import { HistoryScreen } from "@/routes/history"
 import { HomeScreen } from "@/routes/home"
 import { MeasurementFieldsScreen } from "@/routes/settings/fields"
+import { WaterContainersScreen } from "@/routes/settings/water-containers"
 import { NotFoundScreen } from "@/routes/not-found"
 import { PrivacyScreen } from "@/routes/privacy"
 import { RegistrationScreen } from "@/routes/registration"
@@ -22,6 +23,10 @@ export function App() {
           <Route path="trends" element={<TrendsScreen />} />
           <Route path="settings" element={<SettingsScreen />} />
           <Route path="settings/fields" element={<MeasurementFieldsScreen />} />
+          <Route
+            path="settings/water/containers"
+            element={<WaterContainersScreen />}
+          />
         </Route>
         <Route path="entry" element={<RegistrationScreen />} />
         <Route path="meta" element={<GoalScreen />} />

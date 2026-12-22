@@ -1,8 +1,10 @@
 import { createContext, useContext } from "react"
 
+export type ToastAction = { label: string; onAction: () => void }
+
 export type ToastApi = {
-  /** Auto-dismisses after a short delay. */
-  showSuccess: (message: string) => void
+  /** Auto-dismisses after a short delay; with an action it stays a little longer. */
+  showSuccess: (message: string, action?: ToastAction) => void
   /** Stays until the user closes it. */
   showError: (message: string) => void
 }

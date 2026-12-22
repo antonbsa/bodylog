@@ -20,6 +20,11 @@ export const queryKeys = {
   trends: ["measurements", "trends"] as const,
   previousMeasurement: (date: string) =>
     ["measurements", "previous", date] as const,
+  water: ["water"] as const,
+  waterContainers: ["water", "containers"] as const,
+  // Dated, so a cold open after midnight never shows yesterday's total; invalidate by the bare prefix.
+  waterToday: (date: string) => ["water", "today", date] as const,
+  waterTodayPrefix: ["water", "today"] as const,
   // Loaded once by the session query with the time-zone sync; profile updates replace it and logout sets it to null.
   sessionUser: ["session-user"] as const,
 }
@@ -58,6 +63,13 @@ export function isPersistedQueryKey(queryKey: readonly unknown[]): boolean {
 
   if (root === queryKeys.measurements[0]) {
     return typeof second === "string" && PERSISTED_MEASUREMENT_KEYS.has(second)
+  }
+
+  if (root === queryKeys.water[0]) {
+    return (
+      second === queryKeys.waterContainers[1] ||
+      second === queryKeys.waterTodayPrefix[1]
+    )
   }
 
   if (root === queryKeys.goal[0]) {

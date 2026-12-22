@@ -168,6 +168,11 @@ export default [
           message: ARBITRARY_VALUE_MESSAGE,
         },
         ...ASCII_ELLIPSIS,
+        {
+          selector: "MemberExpression[property.name='randomUUID']",
+          message:
+            "crypto.randomUUID is undefined over plain HTTP (dev:lan on a phone): use newUuid() from @/lib/uuid.",
+        },
       ],
       "no-restricted-globals": [
         "error",

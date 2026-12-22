@@ -10,9 +10,18 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
+const SheetOpenContext = React.createContext<boolean | undefined>(undefined)
+
 /** A bottom sheet, the only side BodyLog uses (ADR 0051). */
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+function Sheet({
+  open,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  return (
+    <SheetOpenContext value={open}>
+      <SheetPrimitive.Root data-slot="sheet" open={open} {...props} />
+    </SheetOpenContext>
+  )
 }
 
 function SheetTrigger({
@@ -31,6 +40,8 @@ function SheetContent({
   className,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content>) {
+  const open = React.use(SheetOpenContext)
+
   return (
     <SheetPrimitive.Portal data-slot="sheet-portal">
       <SheetPrimitive.Overlay
@@ -43,6 +54,8 @@ function SheetContent({
           className,
         )}
         data-slot="sheet-content"
+        // The sheet stays mounted while it slides out, when a second tap or Enter would act again.
+        inert={open === false}
         {...props}
       />
     </SheetPrimitive.Portal>

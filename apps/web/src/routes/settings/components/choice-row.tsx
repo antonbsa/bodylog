@@ -22,11 +22,13 @@ export type Choice<T extends string> = {
 export function ChoiceRow<T extends string>({
   choices,
   current,
+  disabled = false,
   label,
   onChoose,
 }: {
   choices: readonly Choice<T>[]
   current: T
+  disabled?: boolean
   label: string
   onChoose: (value: T) => void
 }) {
@@ -39,6 +41,7 @@ export function ChoiceRow<T extends string>({
         <button
           aria-haspopup="dialog"
           className={settingsRowClass}
+          disabled={disabled}
           type="button"
         >
           {label}

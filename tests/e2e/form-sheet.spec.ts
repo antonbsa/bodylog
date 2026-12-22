@@ -3,10 +3,14 @@ import {
   type Page,
   type Route,
   signedInEnglishSession,
+  signedInSession,
   test,
 } from "./fixtures"
 
-const user = { ...signedInEnglishSession.user, heightCm: 180 }
+const containers = [
+  { capacityMl: 250, id: "c1", isDefault: true, name: "Glass" },
+  { capacityMl: 500, id: "c2", isDefault: false, name: "Bottle" },
+]
 
 function json(route: Route, body: unknown) {
   return route.fulfill({
@@ -15,36 +19,94 @@ function json(route: Route, body: unknown) {
   })
 }
 
-async function mockApi(page: Page) {
-  await page.route("**/api/auth/session", (route) => json(route, { user }))
+async function mockApi(page: Page, session = signedInEnglishSession) {
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: {
+        ...session.user,
+        waterEnabled: true,
+        waterStopTime: "22:00",
+        waterTargetMl: 2500,
+      },
+    }),
+  )
   await page.route("**/api/goal", (route) => json(route, { goal: null }))
-  await page.route("**/api/tokens", (route) => json(route, { items: [] }))
+  await page.route("**/api/dashboard/weekly", (route) => {
+    const week = {
+      averages: { jointPain: {} },
+      isCurrentWeek: true,
+      isPartialWeek: true,
+      measurementCount: 0,
+      weekEndDate: "2026-06-14",
+      weekStartDate: "2026-06-08",
+    }
+
+    return json(route, {
+      current: week,
+      previous: { ...week, isCurrentWeek: false, isPartialWeek: false },
+    })
+  })
+  await page.route("**/api/measurements?*", (route) =>
+    json(route, { items: [] }),
+  )
+  await page.route("**/api/water/containers", (route) =>
+    json(route, { items: containers }),
+  )
+  await page.route("**/api/water/today", (route) =>
+    json(route, { date: "2026-06-12", logs: [], totalMl: 0 }),
+  )
 }
 
-async function openHeight(page: Page) {
-  await page.goto("/settings")
-  await page.getByRole("button", { name: /^Height/ }).click()
+test("adding a container focuses its name", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/settings/water/containers")
+  await page.getByRole("button", { name: "Add container" }).click()
 
-  return page.getByRole("dialog", { name: "Height" })
-}
+  await expect(page.getByLabel("Name")).toBeFocused()
+})
 
-test("with a mouse the form is a centered dialog with its actions below the field", async ({
+test("editing a container focuses no field, so the phone keyboard stays down", async ({
   page,
 }) => {
   await mockApi(page)
+  await page.goto("/settings/water/containers")
+  await page.getByRole("button", { name: /^Bottle/ }).click()
 
-  const form = await openHeight(page)
+  const form = page.getByRole("dialog", { name: "Edit container" })
+
+  await expect(form).toBeVisible()
+  await expect(form.locator("input:focus")).toHaveCount(0)
+})
+
+test("adjusting today's water focuses the amount", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/")
+  await page.getByRole("button", { name: "Adjust today's water" }).click()
+
+  await expect(page.getByLabel("Amount")).toBeFocused()
+})
+
+test("with a mouse the form is a centered dialog with its actions below the fields", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/settings/water/containers")
+  await page.getByRole("button", { name: /^Bottle/ }).click()
+
+  const form = page.getByRole("dialog", { name: "Edit container" })
   const top = (locator: ReturnType<Page["locator"]>) =>
     locator.evaluate((el) => el.getBoundingClientRect().top)
 
   await expect(form).toHaveAttribute("data-layout", "dialog")
 
-  const field = await top(form.locator("#field-height"))
+  const capacity = await top(form.getByLabel("Capacity"))
   const cancel = await top(form.getByRole("button", { name: "Cancel" }))
   const save = await top(form.getByRole("button", { name: "Save" }))
+  const remove = await top(form.getByRole("button", { name: "Delete" }))
 
-  expect(field).toBeLessThan(cancel)
+  expect(capacity).toBeLessThan(cancel)
   expect(cancel).toBeLessThan(save)
+  expect(save).toBeLessThan(remove)
 })
 
 test.describe("on a phone", () => {
@@ -54,21 +116,21 @@ test.describe("on a phone", () => {
     viewport: { height: 844, width: 390 },
   })
 
-  test("the sheet opens with its field focused and the caret back once it stops", async ({
+  test("a field focused without the page pan is left where it was, with its caret back once the sheet stops", async ({
     page,
   }) => {
     await mockApi(page)
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: "Add container" }).click()
 
-    const sheet = await openHeight(page)
-    const field = sheet.locator("#field-height")
+    const name = page.getByLabel("Name")
 
-    await expect(sheet).toHaveAttribute("data-layout", "sheet")
-    await expect(field).toBeFocused()
-    await expect(field).toBeInViewport()
+    await expect(name).toBeFocused()
+    await expect(name).toBeInViewport()
     // Let the opening slide finish, which brings the caret back.
     await page.waitForTimeout(400)
     expect(
-      await field.evaluate((el) => ({
+      await name.evaluate((el) => ({
         caretColor: el.style.caretColor,
         opacity: el.style.opacity,
         transform: el.style.transform,
@@ -83,26 +145,50 @@ test.describe("on a phone", () => {
 
     let update: unknown = null
 
-    await page.route("**/api/me", (route) => {
+    await page.route("**/api/water/containers/c2", (route) => {
       update = route.request().postDataJSON()
 
-      return json(route, { user })
+      return json(route, {
+        container: { ...containers[1], capacityMl: 600, name: "Flask" },
+      })
     })
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: /^Bottle/ }).click()
 
-    const sheet = await openHeight(page)
+    const sheet = page.getByRole("dialog", { name: "Edit container" })
 
+    await expect(sheet).toHaveAttribute("data-layout", "sheet")
+    await sheet.getByLabel("Name").fill("Flask")
     await sheet.getByRole("button", { name: "Save" }).click()
 
     await expect(sheet).toBeHidden()
-    expect(update).toEqual({ heightCm: 180 })
+    expect(update).toEqual({ capacityMl: 500, name: "Flask" })
   })
 
-  test("the field and Save sit above where the keyboard opens", async ({
+  test("the title fits between Cancel and Save", async ({ page }) => {
+    await page.setViewportSize({ height: 667, width: 375 })
+    await mockApi(page, signedInSession)
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: "Adicionar recipiente" }).click()
+
+    const title = page
+      .getByRole("dialog")
+      .getByRole("heading", { name: "Adicionar recipiente" })
+
+    await expect(title).toBeVisible()
+    expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    )
+  })
+
+  test("the fields and Save sit above where the keyboard opens", async ({
     page,
   }) => {
     await mockApi(page)
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: /^Bottle/ }).click()
 
-    const sheet = await openHeight(page)
+    const sheet = page.getByRole("dialog", { name: "Edit container" })
     const bottom = (locator: ReturnType<Page["locator"]>) =>
       locator.evaluate((el) => el.getBoundingClientRect().bottom)
 
@@ -110,9 +196,96 @@ test.describe("on a phone", () => {
     // Let the opening slide finish before measuring.
     await page.waitForTimeout(400)
     // iPhone keyboards leave the top 413 px (text) or 458 px (numeric) of an 844 px screen visible.
-    expect(await bottom(sheet.locator("#field-height"))).toBeLessThan(413)
+    expect(await bottom(sheet.getByLabel("Capacity"))).toBeLessThan(413)
     expect(
       await bottom(sheet.getByRole("button", { name: "Save" })),
     ).toBeLessThan(413)
+  })
+
+  test("focusing a field leaves the sheet where it is", async ({ page }) => {
+    await mockApi(page)
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: /^Bottle/ }).click()
+
+    const sheet = page.getByRole("dialog", { name: "Edit container" })
+    const box = () =>
+      sheet.evaluate((el) => {
+        const { height, top } = el.getBoundingClientRect()
+
+        return { height, scrollTop: el.scrollTop, top }
+      })
+
+    await expect(sheet).toBeVisible()
+    // Let the opening slide finish before reading where the sheet rests.
+    await page.waitForTimeout(400)
+    const resting = await box()
+
+    await page.getByLabel("Name").tap()
+    await page.getByLabel("Capacity").tap()
+    await expect(page.getByLabel("Capacity")).toBeFocused()
+    await page.waitForTimeout(400)
+
+    expect(await box()).toEqual(resting)
+  })
+
+  test("a tapped field takes focus without the page pan, so the header stays put", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: /^Bottle/ }).click()
+
+    for (const label of ["Capacity", "Name"]) {
+      const field = page.getByLabel(label)
+
+      // iOS pans to where the field is at the moment of focus; above the screen there is nothing to reveal.
+      await field.evaluate((el) =>
+        el.addEventListener("focus", () => {
+          el.dataset.bottomAtFocus = String(el.getBoundingClientRect().bottom)
+        }),
+      )
+      await field.tap()
+
+      await expect(field).toBeFocused()
+      expect(
+        Number(await field.getAttribute("data-bottom-at-focus")),
+      ).toBeLessThan(0)
+      await expect(field).toBeInViewport()
+      expect(
+        await field.evaluate((el: HTMLInputElement) => [
+          el.selectionStart,
+          el.value.length,
+        ]),
+      ).toEqual(label === "Name" ? [6, 6] : [3, 3])
+    }
+  })
+
+  for (const [row, field] of [
+    ["Daily target", "field-water-target"],
+    ["Height", "field-height"],
+  ] as const) {
+    test(`${row} opens as a sheet with its field focused`, async ({ page }) => {
+      await mockApi(page)
+      await page.goto("/settings")
+      await page.getByRole("button", { name: new RegExp(`^${row}`) }).click()
+
+      const sheet = page.getByRole("dialog", { name: row })
+
+      await expect(sheet).toHaveAttribute("data-layout", "sheet")
+      await expect(sheet.locator(`#${field}`)).toBeFocused()
+    })
+  }
+
+  test("a time opens as a sheet without focusing its field, so the picker waits for a tap", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/settings")
+    await page.getByRole("button", { name: /^Stop drinking at/ }).click()
+
+    const sheet = page.getByRole("dialog", { name: "Stop drinking at" })
+
+    await expect(sheet).toHaveAttribute("data-layout", "sheet")
+    await expect(sheet.getByLabel("Stop drinking at")).not.toBeFocused()
   })
 })
