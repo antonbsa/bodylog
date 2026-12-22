@@ -12,6 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { MetricIcon } from "@/components/metric-icon"
 import { Reveal } from "@/components/reveal"
 import { cn } from "@/lib/utils"
 import { JOINT_KEYS } from "@domain/joints"
@@ -53,7 +54,8 @@ export function JointPainField({
     <FieldRow>
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
-          <span className="text-base font-medium text-foreground">
+          <span className="flex items-center gap-2 text-base font-medium text-foreground">
+            <MetricIcon metric="jointPain" />
             {t("settings.fields.field.jointPain")}
           </span>
           <FieldDescription>{t("entry.caption.jointPain")}</FieldDescription>

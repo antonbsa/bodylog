@@ -2145,3 +2145,22 @@ for (const { language, option, entry, privacy } of [
     await expect(page.getByRole("heading", { name: privacy })).toBeVisible()
   })
 }
+
+test("fields show their metric's icon, which number rows drop at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 800, width: 360 })
+  await mockApi(page)
+  await openEntry(page, "2026-06-10")
+
+  const number = page.locator("[data-metric-icon=restingMetabolismKcal]")
+  const scale = page.locator("[data-metric-icon=disposition]")
+
+  await expect(number).toBeVisible()
+  await expect(scale).toBeVisible()
+
+  await page.setViewportSize({ height: 800, width: 320 })
+
+  await expect(number).toBeHidden()
+  await expect(scale).toBeVisible()
+})
