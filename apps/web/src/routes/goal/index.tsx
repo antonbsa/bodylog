@@ -3,6 +3,9 @@ import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
+import { Equals } from "@phosphor-icons/react/dist/csr/Equals"
+import { TrendDown } from "@phosphor-icons/react/dist/csr/TrendDown"
+import { TrendUp } from "@phosphor-icons/react/dist/csr/TrendUp"
 
 import { Card } from "@/components/ui/card"
 import {
@@ -73,6 +76,12 @@ import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 import { SectionTitle } from "@/components/section-title"
 
 const SETTINGS_PATH = "/settings"
+
+const GOAL_TYPE_ICONS = {
+  gain: TrendUp,
+  lose: TrendDown,
+  maintain: Equals,
+} satisfies Record<GoalType, unknown>
 
 /** The input each validation field focuses on a failed save. */
 const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
@@ -283,11 +292,20 @@ function GoalEditor({
               }
               value={state.type}
             >
-              {GOAL_TYPE_OPTIONS.map((option) => (
-                <SegmentedControlItem key={option.value} value={option.value}>
-                  {t(option.label)}
-                </SegmentedControlItem>
-              ))}
+              {GOAL_TYPE_OPTIONS.map((option) => {
+                const Icon = GOAL_TYPE_ICONS[option.value]
+
+                return (
+                  <SegmentedControlItem
+                    className="grid justify-items-center gap-1 py-2"
+                    key={option.value}
+                    value={option.value}
+                  >
+                    <Icon aria-hidden size={20} />
+                    {t(option.label)}
+                  </SegmentedControlItem>
+                )
+              })}
             </SegmentedControl>
           </Card>
 
@@ -303,6 +321,7 @@ function GoalEditor({
                 ""
               }
               id="goal-weight"
+              metric="weightKg"
               onDigitsChange={(weightDigits) =>
                 setState({ ...state, weightDigits })
               }
@@ -408,6 +427,7 @@ function GoalEditor({
                 )}
                 id={`goal-target-${key}`}
                 key={key}
+                metric={key}
                 onDigitsChange={(digits) =>
                   setState({
                     ...state,
