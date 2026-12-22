@@ -1,7 +1,6 @@
 import { useLanguage } from "@/hooks/use-language"
 import type { Language, OptionalMeasurementField } from "@contracts/auth"
 import { useState, type KeyboardEvent } from "react"
-import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
 
 import {
   Sheet,
@@ -10,6 +9,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { OptionRow } from "@/components/ui/option-row"
+import { SelectCaret, selectTriggerClass } from "@/components/ui/select"
 import type { TrendPoint } from "@contracts/trends"
 import { filterShownMetrics } from "@/lib/measurement-fields"
 import { JOINT_KEYS } from "@domain/joints"
@@ -101,11 +101,11 @@ export function TrendMetricSheet({
         <button
           aria-haspopup="dialog"
           aria-label={t("trends.sheet.current", { metric: currentLabel })}
-          className="flex min-h-control w-full items-center gap-3 rounded-xl border border-border bg-card pr-3 pl-4 text-left text-base font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className={selectTriggerClass}
           type="button"
         >
-          <span className="flex-1">{currentLabel}</span>
-          <CaretDown aria-hidden className="text-muted-foreground" size={22} />
+          {currentLabel}
+          <SelectCaret />
         </button>
       </SheetTrigger>
       <SheetContent aria-describedby={undefined}>
