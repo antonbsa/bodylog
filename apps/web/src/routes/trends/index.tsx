@@ -35,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useUnits } from "@/hooks/use-units"
 import {
@@ -122,19 +122,10 @@ export function TrendsScreen() {
           >
             <section>
               {state === "error" ? (
-                <div
-                  className="grid justify-items-start gap-3 text-base"
-                  role="alert"
-                >
-                  <p>{formatApiErrorMessage(language, query.error)}</p>
-                  <Button
-                    onClick={() => query.refetch()}
-                    type="button"
-                    variant="secondary"
-                  >
-                    {t("common.retry")}
-                  </Button>
-                </div>
+                <LoadError
+                  message={formatApiErrorMessage(language, query.error)}
+                  onRetry={() => query.refetch()}
+                />
               ) : (
                 <>
                   <Skeleton className="mb-4 h-8" />

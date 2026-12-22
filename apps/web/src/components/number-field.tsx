@@ -14,6 +14,7 @@ import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { MaskedNumberInput } from "@/components/masked-number-input"
 import type { NumericFieldInput } from "@/lib/numeric-field"
+import { IconButton } from "@/components/ui/icon-button"
 
 type NumberFieldProps = {
   caption?: string
@@ -30,9 +31,6 @@ type NumberFieldProps = {
 
 // iOS closes the keyboard when focus leaves the input, so stop the buttons from taking focus on press.
 const keepInputFocus = (event: SyntheticEvent) => event.preventDefault()
-
-const stepClass =
-  "grid size-tap shrink-0 place-items-center rounded-full bg-muted text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
 /** A labeled masked number row; the label, caption and previous-value hint (or the error in its place) form one block centered on the input. */
 export function NumberField({
@@ -80,16 +78,15 @@ export function NumberField({
         </FieldHeading>
         <div className="flex items-center gap-1">
           {onStep ? (
-            <button
+            <IconButton
               aria-label={t("entry.sleep.decrease")}
-              className={stepClass}
               onMouseDown={keepInputFocus}
               onPointerDown={keepInputFocus}
               onClick={() => onStep(-1)}
-              type="button"
+              variant="filled"
             >
-              <Minus aria-hidden="true" size={20} weight="bold" />
-            </button>
+              <Minus aria-hidden="true" weight="bold" />
+            </IconButton>
           ) : null}
           <MaskedNumberInput
             aria-describedby={`${hintId} ${errorId}`}
@@ -108,16 +105,15 @@ export function NumberField({
             onDigitsChange={onDigitsChange}
           />
           {onStep ? (
-            <button
+            <IconButton
               aria-label={t("entry.sleep.increase")}
-              className={stepClass}
               onMouseDown={keepInputFocus}
               onPointerDown={keepInputFocus}
               onClick={() => onStep(1)}
-              type="button"
+              variant="filled"
             >
-              <Plus aria-hidden="true" size={20} weight="bold" />
-            </button>
+              <Plus aria-hidden="true" weight="bold" />
+            </IconButton>
           ) : null}
           <span
             aria-hidden="true"

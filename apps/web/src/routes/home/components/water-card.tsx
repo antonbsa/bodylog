@@ -15,6 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { OptionRow } from "@/components/ui/option-row"
 import { toneTextClass } from "@/components/tone-class"
 import { useLanguage } from "@/hooks/use-language"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
@@ -36,9 +37,7 @@ import { WaterGlass } from "@/routes/home/components/water-glass"
 import { useNow } from "@/routes/home/hooks/use-now"
 import { cn } from "@/lib/utils"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
-
-const sheetRowClass =
-  "flex min-h-tap items-center justify-between gap-3 rounded-md px-2 text-left text-base outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+import { SectionTitle } from "@/components/section-title"
 
 /** The water card: today's total against the target, a glass, the pace, and the buttons to log water (ADR 0064). Renders nothing while Water is off. */
 export function WaterCard() {
@@ -122,11 +121,7 @@ function WaterCardBody() {
             {hasError ? null : <Skeleton className="h-4 w-2/3" />}
           </div>
         }
-        title={
-          <h2 className="text-sm font-semibold text-muted-foreground">
-            {t("water.title")}
-          </h2>
-        }
+        title={<SectionTitle inCard>{t("water.title")}</SectionTitle>}
         total={
           <div className="-my-1 flex min-h-tap items-center">
             {hasError ? (
@@ -226,7 +221,7 @@ function WaterCardBody() {
                   disabled={isSaving}
                   onClick={() => setIsSheetOpen(true)}
                 >
-                  <CaretDown aria-hidden="true" size={18} weight="bold" />
+                  <CaretDown aria-hidden="true" size={16} weight="bold" />
                 </Button>
               ) : null}
             </div>
@@ -270,15 +265,18 @@ function WaterCardBody() {
           </div>
         }
         title={
-          <h2 className="flex items-center gap-1 text-sm font-semibold text-muted-foreground">
+          <SectionTitle inCard>
             {t("water.title")}
             {hasPending ? (
-              <span data-slot="water-pending">
+              <span
+                className="ml-1 inline-block align-middle"
+                data-slot="water-pending"
+              >
                 <CloudArrowUp aria-hidden="true" size={14} />
                 <span className="sr-only">{t("sync.pendingSave")}</span>
               </span>
             ) : null}
-          </h2>
+          </SectionTitle>
         }
         total={
           <p className="-my-1 flex min-h-tap items-center text-2xl font-bold tabular-nums">
@@ -298,19 +296,15 @@ function WaterCardBody() {
           <SheetHeader>
             <SheetTitle>{t("water.sheetTitle")}</SheetTitle>
           </SheetHeader>
-          <div className="grid">
+          <div className="flex flex-col gap-1">
             {otherContainers.map((container) => (
-              <button
-                className={sheetRowClass}
+              <OptionRow
                 key={container.id}
                 onClick={() => handleLog(container.capacityMl)}
-                type="button"
+                value={`${formatDisplayNumber(language, container.capacityMl)} ml`}
               >
-                <span className="truncate">{container.name}</span>
-                <span className="flex-none text-muted-foreground tabular-nums">
-                  {formatDisplayNumber(language, container.capacityMl)} ml
-                </span>
-              </button>
+                {container.name}
+              </OptionRow>
             ))}
           </div>
         </SheetContent>

@@ -268,7 +268,7 @@ test("with records and no goal the card shows the 7-day average and Set a goal o
   await expect(card.getByRole("button", { name: "Editar" })).toHaveCount(0)
   await expect(card).not.toContainText("Goal")
 
-  await card.getByRole("button", { name: "Set a goal" }).click()
+  await card.getByRole("link", { name: "Set a goal" }).click()
 
   await expect(page).toHaveURL("/meta")
 })

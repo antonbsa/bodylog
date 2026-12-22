@@ -14,6 +14,7 @@ import {
   type ToastAction,
   type ToastApi,
 } from "@/hooks/use-toast"
+import { IconButton } from "@/components/ui/icon-button"
 
 const SUCCESS_DURATION_MS = 2600
 const ACTION_DURATION_MS = 5000
@@ -116,14 +117,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role="alert"
           >
             <p className="py-2">{toast.message}</p>
-            <button
+            <IconButton
               aria-label={t("common.close")}
-              className="grid size-tap flex-none place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-background/50"
               onClick={() => setToast(null)}
-              type="button"
+              variant="inverted"
             >
-              <X aria-hidden="true" size={20} weight="bold" />
-            </button>
+              <X aria-hidden="true" weight="bold" />
+            </IconButton>
           </div>
         ) : null}
       </div>

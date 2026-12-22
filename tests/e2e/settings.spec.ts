@@ -539,6 +539,8 @@ test("each preview group opens its full list in a sheet", async ({ page }) => {
     name: /^Data .* 40 linhas$/,
   })
 
+  await expect(group.locator("svg")).toHaveAttribute("width", "20")
+
   await expect(dialog(page).getByText("Linha 2", { exact: true })).toHaveCount(
     0,
   )

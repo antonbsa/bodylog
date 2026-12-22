@@ -27,6 +27,7 @@ import type {
   GoalType,
 } from "@contracts/goals"
 import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { LoadingText } from "@/components/loading-text"
 import { useGoal, useGoalAtStart, useSaveGoal } from "@/hooks/use-goal"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
@@ -67,11 +68,9 @@ import {
 import { NumberField } from "@/components/number-field"
 import { ScreenHeader } from "@/components/screen-header"
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
+import { SectionTitle } from "@/components/section-title"
 
 const SETTINGS_PATH = "/settings"
-
-const sectionTitleClass =
-  "mt-6 mb-2 text-sm font-semibold text-muted-foreground"
 
 const rowClass = "gap-0 py-2 not-first:border-t not-first:border-border"
 
@@ -111,18 +110,10 @@ export function GoalScreen() {
       title={t("settings.goal.section")}
     >
       {goalQuery.isError ? (
-        <div className="flex items-center gap-3">
-          <p className="text-sm text-destructive" role="alert">
-            {formatApiErrorMessage(language, goalQuery.error)}
-          </p>
-          <Button
-            onClick={() => goalQuery.refetch()}
-            type="button"
-            variant="secondary"
-          >
-            {t("common.retry")}
-          </Button>
-        </div>
+        <LoadError
+          message={formatApiErrorMessage(language, goalQuery.error)}
+          onRetry={() => goalQuery.refetch()}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">
           <LoadingText>{t("common.loading")}</LoadingText>
@@ -284,9 +275,9 @@ function GoalEditor({
             </p>
           </Card>
 
-          <h2 className={sectionTitleClass} id="goal-type-label">
+          <SectionTitle id="goal-type-label">
             {t("goal.type.label")}
-          </h2>
+          </SectionTitle>
           <Card className="py-3">
             <SegmentedControl
               aria-labelledby="goal-type-label"
@@ -305,9 +296,7 @@ function GoalEditor({
             </SegmentedControl>
           </Card>
 
-          <h2 className={sectionTitleClass}>
-            {t("settings.fields.field.weightKg")}
-          </h2>
+          <SectionTitle>{t("settings.fields.field.weightKg")}</SectionTitle>
           <Card>
             <NumberField
               {...numberFieldProps}
@@ -392,7 +381,7 @@ function GoalEditor({
             )}
           </Card>
 
-          <h2 className={sectionTitleClass}>{t("goal.start.section")}</h2>
+          <SectionTitle>{t("goal.start.section")}</SectionTitle>
           <Card>
             <DateField
               error={errorFor("startDate")}
@@ -407,12 +396,9 @@ function GoalEditor({
             />
           </Card>
 
-          <h2 className="mt-6 text-sm font-semibold text-muted-foreground">
+          <SectionTitle note={t("goal.others.hint")}>
             {t("goal.others.title")}
-          </h2>
-          <p className="mb-2 text-xs text-muted-foreground">
-            {t("goal.others.hint")}
-          </p>
+          </SectionTitle>
           <Card>
             {secondaryTargets(units).map(({ field, goalField, key }) => (
               <NumberField

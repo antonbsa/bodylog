@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { PendingSyncNote } from "@/components/pending-sync-note"
 import { Skeleton } from "@/components/skeleton"
 import { useOutboxEntries } from "@/hooks/use-outbox"
@@ -29,6 +29,7 @@ import { toDisplayValueOrNull } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
 import { getWeekCardState } from "@/routes/home/lib/week-card-state"
 import type { WeeklyDashboard } from "@contracts/dashboard"
+import { SectionTitle } from "@/components/section-title"
 
 const MISSING = "—"
 const dayClass =
@@ -154,9 +155,9 @@ export function WeekCard({
     >
       <section>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold" id="week-title">
+          <SectionTitle id="week-title" inCard>
             {t("home.week.title")}
-          </h2>
+          </SectionTitle>
           {loading ? (
             <Skeleton className="h-6 w-8" />
           ) : (
@@ -242,15 +243,11 @@ export function WeekCard({
         {hasPendingChange ? <PendingSyncNote className="mb-2" /> : null}
 
         {state.status === "error" ? (
-          <div
-            className="grid min-h-week-rows content-start justify-items-start gap-3 border-t border-border pt-3 text-base"
-            role="alert"
-          >
-            <p>{state.message}</p>
-            <Button onClick={onRetry} type="button" variant="secondary">
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError
+            className="min-h-week-rows content-start border-t border-border pt-3"
+            message={state.message}
+            onRetry={onRetry}
+          />
         ) : (
           <WeekRows dashboard={ready} />
         )}

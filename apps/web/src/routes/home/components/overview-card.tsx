@@ -1,11 +1,13 @@
 import { useLanguage } from "@/hooks/use-language"
 import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
-import { useLocation } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import { Card } from "@/components/ui/card"
+import { linkClass } from "@/components/shell/auth-shell"
 import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { Skeleton } from "@/components/skeleton"
 import { useGoal } from "@/hooks/use-goal"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
@@ -26,6 +28,7 @@ import {
   TrackEnds,
 } from "@/routes/home/components/overview-track"
 import { toneTextClass } from "@/components/tone-class"
+import { SectionTitle } from "@/components/section-title"
 
 /** Weight's bar, window and ends, or the Manter band's caption. */
 function Track({ row }: { row: OverviewRow }) {
@@ -233,7 +236,7 @@ export function OverviewCard({ today }: { today: string }) {
   const units = useUnits()
   const records = useSevenDayRecords(today)
   const goal = useGoal()
-  const { navigate } = useTabNavigate()
+  const { navigate, replace } = useTabNavigate()
   const { pathname } = useLocation()
 
   function reload() {
@@ -263,9 +266,7 @@ export function OverviewCard({ today }: { today: string }) {
     >
       <section>
         <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">
-            {t("overview.title")}
-          </span>
+          <SectionTitle inCard>{t("overview.title")}</SectionTitle>
           {overview?.weight.slack && !overview.emptyAccount ? (
             <OverviewLegendDialog
               hasSecondary={overview.secondary.length > 0}
@@ -285,15 +286,11 @@ export function OverviewCard({ today }: { today: string }) {
           unit={units.weight}
         />
         {failed ? (
-          <div
-            className="grid justify-items-start gap-3 border-t border-border pt-3 text-base"
-            role="alert"
-          >
-            <p>{formatApiErrorMessage(language, failure)}</p>
-            <Button onClick={reload} type="button" variant="secondary">
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError
+            className="border-t border-border pt-3"
+            message={formatApiErrorMessage(language, failure)}
+            onRetry={reload}
+          />
         ) : overview === null ? (
           <div className="flex h-tap items-center border-t border-border">
             <Skeleton className="h-4 w-1/3" />
@@ -315,13 +312,13 @@ export function OverviewCard({ today }: { today: string }) {
           </div>
         ) : overview.weight.target === null ? (
           <div className="flex h-tap items-center border-t border-border">
-            <button
-              className="text-sm text-muted-foreground underline underline-offset-4"
-              onClick={() => navigate("/meta")}
-              type="button"
+            <Link
+              className={cn(linkClass, "flex min-h-tap items-center text-sm")}
+              replace={replace}
+              to="/meta"
             >
               {t("overview.setGoal")}
-            </button>
+            </Link>
           </div>
         ) : (
           <div className="grid gap-4 border-t border-border pt-3">

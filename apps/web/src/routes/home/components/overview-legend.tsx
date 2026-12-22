@@ -26,6 +26,7 @@ import {
   TrackBar,
   TrackEnds,
 } from "@/routes/home/components/overview-track"
+import { IconButton } from "@/components/ui/icon-button"
 
 type LegendStatus = Extract<
   GoalStatusKind,
@@ -129,13 +130,9 @@ export function OverviewLegendDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button
-          aria-label={t("overview.legend.open")}
-          className="-m-2 flex size-tap items-center justify-center text-muted-foreground"
-          type="button"
-        >
-          <Info aria-hidden size={20} weight="bold" />
-        </button>
+        <IconButton aria-label={t("overview.legend.open")} className="-m-2">
+          <Info aria-hidden weight="bold" />
+        </IconButton>
       </DialogTrigger>
       <DialogContent className="flex max-w-dialog-wide flex-col overflow-y-hidden">
         <DialogHeader>

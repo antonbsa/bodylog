@@ -17,7 +17,21 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
-/** Full-width trigger at the touch size, the same look as the Métrica button. */
+/** The look of a full-width trigger that opens a list, for `SelectTrigger` and buttons that open a sheet. */
+const selectTriggerClass =
+  "flex min-h-control w-full items-center justify-between gap-3 rounded-xl border border-border bg-card pr-3 pl-4 text-left text-base font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+
+function SelectCaret() {
+  return (
+    <CaretDown
+      aria-hidden
+      className="shrink-0 text-muted-foreground"
+      size={16}
+      weight="bold"
+    />
+  )
+}
+
 function SelectTrigger({
   children,
   className,
@@ -25,16 +39,13 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
     <SelectPrimitive.Trigger
-      className={cn(
-        "flex min-h-control w-full items-center justify-between gap-3 rounded-xl border border-border bg-card pr-3 pl-4 text-left text-base font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
-        className,
-      )}
+      className={cn(selectTriggerClass, className)}
       data-slot="select-trigger"
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon asChild>
-        <CaretDown aria-hidden className="text-muted-foreground" size={22} />
+      <SelectPrimitive.Icon>
+        <SelectCaret />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
@@ -88,4 +99,12 @@ function SelectItem({
   )
 }
 
-export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue }
+export {
+  Select,
+  SelectCaret,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  selectTriggerClass,
+}

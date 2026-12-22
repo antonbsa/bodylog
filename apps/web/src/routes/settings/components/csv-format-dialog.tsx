@@ -11,6 +11,7 @@ import { Info } from "@phosphor-icons/react/dist/csr/Info"
 
 import { Button } from "@/components/busy-button"
 import { useLanguage } from "@/hooks/use-language"
+import { IconButton } from "@/components/ui/icon-button"
 
 /** Info button beside "Import CSV" that explains the accepted file format. */
 export function CsvFormatDialog() {
@@ -19,13 +20,12 @@ export function CsvFormatDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button
+        <IconButton
           aria-label={t("settings.csvFormat.title")}
-          className="-mr-3 grid size-tap shrink-0 place-items-center rounded-md text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          type="button"
+          className="-mr-3"
         >
-          <Info aria-hidden size={22} />
-        </button>
+          <Info aria-hidden weight="bold" />
+        </IconButton>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>

@@ -236,7 +236,7 @@ function DetailRow({
           <CaretRight
             aria-hidden
             className="shrink-0 text-muted-foreground"
-            size={16}
+            size={20}
             weight="bold"
           />
         </button>

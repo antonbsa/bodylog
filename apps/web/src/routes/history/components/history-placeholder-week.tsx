@@ -2,7 +2,7 @@ import { useLanguage } from "@/hooks/use-language"
 import { useUnits } from "@/hooks/use-units"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { Skeleton } from "@/components/skeleton"
 import { HistoryRow } from "@/routes/history/components/history-row"
 import { WeekAverages } from "@/routes/history/components/week-averages"
@@ -50,15 +50,11 @@ export function HistoryPlaceholderWeek({
         data-slot="history-list"
       >
         {error !== null ? (
-          <div
-            className="grid h-full justify-items-start gap-3 px-4 py-3 text-base"
-            role="alert"
-          >
-            <p>{error}</p>
-            <Button onClick={onRetry} type="button" variant="secondary">
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError
+            className="h-full px-4 py-3"
+            message={error}
+            onRetry={onRetry}
+          />
         ) : (
           <>
             <WeekAverages averages={null} layout={layout} />
