@@ -194,6 +194,7 @@
   /* Control height: the one button size. */
   --spacing-control: 48px;
   --spacing-tap: 44px;
+  --spacing-icon: 20px;
   --container-switch: 56px;
   --container-dialog: 340px;
   /* Dialogs whose content is reading text (steps, commands). */

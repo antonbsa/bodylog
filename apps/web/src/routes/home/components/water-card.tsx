@@ -221,7 +221,7 @@ function WaterCardBody() {
                   disabled={isSaving}
                   onClick={() => setIsSheetOpen(true)}
                 >
-                  <CaretDown aria-hidden="true" size={18} weight="bold" />
+                  <CaretDown aria-hidden="true" size={16} weight="bold" />
                 </Button>
               ) : null}
             </div>

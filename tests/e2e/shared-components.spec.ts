@@ -152,3 +152,38 @@ test("Home's card titles share the section title look", async ({ page }) => {
     })
   }
 })
+
+async function iconSize(button: Locator) {
+  const box = (await button.locator("svg").boundingBox())!
+
+  return box.width
+}
+
+test("icon buttons are 44px with a 20px icon", async ({ page }) => {
+  await mockSession(page)
+  await page.goto("/settings")
+
+  const info = page.getByRole("button", { name: "CSV format" })
+
+  await expect(info).toBeVisible()
+  expect(await info.boundingBox()).toMatchObject({ height: 44, width: 44 })
+  expect(await iconSize(info)).toBe(20)
+
+  await page.goto("/entry")
+
+  const previous = page.getByRole("button", { name: "Previous day" })
+
+  await expect(previous).toBeVisible()
+  expect(await previous.boundingBox()).toMatchObject({ height: 44, width: 44 })
+  expect(await iconSize(previous)).toBe(20)
+})
+
+test("down carets are 16px", async ({ page }) => {
+  await mockSession(page)
+  await page.goto("/trends")
+
+  const metric = page.getByRole("button", { name: /^Metric/ })
+
+  await expect(metric).toBeVisible()
+  expect(await iconSize(metric)).toBe(16)
+})
