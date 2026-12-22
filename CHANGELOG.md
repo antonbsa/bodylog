@@ -4,6 +4,8 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 
 - The installed app opens without a network, still signed in, and shows your last-known Home, History and Trends.
@@ -19,6 +21,17 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - Water works offline: drinks and Undo are kept on your phone, move the card's total and pace at once, and sync when the app is open and online. The Water switch, target and stop time can be changed offline too.
 - With Water on, a device can turn on a water reminder in Settings, separate from the daily one. It follows what you log: when you should have finished your next container and haven't logged it, it tells you how far behind you are, in ml and containers, repeats every 2 hours until you log, and opens Home when tapped. If only the last container is missing, it reminds you 2 hours before your stop-drinking time.
 
+### Changed
+
+- "Cancel" sits in the same place and looks the same on the measurement screen, the goal screen and the short forms; the goal screen's title now shows beside it, at the top.
+- Forms and sheets are tighter and more even: less empty space before buttons, the same margin as the screens, and helper text at one distance under its label. An error now takes space only while it shows.
+- The height form no longer repeats its title above the field.
+- The Home goal bar shows a pace window around where you should be today, and how many days are left to the deadline.
+- Body fat, muscle and waist goals appear as tiles with a small gauge that shows whether you are behind, on pace or ahead.
+- An info button on the Home card explains how to read it with your own numbers, including how much variation each goal accepts.
+- On a phone, adjusting today's water, adding or editing a container, creating an API token and editing the height, water target, stop time or reminder time open as a tall sheet with Cancel and the save button at the top, so the keyboard never covers them or makes the screen jump; with a mouse they stay dialogs.
+- After an update, the app reloads itself to the new version once you have no unsaved edits and nothing is syncing.
+
 ### Fixed
 
 - Another page on the same domain can no longer import, change or delete your data, or sign you out, through your signed-in session.
@@ -27,22 +40,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - A slow or unresponsive push service no longer delays other people's daily reminders.
 - Visible fields and the other screens of the tab bar always open at the top, instead of at the height you had scrolled the previous screen to.
 - Coming back to Settings from a screen you opened there, such as visible fields or the goal, returns you to where you were in the list.
-- On a phone, tapping a field in a form sheet, such as a container's capacity, no longer pushes Cancel and Save off the screen.
 - In History, the note, off-protocol and sick icons line up from one day to the next, even on a day that has only some of them.
-- An app update no longer reloads the app while you're editing your goal, so your unsaved changes are kept until you save or discard them.
-
-### Changed
-
-- "Cancel" sits in the same place and looks the same on the measurement screen, the goal screen and the short forms; the goal screen's title now shows beside it, at the top.
-- Forms and sheets are tighter and more even: less empty space before buttons, the same margin as the screens, and helper text at one distance under its label. An error now takes space only while it shows.
-- "Adjust today's water" is now titled "Adjust water" when open, so the title fits on the phone, and the daily target, stop time and height forms no longer repeat their title above the field.
-- The Home goal bar shows a pace window around where you should be today, and how many days are left to the deadline.
-- Body fat, muscle and waist goals appear as tiles with a small gauge that shows whether you are behind, on pace or ahead.
-- An info button on the Home card explains how to read it with your own numbers, including how much variation each goal accepts.
-- On a phone, adjusting today's water, adding or editing a container, creating an API token and editing the height, water target, stop time or reminder time open as a tall sheet with Cancel and the save button at the top, so the keyboard never covers them or makes the screen jump; with a mouse they stay dialogs. Editing a container no longer brings up the keyboard on its own.
-
-### Fixed
-
 - In an account that shows pounds or inches, editing a goal (for example to add a deadline) no longer nudges its target weight, tolerance, pace or waist target by a rounding step.
 
 ## [0.6.0] - 2026-12-14
@@ -155,7 +153,8 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/antonbsa/bodylog/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/antonbsa/bodylog/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/antonbsa/bodylog/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/antonbsa/bodylog/compare/v0.3.1...v0.4.0
