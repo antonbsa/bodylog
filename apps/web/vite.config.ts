@@ -5,9 +5,13 @@ import react from "@vitejs/plugin-react"
 import { defineConfig, loadEnv, type Plugin } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 
+import { apiProxy } from "./dev-proxy"
+
 const envDir = fileURLToPath(new URL("../..", import.meta.url))
 // Set by `npm run dev`, which moves both ports together when another checkout holds the defaults.
 const apiOrigin = `http://localhost:${process.env.BODYLOG_API_PORT || 8787}`
+// The origin the Worker sees itself on: the API's --local-upstream.
+const webOrigin = `http://localhost:${process.env.BODYLOG_WEB_PORT || 5173}`
 
 /** Delays every /api request by `ms` so loading states stay on screen long enough to see; dev server only. */
 function apiThrottle(ms: number): Plugin {
@@ -59,7 +63,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       allowedHosts: ["desktop"],
       proxy: {
-        "/api": apiOrigin,
+        "/api": apiProxy(apiOrigin, webOrigin),
         "/import-format.md": apiOrigin,
         "/mcp": apiOrigin,
       },
