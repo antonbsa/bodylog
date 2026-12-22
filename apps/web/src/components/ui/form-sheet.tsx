@@ -234,7 +234,7 @@ function FormSheetLayout({
     <>
       {/* The sides grow alike to center the title but never shrink below their labels, so only the title truncates. */}
       <header
-        className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3"
+        className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1"
         data-slot="form-sheet-header"
       >
         <div className="flex min-w-fit flex-1 basis-0 justify-start">

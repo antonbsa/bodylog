@@ -21,7 +21,7 @@ export function WaterCardLayout({
   return (
     <Card className="grid grid-cols-4 gap-3 py-3" data-slot="water-card">
       <div className="flex items-center justify-center">{glass}</div>
-      <div className="col-span-3 flex min-w-0 flex-col gap-0.5 text-left">
+      <div className="col-span-3 flex min-w-0 flex-col text-left">
         <div className="flex items-baseline justify-between gap-2">
           {title}
           {ideal}

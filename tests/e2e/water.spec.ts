@@ -451,3 +451,38 @@ test.describe("on a phone", () => {
     await expect(sheet).toHaveCount(0)
   })
 })
+
+test("the loading card shows a placeholder for each line and keeps the loaded card's height", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  let answer = () => {}
+  const gate = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+
+  await page.route("**/api/water/today", async (route) => {
+    await gate
+    await route.fallback()
+  })
+  await page.goto("/")
+
+  const skeletons = card(page).locator('[data-slot="skeleton"]')
+
+  // "Ideal now", the total, the pace and the two buttons.
+  await expect(skeletons).toHaveCount(5)
+
+  for (const skeleton of await skeletons.all()) {
+    await expect(skeleton).toBeVisible()
+  }
+
+  const loading = await card(page).boundingBox()
+
+  answer()
+  await expect(card(page)).toContainText("of 2,800 ml")
+
+  const loaded = await card(page).boundingBox()
+
+  expect(loading?.height).toBe(loaded?.height)
+})

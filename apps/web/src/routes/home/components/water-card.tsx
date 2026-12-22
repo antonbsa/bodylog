@@ -114,10 +114,10 @@ function WaterCardBody() {
           </>
         }
         glass={<WaterGlass expectedRatio={0} fillRatio={0} state="on_pace" />}
-        ideal={hasError ? null : <Skeleton className="h-5 w-28" />}
+        ideal={hasError ? null : <Skeleton className="h-4 w-1/3" />}
         pace={
-          <div className="flex h-5 items-center">
-            {hasError ? null : <Skeleton className="h-4 w-40" />}
+          <div className="flex h-lh items-center text-sm">
+            {hasError ? null : <Skeleton className="h-4 w-2/3" />}
           </div>
         }
         title={
@@ -135,7 +135,7 @@ function WaterCardBody() {
                 )}
               </p>
             ) : (
-              <Skeleton className="h-8 w-36" />
+              <Skeleton className="h-8 w-1/2" />
             )}
           </div>
         }
