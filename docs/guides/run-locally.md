@@ -28,7 +28,7 @@ Use this page to get the API Worker, the web app and a local D1 database running
    npm run dev
    ```
 
-To run one side only, use `npm run dev:api` or `npm run dev:web`. `npm run dev:lan` also exposes the web app on the local network (`--host 0.0.0.0`) for opening it from a phone on the same Wi-Fi; GitHub and Google sign-in don't work there, so use **Sign in as dev** ([Sign in with GitHub or Google locally](sign-in-with-oauth-locally.md)).
+To run one side only, use `npm run dev:api` or `npm run dev:web`. `npm run dev:lan` also exposes the web app on the local network (`--host 0.0.0.0`) for opening it from a phone on the same Wi-Fi; GitHub and Google sign-in don't work there, so use **Sign in as dev** ([Sign in with GitHub or Google locally](sign-in-with-oauth-locally.md)). Saved to a Home Screen, it is BodyLog Dev with an orange icon; iOS keeps the icon and name from when it was saved, so remove and add an older one again.
 
 ## Check
 
