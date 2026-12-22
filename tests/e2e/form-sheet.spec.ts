@@ -391,11 +391,7 @@ test.describe("on a phone", () => {
     })
   }
 
-  for (const [row, label] of [
-    ["Daily target", "Daily target"],
-    ["Stop drinking at", "Stop drinking at"],
-    ["Height", "Height"],
-  ] as const) {
+  for (const row of ["Daily target", "Stop drinking at", "Height"]) {
     test(`${row} shows its title once, with the field still labeled`, async ({
       page,
     }) => {
@@ -405,7 +401,7 @@ test.describe("on a phone", () => {
 
       const sheet = page.getByRole("dialog", { name: row })
 
-      await expect(sheet.getByLabel(label, { exact: true })).toBeVisible()
+      await expect(sheet.getByLabel(row, { exact: true })).toBeVisible()
       expect(
         (await sheet.locator("label").boundingBox())!.width,
       ).toBeLessThanOrEqual(1)

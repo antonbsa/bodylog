@@ -33,7 +33,7 @@ export function TimePicker({
 
   return (
     <Field>
-      <FieldLabel className={hideLabel ? "sr-only" : undefined} htmlFor={id}>
+      <FieldLabel htmlFor={id} srOnly={hideLabel}>
         {label}
       </FieldLabel>
       <Input

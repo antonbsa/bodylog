@@ -209,7 +209,7 @@ Numbers and dates follow the UI language through `Intl`: English uses `72.4 kg` 
 - Validation and error: inline, taking space only while there is an error ([Design system](design-system.md#gaps)).
 - Confirmation: discard and delete dialogs, see Entry.
 - Feedback: toasts.
-- Loading, submitting and request-error states are not drawn in the prototype and are defined in the implementation tasks, following the same patterns: reserved space, no layout shift, errors in text and not color alone.
+- Loading, submitting and request-error states are not drawn in the prototype and are defined in the implementation tasks, following the same patterns: loading keeps its space so nothing shifts, errors are in text and not color alone.
 - Skeletons mark content areas on the first load: a gentle opacity pulse, static under reduced motion, hidden from screen readers while the region is `aria-busy`; spinners are for actions and short messages.
 
 ## Open points

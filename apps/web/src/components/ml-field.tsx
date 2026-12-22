@@ -19,7 +19,7 @@ type MlFieldProps = {
   onDigitsChange: (digits: string) => void
 }
 
-/** A labeled whole-millilitre input; `hideLabel` keeps the label for screen readers when a title already shows it. */
+/** A labeled whole-millilitre input. */
 export function MlField({
   digits,
   error,
@@ -32,7 +32,7 @@ export function MlField({
 }: MlFieldProps) {
   return (
     <Field>
-      <FieldLabel className={cn(hideLabel && "sr-only")} htmlFor={id}>
+      <FieldLabel htmlFor={id} srOnly={hideLabel}>
         {label}
       </FieldLabel>
       <div className="flex items-center gap-2">
