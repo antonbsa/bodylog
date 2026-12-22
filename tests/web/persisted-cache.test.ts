@@ -15,6 +15,7 @@ import {
   isPersistedQueryKey,
   queryKeys,
 } from "../../apps/web/src/api/query-keys"
+import { toIsoDate } from "../../apps/web/src/lib/date-format"
 
 function memoryPersister(): Persister & {
   stored: () => PersistedClient | null
@@ -198,5 +199,26 @@ describe("persisted cache", () => {
 
     // Home reads the same key on June 11, so its overview has data offline.
     expect(target.getQueryData(queryKeys.sevenDays)).toEqual(records)
+  })
+})
+
+describe("today's water on the device", () => {
+  it("keeps only the current date's entry", async () => {
+    const client = new QueryClient()
+    const persister = memoryPersister()
+    const now = new Date()
+
+    client.setQueryData(queryKeys.waterToday(toIsoDate(now)), { totalMl: 1 })
+    client.setQueryData(queryKeys.waterToday("2020-01-01"), { totalMl: 2 })
+    await persistQueryClientSave({
+      buster: persistOptions.buster,
+      dehydrateOptions: persistOptions.dehydrateOptions,
+      persister,
+      queryClient: client,
+    })
+
+    expect(
+      persister.stored()?.clientState.queries.map((query) => query.queryKey),
+    ).toEqual([queryKeys.waterToday(toIsoDate(now))])
   })
 })
