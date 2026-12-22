@@ -42,16 +42,8 @@ function Tab({
       replace={replace}
       to={to}
     >
-      {({ isActive }) => (
-        <>
-          <Icon
-            aria-hidden="true"
-            size={TAB_ICON_SIZE}
-            weight={isActive ? "bold" : "regular"}
-          />
-          <span>{label}</span>
-        </>
-      )}
+      <Icon aria-hidden="true" size={TAB_ICON_SIZE} />
+      <span>{label}</span>
     </NavLink>
   )
 }
