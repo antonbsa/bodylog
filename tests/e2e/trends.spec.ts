@@ -777,3 +777,26 @@ test("draws a dashed goal line per goal version, flat without a pace and sloped 
   await expect(page.getByTestId("goal-line")).toHaveCount(0)
   await expect(page.getByText("Goal", { exact: true })).toHaveCount(0)
 })
+
+test("shows the goal line with the averages on a cold open, before the API answers", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  // A fixed clock stalls the throttled write of the cache, so this one ticks.
+  await page.clock.setSystemTime(new Date(2026, 10, 13, 12))
+  await page.route("**/api/goals", (route) =>
+    json(route, { items: [goal({})] } satisfies GoalListResponse),
+  )
+  await page.goto("/trends")
+  await expect(page.getByTestId("goal-line")).toHaveCount(1)
+  // The cache is written to the device a moment after the data arrives.
+  await page.waitForTimeout(1500)
+
+  // Neither request is ever answered, so what shows comes from the device.
+  await page.route("**/api/trends", () => {})
+  await page.route("**/api/goals", () => {})
+  await page.reload()
+
+  await expect(summary(page)).toBeVisible()
+  await expect(page.getByTestId("goal-line")).toHaveCount(1)
+})
