@@ -27,27 +27,27 @@ describe("getCachedReminderOn", () => {
   it("is null when nothing is stored", () => {
     stubStorage({ getItem: () => null })
 
-    expect(getCachedReminderOn()).toBeNull()
+    expect(getCachedReminderOn("daily")).toBeNull()
   })
 
   it("reads a stored on and off", () => {
     stubStorage({ getItem: (key) => (key === KEY ? "true" : null) })
-    expect(getCachedReminderOn()).toBe(true)
+    expect(getCachedReminderOn("daily")).toBe(true)
 
     stubStorage({ getItem: (key) => (key === KEY ? "false" : null) })
-    expect(getCachedReminderOn()).toBe(false)
+    expect(getCachedReminderOn("daily")).toBe(false)
   })
 
   it("is null for an unknown stored value", () => {
     stubStorage({ getItem: () => "yes" })
 
-    expect(getCachedReminderOn()).toBeNull()
+    expect(getCachedReminderOn("daily")).toBeNull()
   })
 
   it("is null when storage throws", () => {
     stubStorage(throwingStorage())
 
-    expect(getCachedReminderOn()).toBeNull()
+    expect(getCachedReminderOn("daily")).toBeNull()
   })
 })
 
@@ -56,14 +56,23 @@ describe("saveCachedReminderOn", () => {
     const setItem = vi.fn()
 
     stubStorage({ setItem })
-    saveCachedReminderOn(false)
+    saveCachedReminderOn("daily", false)
 
     expect(setItem).toHaveBeenCalledWith(KEY, "false")
+  })
+
+  it("keeps the water reminder under its own key", () => {
+    const setItem = vi.fn()
+
+    stubStorage({ setItem })
+    saveCachedReminderOn("water", true)
+
+    expect(setItem).toHaveBeenCalledWith("bodylog-water-reminder-on", "true")
   })
 
   it("ignores a storage that throws", () => {
     stubStorage(throwingStorage())
 
-    expect(() => saveCachedReminderOn(true)).not.toThrow()
+    expect(() => saveCachedReminderOn("daily", true)).not.toThrow()
   })
 })

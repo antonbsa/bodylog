@@ -92,9 +92,9 @@ _Avoid_: water goal
 
 _Avoid_: progress, score
 
-**Water check**: A moment of the **Drinking window** when **Expected water** reaches another multiple of the default **Container**'s capacity, at least 2 h after the previous check or the window start; the window end is not one.
+**Water check**: A moment of the **Drinking window** when the next default **Container** should be finished, that is, when **Expected water** reaches the **Daily water total** plus its capacity, and every 2 h after that. When one default Container or less is missing to the **Water target**, it is once, 2 h before the window end. It never falls within 2 h of the latest **Water log** or the window start; the window end is not one.
 
-**Water reminder**: The Web Push notification a device with it on gets at a **Water check** when the User is behind by at least half the default **Container**; separate from the **Reminder**.
+**Water reminder**: The Web Push notification a device with it on gets at a **Water check** when the User is behind the **Water pace**; separate from the **Reminder**.
 
 _Avoid_: hydration alert
 

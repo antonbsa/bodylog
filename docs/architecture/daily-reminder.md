@@ -4,11 +4,11 @@ How a phone gets the notification asking to log today. Part of the [architecture
 
 ## Responsibility
 
-At each account's chosen time, send one notification to every device that turned the reminder on, unless that account already logged its local date. It is the only notification the app sends ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)).
+At each account's chosen time, send one notification to every device that turned the reminder on, unless that account already logged its local date. The only other notification the app sends is the [water reminder](water-reminder.md) ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)).
 
 ## How It Works
 
-Time belongs to the account and applies to every device; being on belongs to the device, which holds one push subscription when it is on. A browser cannot schedule a notification reliably, so the Worker sends it.
+Time belongs to the account and applies to every device; being on belongs to the device, whose push subscription carries a flag for this reminder. A browser cannot schedule a notification reliably, so the Worker sends it.
 
 ```mermaid
 sequenceDiagram
@@ -18,7 +18,7 @@ sequenceDiagram
     participant S as Push service
     participant P as Phone
     C->>J: Every minute (production only)
-    J->>D: Accounts with a reminder time and a subscription
+    J->>D: Accounts with a reminder time and a device with the reminder on
     loop each account
         J->>J: Is now the reminder minute on the account's local clock?
         J->>D: Is there a measurement for the local date?
@@ -50,7 +50,7 @@ sequenceDiagram
 
 ## Known Limits
 
-- Only the daily logging reminder exists: no weekly summary ([#127](https://github.com/antonbsa/bodylog/issues/127)), weekday choice or snooze.
+- No weekly summary ([#127](https://github.com/antonbsa/bodylog/issues/127)), weekday choice or snooze.
 - The job sends one push at a time, so many accounts due in the same minute are the first thing to strain it; see Scaling Limits in the [overview](overview.md#scaling-limits).
 - A real push can be checked only on a device with the installed app, in production.
 - iOS delivers push only to the installed app.

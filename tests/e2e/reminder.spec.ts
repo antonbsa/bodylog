@@ -120,8 +120,14 @@ async function stubPush(page: Page, options: PushStubOptions = {}) {
   )
 }
 
-async function mockApi(page: Page, reminderTime: string | null = null) {
-  const user = { ...signedInSession.user, reminderTime }
+async function mockApi(
+  page: Page,
+  reminderTime: string | null = null,
+  waterEnabled = false,
+) {
+  const user = { ...signedInSession.user, reminderTime, waterEnabled }
+  // The API's flags for this device; a new device that names neither gets the daily reminder.
+  let stored: { dailyReminder: boolean; waterReminder: boolean } | null = null
   const calls = {
     deletes: [] as unknown[],
     patches: [] as unknown[],
@@ -138,13 +144,28 @@ async function mockApi(page: Page, reminderTime: string | null = null) {
   await page.route("**/api/push-subscriptions", (route) => {
     const request = route.request()
 
-    if (request.method() === "POST") {
-      calls.posts.push(request.postDataJSON())
-    } else {
+    if (request.method() !== "POST") {
       calls.deletes.push(request.postDataJSON())
+      stored = null
+
+      return json(route, { ok: true })
     }
 
-    return json(route, { ok: true })
+    const body = request.postDataJSON() as {
+      dailyReminder?: boolean
+      waterReminder?: boolean
+    }
+
+    calls.posts.push(body)
+    stored = {
+      dailyReminder:
+        body.dailyReminder ??
+        stored?.dailyReminder ??
+        body.waterReminder === undefined,
+      waterReminder: body.waterReminder ?? stored?.waterReminder ?? false,
+    }
+
+    return json(route, stored)
   })
   await page.route("**/api/me", (route) => {
     const body = route.request().postDataJSON() as { reminderTime?: string }
@@ -240,7 +261,12 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
   await expect(page.getByText(/^Fuso: /)).toBeVisible()
   expect(calls.patches).toEqual([{ reminderTime: "07:00" }])
   expect(calls.posts).toEqual([
-    { endpoint: ENDPOINT, keys: { auth: "auth", p256dh: "p256dh" } },
+    {
+      dailyReminder: true,
+      endpoint: ENDPOINT,
+      keys: { auth: "auth", p256dh: "p256dh" },
+      waterReminder: false,
+    },
   ])
   expect(await counters(page)).toEqual({ permissionRequests: 1, subscribes: 1 })
 })
@@ -354,6 +380,86 @@ test("the cached state shows first and the browser's answer corrects it", async 
   expect(await cachedReminder(page)).toBe("false")
 })
 
+const waterSwitch = (page: Page) =>
+  page.getByRole("switch", { name: /Lembrar de beber água/ })
+
+test("turning one reminder off on a device keeps the other on", async ({
+  page,
+}) => {
+  await stubPush(page)
+
+  const calls = await mockApi(page, null, true)
+
+  await page.goto("/settings")
+  await reminderSwitch(page).click()
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await waterSwitch(page).click()
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+
+  await reminderSwitch(page).click()
+
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+  // The reminder time starts the water window, so it stays editable.
+  await expect(timeRow(page)).toContainText("07:00")
+  expect(calls.deletes).toEqual([])
+  expect(calls.posts.at(-1)).toMatchObject({ dailyReminder: false })
+})
+
+test("a device with only the water reminder stays that way on opening Settings", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+  await page.addInitScript(() => {
+    window.localStorage.setItem("bodylog-reminder-on", "false")
+    window.localStorage.setItem("bodylog-water-reminder-on", "true")
+  })
+
+  const calls = await mockApi(page, "07:00", true)
+
+  await page.goto("/settings")
+
+  await expect.poll(() => calls.posts).toHaveLength(1)
+  expect(calls.posts[0]).toMatchObject({
+    dailyReminder: false,
+    waterReminder: true,
+  })
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
+})
+
+test("turning the last reminder off drops the subscription", async ({
+  page,
+}) => {
+  await stubPush(page)
+
+  const calls = await mockApi(page, null, true)
+
+  await page.goto("/settings")
+  await waterSwitch(page).click()
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
+  expect(calls.posts).toMatchObject([{ waterReminder: true }])
+  // Only the daily reminder picks a time.
+  expect(calls.patches).toEqual([])
+
+  await waterSwitch(page).click()
+
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "false")
+  expect(calls.deletes).toEqual([{ endpoint: ENDPOINT }])
+})
+
+test("with Water off the water reminder switch is disabled", async ({
+  page,
+}) => {
+  await stubPush(page)
+  await mockApi(page)
+  await page.goto("/settings")
+
+  await expect(waterSwitch(page)).toBeDisabled()
+  await expect(page.getByText("Ative a Água para usar.")).toBeVisible()
+})
+
 test("a denied permission leaves the switch off with one line about settings", async ({
   page,
 }) => {
@@ -398,6 +504,7 @@ test("without push support the switch is disabled with the install line", async 
   await page.goto("/settings")
 
   await expect(reminderSwitch(page)).toBeDisabled()
+  await expect(waterSwitch(page)).toBeDisabled()
   await expect(
     page.getByText("Instale o app na tela de início para receber lembretes"),
   ).toBeVisible()
@@ -473,5 +580,74 @@ test.describe("on a phone", () => {
 
     await expect(timeDialog(page)).toHaveAttribute("data-layout", "sheet")
     await expect(timeDialog(page).getByLabel("Horário")).not.toBeFocused()
+  })
+})
+
+const storedFlags = (dailyReminder: boolean, waterReminder: boolean) => ({
+  dailyReminder,
+  waterReminder,
+})
+
+test("with nothing cached, no switch can be tapped before the server answers", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+  await mockApi(page, "07:00", true)
+
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+
+  await page.route("**/api/push-subscriptions", async (route) => {
+    await held
+    await json(route, storedFlags(false, true))
+  })
+  await page.goto("/settings")
+  await expect(page.getByText("Lembrar de beber água")).toBeVisible()
+  await expect(reminderSwitch(page)).toHaveCount(0)
+  answer()
+
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
+})
+
+test("a failed re-send doesn't turn its guess into what the device sends next", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+  await mockApi(page, "07:00", true)
+
+  const posts: unknown[] = []
+
+  await page.route("**/api/push-subscriptions", (route) => {
+    posts.push(route.request().postDataJSON())
+
+    return route.fulfill({ status: 500 })
+  })
+  await page.goto("/settings")
+  await expect.poll(() => posts).toHaveLength(1)
+  await page.reload()
+  await expect.poll(() => posts).toHaveLength(2)
+
+  expect(posts[1]).not.toHaveProperty("dailyReminder")
+  expect(posts[1]).not.toHaveProperty("waterReminder")
+})
+
+test("turning water on sends the daily reminder along, so a lost row keeps it", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+
+  const calls = await mockApi(page, "07:00", true)
+
+  await page.goto("/settings")
+  await expect.poll(() => calls.posts).toHaveLength(1)
+  await waterSwitch(page).click()
+  await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+
+  expect(calls.posts[1]).toMatchObject({
+    dailyReminder: true,
+    waterReminder: true,
   })
 })

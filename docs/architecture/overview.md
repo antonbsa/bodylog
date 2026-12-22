@@ -4,7 +4,7 @@ How BodyLog works end to end and why. This page is the map; each subsystem has i
 
 ## In 30 Seconds
 
-BodyLog is an installable web app, served by one Cloudflare Worker, that stores each account's daily bioimpedance readings in a D1 database and shows how each week compares with the last. The phone-first React app and the HTTP API live behind one origin; accounts sign in with GitHub or Google and every row belongs to one account. Two read-only doors let an AI agent read an account's data with a personal token, a minutely cron job sends the daily logging reminder, and a daily encrypted export copies the database off-site.
+BodyLog is an installable web app, served by one Cloudflare Worker, that stores each account's daily bioimpedance readings in a D1 database and shows how each week compares with the last. The phone-first React app and the HTTP API live behind one origin; accounts sign in with GitHub or Google and every row belongs to one account. Two read-only doors let an AI agent read an account's data with a personal token, a minutely cron job sends the daily logging and water reminders, and a daily encrypted export copies the database off-site.
 
 ## Constraints That Shape The Design
 
@@ -99,7 +99,7 @@ The client and the API apply the same limits and derived-value rules from one sh
 
 ### The daily reminder
 
-Every minute a scheduled job asks D1 for accounts with a reminder time and at least one subscribed device, keeps those whose local time matches and who have not logged today, and sends one push per device. [Daily reminder](daily-reminder.md) has the sequence.
+Every minute a scheduled job asks D1 for accounts with a reminder time and at least one device with the daily reminder on, keeps those whose local time matches and who have not logged today, and sends one push per device. [Daily reminder](daily-reminder.md) has the sequence. A second job on the same trigger, which acts every 15 minutes, sends the [water reminder](water-reminder.md) to accounts behind pace at one of their water checks.
 
 ### Agent access
 
@@ -155,6 +155,7 @@ As of 2026-12 the owner is the only user, so no usage figures exist and the orde
 - [Auth and sessions](auth-and-sessions.md): sign-in with GitHub and Google, sessions and account isolation.
 - [The client](client.md): the PWA, routing, server state, languages and the service worker.
 - [Daily reminder](daily-reminder.md): the scheduled job and the Web Push path.
+- [Water reminder](water-reminder.md): the water checks and when one notifies.
 - [Agent access](agent-access.md): personal tokens, the collector route and the MCP server.
 - [Delivery](delivery.md): checks, preview and production deploys, migrations and backups.
 - [How the project is run](project-process.md): issues, reviews, releases and coding agents.

@@ -68,6 +68,21 @@ describe("runDailyReminder", () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it("skips a device that has the daily reminder off", async () => {
+    const { addDevice, createUser, run, send, sqlite } = setup()
+
+    createUser("ana", "ana", { reminderTime: "07:00" })
+    addDevice("ana", "phone")
+    sqlite
+      .prepare(
+        "UPDATE push_subscriptions SET daily_reminder = 0, water_reminder = 1",
+      )
+      .run()
+    await run()
+
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it("skips a user who already logged the local date", async () => {
     const { addDevice, createUser, insertMeasurement, run, send } = setup()
 

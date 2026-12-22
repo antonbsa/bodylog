@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  isWaterCheckDue,
   suggestedWaterTargetMl,
-  waterChecks,
   waterPace,
 } from "../../domain/water"
 
@@ -24,42 +24,79 @@ describe("suggestedWaterTargetMl", () => {
   })
 })
 
-describe("waterChecks", () => {
-  const window = { startTime: "07:00", stopTime: "21:00" }
+describe("isWaterCheckDue", () => {
+  const day = {
+    startTime: "08:00",
+    stopTime: "22:00",
+    targetMl: 3100,
+    defaultContainerMl: 1100,
+  }
+  /** The runs of the job, every 15 minutes of the day, that find a check due. */
+  const checks = (
+    input: Partial<typeof day> & { totalMl?: number; lastLog?: string },
+  ) => {
+    const { lastLog, totalMl = 0, ...window } = input
+    const due: string[] = []
 
-  it("falls every 2h20 for 3,000 ml with a 500 ml default, none at the end", () => {
-    expect(
-      waterChecks({ ...window, targetMl: 3000, defaultContainerMl: 500 }),
-    ).toEqual(["09:20", "11:40", "14:00", "16:20", "18:40"].map(hm))
-  })
-
-  it("keeps checks at least 2 h apart with a 200 ml default", () => {
-    const checks = waterChecks({
-      ...window,
-      targetMl: 3000,
-      defaultContainerMl: 200,
-    })
-
-    expect(checks).toEqual(["09:48", "12:36", "15:24", "18:12"].map(hm))
-    expect(checks).not.toContain(hm("21:00"))
-
-    let previous = hm("07:00")
-
-    for (const check of checks) {
-      expect(check - previous).toBeGreaterThanOrEqual(120)
-      previous = check
+    for (let now = 0; now < 24 * 60; now += 15) {
+      if (
+        isWaterCheckDue({
+          ...day,
+          ...window,
+          lastLogMinutes: lastLog === undefined ? null : hm(lastLog),
+          nowMinutes: now,
+          totalMl,
+        })
+      ) {
+        due.push(
+          `${String(Math.floor(now / 60)).padStart(2, "0")}:${String(now % 60).padStart(2, "0")}`,
+        )
+      }
     }
+
+    return due
+  }
+
+  it("starts when the first container should be finished and repeats every 2 h", () => {
+    expect(checks({})).toEqual(["13:00", "15:00", "17:00", "19:00", "21:00"])
   })
 
-  it("has no checks for a window that is not positive", () => {
+  it("moves to when the next container should be finished after a log", () => {
+    expect(checks({ totalMl: 1100, lastLog: "09:00" })).toEqual([
+      "18:00",
+      "20:00",
+    ])
+    expect(checks({ totalMl: 600, lastLog: "11:00" })[0]).toBe("15:45")
+    expect(checks({ totalMl: 1700, lastLog: "16:00" })).toEqual(["20:45"])
+  })
+
+  it("waits 2 h after a log that leaves the account far behind", () => {
+    expect(checks({ totalMl: 200, lastLog: "17:10" })).toEqual([
+      "19:15",
+      "21:15",
+    ])
+  })
+
+  it("waits 2 h after the window start with a small container", () => {
+    expect(checks({ defaultContainerMl: 200 })[0]).toBe("10:00")
     expect(
-      waterChecks({
-        startTime: "21:00",
-        stopTime: "21:00",
-        targetMl: 3000,
-        defaultContainerMl: 500,
-      }),
-    ).toEqual([])
+      checks({ defaultContainerMl: 200, totalMl: 200, lastLog: "07:00" })[0],
+    ).toBe("10:00")
+  })
+
+  it("has one check 2 h before the end when a container or less is missing", () => {
+    expect(checks({ totalMl: 2200, lastLog: "14:00" })).toEqual(["20:00"])
+    expect(checks({ totalMl: 2000, lastLog: "14:00" })).toEqual(["20:00"])
+    expect(checks({ totalMl: 2200, lastLog: "19:00" })).toEqual(["21:00"])
+    expect(checks({ totalMl: 2200, lastLog: "20:30" })).toEqual([])
+  })
+
+  it("has no check once the target is reached", () => {
+    expect(checks({ totalMl: 3100, lastLog: "15:00" })).toEqual([])
+  })
+
+  it("has no check for a window that is not positive", () => {
+    expect(checks({ startTime: "21:00", stopTime: "21:00" })).toEqual([])
   })
 })
 

@@ -133,7 +133,7 @@ Auth is `none` (public), `session` (the `bodylog_session` cookie) or `token` (`A
 | `POST /api/import/csv`                  | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
 | `PATCH /api/me`                         | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
 | `GET /api/push/vapid-public-key`        | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
-| `POST /api/push-subscriptions`          | session | [`PushSubscriptionRequest`](../../contracts/push.ts)       | [`OkResponse`](../../contracts/http.ts)                            |
+| `POST /api/push-subscriptions`          | session | [`PushSubscriptionRequest`](../../contracts/push.ts)       | [`PushSubscriptionResponse`](../../contracts/push.ts)              |
 | `DELETE /api/push-subscriptions`        | session | [`DeletePushSubscriptionRequest`](../../contracts/push.ts) | [`OkResponse`](../../contracts/http.ts)                            |
 | `GET /api/water/containers`             | session |                                                            | [`WaterContainerListResponse`](../../contracts/water.ts)           |
 | `POST /api/water/containers`            | session | [`WaterContainerInput`](../../contracts/water.ts)          | `201` [`WaterContainerResponse`](../../contracts/water.ts)         |
@@ -221,7 +221,7 @@ Updates the signed-in user's height, time zone, reminder time, enabled measureme
 - At least one of the ten fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
-- `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the reminder on.
+- `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the daily reminder on; it also starts the Water window.
 - `measurementFields` replaces the whole list. Every item must be an `OptionalMeasurementField` key; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
 - `language` is `en`, `pt-BR` or `es`; it is the language the account's screens are shown in, shared by every device ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). Any other value, including `null`, is refused.
 - `weightUnit` is `kg` or `lb` and `lengthUnit` is `cm` or `in`; they change independently of each other and of the language. Any other value, including `null`, is refused. `heightCm` is still sent in cm, since the unit only changes how the app shows and collects it ([ADR 0057](../decisions/0057-per-account-weight-and-length-units.md)).
@@ -264,11 +264,11 @@ Returns the goals whose validity overlaps the range, oldest start first. The MCP
 
 ## Push
 
-Routes behind the Web Push reminder ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md)). They touch only the caller's rows.
+Routes behind the Web Push reminders ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)). They touch only the caller's rows.
 
 - `GET /api/push/vapid-public-key` returns the key the browser passes to `pushManager.subscribe` as `applicationServerKey`.
-- `POST /api/push-subscriptions` stores this device's subscription so the reminder reaches it, in the shape of `PushSubscription.toJSON()`; extra fields such as `expirationTime` are ignored. An endpoint is one device: posting it again refreshes its keys, and an endpoint stored under another account moves to the caller. `endpoint` is an https URL, and `keys.p256dh` and `keys.auth` are non-empty strings; an invalid body stores nothing and answers 400 "Inscrição de notificações inválida." (action "Ative o lembrete de novo e tente outra vez.").
-- `DELETE /api/push-subscriptions` removes this device's subscription, which turns its reminder off. An endpoint the caller doesn't hold changes nothing and still answers 200, so signing out never fails on a stale row. A missing or non-https `endpoint` answers the same 400 as `POST`.
+- `POST /api/push-subscriptions` stores this device's subscription so its reminders reach it, in the shape of `PushSubscription.toJSON()`; extra fields such as `expirationTime` are ignored. The optional booleans `dailyReminder` and `waterReminder` turn a reminder on or off for the device; an absent one keeps the stored value, and a new device that names neither gets the daily reminder. It answers with both flags, and a device left with both off is no longer stored. An endpoint is one device: posting it again refreshes its keys, and an endpoint stored under another account moves to the caller. `endpoint` is an https URL, and `keys.p256dh` and `keys.auth` are non-empty strings; an invalid body stores nothing and answers 400 "Inscrição de notificações inválida." (action "Ative o lembrete de novo e tente outra vez.").
+- `DELETE /api/push-subscriptions` removes this device's subscription, which turns both reminders off. An endpoint the caller doesn't hold changes nothing and still answers 200, so signing out never fails on a stale row. A missing or non-https `endpoint` answers the same 400 as `POST`.
 
 ## Water
 

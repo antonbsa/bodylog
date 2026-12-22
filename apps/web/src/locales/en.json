@@ -138,6 +138,8 @@
   "settings.connect.commandCopyFailed": "Could not copy. Select the command and copy it.",
   "settings.reminder.section": "Reminder",
   "settings.reminder.label": "Remind me to log",
+  "settings.reminder.waterLabel": "Remind me to drink water",
+  "settings.reminder.waterOff": "Turn on Water to use it.",
   "settings.reminder.unsupported": "Add the app to your home screen to receive reminders",
   "settings.reminder.denied": "Allow notifications in your system or browser settings.",
   "settings.reminder.time": "Time",

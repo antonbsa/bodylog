@@ -81,7 +81,7 @@ const REPOSITORY_CONSTRUCTION_ALLOWED = [
   "apps/api/src/e2e.ts",
   "apps/api/src/http/request-repositories.ts",
   "apps/api/src/features/auth/{oauth-flow,routes,session}.ts",
-  "apps/api/src/features/reminders/daily-reminder.ts",
+  "apps/api/src/features/reminders/{daily,water}-reminder.ts",
 ]
 const SHARED_CODE_MESSAGE =
   "Each app imports only its own src/ plus root domain/ and contracts/."

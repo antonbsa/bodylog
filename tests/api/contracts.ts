@@ -26,7 +26,10 @@ import {
   MeasurementLookup,
   MeasurementSaveResponse,
 } from "../../contracts/measurements"
-import { VapidPublicKeyResponse } from "../../contracts/push"
+import {
+  PushSubscriptionResponse,
+  VapidPublicKeyResponse,
+} from "../../contracts/push"
 import { TrendsResponse } from "../../contracts/trends"
 import {
   CollectorWaterResponse,
@@ -69,7 +72,7 @@ export const RESPONSE_CONTRACTS = {
   "POST /api/import/csv": { 200: CsvImportResult },
   "PATCH /api/me": { 200: SessionResponse },
   "GET /api/push/vapid-public-key": { 200: VapidPublicKeyResponse },
-  "POST /api/push-subscriptions": { 200: OkResponse },
+  "POST /api/push-subscriptions": { 200: PushSubscriptionResponse },
   "DELETE /api/push-subscriptions": { 200: OkResponse },
   "GET /api/water/containers": { 200: WaterContainerListResponse },
   "POST /api/water/containers": { 201: WaterContainerResponse },

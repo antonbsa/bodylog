@@ -1,4 +1,3 @@
-import { getVapidKeys } from "../../config"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   type ReminderCandidate,
@@ -7,30 +6,25 @@ import {
 import { describeError } from "../../db/describe-error"
 import { userToday } from "../../http/user-settings"
 import type { AppBindings } from "../../types"
-import type { PushDevice } from "../../../../../contracts/push"
-import { sendWebPush, type WebPushResult } from "../push/web-push"
 import { isReminderDue } from "./due"
+import {
+  type ReminderDeps,
+  reminderDeps,
+  sendToDevices,
+} from "./send-to-devices"
 
 const PAYLOAD = JSON.stringify({
   body: "Hora de registrar sua medição de hoje!",
   title: "BodyLog",
 })
 
-type Deps = {
-  log?: (entry: Record<string, unknown>) => void
-  send?: (device: PushDevice, payload: string) => Promise<WebPushResult>
-}
-
 /** Sends the daily reminder to every device of each user whose reminder time is now and who hasn't logged their local date. */
 export async function runDailyReminder(
   env: AppBindings,
   now: Date,
-  deps: Deps = {},
+  deps: ReminderDeps = {},
 ): Promise<void> {
-  const vapid = getVapidKeys(env)
-  const log = deps.log ?? ((entry) => console.error(entry))
-  const send =
-    deps.send ?? ((device, payload) => sendWebPush(vapid, device, payload))
+  const resolved = reminderDeps(env, deps)
   const subscriptions = new PushSubscriptionRepository(env.DB)
 
   for (const candidate of await subscriptions.listReminderCandidates()) {
@@ -38,7 +32,7 @@ export async function runDailyReminder(
     try {
       await remindUser(candidate)
     } catch (error) {
-      log({
+      resolved.log({
         error: describeError(error),
         job: "daily-reminder",
         userId: candidate.userId,
@@ -61,19 +55,13 @@ export async function runDailyReminder(
       return
     }
 
-    for (const device of candidate.devices) {
-      const result = await send(device, PAYLOAD)
-
-      if (result.status === "gone") {
-        await subscriptions.deleteByEndpoint(device.endpoint)
-      } else if (result.status === "failed") {
-        log({
-          error: result.error,
-          httpStatus: result.httpStatus,
-          job: "daily-reminder",
-          userId: candidate.userId,
-        })
-      }
-    }
+    await sendToDevices({
+      deps: resolved,
+      devices: candidate.devices,
+      job: "daily-reminder",
+      payload: PAYLOAD,
+      subscriptions,
+      userId: candidate.userId,
+    })
   }
 }

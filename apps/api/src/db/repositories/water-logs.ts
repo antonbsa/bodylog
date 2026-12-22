@@ -103,6 +103,21 @@ export class WaterLogRepository {
       .orderBy(asc(waterLogs.date))
   }
 
+  /** One local date's total and the time of its latest log, null with none. */
+  async summaryByDate(
+    date: string,
+  ): Promise<{ totalMl: number; lastLoggedAt: string | null }> {
+    const [row] = await this.db
+      .select({
+        lastLoggedAt: sql<string | null>`max(${waterLogs.loggedAt})`,
+        totalMl: sql<number>`coalesce(sum(${waterLogs.amountMl}), 0)`,
+      })
+      .from(waterLogs)
+      .where(and(eq(waterLogs.userId, this.userId), eq(waterLogs.date, date)))
+
+    return { lastLoggedAt: row.lastLoggedAt, totalMl: Number(row.totalMl) }
+  }
+
   private owned(id: string) {
     return and(eq(waterLogs.id, id), eq(waterLogs.userId, this.userId))
   }

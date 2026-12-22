@@ -11,6 +11,7 @@ The [case study](case-study.md) covers BodyLog on one page; every page below goe
   - **[Auth and sessions](architecture/auth-and-sessions.md)**: GitHub and Google sign-in, server-side sessions and account isolation.
   - **[The client](architecture/client.md)**: the PWA, routing, server state, languages and the service worker.
   - **[Daily reminder](architecture/daily-reminder.md)**: the scheduled job and the Web Push path.
+  - **[Water reminder](architecture/water-reminder.md)**: the water checks, how logs move them and when one notifies.
   - **[Agent access](architecture/agent-access.md)**: personal tokens, the collector route and the MCP server.
   - **[Delivery](architecture/delivery.md)**: checks, preview and production deploys, migrations and backups.
   - **[How the project is run](architecture/project-process.md)**: issues, reviews, releases and coding agents.
@@ -21,7 +22,7 @@ The [case study](case-study.md) covers BodyLog on one page; every page below goe
 - **[Run the checks](guides/run-the-checks.md)**: typechecking, linting and the unit and end-to-end tests.
 - **[Seed and reset local data](guides/seed-and-reset-local-data.md)**: reseeding, wiping and querying the local database.
 - **[Sign in with GitHub or Google locally](guides/sign-in-with-oauth-locally.md)**: registering a local OAuth app to try the real sign-in.
-- **[Test the daily reminder locally](guides/test-the-daily-reminder-locally.md)**: subscribing a browser and firing the scheduled job.
+- **[Test the reminders locally](guides/test-the-daily-reminder-locally.md)**: subscribing a browser and firing the scheduled jobs.
 - **[Try the MCP server](guides/try-the-mcp-server.md)**: connecting an MCP client to the local server with a personal token.
 - **[See loading states](guides/see-loading-states.md)**: delaying API calls so spinners and skeletons show.
 
