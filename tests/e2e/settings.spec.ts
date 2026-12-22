@@ -377,7 +377,7 @@ test("export downloads the CSV and shows a success toast that auto-dismisses", a
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
   expect((await downloadPromise).suggestedFilename()).toBe(
-    "bodylog-measurements.csv",
+    "weekilo-measurements.csv",
   )
   await expect(toast(page)).toHaveText("CSV exportado")
   await expect(toast(page)).toHaveText("", { timeout: 5000 })
@@ -654,7 +654,7 @@ test("logout asks for confirmation and returns to the login screen", async ({
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
-  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
 
   await expect(dialog).toContainText("Deseja encerrar a sessão atual?")
   await dialog.getByRole("button", { name: "Sair", exact: true }).click()
@@ -669,7 +669,7 @@ test("a dialog stacks full-width actions, the safe one first, at least 44px tall
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
-  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
   const cancel = dialog.getByRole("button", { name: "Cancelar" })
   const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
 
@@ -746,7 +746,7 @@ async function openSlowLogoutDialog(page: Page) {
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
-  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
   const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
   await dialog.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),

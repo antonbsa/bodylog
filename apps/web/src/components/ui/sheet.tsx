@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 
 const SheetOpenContext = React.createContext<boolean | undefined>(undefined)
 
-/** A bottom sheet, the only side BodyLog uses (ADR 0051). */
+/** A bottom sheet, the only side Weekilo uses (ADR 0051). */
 function Sheet({
   open,
   ...props

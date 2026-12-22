@@ -63,7 +63,7 @@ export function DataScreen() {
         const link = document.createElement("a")
 
         link.href = url
-        link.download = "bodylog-measurements.csv"
+        link.download = "weekilo-measurements.csv"
         link.click()
         URL.revokeObjectURL(url)
         toast.showSuccess(t("settings.data.exported"))

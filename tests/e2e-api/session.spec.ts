@@ -21,7 +21,7 @@ test("opens authenticated and logout ends the session on the server", async ({
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
   await page
-    .getByRole("alertdialog", { name: "Sair do BodyLog" })
+    .getByRole("alertdialog", { name: "Sair do Weekilo" })
     .getByRole("button", { name: "Sair", exact: true })
     .click()
 

@@ -38,7 +38,7 @@ function signedInPage(): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="refresh" content="0;url=/">
-<title>BodyLog</title>
+<title>Weekilo</title>
 <script>try{var t=localStorage.getItem("bodylog-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{--bg:#f5f5f5;--fg-2:#636363;--accent:#0969da;color-scheme:light}
@@ -51,7 +51,7 @@ a{color:var(--accent);opacity:0;animation:show 0s 3s forwards}
 @keyframes show{to{opacity:1}}
 </style>
 </head>
-<body><p>Loading…</p><a href="/">Continue to BodyLog</a></body>
+<body><p>Loading…</p><a href="/">Continue to Weekilo</a></body>
 </html>`
 }
 

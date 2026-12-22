@@ -1,7 +1,7 @@
 {
-  "name": "BodyLog",
-  "short_name": "BodyLog",
-  "description": "Registro diário de medidas corporais.",
+  "name": "Weekilo",
+  "short_name": "Weekilo",
+  "description": "Your body's story, week by week.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

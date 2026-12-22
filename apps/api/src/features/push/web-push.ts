@@ -10,7 +10,7 @@ const PUSH_TTL_SECONDS = 60 * 60
 const VAPID_JWT_LIFETIME_SECONDS = 12 * 60 * 60
 
 /** The VAPID `sub` claim: a contact for the push service operators. */
-export const VAPID_SUBJECT = "https://bodylog.antonbsa.dev"
+export const VAPID_SUBJECT = "https://weekilo.antonbsa.dev"
 
 /** Apple's push service rejects any `Topic` header with 400 BadWebPushTopic. */
 const APPLE_PUSH_HOST = "web.push.apple.com"

@@ -13,7 +13,7 @@ async function fetchGitHubApi<T>(
     headers: {
       accept: "application/vnd.github+json",
       authorization: `Bearer ${accessToken}`,
-      "user-agent": "BodyLog",
+      "user-agent": "Weekilo",
     },
   })
 

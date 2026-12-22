@@ -52,7 +52,7 @@ export function BicepsFlexed(props: GlyphProps) {
   )
 }
 
-/** A torso with a tape at its narrowest point; drawn for BodyLog. */
+/** A torso with a tape at its narrowest point; drawn for Weekilo. */
 export function WaistTape(props: GlyphProps) {
   return (
     <StrokeGlyph {...props}>

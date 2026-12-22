@@ -313,7 +313,7 @@
   --color-segment-on: var(--segment-on);
 }
 
-/* BodyLog design tokens. Light is the base; dark applies under the OS preference
+/* Weekilo design tokens. Light is the base; dark applies under the OS preference
    unless light is forced, and whenever data-theme="dark" is set (see src/theme.ts).
    Values come from docs/product/prototype/mobile-redesign.html ("Azul vivo" accent).
    Keep every color in this file: screens and components use the semantic utilities only. */

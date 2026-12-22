@@ -15,5 +15,5 @@ export function AuthShell({ children }: { children: ReactNode }) {
 }
 
 export function Eyebrow() {
-  return <p className="text-sm font-bold text-primary">BodyLog</p>
+  return <p className="text-sm font-bold text-primary">Weekilo</p>
 }
