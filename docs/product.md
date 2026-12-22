@@ -160,7 +160,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Interface
 
 - Interface text is English with pt-BR and es translations, chosen per account. It follows the system's light or dark theme unless the user picks one ([ADR 0034](decisions/0034-support-light-dark-and-system-themes.md)).
-- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Water logs and Undo work offline too, and the water card counts pending logs in its total and pace ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)). Settings, CSV import and export, goal editing and sign-in need a connection.
+- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Water logs and Undo work offline too, and the water card counts pending logs in its total and pace ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)). Profile settings, including the Water switch, target and stop time, can be changed offline and sync later; turning Water on for the first time, container edits, the reminder switches, API tokens, CSV import and export, goal editing and sign-in need a connection.
 - Every screen has loading, empty and error states, and the interface avoids gamified fitness visuals and generic motivational copy.
 
 ## Non-Goals

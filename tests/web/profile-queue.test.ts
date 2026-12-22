@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import type { SessionUser } from "../../contracts/auth"
 import {
+  needsServerAnswer,
   ProfileQueue,
   type PendingProfile,
 } from "../../apps/web/src/lib/profile-queue"
@@ -93,5 +94,17 @@ describe("ProfileQueue", () => {
     await queue.queue("u1", { heightCm: 172 })
 
     expect(calls).toBe(2)
+  })
+})
+
+describe("needsServerAnswer", () => {
+  const off = { waterTargetMl: null } as SessionUser
+  const setUp = { waterTargetMl: 2500 } as SessionUser
+
+  it("holds only for turning Water on for the first time", () => {
+    expect(needsServerAnswer({ waterEnabled: true }, off)).toBe(true)
+    expect(needsServerAnswer({ waterEnabled: true }, setUp)).toBe(false)
+    expect(needsServerAnswer({ waterEnabled: false }, setUp)).toBe(false)
+    expect(needsServerAnswer({ language: "en" }, off)).toBe(false)
   })
 })

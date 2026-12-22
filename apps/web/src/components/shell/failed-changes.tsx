@@ -2,14 +2,21 @@ import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle"
 import { useLocation } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
 
+import { createFallbackApiError } from "@/api/client"
 import { outbox, retryFailedChange } from "@/api/outbox-store"
+import { waterQueue } from "@/api/water-queue-store"
 import { Button } from "@/components/busy-button"
 import { useLanguage } from "@/hooks/use-language"
 import { useOutboxEntries } from "@/hooks/use-outbox"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
+import { useWaterQueueEntries } from "@/hooks/use-water-queue"
 import { formatDayMonth } from "@/lib/date-format"
+import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatDisplayNumber } from "@/lib/number-format"
 import type { OutboxEntry } from "@/lib/outbox"
+import type { WaterQueueEntry } from "@/lib/water-queue"
+import type { ErrorCode } from "@contracts/http"
 
 function FailedChange({ entry }: { entry: OutboxEntry }) {
   const { language, t } = useLanguage()
@@ -71,11 +78,52 @@ function FailedChange({ entry }: { entry: OutboxEntry }) {
   )
 }
 
+function FailedWaterChange({ entry }: { entry: WaterQueueEntry }) {
+  const { language, t } = useLanguage()
+
+  return (
+    <div
+      className="grid gap-2 rounded-lg border border-destructive/40 p-3 text-sm"
+      data-slot="failed-change"
+      role="alert"
+    >
+      <p className="flex items-start gap-2">
+        <WarningCircle aria-hidden className="shrink-0" size={20} />
+        {t(
+          entry.op === "delete" ? "sync.failed.waterUndo" : "sync.failed.water",
+          {
+            date: formatDayMonth(language, entry.date),
+            ml: formatDisplayNumber(language, entry.amountMl),
+          },
+        )}{" "}
+        {entry.errorCode
+          ? formatApiErrorMessage(
+              language,
+              createFallbackApiError(entry.errorCode as ErrorCode),
+            )
+          : null}
+      </p>
+      <div className="flex">
+        <Button
+          onClick={() => waterQueue.discard(entry.id)}
+          type="button"
+          variant="plain"
+        >
+          {t("sync.failed.discard")}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 /** The failed changes, each with its way out; the strip on the tab bar covers the rest of the sync state. */
 export function FailedChanges() {
   const failed = useOutboxEntries().filter((entry) => entry.status === "failed")
+  const failedWater = useWaterQueueEntries().filter(
+    (entry) => entry.status === "failed",
+  )
 
-  if (failed.length === 0) {
+  if (failed.length + failedWater.length === 0) {
     return null
   }
 
@@ -83,6 +131,9 @@ export function FailedChanges() {
     <div className="mb-3 grid gap-2" data-slot="failed-changes">
       {failed.map((entry) => (
         <FailedChange entry={entry} key={entry.date} />
+      ))}
+      {failedWater.map((entry) => (
+        <FailedWaterChange entry={entry} key={entry.id} />
       ))}
     </div>
   )

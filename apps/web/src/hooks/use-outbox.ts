@@ -2,8 +2,10 @@ import { useMemo, useSyncExternalStore } from "react"
 
 import { outbox } from "@/api/outbox-store"
 import { profileQueue } from "@/api/profile-queue-store"
+import { waterQueue } from "@/api/water-queue-store"
 import { useSessionUser } from "@/hooks/use-session-user"
 import type { LastSync, OutboxEntry } from "@/lib/outbox"
+import { mergeLastSync } from "@/lib/sync-strip"
 
 /** The signed-in user's queued changes, oldest date first; stable between changes. */
 export function useOutboxEntries(): readonly OutboxEntry[] {
@@ -25,6 +27,7 @@ export function useOutboxEntry(date: string): OutboxEntry | undefined {
 export function useQueuedChangeCount(): number {
   return (
     useSyncExternalStore(outbox.subscribe, outbox.getSnapshot).length +
+    useSyncExternalStore(waterQueue.subscribe, waterQueue.getSnapshot).length +
     usePendingProfileCount()
   )
 }
@@ -40,10 +43,31 @@ export function usePendingProfileCount(): number {
 }
 
 export function useIsSyncing(): boolean {
-  return useSyncExternalStore(outbox.subscribe, () => outbox.isSyncing)
+  const measurements = useSyncExternalStore(
+    outbox.subscribe,
+    () => outbox.isSyncing,
+  )
+  const water = useSyncExternalStore(
+    waterQueue.subscribe,
+    () => waterQueue.isSyncing,
+  )
+
+  return measurements || water
 }
 
-/** The last run that sent changes and ended "done"; null until one does. */
+/** The last runs that sent changes and ended "done", as one; null until one does. */
 export function useLastSync(): LastSync | null {
-  return useSyncExternalStore(outbox.subscribe, () => outbox.lastSync)
+  const measurements = useSyncExternalStore(
+    outbox.subscribe,
+    () => outbox.lastSync,
+  )
+  const water = useSyncExternalStore(
+    waterQueue.subscribe,
+    () => waterQueue.lastSync,
+  )
+
+  return useMemo(
+    () => mergeLastSync(measurements, water),
+    [measurements, water],
+  )
 }

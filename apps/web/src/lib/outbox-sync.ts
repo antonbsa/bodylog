@@ -24,13 +24,13 @@ export type SyncHooks = {
 /** `unauthorized` and `retry-later` stop the run with the rest of the queue kept; the next open, resume or reconnect tries again. */
 export type SyncOutcome = "done" | "retry-later" | "unauthorized"
 
-type Verdict =
+export type Verdict =
   | { kind: "sent"; measurement: Measurement | null }
   | { kind: "failed"; failure: "conflict" | "rejected"; errorCode?: string }
   | { kind: "stop"; outcome: Exclude<SyncOutcome, "done"> }
 
 /** How a failed request decides the entry's fate (ADR 0063): 401 stops and waits, other 4xx fail for good, network errors and 5xx stay pending. */
-function judge(error: unknown): Verdict {
+export function judge(error: unknown): Verdict {
   if (error instanceof ApiError) {
     if (error.statusCode === 401) {
       return { kind: "stop", outcome: "unauthorized" }

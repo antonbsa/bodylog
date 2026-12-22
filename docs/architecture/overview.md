@@ -12,7 +12,7 @@ BodyLog is an installable web app, served by one Cloudflare Worker, that stores 
 - **One maintainer.** A small, understandable implementation beats flexibility; a tool is picked once and used directly instead of being abstracted for portability.
 - **Phone first.** Daily logging happens on a phone, installed as an app; desktop only has to stay consistent with it.
 - **Personal health data.** Body measurements belong to one account each and must not leak to another; sign-up is open, so isolation is a design property, not an operating habit.
-- **Offline-first logging.** The installed app opens from a precached shell and a persisted query cache, and queues measurement writes in an outbox that syncs while the app is open ([ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)).
+- **Offline-first logging.** The installed app opens from a precached shell and a persisted query cache, and queues measurement writes in an outbox, and Water logs in an append-only queue, that sync while the app is open ([ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)).
 - **A later database move.** The database is expected to move from D1 to serverless Postgres ([ADR 0017](../decisions/0017-plan-serverless-postgres-migration-v2.md)), so SQL stays in one layer.
 
 ## Stack

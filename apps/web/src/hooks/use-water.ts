@@ -9,21 +9,26 @@ import {
 import type {
   WaterContainerInput,
   WaterContainerUpdate,
-  WaterTodayResponse,
 } from "@contracts/water"
 import {
   createWaterContainer,
   deleteWaterContainer,
-  deleteWaterLog,
   getWaterContainers,
   getWaterToday,
   makeWaterContainerDefault,
-  putWaterLog,
   updateWaterContainer,
 } from "@/api/water"
+import { isNetworkError } from "@/api/client"
 import { queryKeys } from "@/api/query-keys"
+import { undoWaterLog, writeWaterLog } from "@/api/water-queue-store"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useUpdateProfile } from "@/hooks/use-session-user"
+import { useWaterQueueEntries } from "@/hooks/use-water-queue"
+import { toIsoDate } from "@/lib/date-format"
 import { newUuid } from "@/lib/uuid"
+import { shownWaterToday, type DeviceWaterLog } from "@/lib/water-queue"
+
+const EMPTY_TODAY = { logs: [], totalMl: 0 }
 
 /** The account's containers; disabled while Water is off. */
 export function useWaterContainers(enabled: boolean) {
@@ -41,6 +46,26 @@ export function useWaterToday(today: string, enabled: boolean) {
     queryFn: getWaterToday,
     queryKey: queryKeys.waterToday(today),
   })
+}
+
+/**
+ * Today's water as the card shows it, pending changes included; `today` is null until there is something to show.
+ * With no server to ask, a date the device never loaded starts at zero.
+ */
+export function useShownWaterToday(date: string) {
+  const query = useWaterToday(date, true)
+  const online = useOnlineStatus()
+  const queued = useWaterQueueEntries()
+  const server =
+    query.data ??
+    (!online || isNetworkError(query.error) ? EMPTY_TODAY : undefined)
+
+  return {
+    error: query.error,
+    isError: query.isError,
+    refetch: query.refetch,
+    today: server ? shownWaterToday(server, queued, date) : null,
+  }
 }
 
 /** Runs a container write and stays pending until the container list is refreshed. */
@@ -90,40 +115,27 @@ const LOG_WATER_KEY = ["log-water"]
 
 /**
  * Logs a signed amount now (negative removes water), one at a time: `log` ignores a call while another is saving, even one started before leaving Home.
- * `onSuccess` gets the client-made id, so the log can be undone. Saving lasts until today's total is refreshed, after a failure too.
+ * `onSuccess` gets the log, so it can be undone, whether the server has it or it waits in the Water queue.
  */
-export function useLogWater(options: LogMutationOptions<string, number>) {
+export function useLogWater(
+  options: LogMutationOptions<DeviceWaterLog, number>,
+) {
   const queryClient = useQueryClient()
   const isSaving = useIsMutating({ mutationKey: LOG_WATER_KEY }) > 0
   const { error, mutate, reset } = useMutation({
     ...options,
     mutationFn: async (amountMl: number) => {
-      const id = newUuid()
-      const refreshToday = () =>
-        queryClient.invalidateQueries({ queryKey: queryKeys.waterTodayPrefix })
-
-      try {
-        await putWaterLog(id, { amountMl, loggedAt: new Date().toISOString() })
-      } catch (error) {
-        await refreshToday()
-
-        // The server may have stored the log and only its answer got lost.
-        const isStored = queryClient
-          .getQueriesData<WaterTodayResponse>({
-            queryKey: queryKeys.waterTodayPrefix,
-          })
-          .some(([, today]) => today?.logs.some((log) => log.id === id))
-
-        if (!isStored) {
-          throw error
-        }
-
-        return id
+      const now = new Date()
+      const log = {
+        amountMl,
+        date: toIsoDate(now),
+        id: newUuid(),
+        loggedAt: now.toISOString(),
       }
 
-      await refreshToday()
+      await writeWaterLog(queryClient, log)
 
-      return id
+      return log
     },
     mutationKey: LOG_WATER_KEY,
   })
@@ -141,18 +153,15 @@ export function useLogWater(options: LogMutationOptions<string, number>) {
   }
 }
 
-/** Deletes a log, as the toast's Undo; stays pending until today's total is refreshed. */
-export function useDeleteWaterLog(options: LogMutationOptions<void, string>) {
+/** Undoes a log, as the toast's Undo; stays pending until it is deleted or queued. */
+export function useDeleteWaterLog(
+  options: LogMutationOptions<void, DeviceWaterLog>,
+) {
   const queryClient = useQueryClient()
 
   return useMutation({
     ...options,
-    mutationFn: async (logId: string) => {
-      await deleteWaterLog(logId)
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.waterTodayPrefix,
-      })
-    },
+    mutationFn: (log: DeviceWaterLog) => undoWaterLog(queryClient, log),
   })
 }
 
