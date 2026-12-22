@@ -135,7 +135,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - The reminder is per device: turning it on, or off, affects that device only, while the time is shared by the account's devices that have it on.
 - It is sent at the chosen time on the device's clock and only when that day has no measurement; it is never sent by a preview environment.
 - Where push isn't available, for example on iOS outside an installed app, the switch is disabled with a line saying to install the app. With permission denied it stays off with a line about allowing notifications ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
-- A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification only when today's total is below expected water by at least half the default container, stating the shortfall; its switch is disabled while Water is off; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
+- A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification, up to 15 minutes later, only when today's total is below expected water, stating the shortfall; its switch is disabled while Water is off; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
 - Besides these two, no reminder exists: there is no weekly summary, weekday choice or snooze.
 
 ### Water
@@ -147,7 +147,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - A log belongs to the local date when it is made, in the user's time zone at that moment; a later time zone change doesn't move it. There is no way to log for another time or date or to edit a log; "Undo" deletes the log just made, and editing or deleting a container leaves past logs unchanged.
 - The stop-drinking time must be later than the reminder time on the same day; Settings refuses a change to either that breaks this while Water is on.
 - Expected water rises linearly from zero at the reminder time to the target at the stop-drinking time. The pace is "Target reached" once the total reaches the target, "On pace" while it reaches expected water, and otherwise "Behind" by the shortfall in ml.
-- The water checks of a day fall each time expected water reaches another multiple of the default container's capacity before the stop-drinking time, keeping only those at least 2 hours after the previous check or the reminder time. The stop-drinking time is not a check.
+- The user is expected to log a container when it is finished. The first water check after a log is when expected water reaches today's total plus one default container, and checks repeat every 2 hours until the next log. When one default container or less is missing to the target, there is a single check 2 hours before the stop-drinking time. No check falls within 2 hours of the latest log or the reminder time, and the stop-drinking time is not a check.
 - Daily water totals stay readable by a token with Water off.
 - Entry, the weekly averages and comparison, History, Trends and CSV carry no water ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 

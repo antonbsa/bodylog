@@ -363,12 +363,12 @@ describe("per-user data", () => {
 
     sqlite
       .prepare(
-        "INSERT INTO water_logs (id, user_id, amount_ml, logged_at, date, created_at) VALUES ('1', 'ana', 3000, 't', '2026-06-10', 't')",
+        "INSERT INTO water_logs (id, user_id, amount_ml, logged_at, date, created_at) VALUES ('1', 'ana', 3000, '2026-06-10T11:00:00.000Z', '2026-06-10', 't')",
       )
       .run()
 
-    // 09:20 in São Paulo, the first check of the window.
-    await runWaterReminder(env, new Date("2026-06-10T12:20:00.000Z"), { send })
+    // 09:30 in São Paulo, the run that finds the first check of a day with no logs.
+    await runWaterReminder(env, new Date("2026-06-10T12:30:00.000Z"), { send })
 
     expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
       "https://fcm.googleapis.com/bia",

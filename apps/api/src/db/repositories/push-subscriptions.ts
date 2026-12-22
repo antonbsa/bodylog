@@ -142,7 +142,7 @@ export class PushSubscriptionRepository {
     return groupByUser(rows)
   }
 
-  /** Every user with Water on and a device with the water reminder on, across all accounts, one query for the minutely job. */
+  /** Every user with Water on and a device with the water reminder on, across all accounts, one query for the job. */
   async listWaterReminderCandidates(): Promise<WaterReminderCandidate[]> {
     const rows = await this.db
       .select({

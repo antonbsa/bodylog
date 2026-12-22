@@ -18,7 +18,9 @@ export const DEFAULT_WATER_STOP_TIME = "21:00"
 export const DEFAULT_WATER_CONTAINER_ML = 500
 const NO_WEIGHT_WATER_TARGET_ML = 2500
 const WATER_ML_PER_KG = 35
-const MIN_CHECK_GAP_MINUTES = 120
+const CHECK_GAP_MINUTES = 120
+/** How often the job looks for due water checks: often enough for a reminder, and a fraction of the reads of a minutely one. */
+export const WATER_CHECK_INTERVAL_MINUTES = 15
 
 /** The name of the container created when Water is first turned on, in the account's language. */
 export const DEFAULT_WATER_CONTAINER_NAMES: Record<Language, string> = {
@@ -55,38 +57,39 @@ type WaterWindow = {
 }
 
 /**
- * The minutes of the day (local) at which the water reminder is evaluated: each time expected water reaches another multiple of the default container, keeping only those at least 2 h after the previous check or the window start. The window end is never a check.
+ * Whether a water check fell within the last `WATER_CHECK_INTERVAL_MINUTES`, assuming the user logs a container only when it is finished.
+ * The first check is when the next default container should be finished, or 2 h before the window end when that much or less is missing; it repeats every 2 h, and never falls within 2 h of the last log or the window start.
  */
-export function waterChecks(
-  window: WaterWindow & { defaultContainerMl: number },
-): number[] {
-  const start = toMinutes(window.startTime)
-  const duration = toMinutes(window.stopTime) - start
-  const { defaultContainerMl, targetMl } = window
+export function isWaterCheckDue(
+  input: WaterWindow & {
+    defaultContainerMl: number
+    /** The local minute of today's latest log, or null with none. */
+    lastLogMinutes: number | null
+    nowMinutes: number
+    totalMl: number
+  },
+): boolean {
+  const { defaultContainerMl, nowMinutes, targetMl, totalMl } = input
+  const start = toMinutes(input.startTime)
+  const stop = toMinutes(input.stopTime)
 
-  if (duration <= 0 || targetMl <= 0 || defaultContainerMl <= 0) {
-    return []
+  if (nowMinutes >= stop || totalMl >= targetMl) {
+    return false
   }
 
-  // Minutes are kept scaled by `targetMl` so the 2 h spacing compares exact integers, not floats.
-  const minGap = MIN_CHECK_GAP_MINUTES * targetMl
-  const checks: number[] = []
-  let previous = 0
+  const nextTotalMl = totalMl + defaultContainerMl
+  const nextFinished =
+    nextTotalMl >= targetMl
+      ? stop - CHECK_GAP_MINUTES
+      : start + Math.ceil((nextTotalMl * (stop - start)) / targetMl)
+  const lastActivity = Math.max(start, input.lastLogMinutes ?? start)
+  const sinceFirst =
+    nowMinutes - Math.max(nextFinished, lastActivity + CHECK_GAP_MINUTES)
 
-  for (
-    let reached = defaultContainerMl;
-    reached < targetMl;
-    reached += defaultContainerMl
-  ) {
-    const scaled = reached * duration
-
-    if (scaled - previous >= minGap) {
-      checks.push(start + Math.ceil(scaled / targetMl))
-      previous = scaled
-    }
-  }
-
-  return checks
+  return (
+    sinceFirst >= 0 &&
+    sinceFirst % CHECK_GAP_MINUTES < WATER_CHECK_INTERVAL_MINUTES
+  )
 }
 
 export type WaterPaceState = "reached" | "on_pace" | "behind"

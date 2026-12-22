@@ -1,5 +1,10 @@
 import { DEFAULT_REMINDER_TIME } from "../../../../../domain/reminder"
-import { waterChecks, waterPace } from "../../../../../domain/water"
+import {
+  isWaterCheckDue,
+  toMinutes,
+  WATER_CHECK_INTERVAL_MINUTES,
+  waterPace,
+} from "../../../../../domain/water"
 import {
   PushSubscriptionRepository,
   type WaterReminderCandidate,
@@ -19,14 +24,18 @@ import { waterNotificationPayload } from "./water-notification"
 const JOB = "water-reminder"
 
 /**
- * At each water check of an account, notifies its devices that are behind pace by at least half the default container (ADR 0064).
- * Checks come from the settings as they are now, so nothing about past sends is stored.
+ * At each water check of an account that is behind pace, notifies its devices (ADR 0064).
+ * Checks come from the settings and today's logs as they are now, so nothing about past sends is stored.
  */
 export async function runWaterReminder(
   env: AppBindings,
   now: Date,
   deps: ReminderDeps = {},
 ): Promise<void> {
+  if (now.getUTCMinutes() % WATER_CHECK_INTERVAL_MINUTES !== 0) {
+    return
+  }
+
   const resolved = reminderDeps(env, deps)
   const subscriptions = new PushSubscriptionRepository(env.DB)
 
@@ -52,20 +61,30 @@ export async function runWaterReminder(
     }
     const nowMinutes = localMinuteOfDay(candidate.timeZone, now)
 
-    if (!waterChecks(window).includes(nowMinutes)) {
+    // Outside the window there is no check, so the logs aren't read.
+    if (
+      nowMinutes < toMinutes(window.startTime) ||
+      nowMinutes >= toMinutes(window.stopTime)
+    ) {
       return
     }
 
-    const totalMl = await new WaterLogRepository(
+    const { lastLoggedAt, totalMl } = await new WaterLogRepository(
       env.DB,
       candidate.userId,
-    ).totalByDate(userToday(candidate.timeZone, now))
+    ).summaryByDate(userToday(candidate.timeZone, now))
+    const lastLogMinutes =
+      lastLoggedAt === null
+        ? null
+        : localMinuteOfDay(candidate.timeZone, new Date(lastLoggedAt))
+
+    if (!isWaterCheckDue({ ...window, lastLogMinutes, nowMinutes, totalMl })) {
+      return
+    }
+
     const pace = waterPace({ ...window, nowMinutes, totalMl })
 
-    if (
-      pace.state !== "behind" ||
-      pace.expectedMl - totalMl < candidate.defaultContainerMl / 2
-    ) {
+    if (pace.state !== "behind") {
       return
     }
 

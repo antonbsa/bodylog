@@ -99,7 +99,7 @@ The client and the API apply the same limits and derived-value rules from one sh
 
 ### The daily reminder
 
-Every minute a scheduled job asks D1 for accounts with a reminder time and at least one device with the daily reminder on, keeps those whose local time matches and who have not logged today, and sends one push per device. [Daily reminder](daily-reminder.md) has the sequence. A second job on the same trigger sends the [water reminder](water-reminder.md) to accounts behind pace at one of their water checks.
+Every minute a scheduled job asks D1 for accounts with a reminder time and at least one device with the daily reminder on, keeps those whose local time matches and who have not logged today, and sends one push per device. [Daily reminder](daily-reminder.md) has the sequence. A second job on the same trigger, which acts every 15 minutes, sends the [water reminder](water-reminder.md) to accounts behind pace at one of their water checks.
 
 ### Agent access
 
