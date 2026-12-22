@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast"
 import { readOrigin, useTabNavigate } from "@/hooks/use-tab-navigate"
 import { Card } from "@/components/ui/card"
 import { ScreenFooter } from "@/components/screen-footer"
+import { screenEnterClass } from "@/components/shell/screen-enter-class"
 import { ScreenHeader } from "@/components/screen-header"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
@@ -339,7 +340,7 @@ export function RegistrationScreen() {
         </div>
       </ScreenHeader>
 
-      <main className="px-gutter pb-clear-footer">
+      <main className={cn("px-gutter pb-clear-footer", screenEnterClass)}>
         <form id="registration-form" noValidate onSubmit={handleSubmit}>
           <fieldset className="min-w-0" disabled={isBusy}>
             {loadError ? (

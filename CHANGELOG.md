@@ -10,6 +10,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - Copying a URL, a command, a token or the agent instructions turns the copy icon into a check for a moment.
 - Buttons, rows and tabs respond as soon as you press them, and messages at the bottom fade out instead of vanishing.
 - Fields that appear as you fill in a goal or pick painful joints open smoothly, the Trends chart fades between metrics and periods, the Home goal bar glides to a new average, and loaded content fades in over its placeholder.
+- On a phone, each screen fades in when you open it.
 - On a phone, tapping a filled field selects its whole value, so what you type replaces it; leave without typing and the value stays. Tap again to edit it from the end instead. With a mouse, fields work as before.
 - The buttons on the sign-in screen sit as close together as stacked buttons elsewhere in the app.
 

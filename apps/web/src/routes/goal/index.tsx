@@ -67,6 +67,7 @@ import {
 import { NumberField } from "@/components/number-field"
 import { Reveal } from "@/components/reveal"
 import { ScreenFooter } from "@/components/screen-footer"
+import { screenEnterClass } from "@/components/shell/screen-enter-class"
 import { ScreenHeader } from "@/components/screen-header"
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 import { SectionTitle } from "@/components/section-title"
@@ -475,7 +476,9 @@ function GoalPage({
           </h1>
         }
       />
-      <main className="px-gutter pt-4 pb-clear-footer">{children}</main>
+      <main className={cn("px-gutter pt-4 pb-clear-footer", screenEnterClass)}>
+        {children}
+      </main>
       {footer}
     </div>
   )

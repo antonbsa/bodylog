@@ -448,14 +448,64 @@ test("a card fades in over its skeleton, and shows at once when its data is cach
   })
   await page.goto("/history")
 
-  const weeks = page.locator("div", {
-    has: page.locator(':scope > section [data-slot="history-list"]'),
-  })
-  const list = weeks.last()
+  // Only a loaded week has a count; the placeholder's doesn't.
+  const count = page.locator('[data-slot="history-week-count"]')
+  const animation = () =>
+    count.evaluate(
+      (el) =>
+        getComputedStyle(el.closest("section")!.parentElement!).animationName,
+    )
 
-  await expect(list).toHaveCSS("animation-name", "enter")
+  await expect(count).toHaveText("0/7")
+  expect(await animation()).toBe("enter")
   await page.getByRole("link", { name: "Settings" }).click()
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
   await page.getByRole("link", { name: "History" }).click()
-  await expect(page.locator('[data-slot="history-list"]')).toBeVisible()
-  await expect(list).toHaveCSS("animation-name", "none")
+  await expect(count).toHaveText("0/7")
+  expect(await animation()).toBe("none")
+})
+
+/** The screen's own wrapper: the closest animated ancestor of its title. */
+const enterAnimation = (page: Page, title: string) =>
+  page
+    .getByRole("heading", { level: 1, name: title })
+    .evaluate((el) => getComputedStyle(el.parentElement!).animationName)
+
+test("switching tabs fades the new screen in and leaves the tab bar still", async ({
+  page,
+}) => {
+  await page.goto("/settings")
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+
+  const bar = page.locator('[data-slot="tab-bar"]')
+  const barBox = await bar.boundingBox()
+
+  await page.evaluate(() => {
+    const names: string[] = []
+
+    Object.assign(window, { names })
+    document.addEventListener("animationstart", (event) =>
+      names.push(event.animationName),
+    )
+  })
+  await page.getByRole("link", { name: "Trends" }).click()
+  await expect(page.getByRole("heading", { name: "Trends" })).toBeFocused()
+  expect(await enterAnimation(page, "Trends")).toBe("enter")
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { names: string[] }).names),
+    )
+    .toContain("enter")
+  await expect(bar).toHaveCSS("opacity", "1")
+  expect(await bar.boundingBox()).toEqual(barBox)
+})
+
+test.describe("with a mouse", () => {
+  test.use({ hasTouch: false, isMobile: false })
+
+  test("screens show at once", async ({ page }) => {
+    await page.goto("/settings")
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+    expect(await enterAnimation(page, "Settings")).toBe("none")
+  })
 })

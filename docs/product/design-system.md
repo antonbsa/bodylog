@@ -57,6 +57,7 @@ Motion confirms a tap or shows where something came from; it never makes the use
 - **Press.** Every tappable element answers on `active:`, since the native tap highlight is off: a filled button shrinks slightly and darkens, a list row or icon button gets a muted fill, and text, tabs and Settings rows, which have no fill to darken, dim. Disabled controls don't answer. The halves of a split button don't shrink, which would pull them apart.
 - **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.
 - **Loaded content.** `useLoadedFade` fades a card in when it replaces its skeleton. Data that was already there shows at once.
+- **Screens.** On a touch screen, `screenEnterClass` fades a screen in for 150ms while the tab bar, the header and the footer stay put. There is no slide: tabs have no order to swipe through.
 - **Values.** The Trends chart fades when its metric, unit or period changes. The Home goal bar and the water glass glide to a new value. Numbers never count up.
 - **Toasts.** They slide in and fade out; one that is leaving can't be tapped.
 - **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`.
