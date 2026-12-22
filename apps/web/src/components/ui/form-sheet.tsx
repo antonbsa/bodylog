@@ -19,6 +19,9 @@ import { cn } from "@/lib/utils"
 /** Touch screens bring up an on-screen keyboard, which a centered dialog fights on iOS; a mouse and keyboard keep the dialog. */
 const SHEET_QUERY = "(pointer: coarse)"
 
+/** A finger that travels further than this is scrolling, not tapping. */
+const TAP_SLOP_PX = 10
+
 const SheetLayoutContext = React.createContext(true)
 const SheetOpenContext = React.createContext(true)
 
@@ -67,6 +70,44 @@ function FormSheetContent({
   // Open counts as unsaved even before typing: a new API token shown here can't be read again.
   useUnsavedEditsFlag(isOpen)
 
+  const touchStart = React.useRef({ x: 0, y: 0 })
+
+  function handleTouchStart(event: React.TouchEvent) {
+    const { clientX, clientY } = event.changedTouches[0]
+
+    touchStart.current = { x: clientX, y: clientY }
+  }
+
+  // A native tap lets iOS pan the whole page to the field, which pushes the header off the screen.
+  function handleTouchEnd(event: React.TouchEvent) {
+    const field = event.target
+    const { clientX, clientY } = event.changedTouches[0]
+    const travel = Math.hypot(
+      clientX - touchStart.current.x,
+      clientY - touchStart.current.y,
+    )
+
+    // A focused field keeps the native tap, which places the caret.
+    if (
+      !isSheet ||
+      !event.cancelable ||
+      travel > TAP_SLOP_PX ||
+      !isTextField(field) ||
+      field.matches(":read-only") ||
+      field === document.activeElement
+    ) {
+      return
+    }
+
+    event.preventDefault()
+    focusWithoutPan(field)
+
+    // Focus from script can leave the caret at the start.
+    if (field instanceof HTMLInputElement && field.selectionStart !== null) {
+      field.setSelectionRange(field.value.length, field.value.length)
+    }
+  }
+
   function handleOpenAutoFocus(event: Event) {
     onOpenAutoFocus?.(event)
 
@@ -114,6 +155,8 @@ function FormSheetContent({
         // The form stays mounted while it slides out, when a second tap or Enter would submit it again.
         inert={!isOpen}
         onOpenAutoFocus={handleOpenAutoFocus}
+        onTouchEnd={handleTouchEnd}
+        onTouchStart={handleTouchStart}
         // A strip of the page shows above the sheet, so it reads as a layer that Cancel or the scrim dismisses.
         style={
           isSheet

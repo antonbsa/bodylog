@@ -24,6 +24,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - A slow or unresponsive push service no longer delays other people's daily reminders.
 - Visible fields and the other screens of the tab bar always open at the top, instead of at the height you had scrolled the previous screen to.
 - Coming back to Settings from a screen you opened there, such as visible fields or the goal, returns you to where you were in the list.
+- On a phone, tapping a field in a form sheet, such as a container's capacity, no longer pushes Cancel and Save off the screen.
 
 ### Changed
 

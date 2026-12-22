@@ -228,6 +228,38 @@ test.describe("on a phone", () => {
     expect(await box()).toEqual(resting)
   })
 
+  test("a tapped field takes focus without the page pan, so the header stays put", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: /^Bottle/ }).click()
+
+    for (const label of ["Capacity", "Name"]) {
+      const field = page.getByLabel(label)
+
+      // iOS pans to where the field is at the moment of focus; above the screen there is nothing to reveal.
+      await field.evaluate((el) =>
+        el.addEventListener("focus", () => {
+          el.dataset.bottomAtFocus = String(el.getBoundingClientRect().bottom)
+        }),
+      )
+      await field.tap()
+
+      await expect(field).toBeFocused()
+      expect(
+        Number(await field.getAttribute("data-bottom-at-focus")),
+      ).toBeLessThan(0)
+      await expect(field).toBeInViewport()
+      expect(
+        await field.evaluate((el: HTMLInputElement) => [
+          el.selectionStart,
+          el.value.length,
+        ]),
+      ).toEqual(label === "Name" ? [6, 6] : [3, 3])
+    }
+  })
+
   for (const [row, field] of [
     ["Daily target", "field-water-target"],
     ["Height", "field-height"],
