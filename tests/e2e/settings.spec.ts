@@ -1153,7 +1153,8 @@ test("the field screen and other tabs open at the top after Settings was scrolle
   await page.getByRole("link", { name: "Tendências" }).click()
 
   await expect(page).toHaveURL("/trends")
-  expect(await scrollTop()).toBe(0)
+  // The URL changes before React renders the new screen, so the old scroll is still there for a moment.
+  await expect.poll(scrollTop).toBe(0)
 })
 
 const settingsScrollTop = (page: Page) =>
