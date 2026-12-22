@@ -11,6 +11,26 @@ function Field({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** A field as a row of a card (Entry, Goal): 8px between its content and the divider on each side. */
+function FieldRow({
+  asChild = false,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "div"
+
+  return (
+    <Comp
+      className={cn(
+        "grid py-2 not-first:border-t not-first:border-border",
+        className,
+      )}
+      data-slot="field-row"
+      {...props}
+    />
+  )
+}
+
 function FieldLabel({
   className,
   srOnly = false,
@@ -65,4 +85,11 @@ function FieldError({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-export { Field, FieldDescription, FieldError, FieldHeading, FieldLabel }
+export {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldHeading,
+  FieldLabel,
+  FieldRow,
+}

@@ -17,11 +17,11 @@ import {
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
-import { useKeyboardOpenFlag } from "@/hooks/use-keyboard-open-flag"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
 import { readOrigin, useTabNavigate } from "@/hooks/use-tab-navigate"
 import { Card } from "@/components/ui/card"
+import { ScreenFooter } from "@/components/screen-footer"
 import { ScreenHeader } from "@/components/screen-header"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
@@ -133,12 +133,9 @@ export function RegistrationScreen() {
   const isSubmitting = saveMutation.isPending
   const isDeleting = deleteMutation.isPending
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const footerRef = useRef<HTMLElement | null>(null)
   const inputRefs = useRef<
     Partial<Record<NumericFieldKey, HTMLInputElement | null>>
   >({})
-
-  useKeyboardOpenFlag(footerRef)
 
   useDocumentScroll()
 
@@ -605,10 +602,7 @@ export function RegistrationScreen() {
         </form>
       </main>
 
-      <footer
-        className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-form border-t border-border bg-background px-gutter pt-3 pb-safe-bottom data-keyboard-open:pointer-events-none data-keyboard-open:invisible"
-        ref={footerRef}
-      >
+      <ScreenFooter>
         <Button
           busy={isSubmitting}
           busyLabel={isEditing ? t("entry.updating") : t("common.saving")}
@@ -619,7 +613,7 @@ export function RegistrationScreen() {
         >
           {isEditing ? t("entry.update") : t("common.save")}
         </Button>
-      </footer>
+      </ScreenFooter>
 
       <ConfirmationDialog
         cancelLabel={t("common.keepEditing")}

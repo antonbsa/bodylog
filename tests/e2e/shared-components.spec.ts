@@ -238,3 +238,99 @@ test("Revoke on an API token is a destructive text button", async ({
 
   expect((await row.boundingBox())?.height).toBe(text.height + 16)
 })
+
+/** The space a row keeps between its content and its edges, where the dividers are. */
+function rowPadding(row: Locator) {
+  return row.evaluate((el) => {
+    const { borderTopWidth, paddingBottom, paddingTop } = getComputedStyle(el)
+
+    return { borderTopWidth, paddingBottom, paddingTop }
+  })
+}
+
+const FIRST_ROW = {
+  borderTopWidth: "0px",
+  paddingBottom: "8px",
+  paddingTop: "8px",
+}
+const NEXT_ROW = { ...FIRST_ROW, borderTopWidth: "1px" }
+
+test("fields in a card row keep 8px to the divider in Entry and Goal", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: {
+        ...signedInEnglishSession.user,
+        measurementFields: [
+          "bodyFatPercentage",
+          "disposition",
+          "energy",
+          "jointPain",
+          "offProtocol",
+          "sick",
+        ],
+      },
+    }),
+  )
+  await page.route("**/api/goal", (route) =>
+    json(route, { goal: null, minStart: null, startReference: {} }),
+  )
+
+  const rowOf = (text: string) =>
+    page.locator("[data-slot=field-row]").filter({ hasText: text })
+
+  await page.goto("/entry")
+  await expect(rowOf("Weight")).toBeVisible()
+  expect(await rowPadding(rowOf("Weight"))).toEqual(FIRST_ROW)
+
+  for (const name of ["Body fat", "Energy", "Joint pain", "Sick"]) {
+    expect(await rowPadding(rowOf(name)), name).toEqual(NEXT_ROW)
+  }
+
+  await page.goto("/meta")
+  await expect(page.locator("#goal-start-date")).toBeVisible()
+  expect(
+    await rowPadding(
+      page.locator("[data-slot=field-row]", {
+        has: page.locator("#goal-start-date"),
+      }),
+    ),
+  ).toEqual(FIRST_ROW)
+  expect(
+    await rowPadding(
+      page.locator("[data-slot=field-row]", {
+        has: page.locator("#goal-target-waistCm"),
+      }),
+    ),
+  ).toEqual(NEXT_ROW)
+})
+
+for (const path of ["/entry", "/meta"]) {
+  test(`${path} keeps its submit button in the fixed footer and leaves room for it`, async ({
+    page,
+  }) => {
+    await mockSession(page)
+    await page.route("**/api/goal", (route) =>
+      json(route, { goal: null, minStart: null, startReference: {} }),
+    )
+    await page.goto(path)
+
+    const footer = page.getByRole("contentinfo")
+    const button = footer.getByRole("button", { name: "Save" })
+
+    await expect(button).toBeVisible()
+
+    const bar = (await footer.boundingBox())!
+    const box = (await button.boundingBox())!
+
+    expect(bar.y + bar.height).toBe(844)
+    expect(box).toMatchObject({ height: 48, width: 390 - 32, x: 16 })
+    // The 1px border sits above the 12px.
+    expect(box.y - bar.y).toBe(13)
+    await expect(page.locator("main")).toHaveCSS(
+      "padding-bottom",
+      `${bar.height + 16}px`,
+    )
+  })
+}

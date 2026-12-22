@@ -3,11 +3,11 @@ import { Minus } from "@phosphor-icons/react/dist/csr/Minus"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
 import {
-  Field,
   FieldDescription,
   FieldError,
   FieldHeading,
   FieldLabel,
+  FieldRow,
 } from "@/components/ui/field"
 import { inputClass } from "@/components/ui/input"
 import { useLanguage } from "@/hooks/use-language"
@@ -50,7 +50,7 @@ export function NumberField({
   const errorId = `${id}-error`
 
   return (
-    <Field className="gap-0 py-2 not-first:border-t not-first:border-border">
+    <FieldRow>
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
           <FieldLabel htmlFor={id}>{t(config.label)}</FieldLabel>
@@ -126,6 +126,6 @@ export function NumberField({
           </span>
         </div>
       </div>
-    </Field>
+    </FieldRow>
   )
 }
