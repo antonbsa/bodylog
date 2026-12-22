@@ -168,7 +168,7 @@ test("a log whose answer is lost counts as logged when today's water has it", as
   await toast(page).getByRole("button", { name: "Undo" }).click()
 
   await expect(card(page)).toContainText(/(?<!\d)0 of 2,800 ml/)
-  expect(server.logs).toEqual([])
+  await expect.poll(() => server.logs).toEqual([])
 })
 
 test("a failed log still refreshes today's water", async ({ page }) => {
