@@ -6,17 +6,16 @@ import {
   normalizeApiTokenName,
 } from "@domain/api-token"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  FormSheet,
+  FormSheetClose,
+  FormSheetContent,
+  FormSheetForm,
+  FormSheetLayout,
+  FormSheetSubmit,
+} from "@/components/ui/form-sheet"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Button } from "@/components/busy-button"
 import { useLanguage } from "@/hooks/use-language"
 import { useCreateApiToken } from "@/hooks/use-api-tokens"
 import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
@@ -94,93 +93,95 @@ export function CreateApiTokenDialog({
   }
 
   return (
-    <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent aria-describedby={undefined}>
+    <FormSheet onOpenChange={handleOpenChange} open={open}>
+      <FormSheetContent aria-describedby={undefined}>
         {createdToken ? (
           <>
-            <DialogHeader>
-              <DialogTitle>{t("settings.tokens.createdTitle")}</DialogTitle>
+            <FormSheetLayout
+              action={
+                <FormSheetClose primary>
+                  {t("settings.tokens.done")}
+                </FormSheetClose>
+              }
+              className="gap-2"
+              title={t("settings.tokens.createdTitle")}
+            >
               <p className="text-xs text-muted-foreground">
                 {t("settings.tokens.copyNow")}
               </p>
-            </DialogHeader>
-            <div className="flex items-start gap-2">
-              <Textarea
-                aria-label={t("settings.tokens.tokenLabel")}
-                className="field-sizing-content resize-none bg-muted font-mono break-all"
-                onFocus={(event) => event.target.select()}
-                readOnly
-                rows={2}
-                spellCheck={false}
-                value={createdToken}
+              <div className="flex items-start gap-2">
+                <Textarea
+                  aria-label={t("settings.tokens.tokenLabel")}
+                  className="field-sizing-content resize-none bg-muted font-mono break-all"
+                  onFocus={(event) => event.target.select()}
+                  readOnly
+                  rows={2}
+                  spellCheck={false}
+                  value={createdToken}
+                />
+                <CopyButton
+                  copied={isCopyFromIcon && isJustCopied}
+                  label={t("settings.tokens.copyToken")}
+                  onCopy={() => copyToken(createdToken, true)}
+                />
+              </div>
+              {/* Feedback stays inside the sheet: the modal hides the page's toasts from screen readers. */}
+              <CopyStatus
+                copiedText={t("settings.tokens.tokenCopied")}
+                failedText={t("settings.tokens.tokenCopyFailed")}
+                isFading={isFading}
+                status={copyStatus}
               />
-              <CopyButton
-                copied={isCopyFromIcon && isJustCopied}
-                label={t("settings.tokens.copyToken")}
-                onCopy={() => copyToken(createdToken, true)}
-              />
-            </div>
-            {/* Feedback stays inside the dialog: the modal hides the page's toasts from screen readers. */}
-            <CopyStatus
-              copiedText={t("settings.tokens.tokenCopied")}
-              failedText={t("settings.tokens.tokenCopyFailed")}
-              isFading={isFading}
-              status={copyStatus}
-            />
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button">{t("settings.tokens.done")}</Button>
-              </DialogClose>
-            </DialogFooter>
+            </FormSheetLayout>
           </>
         ) : (
-          <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
-            <DialogHeader>
-              <DialogTitle>{t("settings.tokens.newTitle")}</DialogTitle>
-            </DialogHeader>
-            <Field>
-              <FieldLabel htmlFor="token-name">
-                {t("settings.tokens.name")}
-              </FieldLabel>
-              <Input
-                aria-describedby={nameError ? "token-name-error" : undefined}
-                aria-invalid={nameError ? true : undefined}
-                autoComplete="off"
-                disabled={isCreating}
-                id="token-name"
-                maxLength={API_TOKEN_NAME_MAX_LENGTH}
-                onChange={(event) => {
-                  setName(event.target.value)
-                  setError(null)
-                }}
-                placeholder={t("settings.tokens.namePlaceholder")}
-                value={name}
-              />
-              <FieldError
-                id="token-name-error"
-                role={nameError ? "alert" : undefined}
-              >
-                {nameError}
-              </FieldError>
-            </Field>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button disabled={isCreating} type="button" variant="secondary">
+          <FormSheetForm onSubmit={handleSubmit}>
+            <FormSheetLayout
+              action={
+                <FormSheetSubmit
+                  busy={isCreating}
+                  busyLabel={t("settings.tokens.creating")}
+                  disabled={isCreating || isDuplicateName}
+                >
+                  {t("settings.tokens.create")}
+                </FormSheetSubmit>
+              }
+              cancel={
+                <FormSheetClose disabled={isCreating}>
                   {t("common.cancel")}
-                </Button>
-              </DialogClose>
-              <Button
-                busy={isCreating}
-                busyLabel={t("settings.tokens.creating")}
-                disabled={isCreating || isDuplicateName}
-                type="submit"
-              >
-                {t("settings.tokens.create")}
-              </Button>
-            </DialogFooter>
-          </form>
+                </FormSheetClose>
+              }
+              title={t("settings.tokens.newTitle")}
+            >
+              <Field>
+                <FieldLabel htmlFor="token-name">
+                  {t("settings.tokens.name")}
+                </FieldLabel>
+                <Input
+                  aria-describedby={nameError ? "token-name-error" : undefined}
+                  aria-invalid={nameError ? true : undefined}
+                  autoComplete="off"
+                  disabled={isCreating}
+                  id="token-name"
+                  maxLength={API_TOKEN_NAME_MAX_LENGTH}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    setError(null)
+                  }}
+                  placeholder={t("settings.tokens.namePlaceholder")}
+                  value={name}
+                />
+                <FieldError
+                  id="token-name-error"
+                  role={nameError ? "alert" : undefined}
+                >
+                  {nameError}
+                </FieldError>
+              </Field>
+            </FormSheetLayout>
+          </FormSheetForm>
         )}
-      </DialogContent>
-    </Dialog>
+      </FormSheetContent>
+    </FormSheet>
   )
 }

@@ -62,6 +62,14 @@ async function mockTokensApi(page: Page, initial: ApiTokenSummary[] = []) {
 const tokenList = (page: Page) =>
   page.getByRole("list", { name: "Tokens de API" }).getByRole("listitem")
 
+test("the new-token sheet opens with the name focused", async ({ page }) => {
+  await mockTokensApi(page)
+  await page.goto("/settings")
+  await page.getByRole("button", { name: "Criar token" }).click()
+
+  await expect(page.getByRole("dialog").getByLabel("Nome")).toBeFocused()
+})
+
 test("creating a token shows it once, already copied, and the list shows only its last four", async ({
   context,
   page,
