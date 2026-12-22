@@ -44,6 +44,8 @@ Which component to use for each case and which gap goes between which blocks. Re
 - In a card row (Entry, Goal): muted fill and no border.
 - Stacked in a form (form sheets and their dialogs): card fill and a border.
 
+On a touch screen (`pointer: coarse`), focusing a filled `Input` or number field selects its whole value, so typing replaces it and leaving without typing keeps it; a tap on the field already in focus places the caret instead. With a mouse a click only places the caret, and a `Textarea` never selects, since a note is edited rather than replaced.
+
 ## Headers
 
 Entry, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.

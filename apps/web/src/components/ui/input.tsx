@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { useSelectOnTouch } from "@/hooks/use-select-on-touch"
 import { cn } from "@/lib/utils"
 
 /** Shared by every text-like control, so inputs, textareas and the masked number input look the same. */
@@ -8,8 +9,11 @@ export const inputClass =
 
 /** The one text field: 48px tall with 16px text, which also keeps iOS from zooming on focus. */
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const selectOnTouch = useSelectOnTouch()
+
   return (
     <input
+      {...selectOnTouch}
       className={cn("h-control", inputClass, className)}
       data-slot="input"
       type={type}

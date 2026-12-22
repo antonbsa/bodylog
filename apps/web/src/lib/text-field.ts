@@ -25,3 +25,29 @@ export function focusWithoutPan(field: HTMLElement) {
     field.style.transition = transition
   }
 }
+
+/** Selects the whole value once the browser has placed its caret, unless the user has already typed or left. */
+export function selectValue(field: HTMLInputElement) {
+  const { value } = field
+
+  if (value === "" || !isTextField(field)) {
+    return
+  }
+
+  setTimeout(async () => {
+    // iOS draws a selection where the field is at that moment and doesn't move it with a sliding sheet.
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect && effect.target?.contains(field),
+        )
+        .map((animation) => animation.finished),
+    )
+
+    if (document.activeElement === field && field.value === value) {
+      field.setSelectionRange(0, value.length)
+    }
+  }, 0)
+}

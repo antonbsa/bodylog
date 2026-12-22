@@ -459,6 +459,34 @@ test("masks typing, deleting and pasting in numeric fields", async ({
   await expect(sleep).toHaveValue("24.0")
 })
 
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test("tapping a filled measurement or its label selects the value to replace", async ({
+    page,
+  }) => {
+    await mockApi(page, { records: [existingMeasurement] })
+    await openEntry(page, EXISTING_DATE)
+
+    const weight = field(page, "Weight")
+    const value = await weight.inputValue()
+    const selected = () =>
+      weight.evaluate((el: HTMLInputElement) =>
+        el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0),
+      )
+
+    await weight.tap()
+    await expect.poll(selected).toBe(value)
+    await page.getByLabel("Notes").tap()
+    await expect(weight).toHaveValue(value)
+
+    await page.locator('label[for="field-weightKg"]').tap()
+    await expect.poll(selected).toBe(value)
+    await page.keyboard.type("731")
+    await expect(weight).toHaveValue("73.1")
+  })
+})
+
 test("an account in lb and in enters a measurement in them and reads it back unchanged", async ({
   page,
 }) => {

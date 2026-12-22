@@ -12,7 +12,7 @@ import {
 
 function type(text: string, maxDigits = 4, start = ""): string {
   return [...text].reduce(
-    (digits, character) => appendDigit(digits, character, maxDigits),
+    (digits, character) => appendDigit(digits, character, maxDigits, false),
     start,
   )
 }
@@ -42,6 +42,11 @@ describe("numeric mask", () => {
 
   it("ignores non-digit characters", () => {
     expect(type("7a,2")).toBe("72")
+  })
+
+  it("replaces the value when a digit is typed over a selection", () => {
+    expect(appendDigit("7245", "8", 4, true)).toBe("8")
+    expect(appendDigit("724", "a", 4, true)).toBe("724")
   })
 
   it("deletes the last digit, or clears over a selection", () => {
