@@ -26,6 +26,7 @@ import { ScreenHeader } from "@/components/screen-header"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { LoadingText } from "@/components/loading-text"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { FlagField } from "@/routes/registration/components/flag-field"
@@ -347,14 +348,11 @@ export function RegistrationScreen() {
         <form id="registration-form" noValidate onSubmit={handleSubmit}>
           <fieldset className="min-w-0" disabled={isBusy}>
             {loadError ? (
-              <div className="flex min-h-8 items-center gap-3 pt-4">
-                <p className="text-sm text-destructive" role="alert">
-                  {loadError}
-                </p>
-                <Button onClick={reload} type="button" variant="secondary">
-                  {t("common.retry")}
-                </Button>
-              </div>
+              <LoadError
+                className="pt-4"
+                message={loadError}
+                onRetry={reload}
+              />
             ) : null}
 
             {data?.mayAlreadyExist ? (

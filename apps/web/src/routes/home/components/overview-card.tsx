@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { Skeleton } from "@/components/skeleton"
 import { useGoal } from "@/hooks/use-goal"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
@@ -285,15 +286,11 @@ export function OverviewCard({ today }: { today: string }) {
           unit={units.weight}
         />
         {failed ? (
-          <div
-            className="grid justify-items-start gap-3 border-t border-border pt-3 text-base"
-            role="alert"
-          >
-            <p>{formatApiErrorMessage(language, failure)}</p>
-            <Button onClick={reload} type="button" variant="secondary">
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError
+            className="border-t border-border pt-3"
+            message={formatApiErrorMessage(language, failure)}
+            onRetry={reload}
+          />
         ) : overview === null ? (
           <div className="flex h-tap items-center border-t border-border">
             <Skeleton className="h-4 w-1/3" />

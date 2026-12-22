@@ -27,6 +27,7 @@ import type {
   GoalType,
 } from "@contracts/goals"
 import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { LoadingText } from "@/components/loading-text"
 import { useGoal, useGoalAtStart, useSaveGoal } from "@/hooks/use-goal"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
@@ -111,18 +112,10 @@ export function GoalScreen() {
       title={t("settings.goal.section")}
     >
       {goalQuery.isError ? (
-        <div className="flex items-center gap-3">
-          <p className="text-sm text-destructive" role="alert">
-            {formatApiErrorMessage(language, goalQuery.error)}
-          </p>
-          <Button
-            onClick={() => goalQuery.refetch()}
-            type="button"
-            variant="secondary"
-          >
-            {t("common.retry")}
-          </Button>
-        </div>
+        <LoadError
+          message={formatApiErrorMessage(language, goalQuery.error)}
+          onRetry={() => goalQuery.refetch()}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">
           <LoadingText>{t("common.loading")}</LoadingText>

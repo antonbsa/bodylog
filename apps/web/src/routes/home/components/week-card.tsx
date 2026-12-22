@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/busy-button"
+import { LoadError } from "@/components/load-error"
 import { PendingSyncNote } from "@/components/pending-sync-note"
 import { Skeleton } from "@/components/skeleton"
 import { useOutboxEntries } from "@/hooks/use-outbox"
@@ -242,15 +242,11 @@ export function WeekCard({
         {hasPendingChange ? <PendingSyncNote className="mb-2" /> : null}
 
         {state.status === "error" ? (
-          <div
-            className="grid min-h-week-rows content-start justify-items-start gap-3 border-t border-border pt-3 text-base"
-            role="alert"
-          >
-            <p>{state.message}</p>
-            <Button onClick={onRetry} type="button" variant="secondary">
-              {t("common.retry")}
-            </Button>
-          </div>
+          <LoadError
+            className="min-h-week-rows content-start border-t border-border pt-3"
+            message={state.message}
+            onRetry={onRetry}
+          />
         ) : (
           <WeekRows dashboard={ready} />
         )}
