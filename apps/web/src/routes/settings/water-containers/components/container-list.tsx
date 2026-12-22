@@ -1,10 +1,7 @@
-import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-
 import { useLanguage } from "@/hooks/use-language"
 import { formatDisplayNumber } from "@/lib/number-format"
-import { cn } from "@/lib/utils"
 import { sortByCapacity } from "@/lib/water-containers"
-import { settingsRowClass } from "@/routes/settings/components/settings-row"
+import { SettingsRow } from "@/routes/settings/components/settings-row"
 import type { WaterContainer } from "@contracts/water"
 import { WATER_CONTAINERS_MAX } from "@domain/water"
 
@@ -25,29 +22,25 @@ export function ContainerList({
   return (
     <>
       {sortByCapacity(containers).map((container) => (
-        <button
-          className={settingsRowClass}
+        <SettingsRow
+          caret
           disabled={disabled}
           key={container.id}
+          // Grows into the free space, so a long name truncates instead of squeezing the capacity.
+          label={
+            <span className="min-w-0 flex-1 truncate">{container.name}</span>
+          }
           onClick={() => onEdit(container)}
-          type="button"
-        >
-          <span className="min-w-0 truncate">{container.name}</span>
-          <span className="flex flex-none items-center gap-1 text-muted-foreground tabular-nums">
-            {formatDisplayNumber(language, container.capacityMl)} ml
-            <CaretRight aria-hidden size={20} weight="bold" />
-          </span>
-        </button>
+          value={`${formatDisplayNumber(language, container.capacityMl)} ml`}
+        />
       ))}
       {containers.length < WATER_CONTAINERS_MAX ? (
-        <button
-          className={cn(settingsRowClass, "text-primary")}
+        <SettingsRow
           disabled={disabled}
+          label={t("settings.water.containerAdd")}
           onClick={onAdd}
-          type="button"
-        >
-          {t("settings.water.containerAdd")}
-        </button>
+          tone="primary"
+        />
       ) : null}
     </>
   )

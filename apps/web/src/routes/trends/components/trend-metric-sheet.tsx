@@ -98,6 +98,7 @@ export function TrendMetricSheet({
   return (
     <Sheet onOpenChange={setOpen} open={open}>
       <SheetTrigger asChild>
+        {/* eslint-disable-next-line no-restricted-syntax -- a sheet trigger that looks like a select, not a button */}
         <button
           aria-haspopup="dialog"
           aria-label={t("trends.sheet.current", { metric: currentLabel })}

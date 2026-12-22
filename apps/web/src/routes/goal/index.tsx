@@ -564,6 +564,7 @@ function DateField({
           range={range}
           today={today}
           trigger={
+            // eslint-disable-next-line no-restricted-syntax -- Goal's date field is a form value in a card row, not an action
             <button
               aria-describedby={
                 [hint && `${id}-hint`, error && `${id}-error`]

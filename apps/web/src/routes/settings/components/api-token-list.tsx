@@ -1,7 +1,5 @@
 import { useState } from "react"
 
-import { cn } from "@/lib/utils"
-
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import type { ApiTokenSummary } from "@contracts/api-tokens"
@@ -14,7 +12,7 @@ import { useToast } from "@/hooks/use-toast"
 import { formatApiTokenDetails } from "@/routes/settings/lib/api-token-details"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateApiTokenDialog } from "@/routes/settings/components/create-api-token-dialog"
-import { settingsRowClass } from "@/routes/settings/components/settings-row"
+import { SettingsRow } from "@/routes/settings/components/settings-row"
 
 /** Rows of the AI agents card where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {
@@ -99,14 +97,12 @@ export function ApiTokenList() {
             {t("settings.tokens.limit", { max: MAX_API_TOKENS_PER_USER })}
           </p>
         ) : (
-          <button
-            className={cn(settingsRowClass, "text-primary")}
+          <SettingsRow
             disabled={!online}
+            label={t("settings.tokens.create")}
             onClick={() => setIsCreateOpen(true)}
-            type="button"
-          >
-            {t("settings.tokens.create")}
-          </button>
+            tone="primary"
+          />
         ))}
 
       <CreateApiTokenDialog

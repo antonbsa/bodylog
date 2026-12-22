@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { Label } from "@/components/ui/label"
@@ -15,6 +14,7 @@ import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { ReminderTimeDialog } from "@/routes/settings/components/reminder-time-dialog"
 import {
+  SettingsRow,
   SettingsRowText,
   SettingsSection,
   settingsRowClass,
@@ -121,21 +121,14 @@ export function ReminderSection() {
         {isOn !== null && (
           <Collapsible open={showsTime}>
             <CollapsibleContent>
-              <button
-                className={cn(settingsRowClass, "border-t border-border")}
+              <SettingsRow
+                caret
+                className="border-t border-border"
+                label={t("settings.reminder.time")}
+                note={t("settings.reminder.timeZone", { timeZone })}
                 onClick={openTimeDialog}
-                type="button"
-              >
-                <SettingsRowText
-                  note={t("settings.reminder.timeZone", { timeZone })}
-                >
-                  {t("settings.reminder.time")}
-                </SettingsRowText>
-                <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-                  {time}
-                  <CaretRight aria-hidden size={20} weight="bold" />
-                </span>
-              </button>
+                value={time}
+              />
             </CollapsibleContent>
           </Collapsible>
         )}
