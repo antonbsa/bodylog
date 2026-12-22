@@ -9,8 +9,8 @@ export type WaterSyncGateway = {
 }
 
 export type WaterSyncHooks = {
-  /** The server now has the drink, or no longer has it. */
-  onSent?: (entry: WaterQueueEntry) => void
+  /** The server now has the drink, or no longer has it; awaited while the entry is still queued. */
+  onSent?: (entry: WaterQueueEntry) => Promise<void> | void
 }
 
 /** Null when the server took the entry. */
@@ -86,23 +86,21 @@ export function createWaterSync(queue: WaterQueue, gateway: WaterSyncGateway) {
             return outcome
           }
 
-          // Replaced while in flight: the Undo stays queued and gets its own try.
-          const isCurrent = queue.get(id) === entry
-
+          // An entry replaced while in flight is an Undo: it stays queued and gets its own try.
           if (verdict) {
-            if (isCurrent) {
+            if (queue.get(id) === entry) {
               await queue.markFailed(id, verdict.errorCode)
             }
 
             continue
           }
 
-          if (isCurrent) {
+          sent += 1
+          await hooks.onSent?.(entry)
+
+          if (queue.get(id) === entry) {
             await queue.discard(id)
           }
-
-          sent += 1
-          hooks.onSent?.(entry)
         }
       } while (passAgain)
 

@@ -24,15 +24,15 @@ The service worker precaches the app shell from a build-generated, hashed manife
 
 ## Failure Modes
 
-| Failure                                        | What handles it                                                                                                              |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| The API is unreachable                         | Screens keep showing the last-known data; measurement and Water writes are queued and sent when the app is open and online   |
-| A write is refused (4xx) or conflicts          | The change moves to a failed state with the user's values kept, to re-apply or discard; a network error or 5xx stays pending |
-| Cold open offline with no stored user          | A "No connection" screen with a retry, not sign-in                                                                           |
-| A refetch lands while the user is editing      | The form resets from fresh data only while it has no edits                                                                   |
-| A session expires mid-use                      | The next request answers 401 and the app shows the login screen, which counts the queued changes that sync after sign-in     |
-| A new deploy changes the API under an open app | The app reloads itself once no form sheet is open, Entry has no unsaved edits and no sync is running                         |
-| Push is unsupported or denied                  | The reminder switches are disabled or off with a line explaining why; logging is unaffected                                  |
+| Failure                                        | What handles it                                                                                                                                                      |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The API is unreachable                         | Screens keep showing the last-known data; measurement and Water writes are queued and sent when the app is open and online                                           |
+| A write is refused (4xx) or conflicts          | The change moves to a failed state: a measurement keeps the user's values to re-apply or discard, a Water log can be discarded; a network error or 5xx stays pending |
+| Cold open offline with no stored user          | A "No connection" screen with a retry, not sign-in                                                                                                                   |
+| A refetch lands while the user is editing      | The form resets from fresh data only while it has no edits                                                                                                           |
+| A session expires mid-use                      | The next request answers 401 and the app shows the login screen, which counts the queued changes that sync after sign-in                                             |
+| A new deploy changes the API under an open app | The app reloads itself once no form sheet is open, Entry has no unsaved edits and no sync is running                                                                 |
+| Push is unsupported or denied                  | The reminder switches are disabled or off with a line explaining why; logging is unaffected                                                                          |
 
 ## Known Limits
 

@@ -131,3 +131,19 @@ describe("water sync", () => {
     expect(queue.lastSync?.sent).toBe(1)
   })
 })
+
+describe("water sync hand-over", () => {
+  it("reports a sent entry while it is still queued, so the total never dips", async () => {
+    let queuedWhenReported = false
+
+    await queue.queuePut("u1", log("a"), { attempted: false })
+    await sync("u1", {
+      onSent: async () => {
+        queuedWhenReported = queue.get("a") !== undefined
+      },
+    })
+
+    expect(queuedWhenReported).toBe(true)
+    expect(ids()).toEqual([])
+  })
+})

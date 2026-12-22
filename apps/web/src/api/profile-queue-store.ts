@@ -26,7 +26,11 @@ export const profileQueue = new ProfileQueue({
 /** Resolves once the stored patch is in memory; reads and writes wait for it so they never run on an empty queue. */
 export const profileQueueLoaded = profileQueue.load().catch(() => undefined)
 
-const WATER_FIELDS = ["waterEnabled", "waterTargetMl", "waterStopTime"]
+const WATER_FIELDS = [
+  "waterEnabled",
+  "waterTargetMl",
+  "waterStopTime",
+] satisfies (keyof UpdateProfileRequest)[]
 
 let inFlight: Promise<void> | null = null
 

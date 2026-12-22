@@ -1,12 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { clear, createStore, del, entries, set } from "idb-keyval"
 
+import { ApiError } from "@errors"
 import type { SessionUser } from "@contracts/auth"
 import type { WaterTodayResponse } from "@contracts/water"
 import { isConfirmedSessionUser } from "@/api/auth"
 import { isNetworkError } from "@/api/client"
 import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { deleteWaterLog, putWaterLog } from "@/api/water"
+import { getTodayIsoDate } from "@/lib/date-format"
 import {
   WaterQueue,
   type DeviceWaterLog,
@@ -34,30 +36,39 @@ const sync = createWaterSync(waterQueue, {
 })
 
 /** Shows a change the server has taken before today's water is fetched again. */
-function patchToday(
+async function patchToday(
   queryClient: QueryClient,
   log: DeviceWaterLog,
   op: "delete" | "put",
 ) {
-  queryClient.setQueryData<WaterTodayResponse>(
-    queryKeys.waterToday(log.date),
-    (today) => {
-      if (!today) {
-        return today
-      }
+  const queryKey = queryKeys.waterToday(log.date)
 
-      const others = today.logs.filter((item) => item.id !== log.id)
-      const { amountMl, date, id, loggedAt } = log
-      const logs =
-        op === "put" ? [...others, { amountMl, date, id, loggedAt }] : others
+  // A fetch in flight may have read before the change, and would answer over it.
+  await queryClient.cancelQueries({ queryKey })
 
-      return {
-        ...today,
-        logs,
-        totalMl: logs.reduce((total, item) => total + item.amountMl, 0),
-      }
-    },
-  )
+  queryClient.setQueryData<WaterTodayResponse>(queryKey, (cached) => {
+    // Without this a drink logged on a date never loaded would leave the card until the next fetch.
+    const today =
+      cached ??
+      (op === "put" && log.date === getTodayIsoDate()
+        ? { date: log.date, logs: [], totalMl: 0 }
+        : undefined)
+
+    if (!today) {
+      return today
+    }
+
+    const others = today.logs.filter((item) => item.id !== log.id)
+    const { amountMl, date, id, loggedAt } = log
+    const logs =
+      op === "put" ? [...others, { amountMl, date, id, loggedAt }] : others
+
+    return {
+      ...today,
+      logs,
+      totalMl: logs.reduce((total, item) => total + item.amountMl, 0),
+    }
+  })
 }
 
 const refreshToday = (queryClient: QueryClient) =>
@@ -77,9 +88,9 @@ export async function syncWaterQueue(queryClient: QueryClient, userId: string) {
 
   let sent = false
   const outcome = await sync(userId, {
-    onSent: (entry) => {
+    onSent: async (entry) => {
       sent = true
-      patchToday(queryClient, entry, entry.op)
+      await patchToday(queryClient, entry, entry.op)
     },
   })
 
@@ -152,7 +163,7 @@ export async function writeWaterLog(
     return
   }
 
-  patchToday(queryClient, log, "put")
+  await patchToday(queryClient, log, "put")
   await refreshToday(queryClient)
 }
 
@@ -175,15 +186,18 @@ export async function undoWaterLog(
   try {
     await deleteWaterLog(log.id)
   } catch (error) {
-    if (!isNetworkError(error)) {
-      throw error
+    if (isNetworkError(error)) {
+      await waterQueue.undo(userId, log)
+
+      return
     }
 
-    await waterQueue.undo(userId, log)
-
-    return
+    // A log that is already gone is undone.
+    if (!(error instanceof ApiError && error.statusCode === 404)) {
+      throw error
+    }
   }
 
-  patchToday(queryClient, log, "delete")
+  await patchToday(queryClient, log, "delete")
   await refreshToday(queryClient)
 }

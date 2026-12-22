@@ -427,3 +427,37 @@ test("a cold open in a new time zone ends on that zone's water and dashboard", a
   // One load on mount, another once the zone is stored.
   await expect.poll(() => dashboardLoads).toBeGreaterThan(1)
 })
+
+test("a drink synced while today's water is still loading stays on the card", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 5, 12, 14) })
+  const server = await mockApi(page)
+
+  await openOnline(page)
+  await goOffline(page, server)
+  // A date the device never loaded, so its first fetch races the sync.
+  await page.clock.setSystemTime(new Date(2026, 5, 13, 14))
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+  await addBottle(page)
+  await expect(card(page)).toContainText(total("500"))
+
+  let fetches = 0
+
+  await page.route("**/api/water/today", async (route) => {
+    fetches += 1
+
+    if (fetches > 1) {
+      return route.fallback()
+    }
+
+    // Read before the drink arrives, answered after it did.
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await json(route, { date: "2026-06-13", logs: [], totalMl: 0 })
+  })
+  await reconnect(page, server)
+  await expect.poll(() => server.logs.length).toBe(1)
+  await page.waitForTimeout(1500)
+
+  await expect(card(page)).toContainText(total("500"))
+})

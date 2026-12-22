@@ -486,3 +486,32 @@ test("the loading card shows a placeholder for each line and keeps the loaded ca
 
   expect(loading?.height).toBe(loaded?.height)
 })
+
+test("Undo of a drink already removed elsewhere counts as done", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+
+  await page.goto("/")
+  await page.getByRole("button", { name: "Add Bottle, 500 ml" }).click()
+  await expect(toast(page)).toContainText("Logged 500 ml")
+
+  server.logs = []
+  await page.route("**/api/water/logs/*", (route) =>
+    json(
+      route,
+      {
+        action: "",
+        code: "WATER_LOG_NOT_FOUND",
+        message: "",
+        name: "NotFoundError",
+        statusCode: 404,
+      },
+      404,
+    ),
+  )
+  await toast(page).getByRole("button", { name: "Undo" }).click()
+
+  await expect(card(page)).toContainText(/(?<!\d)0 of 2,800 ml/)
+  await expect(page.getByText("Water log not found.")).toHaveCount(0)
+})
