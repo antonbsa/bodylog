@@ -232,7 +232,7 @@ test("an adjustment that fails after leaving Home shows its error", async ({
     release = resolve
   })
   // Tabs replace each other in the history, so Home needs a deeper screen behind it for the browser's Back.
-  await page.goto("/settings")
+  await page.goto("/settings/water")
   await page.getByRole("link", { name: /^Containers/ }).click()
   await page.getByRole("link", { name: "Home" }).click()
   await openAdjust(page)
@@ -256,6 +256,7 @@ test("a failed Undo shows its error after leaving Home", async ({ page }) => {
   await page.getByRole("button", { name: "Add Bottle, 500 ml" }).click()
   await expect(toast(page)).toContainText("Logged 500 ml")
   await page.getByRole("link", { name: "Settings" }).click()
+  await page.getByRole("link", { name: /^Water/ }).click()
   await expect(page.getByRole("switch", { name: "Track water" })).toBeVisible()
 
   server.failWrites = true
@@ -335,6 +336,7 @@ test("with Water off Home has no card, and turning it on in Settings shows its r
   await expect(card(page)).toHaveCount(0)
 
   await page.getByRole("link", { name: "Settings" }).click()
+  await page.getByRole("link", { name: /^Water/ }).click()
 
   const target = page.getByRole("button", { name: /^Daily target/ })
 
@@ -352,7 +354,7 @@ test("with Water off Home has no card, and turning it on in Settings shows its r
 
 test("Suggest fills the target without saving it", async ({ page }) => {
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/water")
   await page.getByRole("button", { name: /^Daily target/ }).click()
 
   const form = page.getByRole("dialog", { name: "Daily target" })
@@ -373,7 +375,7 @@ test("a refused stop time shows the reason next to the field", async ({
   await page.route("**/api/me", (route) =>
     refuse(route, "INVALID_WATER_WINDOW"),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/water")
   await page.getByRole("button", { name: /^Stop drinking at/ }).click()
 
   const form = page.getByRole("dialog", { name: "Stop drinking at" })
@@ -382,7 +384,7 @@ test("a refused stop time shows the reason next to the field", async ({
   await form.getByRole("button", { name: "Save" }).click()
 
   await expect(form.getByRole("alert")).toContainText(
-    "The stop time must be after the reminder time.",
+    "The stop time must be after the weigh-in time.",
   )
 })
 

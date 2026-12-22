@@ -22,7 +22,7 @@ _Avoid_: API key, access token, session token
 
 ## Reminders
 
-**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`) belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
+**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`), labeled "Weigh-in time" in the app, belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
 
 _Avoid_: alert, notification (for this feature in general), alarm
 
@@ -64,7 +64,7 @@ _Avoid_: goal summary, goal state
 
 _Avoid_: registration screen
 
-**Settings**: The tab at `/settings` (and `/settings/fields` and `/settings/water/containers`) for theme, language, reminder, visible fields, water, CSV export and import, AI agents and logout. Labeled "Ajustes" in pt-BR.
+**Settings**: The tab at `/settings`, an index whose rows open the goal page and the subscreens under `/settings/` (water, reminders, visible fields, preferences, CSV import and export, AI agents), plus logout. Labeled "Ajustes" in pt-BR.
 
 ## Water
 

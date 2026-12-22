@@ -32,8 +32,14 @@ import type {
 import { Button } from "@/components/busy-button"
 import { LoadError } from "@/components/load-error"
 import { LoadingText } from "@/components/loading-text"
-import { useGoal, useGoalAtStart, useSaveGoal } from "@/hooks/use-goal"
+import {
+  useEndGoal,
+  useGoal,
+  useGoalAtStart,
+  useSaveGoal,
+} from "@/hooks/use-goal"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
+import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
@@ -157,6 +163,9 @@ function GoalEditor({
   )
   const saveMutation = useSaveGoal()
   const isSaving = saveMutation.isPending
+  const online = useOnlineStatus()
+  const endMutation = useEndGoal()
+  const isEnding = endMutation.isPending
   const { isLoading: isLoadingReference, startReference } =
     resolveStartReference({
       atStart: {
@@ -170,6 +179,7 @@ function GoalEditor({
     })
   const [showErrors, setShowErrors] = useState(false)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
+  const [isEndOpen, setIsEndOpen] = useState(false)
   const currentWeightKg = startReference?.weightKg ?? null
   const result = validateGoalForm(
     state,
@@ -217,6 +227,19 @@ function GoalEditor({
         toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
         toast.showSuccess(t("goal.saved"))
+        leave()
+      },
+    })
+  }
+
+  function handleConfirmEnd() {
+    endMutation.mutate(undefined, {
+      onError: (error) => {
+        setIsEndOpen(false)
+        toast.showError(formatApiErrorMessage(language, error))
+      },
+      onSuccess: () => {
+        toast.showSuccess(t("settings.goal.ended"))
         leave()
       },
     })
@@ -440,6 +463,19 @@ function GoalEditor({
               />
             ))}
           </Card>
+
+          {goal ? (
+            <div className="mt-4 flex justify-center">
+              <Button
+                disabled={!online}
+                onClick={() => setIsEndOpen(true)}
+                type="button"
+                variant="plain-danger"
+              >
+                {t("settings.goal.end")}
+              </Button>
+            </div>
+          ) : null}
         </fieldset>
       </form>
 
@@ -454,6 +490,17 @@ function GoalEditor({
         onOpenChange={setIsDiscardOpen}
         open={isDiscardOpen}
         title={t("common.discardTitle")}
+      />
+      <ConfirmationDialog
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("settings.goal.endConfirm")}
+        confirmingLabel={t("settings.goal.ending")}
+        description={t("settings.goal.endDescription")}
+        isConfirming={isEnding}
+        onConfirm={handleConfirmEnd}
+        onOpenChange={(open) => !isEnding && setIsEndOpen(open)}
+        open={isEndOpen}
+        title={t("settings.goal.endTitle")}
       />
     </GoalPage>
   )

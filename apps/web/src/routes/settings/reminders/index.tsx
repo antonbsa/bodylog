@@ -1,27 +1,29 @@
 import { useState } from "react"
 
+import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
+import { PageTitle } from "@/components/page-title"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useUpdateProfile } from "@/hooks/use-session-user"
 import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
-import { ReminderTimeDialog } from "@/routes/settings/components/reminder-time-dialog"
+import { BackLink } from "@/routes/settings/components/back-link"
+import { ReminderTimeDialog } from "@/routes/settings/reminders/components/reminder-time-dialog"
 import {
   SettingsRow,
   SettingsRowText,
-  SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
-/** Settings group for the reminders: a per-device switch for each and the account's reminder time. */
-export function ReminderSection() {
+/** Settings subscreen for the reminders: a per-device switch for each and the account's reminder time. */
+export function RemindersScreen() {
   const toast = useToast()
   const { language, t } = useLanguage()
   const { isBusy, isDenied, isOn, isSupported, toggle, user } =
@@ -32,7 +34,9 @@ export function ReminderSection() {
   const isSavingTime = saveTime.isPending
   const waterEnabled = user?.waterEnabled === true
   // The reminder time also starts the Water window, so it stays editable with only the water reminder on.
-  const showsTime = isOn?.daily === true || (isOn?.water && waterEnabled)
+  const waterReminds = isOn?.water === true && waterEnabled
+  const showsTime = isOn?.daily === true || waterReminds
+  const timeNote = !waterReminds ? "daily" : isOn.daily ? "both" : "water"
   const time = user?.reminderTime ?? DEFAULT_REMINDER_TIME
   const switchDisabled = !online || !isSupported || isBusy || user === null
   const timeZone =
@@ -63,11 +67,9 @@ export function ReminderSection() {
 
   return (
     <>
-      <SettingsSection
-        className="divide-y-0"
-        id="reminder-title"
-        title={t("settings.reminder.section")}
-      >
+      <BackLink />
+      <PageTitle>{t("settings.reminder.section")}</PageTitle>
+      <Card aria-label={t("settings.reminder.section")} role="region">
         <Label
           className={cn(settingsRowClass, "cursor-pointer font-normal")}
           htmlFor="reminder-switch"
@@ -125,14 +127,14 @@ export function ReminderSection() {
                 caret
                 className="border-t border-border"
                 label={t("settings.reminder.time")}
-                note={t("settings.reminder.timeZone", { timeZone })}
+                note={t(`settings.reminder.timeNote.${timeNote}`)}
                 onClick={openTimeDialog}
                 value={time}
               />
             </CollapsibleContent>
           </Collapsible>
         )}
-      </SettingsSection>
+      </Card>
       <ReminderTimeDialog
         error={
           saveTime.isError

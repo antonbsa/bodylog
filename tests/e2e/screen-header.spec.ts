@@ -71,7 +71,7 @@ function titleLook(title: Locator) {
 test("Entry, Goal and a form sheet share one header", async ({ page }) => {
   await mockApi(page)
 
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   await page.getByRole("button", { name: /^Height/ }).click()
 
   const sheet = page.getByRole("dialog", { name: "Height" })

@@ -59,29 +59,29 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 
 ### Set a Weight Goal
 
-- In Settings the user opens the "Goal" section and picks Lose, Gain or Maintain with a target weight, optionally with a deadline or weekly pace, and optional targets for body fat, muscle and waist.
-- The goal starts today unless the user picks an earlier start, and "End goal" ends it while keeping its history ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
+- In Settings the user opens "Goal" and picks Lose, Gain or Maintain with a target weight, optionally with a deadline or weekly pace, and optional targets for body fat, muscle and waist.
+- The goal starts today unless the user picks an earlier start, and "End goal", at the end of the same page, ends it while keeping its history ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 
 ### Receive the Daily Reminder
 
-- The user turns on "Remind me to log" in Settings on a device, which asks for notification permission, and picks a time; the first time it is 07:00.
+- The user turns on "Remind me to log" under Settings > Reminders on a device, which asks for notification permission, and picks a time; the first time it is 07:00.
 - At that time, a device whose account has no measurement for the day gets a notification and an app-icon badge; tapping it opens Entry on today. Logging the day, from any device, clears both.
 
 ### Track Water Today
 
-1. The user turns on "Water" in Settings; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
+1. The user turns on "Track water" under Settings > Water; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
 2. Home shows a water card first, with today's total, the target and whether the user is on pace or behind, and by how much in ml.
 3. Each time the user drinks, they tap the container they used; a message after each log offers "Undo". The pencil adds any amount to today's total or removes some of it.
 4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
 ### Import and Export CSV
 
-- To export, the user taps "Export CSV" in Settings and downloads every record as a manual backup.
-- To import, the user optionally copies the agent instructions from Settings to an agent that converts the spreadsheet into the documented CSV, then picks the file under "Import CSV". The app shows a preview with new, updated and invalid rows, and writes only after the user confirms.
+- To export, the user taps "Export CSV" under Settings > Import and export and downloads every record as a manual backup.
+- To import, the user optionally copies the agent instructions from the same screen to an agent that converts the spreadsheet into the documented CSV, then picks the file under "Import CSV". The app shows a preview with new, updated and invalid rows, and writes only after the user confirms.
 
 ### Connect an AI Agent
 
-- In the "AI agents" group of Settings the user creates a named personal API token, shown once and copied to the clipboard.
+- Under Settings > AI agents the user creates a named personal API token, shown once and copied to the clipboard.
 - An agent or script that presents the token reads the user's measurements, goals and daily water totals, read-only, through the collector endpoints or the MCP server; "How to connect" gives the steps for a Claude.ai connector and for Claude Code.
 - The user revokes a token after a confirmation.
 
@@ -97,7 +97,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Energy, alcohol, the off-protocol flag and the sick flag are off by default and appear only after the account turns them on. A flagged measurement still counts in every average, trend and comparison ([ADR 0053](decisions/0053-body-state-measurement-fields.md)).
 - Joint pain is an optional field, off by default. The user picks the joints that hurt that day and gives each a level; a picked joint left without a level is not recorded ([ADR 0058](decisions/0058-joint-pain-per-joint.md)).
 - A value outside the [limits](reference/measurements.md#fields) is rejected before saving, in the form and in the API.
-- BMI uses the height set in Settings; while it is unset, BMI shows "—" and Settings says the height is missing. Body fat and muscle in kg appear in Entry and Trends, and the derived values are not listed in History.
+- BMI uses the height set in Settings; while it is unset, BMI shows "—" and Settings asks for it on the "Preferences" row. Body fat and muscle in kg appear in Entry and Trends, and the derived values are not listed in History.
 - Weight and lengths display in the account's units, kg or lb and cm or in, and numbers and dates follow the interface language ([ADR 0056](decisions/0056-english-base-language-with-pt-br-and-es-translations.md), [ADR 0057](decisions/0057-per-account-weight-and-length-units.md)).
 
 ### Weeks and Comparison

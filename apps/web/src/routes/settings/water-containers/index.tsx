@@ -53,7 +53,7 @@ export function WaterContainersScreen() {
     isSaving || makeDefault.isPending || deleteContainer.isPending || !online
 
   if (user !== null && !user.waterEnabled) {
-    return <Navigate replace to="/settings" />
+    return <Navigate replace to="/settings/water" />
   }
 
   function openEditor(container: WaterContainer | null) {
@@ -92,7 +92,7 @@ export function WaterContainersScreen() {
 
   return (
     <>
-      <BackLink label={t("settings.water.back")} />
+      <BackLink to="/settings/water" />
       <PageTitle>{t("settings.water.containers")}</PageTitle>
       <Card className="mt-2">
         <ChoiceRow

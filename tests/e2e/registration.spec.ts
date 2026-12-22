@@ -2126,7 +2126,7 @@ for (const { language, option, entry, privacy } of [
   }) => {
     await mockApi(page)
     await page.route("**/api/tokens", (route) => json(route, { items: [] }))
-    await page.goto("/settings")
+    await page.goto("/settings/preferences")
     await page
       .getByRole("region", { name: "Language & units" })
       .getByRole("button", { name: /Language/ })

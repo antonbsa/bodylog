@@ -9,9 +9,9 @@ import { Button } from "@/components/busy-button"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
-import { formatApiTokenDetails } from "@/routes/settings/lib/api-token-details"
+import { formatApiTokenDetails } from "@/routes/settings/ai-agents/lib/api-token-details"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
-import { CreateApiTokenDialog } from "@/routes/settings/components/create-api-token-dialog"
+import { CreateApiTokenDialog } from "@/routes/settings/ai-agents/components/create-api-token-dialog"
 import { SettingsRow } from "@/routes/settings/components/settings-row"
 
 /** Rows of the AI agents card where the user lists, creates and revokes personal API tokens. */

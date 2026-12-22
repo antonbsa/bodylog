@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { translate, type Translate } from "../../apps/web/src/lib/language"
-import { formatApiTokenDetails } from "../../apps/web/src/routes/settings/lib/api-token-details"
+import { formatApiTokenDetails } from "../../apps/web/src/routes/settings/ai-agents/lib/api-token-details"
 
 const t: Translate = (key, params) => translate("pt-BR", key, params)
 

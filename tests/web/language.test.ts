@@ -57,6 +57,8 @@ describe("Spanish catalog", () => {
     "settings.csvFormat.requiredWeight",
     "settings.import.result",
     "settings.import.resultWithSkipped",
+    "settings.tokens.count_one",
+    "settings.tokens.count_other",
     "settings.tokens.tokenLabel",
     "week.day.sat",
     "overview.target.reach",

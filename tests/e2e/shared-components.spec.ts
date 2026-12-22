@@ -96,7 +96,7 @@ test("every list in a sheet shares one option row", async ({ page }) => {
   await expect(water).toBeVisible()
   expect(await rowLook(water)).toEqual(OPTION_ROW)
 
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   await page.getByRole("button", { name: /^Language/ }).click()
   const choice = page.getByRole("dialog").getByRole("radio").first()
   await expect(choice).toBeVisible()
@@ -161,7 +161,7 @@ async function iconSize(button: Locator) {
 
 test("icon buttons are 44px with a 20px icon", async ({ page }) => {
   await mockSession(page)
-  await page.goto("/settings")
+  await page.goto("/settings/data")
 
   const info = page.getByRole("button", { name: "CSV format" })
 
@@ -227,7 +227,7 @@ test("Revoke on an API token is a destructive text button", async ({
       ],
     }),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   const revoke = page.getByRole("button", { name: /Claude/ })
 

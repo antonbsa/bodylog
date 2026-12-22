@@ -50,7 +50,7 @@ export function MeasurementFieldsScreen() {
 
   return (
     <>
-      <BackLink label={t("settings.fields.back")} />
+      <BackLink />
       <PageTitle>{t("settings.fields.title")}</PageTitle>
       <Card
         aria-label={t("settings.fields.title")}

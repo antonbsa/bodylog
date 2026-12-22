@@ -1,8 +1,10 @@
 import { useState } from "react"
 
+import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { PageTitle } from "@/components/page-title"
 import { useLanguage } from "@/hooks/use-language"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useSevenDayRecords } from "@/hooks/use-measurements"
@@ -15,18 +17,18 @@ import { formatDisplayNumber } from "@/lib/number-format"
 import { needsServerAnswer } from "@/lib/profile-queue"
 import { latestWeightKg } from "@/lib/water-amount"
 import { cn } from "@/lib/utils"
-import { WaterStopTimeDialog } from "@/routes/settings/components/water-stop-time-dialog"
-import { WaterTargetDialog } from "@/routes/settings/components/water-target-dialog"
+import { BackLink } from "@/routes/settings/components/back-link"
+import { WaterStopTimeDialog } from "@/routes/settings/water/components/water-stop-time-dialog"
+import { WaterTargetDialog } from "@/routes/settings/water/components/water-target-dialog"
 import {
   SettingsRow,
-  SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
 type Editing = "target" | "stop-time" | null
 
-/** Settings group for Water (ADR 0064): the switch, and with it on the target, the stop time and a link to the containers screen. */
-export function WaterSection() {
+/** Settings subscreen for Water (ADR 0064): the switch, and with it on the target, the stop time and a link to the containers screen. */
+export function WaterSettingsScreen() {
   const { language, t } = useLanguage()
   const toast = useToast()
   const online = useOnlineStatus()
@@ -68,11 +70,9 @@ export function WaterSection() {
 
   return (
     <>
-      <SettingsSection
-        className="divide-y-0"
-        id="water-title"
-        title={t("settings.water.section")}
-      >
+      <BackLink />
+      <PageTitle>{t("settings.water.section")}</PageTitle>
+      <Card aria-label={t("settings.water.section")} role="region">
         <Label
           className={cn(settingsRowClass, "cursor-pointer font-normal")}
           htmlFor="water-switch"
@@ -123,7 +123,7 @@ export function WaterSection() {
             </div>
           </CollapsibleContent>
         </Collapsible>
-      </SettingsSection>
+      </Card>
 
       <WaterTargetDialog
         error={

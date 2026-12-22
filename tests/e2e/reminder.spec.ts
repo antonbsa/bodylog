@@ -199,20 +199,22 @@ async function mockApi(
 
 const reminderSwitch = (page: Page) =>
   page.getByRole("switch", { name: /Lembrar de registrar/ })
-const timeRow = (page: Page) => page.getByRole("button", { name: /^Horário/ })
+const timeRow = (page: Page) =>
+  page.getByRole("button", { name: /^Horário da pesagem/ })
 const timeDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Horário do lembrete" })
+  page.getByRole("dialog", { name: "Horário da pesagem" })
 
 async function changeTime(page: Page, time: string) {
   await timeRow(page).click()
-  await timeDialog(page).getByLabel("Horário").fill(time)
+  await timeDialog(page)
+    .getByLabel("Horário da pesagem", { exact: true })
+    .fill(time)
   await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
   await expect(timeDialog(page)).toBeHidden()
 }
-// Scoped to the section: the Water section below has its own collapsible.
 const detail = (page: Page) =>
   page
-    .getByRole("region", { name: "Lembrete" })
+    .getByRole("region", { name: "Lembretes" })
     .locator('[data-slot="collapsible-content"]')
 const counters = (page: Page) =>
   page.evaluate(() => (window as unknown as { __push: PushCounters }).__push)
@@ -249,7 +251,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
 
   const calls = await mockApi(page)
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
   await expect(detail(page)).toHaveAttribute("data-state", "closed")
 
@@ -258,7 +260,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(detail(page)).toHaveAttribute("data-state", "open")
   await expect(timeRow(page)).toContainText("07:00")
-  await expect(page.getByText(/^Fuso: /)).toBeVisible()
+  await expect(timeRow(page)).toContainText("O lembrete chega nesta hora.")
   expect(calls.patches).toEqual([{ reminderTime: "07:00" }])
   expect(calls.posts).toEqual([
     {
@@ -278,7 +280,7 @@ test("the time saves from its dialog and survives turning the switch off and on"
 
   const calls = await mockApi(page)
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await reminderSwitch(page).click()
   await expect(timeRow(page)).toContainText("07:00")
   await changeTime(page, "06:30")
@@ -318,25 +320,27 @@ test("a refused time shows the reason in the dialog, which stays open", async ({
       400,
     ),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await timeRow(page).click()
-  await timeDialog(page).getByLabel("Horário").fill("22:00")
+  await timeDialog(page)
+    .getByLabel("Horário da pesagem", { exact: true })
+    .fill("22:00")
   await timeDialog(page).getByRole("button", { name: "Salvar" }).click()
 
   await expect(timeDialog(page).getByRole("alert")).toContainText(
-    "O horário de parar deve ser depois do horário do lembrete.",
+    "O horário de parar deve ser depois do horário da pesagem.",
   )
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
 })
 
-test("opening Settings with a subscription shows it on and sends it again silently", async ({
+test("opening Reminders with a subscription shows it on and sends it again silently", async ({
   page,
 }) => {
   await stubPush(page, { existingSubscription: true, permission: "granted" })
 
   const calls = await mockApi(page, "08:15")
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(timeRow(page)).toContainText("08:15")
@@ -349,7 +353,7 @@ test("a stored reminder loads switched on and open, and only a toggle animates",
   await stubPush(page, { existingSubscription: true, permission: "granted" })
   await mockApi(page, "08:15")
   await recordSwitchStates(page)
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
 
   await expect(detail(page)).toHaveAttribute("data-state", "open")
   await expect(detail(page)).toHaveCSS("animation-name", "none")
@@ -372,7 +376,7 @@ test("the cached state shows first and the browser's answer corrects it", async 
     window.localStorage.setItem("bodylog-reminder-on", "true"),
   )
   await recordSwitchStates(page)
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
   await expect(detail(page)).toHaveAttribute("data-state", "closed")
@@ -390,11 +394,14 @@ test("turning one reminder off on a device keeps the other on", async ({
 
   const calls = await mockApi(page, null, true)
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await reminderSwitch(page).click()
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
   await waterSwitch(page).click()
   await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(timeRow(page)).toContainText(
+    "O lembrete de registrar chega nesta hora; os de água, a partir dela.",
+  )
 
   await reminderSwitch(page).click()
 
@@ -402,11 +409,14 @@ test("turning one reminder off on a device keeps the other on", async ({
   await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
   // The reminder time starts the water window, so it stays editable.
   await expect(timeRow(page)).toContainText("07:00")
+  await expect(timeRow(page)).toContainText(
+    "Os lembretes de água começam a partir desta hora.",
+  )
   expect(calls.deletes).toEqual([])
   expect(calls.posts.at(-1)).toMatchObject({ dailyReminder: false })
 })
 
-test("a device with only the water reminder stays that way on opening Settings", async ({
+test("a device with only the water reminder stays that way on opening Reminders", async ({
   page,
 }) => {
   await stubPush(page, { existingSubscription: true, permission: "granted" })
@@ -417,7 +427,7 @@ test("a device with only the water reminder stays that way on opening Settings",
 
   const calls = await mockApi(page, "07:00", true)
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
 
   await expect.poll(() => calls.posts).toHaveLength(1)
   expect(calls.posts[0]).toMatchObject({
@@ -435,7 +445,7 @@ test("turning the last reminder off drops the subscription", async ({
 
   const calls = await mockApi(page, null, true)
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await waterSwitch(page).click()
   await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
@@ -454,7 +464,7 @@ test("with Water off the water reminder switch is disabled", async ({
 }) => {
   await stubPush(page)
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
 
   await expect(waterSwitch(page)).toBeDisabled()
   await expect(page.getByText("Ative a Água para usar.")).toBeVisible()
@@ -465,7 +475,7 @@ test("a denied permission leaves the switch off with one line about settings", a
 }) => {
   await stubPush(page, { permission: "denied" })
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
 
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
   await expect(
@@ -473,7 +483,7 @@ test("a denied permission leaves the switch off with one line about settings", a
       "Permita as notificações nas configurações do sistema ou do navegador.",
     ),
   ).toBeVisible()
-  await expect(page.getByText(/^Fuso: /)).toBeHidden()
+  await expect(timeRow(page)).toBeHidden()
 })
 
 test("refusing the permission prompt keeps the switch off and shows the line", async ({
@@ -483,7 +493,7 @@ test("refusing the permission prompt keeps the switch off and shows the line", a
 
   const calls = await mockApi(page)
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await reminderSwitch(page).click()
 
   await expect(
@@ -501,7 +511,7 @@ test("without push support the switch is disabled with the install line", async 
 }) => {
   await stubPush(page, { supported: false })
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
 
   await expect(reminderSwitch(page)).toBeDisabled()
   await expect(waterSwitch(page)).toBeDisabled()
@@ -517,8 +527,9 @@ test("signing out deletes this device's subscription first", async ({
 
   const calls = await mockApi(page, "07:00")
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "true")
+  await page.getByRole("link", { name: "Voltar" }).click()
   await page.getByRole("button", { name: "Sair" }).click()
   await page
     .getByRole("alertdialog", { name: "Sair do BodyLog" })
@@ -557,9 +568,12 @@ test("cancelling the time dialog keeps the stored time and saves nothing", async
 
   const calls = await mockApi(page, "07:00")
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await timeRow(page).click()
-  await timeDialog(page).getByLabel("Horário").fill("06:30")
+  await expect(timeDialog(page).getByText(/^Fuso: /)).toBeVisible()
+  await timeDialog(page)
+    .getByLabel("Horário da pesagem", { exact: true })
+    .fill("06:30")
   await timeDialog(page).getByRole("button", { name: "Cancelar" }).click()
 
   await expect(timeDialog(page)).toBeHidden()
@@ -575,11 +589,13 @@ test.describe("on a phone", () => {
   }) => {
     await stubPush(page, { existingSubscription: true, permission: "granted" })
     await mockApi(page, "08:15")
-    await page.goto("/settings")
+    await page.goto("/settings/reminders")
     await timeRow(page).click()
 
     await expect(timeDialog(page)).toHaveAttribute("data-layout", "sheet")
-    await expect(timeDialog(page).getByLabel("Horário")).not.toBeFocused()
+    await expect(
+      timeDialog(page).getByLabel("Horário da pesagem", { exact: true }),
+    ).not.toBeFocused()
   })
 })
 
@@ -603,7 +619,7 @@ test("with nothing cached, no switch can be tapped before the server answers", a
     await held
     await json(route, storedFlags(false, true))
   })
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await expect(page.getByText("Lembrar de beber água")).toBeVisible()
   await expect(reminderSwitch(page)).toHaveCount(0)
   answer()
@@ -625,7 +641,7 @@ test("a failed re-send doesn't turn its guess into what the device sends next", 
 
     return route.fulfill({ status: 500 })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await expect.poll(() => posts).toHaveLength(1)
   await page.reload()
   await expect.poll(() => posts).toHaveLength(2)
@@ -641,7 +657,7 @@ test("turning water on sends the daily reminder along, so a lost row keeps it", 
 
   const calls = await mockApi(page, "07:00", true)
 
-  await page.goto("/settings")
+  await page.goto("/settings/reminders")
   await expect.poll(() => calls.posts).toHaveLength(1)
   await waterSwitch(page).click()
   await expect(waterSwitch(page)).toHaveAttribute("aria-checked", "true")
@@ -650,4 +666,54 @@ test("turning water on sends the daily reminder along, so a lost row keeps it", 
     dailyReminder: true,
     waterReminder: true,
   })
+})
+
+const remindersRow = (page: Page) =>
+  page.getByRole("link", { name: /^Lembretes/ })
+
+test("the Settings row shows the time of a daily reminder that is on, and sends the subscription again", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+
+  const calls = await mockApi(page, "08:15")
+
+  await page.goto("/settings")
+
+  await expect(remindersRow(page)).toContainText("08:15")
+  await expect.poll(() => calls.posts).toHaveLength(1)
+})
+
+for (const [water, text] of [
+  [true, "Só água"],
+  [false, "Desativados"],
+] as const) {
+  test(`with only the water reminder on, the Settings row reads "${text}" while Water is ${water ? "on" : "off"}`, async ({
+    page,
+  }) => {
+    await stubPush(page, { existingSubscription: true, permission: "granted" })
+    await page.addInitScript(() => {
+      window.localStorage.setItem("bodylog-reminder-on", "false")
+      window.localStorage.setItem("bodylog-water-reminder-on", "true")
+    })
+    await mockApi(page, "07:00", water)
+    await page.goto("/settings")
+
+    await expect(remindersRow(page)).toContainText(text)
+  })
+}
+
+test("a long note leaves the row's caret in place", async ({ page }) => {
+  await page.setViewportSize({ height: 844, width: 390 })
+  await stubPush(page)
+  await mockApi(page, "07:00", true)
+  await page.goto("/settings/reminders")
+  await reminderSwitch(page).click()
+  await waterSwitch(page).click()
+  await expect(timeRow(page)).toContainText("a partir dela")
+
+  const row = (await timeRow(page).boundingBox())!
+  const caret = (await timeRow(page).locator("svg").boundingBox())!
+
+  expect(caret.x + caret.width).toBeLessThanOrEqual(row.x + row.width)
 })

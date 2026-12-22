@@ -73,10 +73,11 @@ function ReminderTimeForm({
             {t("common.cancel")}
           </FormSheetClose>
         }
-        title={t("settings.reminder.timeTitle")}
+        title={t("settings.reminder.time")}
       >
         <TimePicker
           error={error}
+          hideLabel
           hint={t("settings.reminder.timeZone", { timeZone })}
           id="field-reminder-time"
           label={t("settings.reminder.time")}

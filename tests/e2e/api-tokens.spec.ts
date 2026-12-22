@@ -64,7 +64,7 @@ const tokenList = (page: Page) =>
 
 test("the new-token sheet opens with the name focused", async ({ page }) => {
   await mockTokensApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
   await page.getByRole("button", { name: "Criar token" }).click()
 
   await expect(page.getByRole("dialog").getByLabel("Nome")).toBeFocused()
@@ -76,7 +76,7 @@ test("creating a token shows it once, already copied, and the list shows only it
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await mockTokensApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   await page.getByRole("button", { name: "Criar token" }).click()
 
@@ -128,7 +128,7 @@ test("a name the user already has is flagged while typing and blocks creation", 
   page,
 }) => {
   await mockTokensApi(page, [summary("t1", "Agente")])
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   await page.getByRole("button", { name: "Criar token" }).click()
 
@@ -153,7 +153,7 @@ test("at three tokens creation is replaced by a message until one is revoked", a
     summary("t2", "Planilha"),
     summary("t3", "Script"),
   ])
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   await expect(tokenList(page)).toHaveCount(3)
   await expect(
@@ -177,7 +177,7 @@ test("at three tokens creation is replaced by a message until one is revoked", a
 
 test("cancelling a revoke keeps the token", async ({ page }) => {
   await mockTokensApi(page, [summary("t1", "Agente")])
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   await page.getByRole("button", { name: "Revogar Agente" }).click()
   await page

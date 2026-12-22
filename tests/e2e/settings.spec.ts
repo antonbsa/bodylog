@@ -77,10 +77,8 @@ test("an account in English sees Settings in English", async ({ page }) => {
   await page.goto("/settings")
 
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
-  await expect(
-    page.getByRole("heading", { name: "Entry fields" }),
-  ).toBeVisible()
-  await expect(page.getByRole("radio", { name: "System" })).toBeVisible()
+  await expect(page.getByRole("link", { name: /^Entry fields/ })).toBeVisible()
+  await expect(page.getByRole("link", { name: /^Preferences/ })).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("lang", "en")
 })
 
@@ -106,7 +104,7 @@ test("the language row shows the account's language and the sheet saves a change
       user: { ...signedInSession.user, language: "pt-BR" },
     })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   const region = page.getByRole("region", { name: "Language & units" })
 
@@ -123,7 +121,9 @@ test("the language row shows the account's language and the sheet saves a change
 
   await option("Português (Brasil)").click()
 
-  await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Preferências" }),
+  ).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
   expect(patchBody).toEqual({ language: "pt-BR" })
 })
@@ -133,9 +133,11 @@ test("an account in pt-BR sees the language row in Portuguese", async ({
 }) => {
   await mockApi(page)
   await mockSessionLanguage(page, "pt-BR")
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
-  await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Preferências" }),
+  ).toBeVisible()
   await expect(
     page
       .getByRole("region", { name: "Idioma e unidades" })
@@ -151,7 +153,7 @@ test("a failed language save reverts the language and shows the error", async ({
   await page.route("**/api/me", (route) =>
     json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   await page
     .getByRole("region", { name: "Language & units" })
@@ -160,7 +162,7 @@ test("a failed language save reverts the language and shows the error", async ({
   await page.getByRole("radio", { name: "Español" }).click()
 
   await expect(failure(page)).toBeVisible()
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Preferences" })).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("lang", "en")
   await expect(
     page
@@ -185,7 +187,7 @@ test("a language save that fails after leaving Settings still reverts the langua
 
     return json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
   })
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   await page
     .getByRole("region", { name: "Language & units" })
     .getByRole("button", { name: /Language/ })
@@ -221,7 +223,7 @@ test("two failed language saves in a row end on the language the account has", a
     await json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
     failedSaves += 1
   })
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   const row = page
     .getByRole("region", { name: /Language & units|Idioma y unidades/ })
@@ -238,26 +240,32 @@ test("two failed language saves in a row end on the language the account has", a
   await expect.poll(() => failedSaves).toBe(2)
   await expect(failure(page)).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("lang", "en")
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Preferences" })).toBeVisible()
   await expect(row).toContainText("English")
 })
 
-test("the theme selector applies immediately, persists and Sistema follows the OS", async ({
+const themeRow = (page: Page) => page.getByRole("button", { name: /^Tema/ })
+
+async function chooseTheme(page: Page, name: string) {
+  await themeRow(page).click()
+  await page.getByRole("radio", { name }).click()
+  await expect(themeRow(page)).toContainText(name)
+}
+
+test("the theme applies immediately, persists and Sistema follows the OS", async ({
   page,
 }) => {
   await mockApi(page)
   await page.emulateMedia({ colorScheme: "light" })
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   const html = page.locator("html")
-  const option = (name: string) => page.getByRole("radio", { name })
 
-  await expect(option("Sistema")).toHaveAttribute("aria-checked", "true")
+  await expect(themeRow(page)).toContainText("Sistema")
   await expect(html).not.toHaveAttribute("data-theme", /.*/)
 
-  await option("Escuro").click()
+  await chooseTheme(page, "Escuro")
   await expect(html).toHaveAttribute("data-theme", "dark")
-  await expect(option("Escuro")).toHaveAttribute("aria-checked", "true")
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     "oklch(0.18 0 0)",
@@ -265,12 +273,12 @@ test("the theme selector applies immediately, persists and Sistema follows the O
 
   await page.reload()
   await expect(html).toHaveAttribute("data-theme", "dark")
-  await expect(option("Escuro")).toHaveAttribute("aria-checked", "true")
+  await expect(themeRow(page)).toContainText("Escuro")
 
-  await option("Claro").click()
+  await chooseTheme(page, "Claro")
   await expect(html).toHaveAttribute("data-theme", "light")
 
-  await option("Sistema").click()
+  await chooseTheme(page, "Sistema")
   await expect(html).not.toHaveAttribute("data-theme", /.*/)
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
@@ -284,7 +292,7 @@ test("the theme selector applies immediately, persists and Sistema follows the O
   )
 })
 
-test("the theme selector reflects the choice when storage is blocked", async ({
+test("the theme row reflects the choice when storage is blocked", async ({
   page,
 }) => {
   await mockApi(page)
@@ -297,15 +305,11 @@ test("the theme selector reflects the choice when storage is blocked", async ({
     Storage.prototype.setItem = blocked
     Storage.prototype.removeItem = blocked
   })
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
-  const option = (name: string) => page.getByRole("radio", { name })
-
-  await expect(option("Sistema")).toHaveAttribute("aria-checked", "true")
-  await option("Escuro").click()
+  await expect(themeRow(page)).toContainText("Sistema")
+  await chooseTheme(page, "Escuro")
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
-  await expect(option("Escuro")).toHaveAttribute("aria-checked", "true")
-  await expect(option("Sistema")).toHaveAttribute("aria-checked", "false")
 })
 
 test("the calendar week start choice changes the date picker's first column and persists", async ({
@@ -326,7 +330,7 @@ test("the calendar week start choice changes the date picker's first column and 
   await expect(firstWeekday).toHaveText(/^\s*seg/i)
   await page.keyboard.press("Escape")
 
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   const sundayStart = page.getByRole("switch", {
     name: "Calendário começa no domingo",
   })
@@ -343,7 +347,7 @@ test("the calendar week start choice changes the date picker's first column and 
   await expect(firstWeekday).toHaveText(/^\s*dom/i)
   await page.keyboard.press("Escape")
 
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   await expect(sundayStart).toHaveAttribute("aria-checked", "true")
 })
 
@@ -366,7 +370,7 @@ test("export downloads the CSV and shows a success toast that auto-dismisses", a
       status: 200,
     }),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/data")
 
   const downloadPromise = page.waitForEvent("download")
 
@@ -391,7 +395,7 @@ test("export shows progress text without moving the row", async ({ page }) => {
     await gate
     await route.fulfill({ body: CSV_HEADER, contentType: "text/csv" })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/data")
 
   const button = page.getByRole("button", { name: "Exportar CSV" })
 
@@ -430,7 +434,7 @@ test("an export failure stays until dismissed with the full text", async ({
       500,
     ),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/data")
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
   await expect(failure(page)).toContainText("Erro interno inesperado.")
@@ -463,7 +467,7 @@ test("the info button beside Importar CSV explains the file format", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/data")
 
   const help = page.getByRole("dialog", { name: "Formato do CSV" })
 
@@ -493,7 +497,7 @@ test("choosing a file shows the preview and writes nothing until confirmed", asy
 
     return json(route, { created: 2, skippedInvalid: 1, updated: 1 })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/data")
   await importCsv(page)
 
   await expect(dialog(page)).toContainText("Período: 25/06/2026 a 28/06/2026")
@@ -532,7 +536,7 @@ test("each preview group opens its full list in a sheet", async ({ page }) => {
     })),
     updatedDates: [],
   })
-  await page.goto("/settings")
+  await page.goto("/settings/data")
   await importCsv(page)
 
   const group = dialog(page).getByRole("button", {
@@ -568,7 +572,7 @@ test("cancelling the preview leaves the data unchanged", async ({ page }) => {
 
     return json(route, { created: 0, skippedInvalid: 0, updated: 0 })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/data")
   await importCsv(page)
   await dialog(page).getByRole("button", { name: "Cancelar" }).click()
 
@@ -584,7 +588,7 @@ test("a file without invalid rows offers Confirmar", async ({ page }) => {
     invalidRows: [],
     updatedDates: [],
   })
-  await page.goto("/settings")
+  await page.goto("/settings/data")
   await importCsv(page)
 
   await expect(
@@ -602,7 +606,7 @@ test("the write action is hidden when no row would be written", async ({
     period: null,
     updatedDates: [],
   })
-  await page.goto("/settings")
+  await page.goto("/settings/data")
   await importCsv(page)
 
   await expect(
@@ -631,7 +635,7 @@ test("a file-level error shows a persistent toast and no dialog", async ({
       400,
     ),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/data")
   await importCsv(page)
 
   await expect(failure(page)).toContainText(
@@ -689,32 +693,41 @@ test("every Settings row and copy button is at least 44px tall", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/settings")
 
-  for (const name of [
-    /^Altura/,
-    "Exportar CSV",
-    "Importar CSV",
-    "Formato do CSV",
-    /^Copiar instruções/,
-    "Copiar URL",
-    "Criar token",
-    "Como conectar",
-    "Sair",
-  ]) {
-    const button = page.getByRole("button", { name }).first()
-
-    await expect(button).toBeVisible()
-    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  const expectTall = async (target: Locator) => {
+    await expect(target).toBeVisible()
+    expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44)
   }
 
-  for (const name of [/^Calendário começa/, /^Lembrar de registrar/]) {
-    const row = page.getByRole("switch", { name })
+  await page.goto("/settings")
+  await expectTall(page.getByRole("button", { name: /^Meta/ }))
+  await expectTall(page.getByRole("button", { name: "Sair" }))
 
-    await expect(row).toBeVisible()
-    expect(
-      (await row.locator("xpath=..").boundingBox())?.height,
-    ).toBeGreaterThanOrEqual(44)
+  for (const name of [/^Água/, /^Preferências/, "Importar e exportar"]) {
+    await expectTall(page.getByRole("link", { name }))
+  }
+
+  for (const [path, names] of [
+    ["/settings/preferences", [/^Altura/, /^Tema/]],
+    [
+      "/settings/data",
+      ["Exportar CSV", "Importar CSV", "Formato do CSV", /^Copiar instruções/],
+    ],
+    ["/settings/ai-agents", ["Copiar URL", "Criar token", "Como conectar"]],
+  ] as const) {
+    await page.goto(path)
+
+    for (const name of names) {
+      await expectTall(page.getByRole("button", { name }).first())
+    }
+  }
+
+  for (const [path, name] of [
+    ["/settings/preferences", /^Calendário começa/],
+    ["/settings/reminders", /^Lembrar de registrar/],
+  ] as const) {
+    await page.goto(path)
+    await expectTall(page.getByRole("switch", { name }).locator("xpath=.."))
   }
 })
 
@@ -786,14 +799,14 @@ test("a toast sits above the tab bar without shifting the layout", async ({
   await page.route("**/api/export/csv", (route) =>
     route.fulfill({ body: CSV_HEADER, contentType: "text/csv" }),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/data")
 
   const exportButton = page.getByRole("button", { name: "Exportar CSV" })
 
   // Scroll first: the click would otherwise scroll the page and move the title.
   await exportButton.scrollIntoViewIfNeeded()
 
-  const title = page.getByRole("heading", { name: "Ajustes" })
+  const title = page.getByRole("heading", { name: "Importar e exportar" })
   const titleBox = await title.boundingBox()
 
   await exportButton.click()
@@ -841,7 +854,7 @@ test("a missing height is flagged, and saving one updates the row", async ({
   await mockApi(page)
   const updates = await mockProfile(page, { heightCm: null })
 
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   await expect(heightRow(page)).toContainText("Não informada")
   await expect(heightRow(page)).toContainText(
     "Informe sua altura para calcular o IMC.",
@@ -864,7 +877,7 @@ test("an out-of-range height shows the limits and sends nothing", async ({
   await mockApi(page)
   const updates = await mockProfile(page, { heightCm: 180 })
 
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   await expect(heightRow(page)).toContainText("180 cm")
   await heightRow(page).click()
 
@@ -889,7 +902,7 @@ test("a height that fails to save shows the error in the dialog, which stays ope
   await mockApi(page)
   await mockProfile(page, { heightCm: 180 })
   await page.route("**/api/me", (route) => json(route, {}, 500))
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
   await heightRow(page).click()
   await heightDialog(page).getByRole("button", { name: "Salvar" }).click()
 
@@ -906,7 +919,7 @@ test("app start sends the device zone when it differs from the stored one", asyn
   const updates = await mockProfile(page, { timeZone: "Pacific/Kiritimati" })
   const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   // The app renders a screen only after the sync settles.
   await expect(heightRow(page)).toBeVisible()
@@ -919,7 +932,7 @@ test("Copiar instruções para agente copies the prompt with the origin's format
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/data")
 
   await page
     .getByRole("button", { name: /^Copiar instruções para agente/ })
@@ -940,7 +953,7 @@ test("a failed copy of the agent instructions shows an error toast", async ({
     })
   })
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/data")
 
   await page
     .getByRole("button", { name: /^Copiar instruções para agente/ })
@@ -954,27 +967,120 @@ test("a failed copy of the agent instructions shows an error toast", async ({
 const aiAgentsSection = (page: Page) =>
   page.getByRole("region", { name: "Agentes de IA" })
 
-test("Settings groups the actions into Dados and Agentes de IA", async ({
-  page,
-}) => {
+const ACTIVE_GOAL = {
+  deadline: null,
+  endDate: null,
+  id: "g1",
+  startBodyFatPercentage: null,
+  startDate: "2026-06-01",
+  startMusclePercentage: null,
+  startWaistCm: null,
+  startWeightKg: 80,
+  targetBodyFatPercentage: null,
+  targetMusclePercentage: null,
+  targetWaistCm: null,
+  targetWeightKg: 72,
+  toleranceKg: null,
+  type: "lose",
+  weeklyRateKg: null,
+}
+
+test("the Settings rows show what is set", async ({ page }) => {
   await mockApi(page)
+  await mockProfile(page, {
+    heightCm: 180,
+    waterEnabled: true,
+    waterTargetMl: 2600,
+  })
+  await page.route("**/api/goal", (route) => json(route, { goal: ACTIVE_GOAL }))
+  await page.route("**/api/tokens", (route) =>
+    json(route, {
+      items: [
+        {
+          createdAt: "2026-06-01T12:00:00.000Z",
+          id: "t1",
+          lastFour: "abcd",
+          lastUsedAt: null,
+          name: "Claude",
+        },
+      ],
+    }),
+  )
   await page.goto("/settings")
 
-  const data = page.getByRole("region", { name: "Dados" })
+  await expect(page.getByRole("button", { name: /^Meta/ })).toContainText(
+    "Perder · 72,0 kg",
+  )
+  await expect(page.getByRole("link", { name: /^Água/ })).toContainText(
+    "2.600 ml",
+  )
+  await expect(page.getByRole("link", { name: /^Preferências/ })).toContainText(
+    "Altura, idioma, unidades e tema",
+  )
+  await expect(
+    page.getByRole("link", { name: /^Agentes de IA/ }),
+  ).toContainText("1 token")
+})
 
-  await expect(data.getByRole("button", { name: "Exportar CSV" })).toBeVisible()
-  await expect(data.getByRole("button", { name: "Importar CSV" })).toBeVisible()
-  await expect(
-    data.getByRole("button", { name: /^Copiar instruções para agente/ }),
-  ).toBeVisible()
-  await expect(
-    aiAgentsSection(page).getByRole("button", { name: "Criar token" }),
-  ).toBeVisible()
-  await expect(
-    aiAgentsSection(page).getByRole("button", { name: "Como conectar" }),
-  ).toBeVisible()
-  // The setup steps stay in the guide, not on the screen.
-  await expect(page.getByText("Team e Enterprise")).toHaveCount(0)
+test("the Settings rows say what is off or missing", async ({ page }) => {
+  await mockApi(page)
+  // The stored target stays out of sight while Water is off.
+  await mockProfile(page, {
+    heightCm: null,
+    waterEnabled: false,
+    waterTargetMl: 2600,
+  })
+  await page.goto("/settings")
+
+  await expect(page.getByRole("button", { name: /^Meta/ })).toContainText(
+    "Definir",
+  )
+  await expect(page.getByRole("link", { name: /^Água/ })).toHaveText(
+    "ÁguaDesativada",
+  )
+  await expect(page.getByRole("link", { name: /^Lembretes/ })).toContainText(
+    "Desativados",
+  )
+  await expect(page.getByRole("link", { name: /^Preferências/ })).toContainText(
+    "Informe sua altura para calcular o IMC.",
+  )
+  await expect(page.getByRole("link", { name: /^Agentes de IA/ })).toHaveText(
+    "Agentes de IA",
+  )
+})
+
+for (const [name, path] of [
+  ["Água", "/settings/water"],
+  ["Lembretes", "/settings/reminders"],
+  ["Preferências", "/settings/preferences"],
+  ["Importar e exportar", "/settings/data"],
+  ["Agentes de IA", "/settings/ai-agents"],
+] as const) {
+  test(`${name} opens its screen, and Voltar returns to Settings`, async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/settings")
+    await page.getByRole("link", { name: new RegExp(`^${name}`) }).click()
+
+    await expect(page).toHaveURL(path)
+    await expect(page.getByRole("heading", { level: 1, name })).toBeFocused()
+
+    await page.getByRole("link", { name: "Voltar" }).click()
+    await expect(page).toHaveURL("/settings")
+  })
+}
+
+test("Voltar on the containers screen returns to Água", async ({ page }) => {
+  await mockApi(page)
+  await mockProfile(page, { waterEnabled: true })
+  await page.route("**/api/water/containers", (route) =>
+    json(route, { items: [] }),
+  )
+  await page.goto("/settings/water/containers")
+  await page.getByRole("link", { name: "Voltar" }).click()
+
+  await expect(page).toHaveURL("/settings/water")
 })
 
 test("Agentes de IA shows the MCP URL and copies it", async ({
@@ -983,7 +1089,7 @@ test("Agentes de IA shows the MCP URL and copies it", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   const section = aiAgentsSection(page)
 
@@ -1006,7 +1112,7 @@ test("a failed copy of the MCP URL shows an error toast", async ({ page }) => {
     })
   })
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
 
   const section = aiAgentsSection(page)
 
@@ -1023,7 +1129,7 @@ test("Como conectar shows the steps per client and copies the Claude Code comman
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
   await aiAgentsSection(page)
     .getByRole("button", { name: "Como conectar" })
     .click()
@@ -1063,7 +1169,7 @@ test("switching clients in Como conectar clears a failed command copy", async ({
     })
   })
   await mockApi(page)
-  await page.goto("/settings")
+  await page.goto("/settings/ai-agents")
   await aiAgentsSection(page)
     .getByRole("button", { name: "Como conectar" })
     .click()
@@ -1093,7 +1199,7 @@ test("Settings shows one row with the enabled count that opens the field switche
   await mockProfile(page, { measurementFields: ["bodyFatPercentage", "notes"] })
   await page.goto("/settings")
 
-  const row = page.getByRole("link", { name: /^Campos visíveis/ })
+  const row = page.getByRole("link", { name: /^Campos do registro/ })
 
   await expect(page.getByRole("switch", { name: "Gordura" })).toHaveCount(0)
   await expect(row).toContainText("2 de 12")
@@ -1136,12 +1242,13 @@ test("the field screen and other tabs open at the top after Settings was scrolle
   await mockApi(page)
   await page.goto("/settings")
 
-  const link = page.getByRole("link", { name: /Campos visíveis/ })
+  const link = page.getByRole("link", { name: /^Campos do registro/ })
   const main = page.getByRole("main")
   const scrollTop = () => main.evaluate((element) => element.scrollTop)
 
-  await link.evaluate((element) => element.scrollIntoView({ block: "center" }))
-  expect(await scrollTop()).toBeGreaterThan(0)
+  await expect(link).toBeVisible()
+  await main.evaluate((element) => element.scrollTo(0, 40))
+  expect(await scrollTop()).toBe(40)
   await link.click()
 
   await expect(page).toHaveURL("/settings/fields")
@@ -1162,19 +1269,15 @@ test("the field screen and other tabs open at the top after Settings was scrolle
 const settingsScrollTop = (page: Page) =>
   page.getByRole("main").evaluate((element) => element.scrollTop)
 
-/** Opens Settings on a short phone and scrolls it so `target` is centered; returns the resulting position. */
-async function scrollSettingsTo(page: Page, target: Locator) {
+/** Opens Settings on a short phone, scrolled a little so its first rows stay in view; returns the position. */
+async function openScrolledSettings(page: Page) {
   await page.setViewportSize({ height: 500, width: 390 })
   await page.goto("/settings")
-  await target.evaluate((element) =>
-    element.scrollIntoView({ block: "center" }),
-  )
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible()
+  await page.getByRole("main").evaluate((element) => element.scrollTo(0, 40))
+  expect(await settingsScrollTop(page)).toBe(40)
 
-  const position = await settingsScrollTop(page)
-
-  expect(position).toBeGreaterThan(0)
-
-  return position
+  return 40
 }
 
 test("coming back from the field screen restores the Settings position", async ({
@@ -1182,8 +1285,8 @@ test("coming back from the field screen restores the Settings position", async (
 }) => {
   await mockApi(page)
 
-  const link = page.getByRole("link", { name: /^Campos visíveis/ })
-  const position = await scrollSettingsTo(page, link)
+  const link = page.getByRole("link", { name: /^Campos do registro/ })
+  const position = await openScrolledSettings(page)
 
   await link.click()
   // Scrolling before the route changes would be recorded as the Settings position.
@@ -1219,8 +1322,8 @@ test("coming back from the goal page restores the Settings position", async ({
     }),
   )
 
-  const button = page.getByRole("button", { name: "Definir meta" })
-  const position = await scrollSettingsTo(page, button)
+  const button = page.getByRole("button", { name: /^Meta/ })
+  const position = await openScrolledSettings(page)
 
   await button.click()
   await expect(page).toHaveURL("/meta")
@@ -1237,10 +1340,7 @@ test("canceling Entry opened from Settings restores the Settings position", asyn
     json(route, { item: null, previous: null }),
   )
 
-  const position = await scrollSettingsTo(
-    page,
-    page.getByRole("link", { name: /^Campos visíveis/ }),
-  )
+  const position = await openScrolledSettings(page)
 
   await page.getByRole("link", { name: "Registrar medida" }).click()
   await expect(page).toHaveURL(/\/entry/)
@@ -1253,10 +1353,7 @@ test("Settings opens at the top after visiting another tab", async ({
   page,
 }) => {
   await mockApi(page)
-  await scrollSettingsTo(
-    page,
-    page.getByRole("link", { name: /^Campos visíveis/ }),
-  )
+  await openScrolledSettings(page)
   await page.getByRole("link", { name: "Tendências" }).click()
   await expect(page).toHaveURL("/trends")
   await page.getByRole("link", { name: "Ajustes" }).click()
@@ -1278,7 +1375,7 @@ test("Voltar on the field screen returns to Settings with the updated count", as
   await expect(page).toHaveURL(/\/settings$/)
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible()
   await expect(
-    page.getByRole("link", { name: /^Campos visíveis/ }),
+    page.getByRole("link", { name: /^Campos do registro/ }),
   ).toContainText("2 de 12")
 })
 
@@ -1523,7 +1620,7 @@ test("a failed toggle reverts only the switch and keeps a height saved meanwhile
       ? json(route, saveFailure, 500)
       : route.fallback(),
   )
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   await heightRow(page).click()
 
@@ -1534,12 +1631,14 @@ test("a failed toggle reverts only the switch and keeps a height saved meanwhile
   await heightDialog(page).getByRole("button", { name: "Salvar" }).click()
   await expect(heightRow(page)).toContainText("172 cm")
 
-  await page.getByRole("link", { name: /^Campos visíveis/ }).click()
+  await page.getByRole("link", { name: "Voltar" }).click()
+  await page.getByRole("link", { name: /^Campos do registro/ }).click()
   await fieldSwitch(page, "Cintura").click()
 
   await expect(failure(page)).toContainText("Erro interno inesperado.")
   await expect(fieldSwitch(page, "Cintura")).toBeChecked()
   await page.getByRole("link", { name: "Voltar" }).click()
+  await page.getByRole("link", { name: /^Preferências/ }).click()
   await expect(heightRow(page)).toContainText("172 cm")
 })
 
@@ -1600,7 +1699,7 @@ test("the weight and length rows show the account's units and each sheet saves i
       user: { ...signedInSession.user, language: "en", weightUnit: "lb" },
     })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   const region = page.getByRole("region", { name: "Language & units" })
 
@@ -1650,7 +1749,7 @@ test("the height sheet takes feet and inches for an account in inches", async ({
       },
     })
   })
-  await page.goto("/settings")
+  await page.goto("/settings/preferences")
 
   await expect(page.getByRole("button", { name: /Height/ })).toContainText(
     "5′ 9″",

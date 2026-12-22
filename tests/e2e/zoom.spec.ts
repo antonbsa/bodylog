@@ -69,9 +69,11 @@ test("registration form inputs compute to at least 16px", async ({ page }) => {
   await expectInputsAtLeast16px(page)
 })
 
-test("settings inputs compute to at least 16px", async ({ page }) => {
-  await mockApi(page)
-  await page.goto("/settings")
-  await expect(page.locator('input[type="file"]')).toBeAttached()
-  await expectInputsAtLeast16px(page)
-})
+for (const path of ["/settings/data", "/settings/ai-agents"]) {
+  test(`the inputs of ${path} compute to at least 16px`, async ({ page }) => {
+    await mockApi(page)
+    await page.goto(path)
+    await expect(page.locator("input").first()).toBeAttached()
+    await expectInputsAtLeast16px(page)
+  })
+}

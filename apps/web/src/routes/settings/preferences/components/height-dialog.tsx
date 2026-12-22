@@ -26,7 +26,7 @@ import {
   heightToDigits,
   heightToSave,
   validateHeightDigits,
-} from "@/routes/settings/lib/height"
+} from "@/routes/settings/preferences/lib/height"
 
 type HeightDialogProps = {
   /** The failure of the last save, shown next to the field. */

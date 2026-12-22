@@ -383,7 +383,7 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await mockApi(page)
-    await page.goto("/settings")
+    await page.goto("/settings/water")
     await page.getByRole("button", { name: /Daily target/ }).click()
 
     const target = page.getByRole("dialog").getByLabel("Daily target")
@@ -423,7 +423,7 @@ test.describe("on a phone", () => {
 
   test("a bottom sheet insets its content 16px", async ({ page }) => {
     await mockApi(page)
-    await page.goto("/settings")
+    await page.goto("/settings/preferences")
     await page.getByRole("button", { name: /^Language/ }).click()
 
     const sheet = page.getByRole("dialog", { name: "Language" })
@@ -476,23 +476,27 @@ test.describe("on a phone", () => {
 
       await page.goto("/")
       await expectWholeTitle(page.getByRole("button", { name: rows.adjust }))
-      await page.goto("/settings")
-
-      for (const row of [rows.target, rows.stop, rows.height]) {
-        await expectWholeTitle(page.getByRole("button", { name: row }))
-      }
+      await page.goto("/settings/water")
+      await expectWholeTitle(page.getByRole("button", { name: rows.target }))
+      await expectWholeTitle(page.getByRole("button", { name: rows.stop }))
+      await page.goto("/settings/preferences")
+      await expectWholeTitle(page.getByRole("button", { name: rows.height }))
 
       await page.goto("/settings/water/containers")
       await expectWholeTitle(page.getByRole("button", { name: /^Bottle/ }))
     })
   }
 
-  for (const row of ["Daily target", "Stop drinking at", "Height"]) {
+  for (const [row, path] of [
+    ["Daily target", "/settings/water"],
+    ["Stop drinking at", "/settings/water"],
+    ["Height", "/settings/preferences"],
+  ] as const) {
     test(`${row} shows its title once, with the field still labeled`, async ({
       page,
     }) => {
       await mockApi(page)
-      await page.goto("/settings")
+      await page.goto(path)
       await page.getByRole("button", { name: new RegExp(`^${row}`) }).click()
 
       const sheet = page.getByRole("dialog", { name: row })
@@ -520,20 +524,20 @@ test.describe("on a phone", () => {
         page.getByText(helper, { exact: true }),
       )
 
-    await page.goto("/settings")
+    await page.goto("/settings/water")
     expect(await gap("Stop drinking at", "1–2 h before bed")).toBe(4)
 
     await page.goto("/entry")
     expect(await gap("Joint pain", "last 24h")).toBe(4)
   })
 
-  for (const [row, field] of [
-    ["Daily target", "field-water-target"],
-    ["Height", "field-height"],
+  for (const [row, field, path] of [
+    ["Daily target", "field-water-target", "/settings/water"],
+    ["Height", "field-height", "/settings/preferences"],
   ] as const) {
     test(`${row} opens as a sheet with its field focused`, async ({ page }) => {
       await mockApi(page)
-      await page.goto("/settings")
+      await page.goto(path)
       await page.getByRole("button", { name: new RegExp(`^${row}`) }).click()
 
       const sheet = page.getByRole("dialog", { name: row })
@@ -547,7 +551,7 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await mockApi(page)
-    await page.goto("/settings")
+    await page.goto("/settings/water")
     await page.getByRole("button", { name: /^Stop drinking at/ }).click()
 
     const sheet = page.getByRole("dialog", { name: "Stop drinking at" })
