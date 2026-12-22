@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import js from "@eslint/js"
 import { FlatCompat } from "@eslint/eslintrc"
+import betterTailwindcss from "eslint-plugin-better-tailwindcss"
 
 import prettierConfig from "./prettier.config.mjs"
 
@@ -19,6 +20,22 @@ const ARBITRARY_VALUE =
   "(^|[\\s:])(-?[a-z][\\w-]*-\\[[^\\]\\s]*\\]|-?[a-z][\\w-]*\\x2f\\[[^\\]\\s]*\\]|\\[[a-z-]+:[^\\]\\s]+\\])(\\x2f[\\w.]+)?(?=\\s|$)"
 const ARBITRARY_VALUE_MESSAGE =
   "Arbitrary Tailwind values bypass the ADR 0051 scale: use a scale utility, or name the value in src/styles/tokens.css."
+
+// Besides the plugin's defaults (`className`, `cn`, `cva`): props and constants whose name ends in "Class", tables of classes, and react-day-picker's `classNames`.
+const CLASS_SELECTORS = {
+  extends: [
+    {
+      kind: "attribute",
+      name: "^(classNames|.*Class)$",
+      match: [{ type: "strings" }, { type: "objectValues" }],
+    },
+    {
+      kind: "variable",
+      name: "^(.*Class|GRID_COLUMNS)$",
+      match: [{ type: "strings" }, { type: "objectValues" }],
+    },
+  ],
+}
 
 const ASCII_ELLIPSIS = [
   {
@@ -140,6 +157,23 @@ export default [
   {
     rules: {
       "prettier/prettier": ["error", prettierConfig],
+    },
+  },
+  {
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    plugins: { "better-tailwindcss": betterTailwindcss },
+    settings: {
+      "better-tailwindcss": {
+        cwd: __dirname,
+        entryPoint: "apps/web/src/styles/tokens.css",
+      },
+    },
+    rules: {
+      // tokens.css resets the spacing scale, so a utility outside it, such as `h-5`, silently generates no CSS.
+      "better-tailwindcss/no-unknown-classes": [
+        "error",
+        { selectors: CLASS_SELECTORS },
+      ],
     },
   },
   {
