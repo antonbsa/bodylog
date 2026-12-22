@@ -82,7 +82,7 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 ### Connect an AI Agent
 
 - In the "AI agents" group of Settings the user creates a named personal API token, shown once and copied to the clipboard.
-- An agent or script that presents the token reads the user's measurements and goals, read-only, through the collector endpoint or the MCP server; "How to connect" gives the steps for a Claude.ai connector and for Claude Code.
+- An agent or script that presents the token reads the user's measurements, goals and daily water totals, read-only, through the collector endpoints or the MCP server; "How to connect" gives the steps for a Claude.ai connector and for Claude Code.
 - The user revokes a token after a confirmation.
 
 ## Behavior Rules

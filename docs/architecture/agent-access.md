@@ -39,7 +39,7 @@ sequenceDiagram
 
 ## Known Limits
 
-- A token has no scopes or expiry, and anyone holding it reads every measurement of its owner.
+- A token has no scopes or expiry, and anyone holding it reads every measurement, goal and daily water total of its owner.
 - Nothing writes: a tool that writes, or a second kind of token, is a separate decision.
 - There is no OAuth for MCP, so on a shared Claude.ai workspace every member of the connector reads the account whose token the owner set ([ADR 0048](../decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
 - The collector routes return the whole range without pagination.

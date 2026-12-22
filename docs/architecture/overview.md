@@ -138,7 +138,7 @@ As of 2026-12 the owner is the only user, so no usage figures exist and the orde
 
 - **Browser to API.** The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and holds a random id whose hash is stored server-side, so a database leak does not yield usable cookies. See [auth and sessions](auth-and-sessions.md).
 - **Account to account.** Every query on user data goes through a repository bound to one account, and tests assert that another account's rows never appear. The isolation rule is in the repository's agent instructions.
-- **Agent to API.** A personal token reads measurements and goals and nothing else; the session cookie does not work on those doors and a token does not work on any other route. See [agent access](agent-access.md).
+- **Agent to API.** A personal token reads measurements, goals and daily water totals and nothing else; the session cookie does not work on those doors and a token does not work on any other route. See [agent access](agent-access.md).
 - **Secrets.** OAuth credentials, push keys and deployment credentials live only as Worker or GitHub secrets, never in the repository; a deploy fails before migrating when one is missing. See [delivery](delivery.md).
 - **Logs.** Logs never hold OAuth codes, tokens, session ids, CSV contents or measurement values.
 - **Backups.** Dumps are encrypted before they leave the pipeline, with the private key held only in the owner's password manager. See [delivery](delivery.md#backups).

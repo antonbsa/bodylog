@@ -15,6 +15,17 @@ import { renderImportFormat } from "../import-format/render-import-format"
 
 const IMPORT_FORMAT_URI = "bodylog://import-format"
 
+const dateRangeInput = z.object({
+  from: z
+    .string()
+    .optional()
+    .describe("Start date, inclusive, in YYYY-MM-DD format."),
+  to: z
+    .string()
+    .optional()
+    .describe("End date, inclusive, in YYYY-MM-DD format."),
+})
+
 /** Answers a tool call with the body as JSON; a validation error becomes a tool error. */
 async function answerTool<T extends Record<string, unknown>>(
   load: () => Promise<T>,
@@ -27,7 +38,7 @@ async function answerTool<T extends Record<string, unknown>>(
       structuredContent: body,
     }
   } catch (error) {
-    // A bad date is the caller's mistake, so the model gets to read it and retry instead of seeing a protocol error.
+    // A bad date or range is the caller's mistake, so the model gets to read it and retry instead of seeing a protocol error.
     if (error instanceof ValidationError) {
       return {
         content: [
@@ -60,16 +71,7 @@ export function createMcpServer(
       title: "List measurements",
       description:
         "Lists the user's body measurements in ascending date order, with the derived values (BMI, fat and muscle in kg). Without filters, returns all of them.",
-      inputSchema: z.object({
-        from: z
-          .string()
-          .optional()
-          .describe("Start date, inclusive, in YYYY-MM-DD format."),
-        to: z
-          .string()
-          .optional()
-          .describe("End date, inclusive, in YYYY-MM-DD format."),
-      }),
+      inputSchema: dateRangeInput,
       outputSchema: CollectorMeasurementsResponse,
       annotations: { readOnlyHint: true },
     },
@@ -88,16 +90,7 @@ export function createMcpServer(
       title: "List goals",
       description:
         "Lists the user's weight goals in force over the period, in ascending start order, with each goal's targets, pace, starting references and validity period. Without filters, returns all of them.",
-      inputSchema: z.object({
-        from: z
-          .string()
-          .optional()
-          .describe("Start date, inclusive, in YYYY-MM-DD format."),
-        to: z
-          .string()
-          .optional()
-          .describe("End date, inclusive, in YYYY-MM-DD format."),
-      }),
+      inputSchema: dateRangeInput,
       outputSchema: GoalListResponse,
       annotations: { readOnlyHint: true },
     },
@@ -116,16 +109,7 @@ export function createMcpServer(
       title: "List water totals",
       description:
         "Lists the user's water intake per day in ml, in ascending date order. A date with nothing logged is absent, which is not the same as zero. Without filters, returns every date.",
-      inputSchema: z.object({
-        from: z
-          .string()
-          .optional()
-          .describe("Start date, inclusive, in YYYY-MM-DD format."),
-        to: z
-          .string()
-          .optional()
-          .describe("End date, inclusive, in YYYY-MM-DD format."),
-      }),
+      inputSchema: dateRangeInput,
       outputSchema: CollectorWaterResponse,
       annotations: { readOnlyHint: true },
     },
