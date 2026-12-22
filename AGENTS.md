@@ -5,6 +5,7 @@ BodyLog is a personal, mobile-first tracker for daily bioimpedance records and w
 - Everything in the repo is English; user-visible app text is English with pt-BR and es translations (ADR 0056).
 - Run `nvm use` before any `npm` command; don't start dev servers unless asked.
 - `.env.local` and `.env.production` hold real values that exist nowhere else: never delete, move or overwrite them.
+- A worktree created with `git worktree add` skips Orca's setup script, so `npm run dev` fails with `no such table: sessions` while tests that mock the API still pass. Run `npm ci` and `CI=1 npm run db:setup` in it before handing it over.
 - Every behavior change ships with tests under root `tests/`.
 - A user-visible change adds its entry, written as a user outcome, under `Unreleased` in `CHANGELOG.md` in the same pull request.
 
