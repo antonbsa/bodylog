@@ -15,6 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { OptionRow } from "@/components/ui/option-row"
 import { toneTextClass } from "@/components/tone-class"
 import { useLanguage } from "@/hooks/use-language"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
@@ -36,9 +37,6 @@ import { WaterGlass } from "@/routes/home/components/water-glass"
 import { useNow } from "@/routes/home/hooks/use-now"
 import { cn } from "@/lib/utils"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
-
-const sheetRowClass =
-  "flex min-h-tap items-center justify-between gap-3 rounded-md px-2 text-left text-base outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
 
 /** The water card: today's total against the target, a glass, the pace, and the buttons to log water (ADR 0064). Renders nothing while Water is off. */
 export function WaterCard() {
@@ -298,19 +296,15 @@ function WaterCardBody() {
           <SheetHeader>
             <SheetTitle>{t("water.sheetTitle")}</SheetTitle>
           </SheetHeader>
-          <div className="grid">
+          <div className="flex flex-col gap-1">
             {otherContainers.map((container) => (
-              <button
-                className={sheetRowClass}
+              <OptionRow
                 key={container.id}
                 onClick={() => handleLog(container.capacityMl)}
-                type="button"
+                value={`${formatDisplayNumber(language, container.capacityMl)} ml`}
               >
-                <span className="truncate">{container.name}</span>
-                <span className="flex-none text-muted-foreground tabular-nums">
-                  {formatDisplayNumber(language, container.capacityMl)} ml
-                </span>
-              </button>
+                {container.name}
+              </OptionRow>
             ))}
           </div>
         </SheetContent>

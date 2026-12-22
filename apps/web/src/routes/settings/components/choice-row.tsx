@@ -1,14 +1,13 @@
 import { useState } from "react"
 import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { Check } from "@phosphor-icons/react/dist/csr/Check"
 
-import { cn } from "@/lib/utils"
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { OptionRow } from "@/components/ui/option-row"
 import { settingsRowClass } from "@/routes/settings/components/settings-row"
 
 export type Choice<T extends string> = {
@@ -58,34 +57,19 @@ export function ChoiceRow<T extends string>({
           className="flex flex-col gap-1"
           role="radiogroup"
         >
-          {choices.map((choice) => {
-            const isCurrent = choice.value === current
-
-            return (
-              <button
-                aria-checked={isCurrent}
-                className={cn(
-                  "flex min-h-control items-center gap-3 rounded-md px-3 text-left text-base font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                  isCurrent && "bg-muted",
-                )}
-                key={choice.value}
-                lang={choice.lang}
-                onClick={() => {
-                  setOpen(false)
-                  onChoose(choice.value)
-                }}
-                role="radio"
-                type="button"
-              >
-                <span className="w-6">
-                  {isCurrent ? (
-                    <Check aria-hidden size={20} weight="bold" />
-                  ) : null}
-                </span>
-                {choice.label}
-              </button>
-            )
-          })}
+          {choices.map((choice) => (
+            <OptionRow
+              key={choice.value}
+              lang={choice.lang}
+              onClick={() => {
+                setOpen(false)
+                onChoose(choice.value)
+              }}
+              selected={choice.value === current}
+            >
+              {choice.label}
+            </OptionRow>
+          ))}
         </div>
       </SheetContent>
     </Sheet>

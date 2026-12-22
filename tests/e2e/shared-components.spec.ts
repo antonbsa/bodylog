@@ -52,3 +52,59 @@ for (const path of ["/meta", "/entry"]) {
     await expectStacked(alert)
   })
 }
+
+/** How an option row in a sheet reads: its height, weight and the inset of its first content. */
+function rowLook(row: Locator) {
+  return row.evaluate((el: HTMLElement) => ({
+    fontWeight: getComputedStyle(el).fontWeight,
+    height: el.getBoundingClientRect().height,
+    inset: Math.round(
+      el.firstElementChild!.getBoundingClientRect().left -
+        el.getBoundingClientRect().left,
+    ),
+  }))
+}
+
+const OPTION_ROW = { fontWeight: "500", height: 48, inset: 12 }
+
+test("every list in a sheet shares one option row", async ({ page }) => {
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: {
+        ...signedInEnglishSession.user,
+        waterEnabled: true,
+        waterStopTime: "22:00",
+        waterTargetMl: 2500,
+      },
+    }),
+  )
+  await page.route("**/api/water/containers", (route) =>
+    json(route, {
+      items: [
+        { capacityMl: 300, id: "a", isDefault: true, name: "Glass" },
+        { capacityMl: 900, id: "b", isDefault: false, name: "Flask" },
+      ],
+    }),
+  )
+  await page.route("**/api/water/today", (route) =>
+    json(route, { logs: [], totalMl: 0 }),
+  )
+
+  await page.goto("/")
+  await page.getByRole("button", { name: "Other containers" }).click()
+  const water = page.getByRole("dialog").getByRole("button", { name: /^Flask/ })
+  await expect(water).toBeVisible()
+  expect(await rowLook(water)).toEqual(OPTION_ROW)
+
+  await page.goto("/settings")
+  await page.getByRole("button", { name: /^Language/ }).click()
+  const choice = page.getByRole("dialog").getByRole("radio").first()
+  await expect(choice).toBeVisible()
+  expect(await rowLook(choice)).toEqual(OPTION_ROW)
+
+  await page.goto("/trends")
+  await page.getByRole("button", { name: /^Metric/ }).click()
+  const metric = page.getByRole("dialog").getByRole("radio").first()
+  await expect(metric).toBeVisible()
+  expect(await rowLook(metric)).toEqual(OPTION_ROW)
+})
