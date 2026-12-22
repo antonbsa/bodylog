@@ -397,15 +397,15 @@ test("a Manter goal reads muscle as a floor and body fat and waist as ceilings",
   const rows = overviewCard(page).locator('[data-slot="overview-secondary"]')
 
   await expect(rows).toHaveCount(3)
-  await expect(rows.nth(0)).toContainText("max. 16.5 %")
+  await expect(rows.nth(0)).toContainText("max. 16.5")
   await expect(rows.nth(0).locator('[data-slot="overview-status"]')).toHaveText(
     "In range",
   )
-  await expect(rows.nth(1)).toContainText("min. 42.0 %")
+  await expect(rows.nth(1)).toContainText("min. 42.0")
   await expect(rows.nth(1).locator('[data-slot="overview-status"]')).toHaveText(
     "In range",
   )
-  await expect(rows.nth(2)).toContainText("max. 78.0 cm")
+  await expect(rows.nth(2)).toContainText("max. 78.0")
   await expect(
     rows.nth(2).locator('[data-slot="overview-status"]'),
   ).toHaveCount(0)
@@ -946,4 +946,82 @@ test("Home with every optional metric hidden shows only the weight", async ({
     overviewCard(page).locator('[data-slot="overview-weight"]'),
   ).toHaveText("72.4")
   await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveCount(1)
+})
+
+for (const width of [320, 360]) {
+  test(`three secondary tiles hold the metric icon, the status and the unit at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width })
+    await mockHome(page, {
+      goal: {
+        ...overviewGoal,
+        startMusclePercentage: 40,
+        startWaistCm: 110,
+        targetMusclePercentage: 43,
+        targetWaistCm: 98,
+      },
+      measurements: [
+        createMeasurement(TODAY, {
+          bodyFatPercentage: 14.5,
+          musclePercentage: 41.2,
+          waistCm: 102.5,
+          weightKg: 76.2,
+        }),
+      ],
+    })
+    await page.goto("/")
+
+    const tiles = overviewCard(page).locator('[data-slot="overview-secondary"]')
+
+    await expect(tiles).toHaveCount(3)
+    await expect(tiles.nth(2)).toContainText("102.5 cm")
+    await expect(tiles.nth(2)).toContainText("max. 98.0")
+    await expect(tiles.nth(2)).not.toContainText("max. 98.0 cm")
+    await expect(tiles.nth(2).locator("[data-metric-icon]")).toHaveAttribute(
+      "data-metric-icon",
+      "waistCm",
+    )
+
+    // Text wider than its tile paints over the next one without any scroll, so compare the edges.
+    const overflow = await tiles.evaluateAll((elements) =>
+      elements.map(
+        (tile) =>
+          Math.max(
+            ...[...tile.querySelectorAll("span")].map((child) => {
+              const range = document.createRange()
+
+              range.selectNodeContents(child)
+
+              return range.getBoundingClientRect().right
+            }),
+          ) - tile.getBoundingClientRect().right,
+      ),
+    )
+
+    expect(Math.max(...overflow)).toBeLessThanOrEqual(0)
+
+    // The unit of a three-digit waist wraps, which must not push its target below the others.
+    const targetTops = await tiles.evaluateAll((elements) =>
+      elements.map(
+        (tile) => tile.lastElementChild?.getBoundingClientRect().top,
+      ),
+    )
+
+    expect(new Set(targetTops).size).toBe(1)
+  })
+}
+
+test("each row of the week names its metric with an icon", async ({ page }) => {
+  await mockHome(page, {
+    measurements: [createMeasurement(TODAY, { weightKg: 72.4 })],
+  })
+  await page.goto("/")
+
+  const rows = weekCard(page).locator('[data-slot="week-row"]')
+
+  await expect(rows.first()).toContainText("Weight")
+  await expect(rows.locator("[data-metric-icon]")).toHaveCount(
+    await rows.count(),
+  )
 })

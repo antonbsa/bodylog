@@ -469,6 +469,7 @@ describe("buildOverview", () => {
       remaining: "Faltam 3,0 p.p.",
       target: "16,0 %",
       targetLabel: "máx. 16,0 %",
+      targetLabelNoUnit: "máx. 16,0",
       track: { kind: "path", position: 0.5 },
     })
     expect(secondary[1]).toMatchObject({

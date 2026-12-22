@@ -207,6 +207,9 @@
   --drop-shadow-*: initial;
   --blur-*: initial;
 
+  /* Phones narrower than this (320px) drop what does not fit beside a field. */
+  --breakpoint-xs: 22.5rem;
+
   --spacing-0: 0px;
   --spacing-1: 4px;
   --spacing-2: 8px;

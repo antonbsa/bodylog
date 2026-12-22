@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { LoadError } from "@/components/load-error"
+import { MetricIcon } from "@/components/metric-icon"
 import { PendingSyncNote } from "@/components/pending-sync-note"
 import { Skeleton } from "@/components/skeleton"
 import { useOutboxEntries } from "@/hooks/use-outbox"
@@ -76,7 +77,8 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
             key={metric.key}
           >
             <div>
-              <span className="block text-xs text-muted-foreground">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <MetricIcon metric={metric.key} size={14} />
                 {metric.label(t)}
               </span>
               <span className="block text-xl font-semibold">

@@ -17,6 +17,7 @@ import { translatorFor, type MessageKey, type Translate } from "@/lib/language"
 import {
   jointCatalogEntry,
   METRIC_CATALOG,
+  type CatalogMetricKey,
   withAccountUnits,
 } from "@/lib/metric-catalog"
 import type { Units } from "@/lib/units"
@@ -38,7 +39,7 @@ export const DAY_LETTER_KEYS = [
 export type WeeklyMetric = {
   /** Unit of the variation chip. */
   changeUnit: string
-  key: Exclude<keyof WeeklyAverages, "jointPain"> | JointMetricKey
+  key: (keyof WeeklyAverages & CatalogMetricKey) | JointMetricKey
   label: (t: Translate) => string
   /** Unit shown next to the average. */
   unit: string

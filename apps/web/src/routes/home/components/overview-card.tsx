@@ -7,6 +7,7 @@ import { linkClass } from "@/components/shell/auth-shell"
 import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
+import { MetricIcon } from "@/components/metric-icon"
 import { LoadError } from "@/components/load-error"
 import { Skeleton } from "@/components/skeleton"
 import { useGoal } from "@/hooks/use-goal"
@@ -17,6 +18,7 @@ import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useUnits } from "@/hooks/use-units"
 import {
   buildOverview,
+  OVERVIEW_CATALOG_KEYS,
   OVERVIEW_MISSING,
   type OverviewRow,
 } from "@/routes/home/lib/overview"
@@ -87,12 +89,15 @@ function WeightGoal({ row }: { row: OverviewRow }) {
   )
 }
 
-/** The row's leading icon: its status, a neutral flag while it only has a distance to go, or nothing. */
+/** The icon before the average: the row's status, a neutral flag while it only has a distance to go, or nothing. */
 function SecondaryMarker({ row }: { row: OverviewRow }) {
   if (row.status) {
     return (
       <span
-        className={cn("flex shrink-0", toneTextClass[row.status.tone])}
+        className={cn(
+          "flex h-6 shrink-0 items-center",
+          toneTextClass[row.status.tone],
+        )}
         data-slot="overview-status"
         data-tone={row.status.tone}
         title={row.status.label}
@@ -105,7 +110,7 @@ function SecondaryMarker({ row }: { row: OverviewRow }) {
 
   return row.remaining ? (
     <span
-      className={cn("flex shrink-0", toneTextClass.neutral)}
+      className={cn("flex h-6 shrink-0 items-center", toneTextClass.neutral)}
       data-slot="overview-distance"
       title={row.remaining}
     >
@@ -136,14 +141,33 @@ function SecondaryGauge({ row }: { row: OverviewRow }) {
 
 function SecondaryLabel({ row }: { row: OverviewRow }) {
   return (
-    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-      <SecondaryMarker row={row} />
+    <span className="flex items-start gap-1 text-xs text-muted-foreground">
+      <MetricIcon metric={OVERVIEW_CATALOG_KEYS[row.metric]} size={14} />
       {row.label}
     </span>
   )
 }
 
-/** Body fat, muscle and waist as tiles side by side; a lone goal is one wide row instead of a stretched tile. */
+/** The status icon and the average, with a small note after it. */
+function SecondaryAverage({
+  note,
+  row,
+}: {
+  note: string | null
+  row: OverviewRow
+}) {
+  return (
+    <span className="flex items-start gap-1">
+      <SecondaryMarker row={row} />
+      <span className="tabular-nums">
+        <span className="text-base font-medium">{row.average}</span>{" "}
+        <span className="text-xs text-muted-foreground">{note}</span>
+      </span>
+    </span>
+  )
+}
+
+/** Body fat, muscle and waist as tiles side by side, sharing their rows so a line that wraps in one keeps the gauges level; a lone goal is one wide row instead of a stretched tile. */
 function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
   if (rows.length === 0) {
     return null
@@ -159,12 +183,7 @@ function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
       >
         <div className="grid flex-1 gap-1">
           <SecondaryLabel row={row} />
-          <span className="tabular-nums">
-            <span className="text-base font-medium">{row.average}</span>{" "}
-            <span className="text-xs text-muted-foreground">
-              {row.targetLabel}
-            </span>
-          </span>
+          <SecondaryAverage note={row.targetLabel} row={row} />
         </div>
         <span className="w-field">
           <SecondaryGauge row={row} />
@@ -176,24 +195,21 @@ function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
   return (
     <div
       className={cn(
-        "grid gap-2",
+        "grid gap-1 xs:gap-2",
         rows.length === 2 ? "grid-cols-2" : "grid-cols-3",
       )}
     >
       {rows.map((row) => (
         <div
-          className="grid content-start gap-2 rounded-lg bg-muted/40 p-2"
+          className="row-span-4 grid grid-rows-subgrid gap-2 rounded-lg bg-muted/40 px-1 py-2 xs:px-2"
           data-slot="overview-secondary"
           key={row.metric}
         >
           <SecondaryLabel row={row} />
-          <span className="tabular-nums">
-            <span className="text-base font-medium">{row.average}</span>{" "}
-            <span className="text-xs text-muted-foreground">{row.unit}</span>
-          </span>
+          <SecondaryAverage note={row.unit} row={row} />
           <SecondaryGauge row={row} />
           <span className="text-xs text-muted-foreground">
-            {row.targetLabel}
+            {row.targetLabelNoUnit}
           </span>
         </div>
       ))}
