@@ -1,7 +1,5 @@
-import { Check } from "@phosphor-icons/react/dist/csr/Check"
-import { Copy } from "@phosphor-icons/react/dist/csr/Copy"
-
 import { IconButton } from "@/components/ui/icon-button"
+import { CopyIcon } from "@/routes/settings/components/copy-icon"
 
 type CopyButtonProps = {
   className?: string
@@ -19,7 +17,7 @@ export function CopyButton({
 }: CopyButtonProps) {
   return (
     <IconButton aria-label={label} className={className} onClick={onCopy}>
-      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      <CopyIcon copied={copied} />
     </IconButton>
   )
 }

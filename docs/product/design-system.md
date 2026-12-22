@@ -48,6 +48,14 @@ Which component to use for each case and which gap goes between which blocks. Re
 
 On a touch screen (`pointer: coarse`), focusing a filled `Input` or number field selects its whole value, so typing replaces it and leaving without typing keeps it; a tap on the field already in focus places the caret instead. With a mouse a click only places the caret, and a `Textarea` never selects, since a note is edited rather than replaced.
 
+## Motion
+
+Motion confirms a tap or shows where something came from; it never makes the user wait. Animate with CSS transitions and `tw-animate-css` classes, without an animation library, for at most 200ms; only a bar or a level that moves to a new value takes longer.
+
+- **Segmented choices.** One fill, `SegmentIndicator`, slides behind the checked option. `SegmentedControl` includes it, and History's switch uses it directly. A fill that appears, or whose control changes size, jumps instead of sliding.
+- **Copying.** `CopyIcon` turns into a check with a quarter turn, then fades back.
+- **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`.
+
 ## Headers
 
 Entry, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.

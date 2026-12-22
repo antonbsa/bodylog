@@ -29,6 +29,8 @@ import { ImportPreviewDialog } from "@/routes/settings/components/import-preview
 import { LanguageSection } from "@/routes/settings/components/language-section"
 import { WaterSection } from "@/routes/settings/components/water-section"
 import { ReminderSection } from "@/routes/settings/components/reminder-section"
+import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
+import { CopyIcon } from "@/routes/settings/components/copy-icon"
 import {
   SettingsRow,
   SettingsSection,
@@ -95,6 +97,7 @@ export function SettingsScreen() {
   } | null>(null)
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const agentPrompt = useCopyFeedback()
   const importFileInputRef = useRef<HTMLInputElement | null>(null)
 
   function handleSaveHeight(heightCm: number) {
@@ -117,17 +120,17 @@ export function SettingsScreen() {
     }
   }
 
-  /** Copies the agent prompt; the clipboard can be missing or reject (e.g. Safari drops the click's activation). */
   function handleCopyAgentPrompt() {
     const prompt = buildImportAgentPrompt(
       `at ${window.location.origin}/import-format.md`,
     )
 
-    Promise.resolve()
-      .then(() => navigator.clipboard.writeText(prompt))
-      .then(
-        () => toast.showSuccess(t("settings.data.agentPromptCopied")),
-        () => toast.showError(t("settings.data.agentPromptCopyFailed")),
+    agentPrompt
+      .copy(prompt)
+      .then((copied) =>
+        copied
+          ? toast.showSuccess(t("settings.data.agentPromptCopied"))
+          : toast.showError(t("settings.data.agentPromptCopyFailed")),
       )
   }
 
@@ -314,6 +317,7 @@ export function SettingsScreen() {
           label={t("settings.data.agentPrompt")}
           note={t("settings.data.agentPromptNote")}
           onClick={handleCopyAgentPrompt}
+          value={<CopyIcon copied={agentPrompt.isJustCopied} />}
         />
       </SettingsSection>
 

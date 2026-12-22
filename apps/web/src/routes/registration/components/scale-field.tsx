@@ -63,13 +63,14 @@ export function ScaleField({
       </div>
       <SegmentedControl
         aria-labelledby={labelId}
-        className={`mt-1 mb-2 grid ${GRID_COLUMNS[options.length] ?? "grid-cols-5"} gap-2 bg-transparent p-0`}
+        className={`mt-1 mb-2 grid ${GRID_COLUMNS[options.length] ?? "grid-cols-5"} `}
+        indicatorClass="bg-primary shadow-none"
         onValueChange={(next) => onChange(Number(next))}
         value={value === null ? "" : String(value)}
       >
         {options.map((option) => (
           <SegmentedControlItem
-            className="min-h-control bg-muted text-foreground data-checked:bg-primary data-checked:font-semibold data-checked:text-primary-foreground data-checked:shadow-none"
+            className="text-foreground data-checked:font-semibold data-checked:text-primary-foreground"
             key={option.value}
             // Radix never reports a click on the selected radio, so clearing is handled here.
             onClick={() => {
