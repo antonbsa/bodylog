@@ -206,9 +206,9 @@ export function TrendsScreen() {
                 <TrendChart
                   end={window.end}
                   goalLine={goalLine}
-                  key={`${metric.key}-${unit}-${period}`}
                   metric={metric}
                   points={window.points}
+                  series={`${metric.key}-${unit}`}
                   start={window.start}
                   weeks={weeks}
                 />

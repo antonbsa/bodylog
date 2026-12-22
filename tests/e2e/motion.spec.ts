@@ -371,56 +371,99 @@ test("picked joints open their scales 8px apart", async ({ page }) => {
   expect(knee.y - (neck.y + neck.height)).toBe(8)
 })
 
-test("the Trends chart fades when the period changes, not when it is touched", async ({
-  page,
-}) => {
-  const day = (offset: number) => {
-    const date = new Date(Date.now() - offset * 86_400_000)
-
-    return date.toISOString().slice(0, 10)
-  }
-  const points = [12, 9, 6, 3, 1].map((offset, index) => ({
+/** Weights on days before today, oldest first. */
+async function openTrends(page: Page, daysAgo: number[]) {
+  const points = daysAgo.map((offset, index) => ({
     alcohol: null,
-    bodyFatPercentage: null,
-    date: day(offset),
+    bodyFatPercentage: 20 + (index % 3),
+    date: new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10),
     disposition: null,
     energy: null,
     jointPain: {},
     musclePercentage: null,
     sleepHours: null,
     waistCm: null,
-    weightKg: 73 - index / 2,
+    weightKg: 80 - index / 2,
   }))
 
   await page.route("**/api/trends", (route) => json(route, { points }))
-  await page.route("**/api/goal/history", (route) => json(route, { goals: [] }))
   await page.goto("/trends")
   await expect(page.getByTestId("trend-chart")).toBeVisible()
-  await page.evaluate(() => {
-    const fades = { count: 0 }
+}
 
-    Object.assign(window, { fades })
-    document.addEventListener("animationstart", (event) => {
-      if (
-        (event.target as Element).querySelector(
-          ':scope > [data-testid="trend-chart"]',
-        )
-      ) {
-        fades.count += 1
-      }
-    })
+/** Every distinct shape the weekly line takes in the second after the action. */
+async function lineShapesDuring(page: Page, action: () => Promise<void>) {
+  const shapes = page.getByTestId("weekly-line").evaluate(
+    (el) =>
+      new Promise<string[]>((resolve) => {
+        const seen = new Set<string>()
+        const until = performance.now() + 1000
+
+        const sample = () => {
+          seen.add(el.getAttribute("points") ?? "")
+
+          if (performance.now() < until) {
+            requestAnimationFrame(sample)
+          } else {
+            // Off the document when the chart was replaced instead of moved.
+            resolve(el.isConnected ? [...seen] : [])
+          }
+        }
+
+        sample()
+      }),
+  )
+
+  await action()
+
+  return shapes
+}
+
+const DAYS_AGO = [80, 60, 45, 28, 21, 14, 9, 6, 3, 1]
+
+test("the Trends chart moves to a new period, metric and unit", async ({
+  page,
+}) => {
+  await openTrends(page, DAYS_AGO)
+
+  const period = await lineShapesDuring(page, () =>
+    page.getByRole("radio", { name: "90d" }).click(),
+  )
+
+  expect(period.length).toBeGreaterThan(5)
+  // Two shapes would be a jump; the last one stays, with only the new period's marks.
+  expect(
+    await page
+      .getByTestId("trend-chart")
+      .locator("circle.fill-primary")
+      .count(),
+  ).toBe(period.at(-1)!.split(" ").length)
+
+  const metric = await lineShapesDuring(page, async () => {
+    await page.getByRole("button", { name: /^Metric:/ }).click()
+    await page.getByRole("radio", { name: /^Body fat/ }).click()
   })
 
-  const fades = () =>
-    page.evaluate(
-      () => (window as unknown as { fades: { count: number } }).fades.count,
-    )
+  expect(metric.length).toBeGreaterThan(5)
 
-  await page.getByTestId("trend-chart").click()
-  await expect(page.getByTestId("trend-marker")).toBeAttached()
-  expect(await fades()).toBe(0)
-  await page.getByRole("radio", { name: "90d" }).click()
-  await expect.poll(fades).toBe(1)
+  const unit = await lineShapesDuring(page, () =>
+    page.getByRole("radio", { exact: true, name: "kg" }).click(),
+  )
+
+  expect(unit.length).toBeGreaterThan(5)
+})
+
+test("with reduced motion the Trends chart jumps to the new period", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await openTrends(page, DAYS_AGO)
+
+  const shapes = await lineShapesDuring(page, () =>
+    page.getByRole("radio", { name: "90d" }).click(),
+  )
+
+  expect(shapes).toHaveLength(2)
 })
 
 test("a card fades in over its skeleton, and shows at once when its data is cached", async ({

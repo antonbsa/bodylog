@@ -50,7 +50,7 @@ On a touch screen (`pointer: coarse`), focusing a filled `Input` or number field
 
 ## Motion
 
-Motion confirms a tap or shows where something came from; it never makes the user wait. Animate with CSS transitions and `tw-animate-css` classes, without an animation library, for at most 200ms; only a bar or a level that moves to a new value takes longer.
+Motion confirms a tap or shows where something came from; it never makes the user wait. Animate with CSS transitions and `tw-animate-css` classes, without an animation library, for at most 200ms; only data that moves to a new value (a bar, a level, the chart) takes longer.
 
 - **Segmented choices.** One fill, `SegmentIndicator`, slides behind the checked option. `SegmentedControl` includes it, and History's switch uses it directly. A fill that appears, or whose control changes size, jumps instead of sliding. On the 1 to 5 scales, a hairline with tapered ends (`segment-divider`) separates the options, except beside the chosen one.
 - **Copying.** `CopyIcon` turns into a check with a quarter turn, then fades back.
@@ -58,9 +58,9 @@ Motion confirms a tap or shows where something came from; it never makes the use
 - **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.
 - **Loaded content.** `useLoadedFade` fades a card in when it replaces its skeleton. Data that was already there shows at once.
 - **Screens.** On a touch screen, `screenEnterClass` fades a screen in for 150ms while the tab bar, the header and the footer stay put. There is no slide: tabs have no order to swipe through.
-- **Values.** The Trends chart fades when its metric, unit or period changes. The Home goal bar and the water glass glide to a new value. Numbers never count up.
+- **Values.** When the metric, unit or period changes, the marks of the Trends chart move to their new places in 400ms (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades. The Home goal bar and the water glass glide to a new value. Numbers never count up.
 - **Toasts.** They slide in and fade out; one that is leaving can't be tapped.
-- **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`.
+- **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`, and JavaScript motion checks the preference itself.
 
 ## Headers
 

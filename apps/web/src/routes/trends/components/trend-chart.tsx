@@ -1,4 +1,5 @@
 import {
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -12,6 +13,8 @@ import { addDays, daysBetween } from "@domain/date"
 import { getWeekRange } from "@domain/week-range"
 import type { GoalLineSegment } from "@/routes/trends/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
+import { useChartMotion } from "@/routes/trends/hooks/use-chart-motion"
+import { getChartFrame, type ChartMark } from "@/routes/trends/lib/chart-frame"
 import {
   getYAxis,
   type MetricPoint,
@@ -33,23 +36,31 @@ type TrendChartProps = {
   goalLine: GoalLineSegment[]
   metric: TrendMetric
   points: MetricPoint[]
+  /** Names the metric and unit, so the chart knows a new one from a new period. */
+  series: string
   start: string
   weeks: WeeklyAverage[]
 }
 
-/** Hand-drawn SVG line chart: muted daily dots, accent weekly-average line, a dashed goal line under them, and a marker that snaps to the nearest day. */
+/** Hand-drawn SVG line chart: muted daily dots, accent weekly-average line, a dashed goal line under them, and a marker that snaps to the nearest day. A new metric, unit or window moves the marks to their new places. */
 export function TrendChart({
   end,
   goalLine,
   metric,
   points,
+  series,
   start,
   weeks,
 }: TrendChartProps) {
   const { language, t } = useLanguage()
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [selection, setSelection] = useState<{
+    date: string
+    view: string
+  } | null>(null)
+  const clipId = useId()
+  const view = `${series}-${start}-${end}`
   const hold = useHoldToInspect(hostRef)
   const { decimals, unit } = metric
 
@@ -81,21 +92,31 @@ export function TrendChart({
   const span = Math.max(1, daysBetween(start, end))
   const plotLeft = MARGIN.left + PLOT_PAD
   const plotRight = width - MARGIN.right - PLOT_PAD
-  const x = (offset: number) =>
-    plotLeft + (offset / span) * (plotRight - plotLeft)
-  const y = (value: number) =>
+  const plotX = (fraction: number) =>
+    plotLeft + fraction * (plotRight - plotLeft)
+  const plotY = (fraction: number) =>
     HEIGHT -
     MARGIN.bottom -
     PLOT_PAD -
-    ((value - axis.min) / (axis.max - axis.min)) *
-      (HEIGHT - MARGIN.bottom - MARGIN.top - 2 * PLOT_PAD)
+    fraction * (HEIGHT - MARGIN.bottom - MARGIN.top - 2 * PLOT_PAD)
+  const x = (offset: number) => plotX(offset / span)
+  const y = (value: number) => plotY((value - axis.min) / (axis.max - axis.min))
   const pointX = (point: MetricPoint) => x(daysBetween(start, point.date))
+  const frame = useChartMotion(
+    getChartFrame({ axis, end, goalLine, points, series, start, weeks }),
+    view,
+  )
+  const toPolyline = (marks: ChartMark[]) =>
+    marks.map((mark) => `${plotX(mark.x)},${plotY(mark.y)}`).join(" ")
   const tickDecimals = axis.step < 1 ? 1 : 0
   const long = span > LONG_RANGE_DAYS
   const average =
     points.reduce((sum, point) => sum + point.value, 0) / points.length
-  // Resolved by date so a refetch never leaves a stale point selected.
-  const selected = points.find((point) => point.date === selectedDate) ?? null
+  // Resolved by date so a refetch never leaves a stale point selected; a new view starts with none.
+  const selected =
+    selection?.view === view
+      ? (points.find((point) => point.date === selection.date) ?? null)
+      : null
   const selectedWeek = selected
     ? weeks.find(
         (week) =>
@@ -117,7 +138,7 @@ export function TrendChart({
       }
     }
 
-    setSelectedDate(nearest.date)
+    setSelection({ date: nearest.date, view })
   }
 
   return (
@@ -170,98 +191,111 @@ export function TrendChart({
           viewBox={`0 0 ${width} ${HEIGHT}`}
           width={width}
         >
-          {axis.ticks.map((tick) => (
-            <g key={tick}>
-              <line
-                className="stroke-border"
-                x1={MARGIN.left}
-                x2={width - MARGIN.right}
-                y1={y(tick)}
-                y2={y(tick)}
-              />
-              <text
-                className="fill-muted-foreground text-xs tabular-nums"
-                textAnchor="end"
-                x={MARGIN.left - 6}
-                y={y(tick) + 4}
-              >
-                {formatFixed(language, tick, tickDecimals)}
-              </text>
-            </g>
-          ))}
-
-          {[0, 1 / 3, 2 / 3, 1].map((fraction, index) => {
-            const offset = Math.round(span * fraction)
-
-            return (
-              <text
-                className="fill-muted-foreground text-xs tabular-nums"
-                key={fraction}
-                textAnchor={
-                  index === 0 ? "start" : index === 3 ? "end" : "middle"
-                }
-                x={x(offset)}
-                y={HEIGHT - 6}
-              >
-                {formatAxisDate(language, addDays(start, offset), long)}
-              </text>
-            )
-          })}
-
-          {goalLine.map((segment) => (
-            <polyline
-              className="stroke-goal"
-              data-testid="goal-line"
-              fill="none"
-              key={segment.goalId}
-              points={segment.points
-                .map((point) => `${pointX(point)},${y(point.value)}`)
-                .join(" ")}
-              strokeDasharray="6 4"
-              strokeWidth={1.5}
+          <clipPath id={clipId}>
+            <rect
+              height={HEIGHT - MARGIN.top - MARGIN.bottom}
+              width={width - MARGIN.left - MARGIN.right}
+              x={MARGIN.left}
+              y={MARGIN.top}
             />
-          ))}
+          </clipPath>
 
-          {points.map((point) => (
-            <circle
-              cx={pointX(point)}
-              cy={y(point.value)}
-              className={
-                point.pending
-                  ? "fill-transparent stroke-muted-foreground"
-                  : "fill-muted-foreground"
-              }
-              data-pending={point.pending ? "" : undefined}
-              key={point.date}
-              opacity={0.75}
-              r={points.length > DENSE_POINTS ? 1.6 : 2.6}
-              strokeWidth={point.pending ? 1.5 : undefined}
-            />
-          ))}
-
-          <polyline
-            fill="none"
-            points={weeks
-              .map((week) => `${x(week.offset)},${y(week.average)}`)
-              .join(" ")}
-            className="stroke-primary"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2.5}
-          />
-
-          {weeks.length <= MAX_WEEKLY_DOTS
-            ? weeks.map((week) => (
-                <circle
-                  cx={x(week.offset)}
-                  cy={y(week.average)}
-                  className="fill-primary stroke-card"
-                  key={week.weekStartDate}
-                  r={3.8}
-                  strokeWidth={2}
+          {/* Keyed so the new grid and labels fade in while the marks move. */}
+          <g className="duration-200 animate-in fade-in-0" key={view}>
+            {axis.ticks.map((tick) => (
+              <g key={tick}>
+                <line
+                  className="stroke-border"
+                  x1={MARGIN.left}
+                  x2={width - MARGIN.right}
+                  y1={y(tick)}
+                  y2={y(tick)}
                 />
-              ))
-            : null}
+                <text
+                  className="fill-muted-foreground text-xs tabular-nums"
+                  textAnchor="end"
+                  x={MARGIN.left - 6}
+                  y={y(tick) + 4}
+                >
+                  {formatFixed(language, tick, tickDecimals)}
+                </text>
+              </g>
+            ))}
+
+            {[0, 1 / 3, 2 / 3, 1].map((fraction, index) => {
+              const offset = Math.round(span * fraction)
+
+              return (
+                <text
+                  className="fill-muted-foreground text-xs tabular-nums"
+                  key={fraction}
+                  textAnchor={
+                    index === 0 ? "start" : index === 3 ? "end" : "middle"
+                  }
+                  x={x(offset)}
+                  y={HEIGHT - 6}
+                >
+                  {formatAxisDate(language, addDays(start, offset), long)}
+                </text>
+              )
+            })}
+          </g>
+
+          <g clipPath={`url(#${clipId})`}>
+            {frame.goals.map((goal) => (
+              <polyline
+                className="stroke-goal"
+                data-testid="goal-line"
+                fill="none"
+                key={goal.id}
+                opacity={goal.opacity}
+                points={toPolyline(goal.marks)}
+                strokeDasharray="6 4"
+                strokeWidth={1.5}
+              />
+            ))}
+
+            {frame.dots.map((dot) => (
+              <circle
+                cx={plotX(dot.x)}
+                cy={plotY(dot.y)}
+                className={
+                  dot.pending
+                    ? "fill-transparent stroke-muted-foreground"
+                    : "fill-muted-foreground"
+                }
+                data-pending={dot.pending ? "" : undefined}
+                key={dot.key}
+                opacity={0.75 * dot.opacity}
+                r={points.length > DENSE_POINTS ? 1.6 : 2.6}
+                strokeWidth={dot.pending ? 1.5 : undefined}
+              />
+            ))}
+
+            <polyline
+              className="stroke-primary"
+              data-testid="weekly-line"
+              fill="none"
+              points={toPolyline(frame.line)}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2.5}
+            />
+
+            {weeks.length <= MAX_WEEKLY_DOTS
+              ? frame.line.map((week) => (
+                  <circle
+                    cx={plotX(week.x)}
+                    cy={plotY(week.y)}
+                    className="fill-primary stroke-card"
+                    key={week.key}
+                    opacity={week.opacity}
+                    r={3.8}
+                    strokeWidth={2}
+                  />
+                ))
+              : null}
+          </g>
 
           {selected ? (
             <>
