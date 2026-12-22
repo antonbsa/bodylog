@@ -1,0 +1,18 @@
+name: Main checks
+
+# PRs may merge from a branch behind main, so only this run tests what they add up to. Deploy release looks its result up by commit.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  code-quality:
+    uses: ./.github/workflows/code-quality.yaml
+
+  tests:
+    uses: ./.github/workflows/tests.yaml
