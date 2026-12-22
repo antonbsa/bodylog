@@ -4,8 +4,14 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Added
+
+- Each metric has its own icon beside its name on Home, Trends, the measurement and goal screens and the list of visible fields, and Lose, Gain and Maintain each have one too.
+
 ### Changed
 
+- In the Trends metric list, the current metric is marked by its background instead of a check.
+- With two or three secondary targets on Home, each block shows its status beside the average, and the unit only there.
 - The highlight of a segmented choice slides to the option you tap: the period and unit on Trends, the theme, Simple / Detailed on History, and the 1 to 5 scales when you log a measurement, which are now one connected strip with a fine line between the options.
 - Copying a URL, a command, a token or the agent instructions turns the copy icon into a check for a moment.
 - Buttons and rows respond as soon as you press them, the tab you open turns from gray to blue, and messages at the bottom fade out instead of vanishing.
