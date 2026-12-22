@@ -15,10 +15,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { focusWithoutPan, isTextField } from "@/lib/text-field"
+import { TOUCH_SCREEN_QUERY } from "@/lib/touch-screen"
 import { cn } from "@/lib/utils"
-
-/** Touch screens bring up an on-screen keyboard, which a centered dialog fights on iOS; a mouse and keyboard keep the dialog. */
-const SHEET_QUERY = "(pointer: coarse)"
 
 /** A finger that travels further than this is scrolling, not tapping. */
 const TAP_SLOP_PX = 10
@@ -34,7 +32,8 @@ function FormSheet({
   open,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Root> & { open: boolean }) {
-  const isSheet = useMediaQuery(SHEET_QUERY)
+  // Touch screens bring up an on-screen keyboard, which a centered dialog fights on iOS; a mouse and keyboard keep the dialog.
+  const isSheet = useMediaQuery(TOUCH_SCREEN_QUERY)
 
   return (
     <SheetLayoutContext value={isSheet}>
@@ -102,11 +101,6 @@ function FormSheetContent({
 
     event.preventDefault()
     focusWithoutPan(field)
-
-    // Focus from script can leave the caret at the start.
-    if (field instanceof HTMLInputElement && field.selectionStart !== null) {
-      field.setSelectionRange(field.value.length, field.value.length)
-    }
   }
 
   function handleOpenAutoFocus(event: Event) {

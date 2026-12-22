@@ -4,6 +4,10 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Changed
+
+- On a phone, tapping a filled field selects its whole value, so what you type replaces it; leave without typing and the value stays. Tap again to edit it from the end instead. With a mouse, fields work as before.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added
