@@ -334,3 +334,25 @@ for (const path of ["/entry", "/meta"]) {
     )
   })
 }
+
+test("the sign-in buttons are stacked 8px apart", async ({ page }) => {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      body: JSON.stringify({ code: "SESSION_INVALID" }),
+      contentType: "application/json",
+      status: 401,
+    }),
+  )
+  await page.goto("/")
+
+  const github = page.getByRole("link", { name: "Sign in with GitHub" })
+
+  await expect(github).toBeVisible()
+
+  const first = (await github.boundingBox())!
+  const second = (await page
+    .getByRole("link", { name: "Sign in with Google" })
+    .boundingBox())!
+
+  expect(second.y - (first.y + first.height)).toBe(8)
+})

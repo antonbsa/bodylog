@@ -4,6 +4,10 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Changed
+
+- The buttons on the sign-in screen sit as close together as stacked buttons elsewhere in the app.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added
