@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { SectionTitle } from "@/components/section-title"
 
 /** A 48px row: label (with an optional note under it) on the left, value or control on the right. */
 export const settingsRowClass =
@@ -21,12 +22,7 @@ export function SettingsSection({
 }) {
   return (
     <>
-      <h2
-        className="mt-4 mb-2 text-sm font-semibold text-muted-foreground"
-        id={id}
-      >
-        {title}
-      </h2>
+      <SectionTitle id={id}>{title}</SectionTitle>
       <Card
         aria-labelledby={id}
         className={cn("divide-y divide-border", className)}

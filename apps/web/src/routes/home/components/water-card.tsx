@@ -37,6 +37,7 @@ import { WaterGlass } from "@/routes/home/components/water-glass"
 import { useNow } from "@/routes/home/hooks/use-now"
 import { cn } from "@/lib/utils"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
+import { SectionTitle } from "@/components/section-title"
 
 /** The water card: today's total against the target, a glass, the pace, and the buttons to log water (ADR 0064). Renders nothing while Water is off. */
 export function WaterCard() {
@@ -120,11 +121,7 @@ function WaterCardBody() {
             {hasError ? null : <Skeleton className="h-4 w-2/3" />}
           </div>
         }
-        title={
-          <h2 className="text-sm font-semibold text-muted-foreground">
-            {t("water.title")}
-          </h2>
-        }
+        title={<SectionTitle inCard>{t("water.title")}</SectionTitle>}
         total={
           <div className="-my-1 flex min-h-tap items-center">
             {hasError ? (
@@ -268,15 +265,15 @@ function WaterCardBody() {
           </div>
         }
         title={
-          <h2 className="flex items-center gap-1 text-sm font-semibold text-muted-foreground">
+          <SectionTitle inCard>
             {t("water.title")}
             {hasPending ? (
-              <span data-slot="water-pending">
+              <span className="ml-1 inline-block align-middle" data-slot="water-pending">
                 <CloudArrowUp aria-hidden="true" size={14} />
                 <span className="sr-only">{t("sync.pendingSave")}</span>
               </span>
             ) : null}
-          </h2>
+          </SectionTitle>
         }
         total={
           <p className="-my-1 flex min-h-tap items-center text-2xl font-bold tabular-nums">

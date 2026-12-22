@@ -27,6 +27,7 @@ import {
   TrackEnds,
 } from "@/routes/home/components/overview-track"
 import { toneTextClass } from "@/components/tone-class"
+import { SectionTitle } from "@/components/section-title"
 
 /** Weight's bar, window and ends, or the Manter band's caption. */
 function Track({ row }: { row: OverviewRow }) {
@@ -264,9 +265,7 @@ export function OverviewCard({ today }: { today: string }) {
     >
       <section>
         <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">
-            {t("overview.title")}
-          </span>
+          <SectionTitle inCard>{t("overview.title")}</SectionTitle>
           {overview?.weight.slack && !overview.emptyAccount ? (
             <OverviewLegendDialog
               hasSecondary={overview.secondary.length > 0}

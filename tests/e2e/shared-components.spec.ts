@@ -108,3 +108,47 @@ test("every list in a sheet shares one option row", async ({ page }) => {
   await expect(metric).toBeVisible()
   expect(await rowLook(metric)).toEqual(OPTION_ROW)
 })
+
+/** The gaps around a section title and how it reads. */
+function titleSpacing(title: Locator) {
+  return title.evaluate((el) => {
+    const { fontSize, fontWeight, marginBottom, marginTop } =
+      getComputedStyle(el)
+
+    return { fontSize, fontWeight, marginBottom, marginTop }
+  })
+}
+
+const TITLE_LOOK = { fontSize: "14px", fontWeight: "600" }
+
+test("section titles keep 16px above and 8px below", async ({ page }) => {
+  await mockSession(page)
+  await page.route("**/api/goal", (route) =>
+    json(route, { goal: null, minStart: null, startReference: {} }),
+  )
+
+  await page.goto("/meta")
+
+  for (const name of ["Objective", "Start"]) {
+    expect(
+      await titleSpacing(page.getByRole("heading", { level: 2, name })),
+    ).toEqual({ ...TITLE_LOOK, marginBottom: "8px", marginTop: "16px" })
+  }
+})
+
+test("Home's card titles share the section title look", async ({ page }) => {
+  await mockSession(page)
+  await page.goto("/")
+
+  const titles = page.getByRole("heading", { level: 2 })
+
+  await expect(titles).toHaveCount(2)
+
+  for (const title of await titles.all()) {
+    expect(await titleSpacing(title)).toEqual({
+      ...TITLE_LOOK,
+      marginBottom: "0px",
+      marginTop: "0px",
+    })
+  }
+})

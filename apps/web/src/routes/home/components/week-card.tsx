@@ -29,6 +29,7 @@ import { toDisplayValueOrNull } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
 import { getWeekCardState } from "@/routes/home/lib/week-card-state"
 import type { WeeklyDashboard } from "@contracts/dashboard"
+import { SectionTitle } from "@/components/section-title"
 
 const MISSING = "—"
 const dayClass =
@@ -154,9 +155,9 @@ export function WeekCard({
     >
       <section>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold" id="week-title">
+          <SectionTitle id="week-title" inCard>
             {t("home.week.title")}
-          </h2>
+          </SectionTitle>
           {loading ? (
             <Skeleton className="h-6 w-8" />
           ) : (
