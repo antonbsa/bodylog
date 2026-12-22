@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, sql } from "drizzle-orm"
 
 import type { WaterLog } from "../../../../../contracts/water"
 import { columnsWithout, createDb, type Db } from "../client"
@@ -43,6 +43,16 @@ export class WaterLogRepository {
     return stored
   }
 
+  /** The user's log with this id, or null. */
+  async find(id: string): Promise<WaterLog | null> {
+    const [row] = await this.db
+      .select(logColumns)
+      .from(waterLogs)
+      .where(this.owned(id))
+
+    return row ?? null
+  }
+
   /** Returns false when the user has no log with this id. */
   async delete(id: string): Promise<boolean> {
     const result = await this.db.delete(waterLogs).where(this.owned(id))
@@ -57,6 +67,16 @@ export class WaterLogRepository {
       .from(waterLogs)
       .where(and(eq(waterLogs.userId, this.userId), eq(waterLogs.date, date)))
       .orderBy(asc(waterLogs.loggedAt), asc(waterLogs.id))
+  }
+
+  /** The sum of one local date's amounts, negative logs included. */
+  async totalByDate(date: string): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sql<number>`coalesce(sum(${waterLogs.amountMl}), 0)` })
+      .from(waterLogs)
+      .where(and(eq(waterLogs.userId, this.userId), eq(waterLogs.date, date)))
+
+    return Number(row.total)
   }
 
   private owned(id: string) {

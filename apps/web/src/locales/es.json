@@ -230,6 +230,8 @@
   "error.WATER_LAST_CONTAINER.message": "El último recipiente no se puede eliminar.",
   "error.WATER_LOG_TIME_OUT_OF_RANGE.action": "Registra la bebida de nuevo desde ahora.",
   "error.WATER_LOG_TIME_OUT_OF_RANGE.message": "Esta bebida es demasiado antigua o está demasiado adelantada para guardarse.",
+  "error.WATER_TOTAL_BELOW_ZERO.action": "Quita una cantidad menor.",
+  "error.WATER_TOTAL_BELOW_ZERO.message": "El agua del día no puede quedar por debajo de 0 ml.",
   "error.WATER_CONTAINER_NOT_FOUND.action": "Actualiza los recipientes e inténtalo de nuevo.",
   "error.WATER_CONTAINER_NOT_FOUND.message": "Recipiente no encontrado.",
   "error.WATER_LOG_NOT_FOUND.action": "Actualiza el agua de hoy e inténtalo de nuevo.",

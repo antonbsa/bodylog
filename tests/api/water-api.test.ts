@@ -578,7 +578,10 @@ describe("logs", () => {
 
     for (const body of [
       { amountMl: 9, loggedAt: NOW },
+      { amountMl: -9, loggedAt: NOW },
+      { amountMl: 0, loggedAt: NOW },
       { amountMl: 3001, loggedAt: NOW },
+      { amountMl: -3001, loggedAt: NOW },
       { amountMl: 100.5, loggedAt: NOW },
       { amountMl: "100", loggedAt: NOW },
       { amountMl: 100 },
@@ -625,6 +628,113 @@ describe("logs", () => {
     )
   })
 
+  it("accepts a negative amount that keeps the day's total at or above 0", async () => {
+    const { ana, putLog, today } = setup()
+
+    await putLog(ana, "a", { amountMl: 500, loggedAt: NOW })
+    await readBody(
+      await putLog(ana, "b", { amountMl: -200, loggedAt: NOW }),
+      "PUT /api/water/logs/:id",
+      200,
+    )
+
+    expect((await today(ana)).totalMl).toBe(300)
+
+    await putLog(ana, "c", { amountMl: -300, loggedAt: NOW })
+
+    expect((await today(ana)).totalMl).toBe(0)
+  })
+
+  it("refuses a negative amount that would take the day's total below 0", async () => {
+    const { ana, putLog, today } = setup()
+
+    await expectCode(
+      await putLog(ana, "a", { amountMl: -100, loggedAt: NOW }),
+      400,
+      "WATER_TOTAL_BELOW_ZERO",
+    )
+
+    await putLog(ana, "b", { amountMl: 300, loggedAt: NOW })
+    await expectCode(
+      await putLog(ana, "c", { amountMl: -301, loggedAt: NOW }),
+      400,
+      "WATER_TOTAL_BELOW_ZERO",
+    )
+    expect((await today(ana)).totalMl).toBe(300)
+  })
+
+  it("checks a negative amount against the total of its own local date", async () => {
+    const { ana, putLog } = setup()
+
+    await putLog(ana, "yesterday", {
+      amountMl: 700,
+      loggedAt: "2026-06-09T12:00:00.000Z",
+    })
+    await expectCode(
+      await putLog(ana, "a", { amountMl: -100, loggedAt: NOW }),
+      400,
+      "WATER_TOTAL_BELOW_ZERO",
+    )
+  })
+
+  it("replaying a negative id returns the stored log without checking the total again", async () => {
+    const { ana, putLog, today } = setup()
+
+    await putLog(ana, "a", { amountMl: 500, loggedAt: NOW })
+    await putLog(ana, "b", { amountMl: -500, loggedAt: NOW })
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      expect(
+        (
+          await readBody(
+            await putLog(ana, "b", { amountMl: -500, loggedAt: NOW }),
+            "PUT /api/water/logs/:id",
+            200,
+          )
+        ).log,
+      ).toEqual({ amountMl: -500, date: TODAY, id: "b", loggedAt: NOW })
+    }
+
+    expect((await today(ana)).totalMl).toBe(0)
+  })
+
+  it("refuses to delete a log that would leave the total below 0, and allows deleting a negative one", async () => {
+    const { ana, putLog, send, today } = setup()
+
+    await putLog(ana, "a", { amountMl: 500, loggedAt: NOW })
+    await putLog(ana, "b", { amountMl: -300, loggedAt: NOW })
+
+    await expectCode(
+      await send("DELETE", ana, "/api/water/logs/a"),
+      400,
+      "WATER_TOTAL_BELOW_ZERO",
+    )
+    expect((await today(ana)).totalMl).toBe(200)
+
+    await readBody(
+      await send("DELETE", ana, "/api/water/logs/b"),
+      "DELETE /api/water/logs/:id",
+      200,
+    )
+    await readBody(
+      await send("DELETE", ana, "/api/water/logs/a"),
+      "DELETE /api/water/logs/:id",
+      200,
+    )
+    expect((await today(ana)).totalMl).toBe(0)
+  })
+
+  it("has no route to edit a log", async () => {
+    const { ana, putLog, send } = setup()
+
+    await putLog(ana, "a", { amountMl: 500, loggedAt: NOW })
+    await expectCode(
+      await send("PATCH", ana, "/api/water/logs/a", { amountMl: 100 }),
+      404,
+      "ROUTE_NOT_FOUND",
+    )
+  })
+
   it("counts only today's date in the total", async () => {
     const { ana, putLog, today } = setup()
 
@@ -655,6 +765,12 @@ describe("per-user data", () => {
       await send("DELETE", bia, "/api/water/logs/shared-id"),
       404,
       "WATER_LOG_NOT_FOUND",
+    )
+    // Ana's 500 ml on the same date doesn't make room for Bia's removal.
+    await expectCode(
+      await putLog(bia, "removal", { amountMl: -100, loggedAt: NOW }),
+      400,
+      "WATER_TOTAL_BELOW_ZERO",
     )
     await expectCode(
       await send("PATCH", bia, `/api/water/containers/${bottle.id}`, {

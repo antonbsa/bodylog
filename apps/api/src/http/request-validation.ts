@@ -34,6 +34,7 @@ export type ValidationErrorCode =
   | "WATER_CONTAINER_NAME_TAKEN"
   | "WATER_LAST_CONTAINER"
   | "WATER_LOG_TIME_OUT_OF_RANGE"
+  | "WATER_TOTAL_BELOW_ZERO"
 
 type NotFoundErrorCode =
   | "API_TOKEN_NOT_FOUND"
@@ -85,7 +86,8 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
     message: "Invalid container data.",
   },
   INVALID_WATER_LOG: {
-    action: "Use an id of 1 to 64 characters and 10 to 3,000 ml.",
+    action:
+      "Use an id of 1 to 64 characters and 10 to 3,000 ml, added or removed.",
     message: "Invalid water log.",
   },
   INVALID_WATER_WINDOW: {
@@ -112,6 +114,10 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
       maxAgeDays: WATER_LOG_MAX_AGE_DAYS,
       maxAheadMinutes: WATER_LOG_MAX_AHEAD_MINUTES,
     },
+  },
+  WATER_TOTAL_BELOW_ZERO: {
+    action: "Remove a smaller amount.",
+    message: "A day's water can't go below 0 ml.",
   },
 }
 
