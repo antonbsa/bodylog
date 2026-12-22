@@ -29,5 +29,6 @@ export async function unsubscribeDevice(): Promise<void> {
   )
   await subscription.unsubscribe()
   // Sign-out also lands here, outside Settings.
-  saveCachedReminderOn(false)
+  saveCachedReminderOn("daily", false)
+  saveCachedReminderOn("water", false)
 }

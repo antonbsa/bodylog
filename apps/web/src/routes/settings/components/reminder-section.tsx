@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
+import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useUpdateProfile } from "@/hooks/use-session-user"
 import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
@@ -19,7 +20,7 @@ import {
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
-/** Settings group for the daily logging reminder: a per-device switch and the account's reminder time. */
+/** Settings group for the reminders: a per-device switch for each and the account's reminder time. */
 export function ReminderSection() {
   const toast = useToast()
   const { language, t } = useLanguage()
@@ -29,7 +30,11 @@ export function ReminderSection() {
   const [isTimeDialogOpen, setIsTimeDialogOpen] = useState(false)
   const saveTime = useUpdateProfile()
   const isSavingTime = saveTime.isPending
-  const time = user?.reminderTime ?? ""
+  const waterEnabled = user?.waterEnabled === true
+  // The reminder time also starts the Water window, so it stays editable with only the water reminder on.
+  const showsTime = isOn?.daily === true || (isOn?.water && waterEnabled)
+  const time = user?.reminderTime ?? DEFAULT_REMINDER_TIME
+  const switchDisabled = !online || !isSupported || isBusy || user === null
   const timeZone =
     user?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -83,15 +88,38 @@ export function ReminderSection() {
             <span aria-hidden className="h-8 w-switch shrink-0" />
           ) : (
             <Switch
-              checked={isOn}
-              disabled={!online || !isSupported || isBusy || user === null}
+              checked={isOn.daily}
+              disabled={switchDisabled}
               id="reminder-switch"
-              onCheckedChange={toggle}
+              onCheckedChange={() => toggle("daily")}
+            />
+          )}
+        </Label>
+        <Label
+          className={cn(
+            settingsRowClass,
+            "cursor-pointer border-t border-border font-normal",
+          )}
+          htmlFor="water-reminder-switch"
+        >
+          <SettingsRowText
+            note={waterEnabled ? null : t("settings.reminder.waterOff")}
+          >
+            {t("settings.reminder.waterLabel")}
+          </SettingsRowText>
+          {isOn === null ? (
+            <span aria-hidden className="h-8 w-switch shrink-0" />
+          ) : (
+            <Switch
+              checked={isOn.water}
+              disabled={switchDisabled || !waterEnabled}
+              id="water-reminder-switch"
+              onCheckedChange={() => toggle("water")}
             />
           )}
         </Label>
         {isOn !== null && (
-          <Collapsible open={isOn}>
+          <Collapsible open={showsTime}>
             <CollapsibleContent>
               <button
                 className={cn(settingsRowClass, "border-t border-border")}

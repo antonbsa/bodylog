@@ -135,7 +135,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - The reminder is per device: turning it on, or off, affects that device only, while the time is shared by the account's devices that have it on.
 - It is sent at the chosen time on the device's clock and only when that day has no measurement; it is never sent by a preview environment.
 - Where push isn't available, for example on iOS outside an installed app, the switch is disabled with a line saying to install the app. With permission denied it stays off with a line about allowing notifications ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
-- A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification only when today's total is below expected water by at least half the default container, stating the shortfall; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
+- A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification only when today's total is below expected water by at least half the default container, stating the shortfall; its switch is disabled while Water is off; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
 - Besides these two, no reminder exists: there is no weekly summary, weekday choice or snooze.
 
 ### Water

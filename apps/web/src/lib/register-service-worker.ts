@@ -10,7 +10,7 @@ type SyncState = {
 }
 
 /**
- * Registers the worker that precaches the app shell and shows the daily reminder (ADR 0050, ADR 0063).
+ * Registers the worker that precaches the app shell and shows the reminders (ADR 0050, ADR 0063).
  * When a new deploy's worker takes over, the app reloads itself once no form has unsaved edits and no sync is running.
  */
 export function registerServiceWorker(sync: SyncState) {

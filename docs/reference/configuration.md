@@ -61,7 +61,7 @@ The backup's `age` private key is not a GitHub or Cloudflare secret: it lives on
 - The top level is local dev only: worker `bodylog-dev`, and the `bodylog-dev` D1 binding with a placeholder `database_id`, so an accidental `--remote` without `--env` cannot reach deployed data. Assets stay out of it because `wrangler dev` fails when `apps/web/dist` is missing.
 - `[env.production]` and `[env.preview]` each re-declare everything they need (name, observability, D1 binding, assets), because named environments don't inherit vars or bindings. A change to one's vars, assets or bindings is repeated in the other.
 - The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker derives OAuth callbacks from the Vite origin even though it listens on 8787.
-- The cron trigger (`* * * * *`, the daily reminder job) exists only in production.
+- The cron trigger (`* * * * *`, the daily and water reminder jobs) exists only in production.
 - `[env.e2e]` is never deployed: `npm run test:e2e:api` runs it locally.
 - `not_found_handling = "single-page-application"` serves `index.html` for client routes such as `/history`. `run_worker_first = ["/api/*", "/import-format.md", "/mcp"]` sends every API request, including unknown ones, to the Worker for a JSON answer; the last two live outside `/api/*`, where the SPA fallback would otherwise win. `apps/web/public/_headers` keeps `Cache-Control: no-cache` on `/` and `/index.html`.
 - The web app and the API share one origin, so the session cookie is first-party (`HttpOnly`, `SameSite=Lax`, `Secure` except on `localhost`), with no CORS and no API base URL. Each provider's `redirect_uri` is derived from the request origin, so an environment's OAuth clients only need matching callback URLs.

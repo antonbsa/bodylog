@@ -189,6 +189,35 @@ describe("service worker", () => {
     )
   })
 
+  it("shows a water reminder under its own tag, with no badge", async () => {
+    const { dispatch, self, showNotification } = await loadWorker()
+
+    await dispatch(
+      "push",
+      pushEvent(jsonData({ body: "Corpo", title: "BodyLog", type: "water" })),
+    )
+
+    expect(showNotification).toHaveBeenCalledWith(
+      "BodyLog",
+      expect.objectContaining({
+        body: "Corpo",
+        data: { path: "/" },
+        tag: "water-reminder",
+      }),
+    )
+    expect(self.navigator.setAppBadge).not.toHaveBeenCalled()
+  })
+
+  it("opens Home from a water reminder", async () => {
+    const { clients, dispatch } = await loadWorker([])
+
+    await dispatch("notificationclick", {
+      notification: { close: vi.fn(), data: { path: "/" } },
+    })
+
+    expect(clients.openWindow).toHaveBeenCalledWith("/")
+  })
+
   it("closes the notification and focuses an open window on Entry", async () => {
     const client = {
       focus: vi.fn(async () => client),

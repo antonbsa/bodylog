@@ -138,6 +138,8 @@
   "settings.connect.commandCopyFailed": "No se pudo copiar. Selecciona el comando y cópialo.",
   "settings.reminder.section": "Recordatorio",
   "settings.reminder.label": "Recuérdame registrar",
+  "settings.reminder.waterLabel": "Recordarme beber agua",
+  "settings.reminder.waterOff": "Activa Agua para usarlo.",
   "settings.reminder.unsupported": "Agrega la app a tu pantalla de inicio para recibir recordatorios",
   "settings.reminder.denied": "Permite las notificaciones en los ajustes de tu sistema o navegador.",
   "settings.reminder.time": "Hora",

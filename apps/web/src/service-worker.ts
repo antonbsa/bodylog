@@ -11,6 +11,7 @@ declare const self: ServiceWorkerGlobalScope & {
 }
 
 const REMINDER_TAG = "daily-reminder"
+const WATER_TAG = "water-reminder"
 const DEFAULT_BODY = "Hora de registrar sua medição de hoje!"
 
 // Everything the Worker answers itself (API, MCP, the import format) must reach the network, never the app shell.
@@ -32,7 +33,7 @@ self.addEventListener("activate", (event) => {
 })
 
 self.addEventListener("push", (event) => {
-  let data: { body?: unknown; title?: unknown } | null = null
+  let data: { body?: unknown; title?: unknown; type?: unknown } | null = null
 
   try {
     data = event.data ? event.data.json() : null
@@ -43,23 +44,34 @@ self.addEventListener("push", (event) => {
   const title = typeof data?.title === "string" ? data.title : "BodyLog"
   const body = typeof data?.body === "string" ? data.body : DEFAULT_BODY
 
-  // The fixed tag makes a new reminder replace the previous one.
+  const isWater = data?.type === "water"
+  const options = {
+    badge: "/icons/icon-192.png",
+    body,
+    icon: "/icons/icon-192.png",
+  }
+
+  // A fixed tag per type makes a new reminder replace the previous one of its own type only.
   event.waitUntil(
-    Promise.all([
-      self.registration.showNotification(title, {
-        badge: "/icons/icon-192.png",
-        body,
-        icon: "/icons/icon-192.png",
-        tag: REMINDER_TAG,
-      }),
-      setPendingBadge(),
-    ]),
+    isWater
+      ? self.registration.showNotification(title, {
+          ...options,
+          data: { path: "/" },
+          tag: WATER_TAG,
+        })
+      : Promise.all([
+          self.registration.showNotification(title, {
+            ...options,
+            tag: REMINDER_TAG,
+          }),
+          setPendingBadge(),
+        ]),
   )
 })
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
-  event.waitUntil(openEntry())
+  event.waitUntil(openApp(event.notification.data?.path ?? "/entry"))
 })
 
 /** Marks the app icon until the app sees today logged; a missing or failing Badging API must not drop the notification. */
@@ -72,7 +84,7 @@ async function setPendingBadge() {
 }
 
 /** Reuses an open app window when it can be navigated, else opens a new one. */
-async function openEntry() {
+async function openApp(path: string) {
   const windows = await self.clients.matchAll({
     includeUncontrolled: true,
     type: "window",
@@ -80,7 +92,7 @@ async function openEntry() {
 
   for (const client of windows) {
     try {
-      await (client as WindowClient).navigate("/entry")
+      await (client as WindowClient).navigate(path)
       await (client as WindowClient).focus()
 
       return
@@ -89,5 +101,5 @@ async function openEntry() {
     }
   }
 
-  await self.clients.openWindow("/entry")
+  await self.clients.openWindow(path)
 }

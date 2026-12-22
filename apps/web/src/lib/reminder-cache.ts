@@ -1,9 +1,15 @@
-const REMINDER_ON_STORAGE_KEY = "bodylog-reminder-on"
+/** The reminder types a device can turn on, each on its own. */
+export type Reminder = "daily" | "water"
 
-/** This device's last known reminder state; null when unknown. */
-export function getCachedReminderOn(): boolean | null {
+const STORAGE_KEYS: Record<Reminder, string> = {
+  daily: "bodylog-reminder-on",
+  water: "bodylog-water-reminder-on",
+}
+
+/** This device's last known state of a reminder; null when unknown. */
+export function getCachedReminderOn(reminder: Reminder): boolean | null {
   try {
-    const stored = window.localStorage.getItem(REMINDER_ON_STORAGE_KEY)
+    const stored = window.localStorage.getItem(STORAGE_KEYS[reminder])
 
     return stored === "true" ? true : stored === "false" ? false : null
   } catch {
@@ -11,9 +17,9 @@ export function getCachedReminderOn(): boolean | null {
   }
 }
 
-export function saveCachedReminderOn(on: boolean) {
+export function saveCachedReminderOn(reminder: Reminder, on: boolean) {
   try {
-    window.localStorage.setItem(REMINDER_ON_STORAGE_KEY, String(on))
+    window.localStorage.setItem(STORAGE_KEYS[reminder], String(on))
   } catch {
     // Blocked storage only costs the cached first render.
   }

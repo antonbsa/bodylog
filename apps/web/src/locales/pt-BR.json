@@ -138,6 +138,8 @@
   "settings.connect.commandCopyFailed": "Não foi possível copiar. Selecione o comando e copie.",
   "settings.reminder.section": "Lembrete",
   "settings.reminder.label": "Lembrar de registrar",
+  "settings.reminder.waterLabel": "Lembrar de beber água",
+  "settings.reminder.waterOff": "Ative a Água para usar.",
   "settings.reminder.unsupported": "Instale o app na tela de início para receber lembretes",
   "settings.reminder.denied": "Permita as notificações nas configurações do sistema ou do navegador.",
   "settings.reminder.time": "Horário",

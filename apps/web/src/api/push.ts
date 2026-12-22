@@ -1,6 +1,7 @@
 import type {
   DeletePushSubscriptionRequest,
   PushSubscriptionRequest,
+  PushSubscriptionResponse,
   VapidPublicKeyResponse,
 } from "@contracts/push"
 import { request } from "@/api/client"
@@ -17,15 +18,22 @@ export async function getVapidPublicKey(): Promise<string> {
 
 export async function savePushSubscription(
   subscription: PushSubscriptionRequest,
-): Promise<void> {
-  await request<unknown>(
+): Promise<PushSubscriptionResponse> {
+  const turningOff =
+    subscription.dailyReminder === false || subscription.waterReminder === false
+  const turningOn =
+    subscription.dailyReminder === true || subscription.waterReminder === true
+
+  return request<PushSubscriptionResponse>(
     "/api/push-subscriptions",
     {
       body: JSON.stringify(subscription),
       headers: { "content-type": "application/json" },
       method: "POST",
     },
-    "ENABLE_REMINDER_FAILED",
+    turningOff && !turningOn
+      ? "DISABLE_REMINDER_FAILED"
+      : "ENABLE_REMINDER_FAILED",
   )
 }
 
