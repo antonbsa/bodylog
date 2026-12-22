@@ -466,6 +466,21 @@ test("with reduced motion the Trends chart jumps to the new period", async ({
   expect(shapes).toHaveLength(2)
 })
 
+test("the page darkens at the pace of the sheet that opens", async ({
+  page,
+}) => {
+  await openTrends(page, DAYS_AGO)
+  await page.getByRole("button", { name: /^Metric:/ }).click()
+
+  const sheet = page.locator('[data-slot="sheet-content"]')
+
+  await expect(sheet).toHaveCSS("animation-duration", "0.2s")
+  await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCSS(
+    "animation-duration",
+    "0.2s",
+  )
+})
+
 test("a card fades in over its skeleton, and shows at once when its data is cached", async ({
   page,
 }) => {

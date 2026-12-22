@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils"
 /** Shared by Dialog, AlertDialog and Sheet, so every modal layer has one overlay, title and description style (ADR 0051). */
 export const modalOverlayClass =
   "fixed inset-0 z-50 bg-overlay duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+/** Darkens the page at the pace of the sheet sliding over it. */
+export const sheetOverlayClass = cn(modalOverlayClass, "duration-200")
 export const modalTitleClass = "text-xl font-semibold text-foreground"
 export const modalDescriptionClass = "text-sm text-muted-foreground"
 /** Actions stack full width with the safe one first; a caller only supplies the buttons in that order. */
