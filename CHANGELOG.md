@@ -8,6 +8,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 - On a phone, tapping a filled field selects its whole value, so what you type replaces it; leave without typing and the value stays. Tap again to edit it from the end instead. With a mouse, fields work as before.
 - The buttons on the sign-in screen sit as close together as stacked buttons elsewhere in the app.
+- The goal line on Trends shows together with the averages when you open the app, instead of a moment later, and also offline.
 
 ## [0.7.0] - 2026-12-22
 
