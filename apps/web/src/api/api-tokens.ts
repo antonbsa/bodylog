@@ -20,8 +20,7 @@ export function createApiToken(name: string): Promise<CreateApiTokenResponse> {
   return request<CreateApiTokenResponse>(
     "/api/tokens",
     {
-      body: JSON.stringify({ name } satisfies CreateApiTokenRequest),
-      headers: { "content-type": "application/json" },
+      json: { name } satisfies CreateApiTokenRequest,
       method: "POST",
     },
     "CREATE_API_TOKEN_FAILED",

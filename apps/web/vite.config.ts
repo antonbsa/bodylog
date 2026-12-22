@@ -6,6 +6,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 
 import { apiProxy } from "./dev-proxy"
+import { environmentMarks } from "./environment-marks"
 
 const envDir = fileURLToPath(new URL("../..", import.meta.url))
 // Set by `npm run dev`, which moves both ports together when another checkout holds the defaults.
@@ -33,6 +34,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       react(),
+      environmentMarks(),
       // Builds src/service-worker.ts with the hashed asset list injected, so the shell can be served offline (ADR 0063).
       VitePWA({
         filename: "service-worker.ts",

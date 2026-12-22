@@ -17,7 +17,7 @@ Use this page when the pipeline can't deploy (GitHub Actions is down, say) or to
    cd apps/api && npx wrangler deploy --dry-run --env production   # or --env preview
    ```
 
-2. Deploy. Both scripts build `apps/web` and upload `apps/web/dist` as the Worker's static assets.
+2. Deploy. Both scripts build `apps/web` and upload `apps/web/dist` as the Worker's static assets; the preview script builds with `--mode preview`, which gives the app its own icon, name and top strip, so don't deploy a plain `npm run build` there.
 
    ```sh
    npm run deploy           # production: wrangler deploy --env production

@@ -119,14 +119,13 @@ describe("request", () => {
     })
   })
 
-  it("sends the call through api() with no-store caching and the given method and body", async () => {
+  it("sends the call through api() with no-store caching, the given method and `json` as the JSON body", async () => {
     const fetchMock = stubFetch(Response.json({ ok: true }))
 
     await request(
       "/api/things",
       {
-        body: JSON.stringify({ name: "x" }),
-        headers: { "content-type": "application/json" },
+        json: { name: "x" },
         method: "POST",
       },
       fallback,
@@ -141,5 +140,17 @@ describe("request", () => {
     expect(init.cache).toBe("no-store")
     expect(headers.get("cache-control")).toBe("no-store")
     expect(headers.get("content-type")).toBe("application/json")
+  })
+
+  it("sends no body or content type without `json`", async () => {
+    const fetchMock = stubFetch(Response.json({ ok: true }))
+
+    await request("/api/things", { method: "DELETE" }, fallback)
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+
+    expect(init.method).toBe("DELETE")
+    expect(init.body).toBeUndefined()
+    expect(new Headers(init.headers).has("content-type")).toBe(false)
   })
 })
