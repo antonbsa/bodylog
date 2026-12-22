@@ -31,6 +31,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ### Changed
 
+- "Cancel" sits in the same place and looks the same on the measurement screen, the goal screen and the short forms; the goal screen's title now shows beside it, at the top.
 - Forms and sheets are tighter and more even: less empty space before buttons, the same margin as the screens, and helper text at one distance under its label. An error now takes space only while it shows.
 - "Adjust today's water" is now titled "Adjust water" when open, so the title fits on the phone, and the daily target, stop time and height forms no longer repeat their title above the field.
 - The Home goal bar shows a pace window around where you should be today, and how many days are left to the deadline.

@@ -19,6 +19,8 @@ Which component to use for each case and which gap goes between which blocks. Re
 | ----------------------------------------- | ------------------------------------------------------------- |
 | A short form                              | `FormSheet`: a sheet on a touch screen, a dialog with a mouse |
 | A long form                               | A page, as Entry and Goal                                     |
+| A header with Cancel                      | `ScreenHeader`                                                |
+| The way back from a Settings subscreen    | `BackLink`                                                    |
 | Confirming an action                      | `ConfirmationDialog`                                          |
 | Reading something, such as instructions   | `Dialog`                                                      |
 | Picking from a list                       | `Sheet`, as `ChoiceRow` and the calendar                      |
@@ -28,12 +30,16 @@ Which component to use for each case and which gap goes between which blocks. Re
 | A label with helper text beside a control | `FieldHeading`, or `SettingsRowText` in a settings row        |
 | A millilitre or time value in a form      | `MlField` or `TimePicker`                                     |
 
-**Buttons.** `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Entry's "Cancel", pulled left so its label lines up with the gutter) and `plain-danger` (a destructive text action such as "Delete record"), with no larger page-level size.
+**Buttons.** `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Entry's "Cancel", or a header's action) and `plain-danger` (a destructive text action such as "Delete record"), with no larger page-level size.
 
 **Text fields** have two styles:
 
 - In a card row (Entry, Goal): muted fill and no border.
 - Stacked in a form (form sheets and their dialogs): card fill and a border.
+
+## Headers
+
+Entry, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.
 
 ## Gaps
 
@@ -57,7 +63,7 @@ A form sheet's title shows once: when the form has one field and the title alrea
 ## Dialogs and sheets
 
 - **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs. Dialogs are 340px wide at most; the "How to connect" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`), as is the Home card's "How to read the card". A dialog is at most 5/6 of the screen tall, like the bottom sheet, so the page behind always shows; past that a long-read dialog scrolls its body while the title and actions stay in place. The scrolling body clips anything drawn past its edges, so marks centred on a bar's ends sit inside an inset of half their width.
-- **Form sheets.** On a touch screen a form is a sheet that slides up to 12px below the safe area, at most the sheet width, with a header row of Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the buttons) in the middle and the submit action (a semibold `plain` button, whose label a spinner replaces while busy) on the right, and the fields below from the top; an extra action such as Delete comes last, below the fields. Nothing in it follows the keyboard; it opens with its first text field focused (a time or date field, which brings up a picker instead, isn't), focused while briefly moved above the screen since iOS ignores `preventScroll` inside the sliding sheet, and with the caret hidden until the slide ends. With a mouse (a fine pointer) the same form is a regular dialog: title on top, then the fields, then Cancel, the submit action and the extra action stacked.
+- **Form sheets.** On a touch screen a form is a sheet that slides up to 12px below the safe area, at most the sheet width, with the [shared header](#headers), whose action is the submit (a semibold `plain` button, whose label a spinner replaces while busy), and the fields below from the top; an extra action such as Delete comes last, below the fields. Nothing in it follows the keyboard; it opens with its first text field focused (a time or date field, which brings up a picker instead, isn't), focused while briefly moved above the screen since iOS ignores `preventScroll` inside the sliding sheet, and with the caret hidden until the slide ends. With a mouse (a fine pointer) the same form is a regular dialog: title on top, then the fields, then Cancel, the submit action and the extra action stacked.
 
 ## Exceptions
 

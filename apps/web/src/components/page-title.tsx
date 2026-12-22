@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import type { ReactNode } from "react"
+
+import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 
 type PageTitleProps = {
   children: ReactNode
@@ -6,11 +8,7 @@ type PageTitleProps = {
 
 /** Large page title; takes focus on mount so route changes land on the new screen for assistive tech. */
 export function PageTitle({ children }: PageTitleProps) {
-  const titleRef = useRef<HTMLHeadingElement | null>(null)
-
-  useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true })
-  }, [])
+  const titleRef = useFocusOnMount<HTMLHeadingElement>()
 
   return (
     <h1

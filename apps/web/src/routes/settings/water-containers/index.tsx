@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
-import { Link, Navigate } from "react-router"
+import { Navigate } from "react-router"
 
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { PageTitle } from "@/components/page-title"
+import { BackLink } from "@/routes/settings/components/back-link"
 import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
 import { useOnlineStatus } from "@/hooks/use-online-status"
@@ -92,13 +92,7 @@ export function WaterContainersScreen() {
 
   return (
     <>
-      <Link
-        aria-label={t("settings.water.back")}
-        className="mt-2 grid size-tap place-items-center rounded-full border border-border bg-card text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        to="/settings"
-      >
-        <CaretLeft aria-hidden="true" size={22} weight="bold" />
-      </Link>
+      <BackLink label={t("settings.water.back")} />
       <PageTitle>{t("settings.water.containers")}</PageTitle>
       <Card className="mt-2">
         <ChoiceRow
