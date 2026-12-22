@@ -1,14 +1,31 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm"
 
-import type { PushDevice } from "../../../../../contracts/push"
+import type { Language } from "../../../../../domain/language"
+import type {
+  PushDevice,
+  PushSubscriptionRequest,
+  PushSubscriptionResponse,
+} from "../../../../../contracts/push"
 import { createDb, type Db, excluded } from "../client"
-import { pushSubscriptions, users } from "../schema"
+import { pushSubscriptions, users, waterContainers } from "../schema"
 
 /** A user with a reminder time and at least one device, as the scheduler reads it. */
 export type ReminderCandidate = {
   userId: string
   timeZone: string | null
   reminderTime: string
+  devices: PushDevice[]
+}
+
+/** A user with Water set up and at least one device with the water reminder on. */
+export type WaterReminderCandidate = {
+  userId: string
+  timeZone: string | null
+  language: Language
+  reminderTime: string | null
+  targetMl: number
+  stopTime: string
+  defaultContainerMl: number
   devices: PushDevice[]
 }
 
@@ -29,12 +46,16 @@ export class PushSubscriptionRepository {
     this.now = options.now ?? (() => new Date())
   }
 
-  /** Stores the device's subscription; an endpoint already held by another account moves to `userId`. */
+  /**
+   * Stores the device's subscription and returns its reminder flags, deleting the row when both end up off.
+   * An endpoint already held by another account moves to `userId`.
+   */
   async upsert(
     userId: string,
-    subscription: { endpoint: string; keys: { auth: string; p256dh: string } },
-  ): Promise<void> {
-    await this.db
+    subscription: PushSubscriptionRequest,
+  ): Promise<PushSubscriptionResponse> {
+    const { dailyReminder, waterReminder } = subscription
+    const [flags] = await this.db
       .insert(pushSubscriptions)
       .values({
         id: this.createId(),
@@ -43,6 +64,8 @@ export class PushSubscriptionRepository {
         p256dh: subscription.keys.p256dh,
         auth: subscription.keys.auth,
         createdAt: this.now().toISOString(),
+        dailyReminder: dailyReminder ?? waterReminder === undefined,
+        waterReminder: waterReminder ?? false,
       })
       .onConflictDoUpdate({
         target: pushSubscriptions.endpoint,
@@ -50,8 +73,21 @@ export class PushSubscriptionRepository {
           userId: excluded(pushSubscriptions.userId),
           p256dh: excluded(pushSubscriptions.p256dh),
           auth: excluded(pushSubscriptions.auth),
+          // Drizzle skips undefined, so an absent flag keeps the stored one.
+          dailyReminder,
+          waterReminder,
         },
       })
+      .returning({
+        dailyReminder: pushSubscriptions.dailyReminder,
+        waterReminder: pushSubscriptions.waterReminder,
+      })
+
+    if (!flags.dailyReminder && !flags.waterReminder) {
+      await this.deleteForUser(userId, subscription.endpoint)
+    }
+
+    return flags
   }
 
   /** Removes the user's own row for the endpoint; another account's row is never touched. */
@@ -73,7 +109,7 @@ export class PushSubscriptionRepository {
       .where(eq(pushSubscriptions.endpoint, endpoint))
   }
 
-  /** Every user with a reminder time and a device, across all accounts, one query for the minutely job. */
+  /** Every user with a reminder time and a device with the daily reminder on, across all accounts, one query for the minutely job. */
   async listReminderCandidates(): Promise<ReminderCandidate[]> {
     const rows = await this.db
       .select({
@@ -81,36 +117,83 @@ export class PushSubscriptionRepository {
         timeZone: users.timeZone,
         // The WHERE below leaves no NULL reminder time.
         reminderTime: sql<string>`${users.reminderTime}`,
-        endpoint: pushSubscriptions.endpoint,
-        p256dh: pushSubscriptions.p256dh,
-        auth: pushSubscriptions.auth,
+        ...deviceColumns,
       })
       .from(users)
       .innerJoin(pushSubscriptions, eq(pushSubscriptions.userId, users.id))
-      .where(isNotNull(users.reminderTime))
-      .orderBy(
-        users.id,
-        pushSubscriptions.createdAt,
-        sql`${pushSubscriptions}.rowid`,
+      .where(
+        and(
+          isNotNull(users.reminderTime),
+          eq(pushSubscriptions.dailyReminder, true),
+        ),
       )
-    const candidates = new Map<string, ReminderCandidate>()
+      .orderBy(...deviceOrder)
 
-    for (const row of rows) {
-      const candidate = candidates.get(row.userId) ?? {
-        devices: [],
-        reminderTime: row.reminderTime,
-        timeZone: row.timeZone,
-        userId: row.userId,
-      }
-
-      candidate.devices.push({
-        auth: row.auth,
-        endpoint: row.endpoint,
-        p256dh: row.p256dh,
-      })
-      candidates.set(row.userId, candidate)
-    }
-
-    return [...candidates.values()]
+    return groupByUser(rows)
   }
+
+  /** Every user with Water on and a device with the water reminder on, across all accounts, one query for the minutely job. */
+  async listWaterReminderCandidates(): Promise<WaterReminderCandidate[]> {
+    const rows = await this.db
+      .select({
+        userId: users.id,
+        timeZone: users.timeZone,
+        language: users.language,
+        reminderTime: users.reminderTime,
+        // The WHERE below leaves no NULL target or stop time.
+        targetMl: sql<number>`${users.waterTargetMl}`,
+        stopTime: sql<string>`${users.waterStopTime}`,
+        defaultContainerMl: waterContainers.capacityMl,
+        ...deviceColumns,
+      })
+      .from(users)
+      .innerJoin(pushSubscriptions, eq(pushSubscriptions.userId, users.id))
+      .innerJoin(
+        waterContainers,
+        and(
+          eq(waterContainers.userId, users.id),
+          eq(waterContainers.isDefault, true),
+        ),
+      )
+      .where(
+        and(
+          eq(users.waterEnabled, true),
+          isNotNull(users.waterTargetMl),
+          isNotNull(users.waterStopTime),
+          eq(pushSubscriptions.waterReminder, true),
+        ),
+      )
+      .orderBy(...deviceOrder)
+
+    return groupByUser(rows)
+  }
+}
+
+const deviceColumns = {
+  endpoint: pushSubscriptions.endpoint,
+  p256dh: pushSubscriptions.p256dh,
+  auth: pushSubscriptions.auth,
+}
+
+const deviceOrder = [
+  users.id,
+  pushSubscriptions.createdAt,
+  sql`${pushSubscriptions}.rowid`,
+]
+
+/** Folds one row per device into one entry per user with its devices. */
+function groupByUser<Row extends PushDevice & { userId: string }>(rows: Row[]) {
+  const candidates = new Map<
+    string,
+    Omit<Row, keyof PushDevice> & { devices: PushDevice[] }
+  >()
+
+  for (const { auth, endpoint, p256dh, ...user } of rows) {
+    const candidate = candidates.get(user.userId) ?? { ...user, devices: [] }
+
+    candidate.devices.push({ auth, endpoint, p256dh })
+    candidates.set(user.userId, candidate)
+  }
+
+  return [...candidates.values()]
 }

@@ -4,6 +4,7 @@ import type { OkResponse } from "../../../../../contracts/http"
 import {
   DeletePushSubscriptionRequest,
   PushSubscriptionRequest,
+  type PushSubscriptionResponse,
   type VapidPublicKeyResponse,
 } from "../../../../../contracts/push"
 import { getVapidKeys } from "../../config"
@@ -27,11 +28,11 @@ pushSubscriptionRoutes.post("/", async (c) => {
     "INVALID_PUSH_SUBSCRIPTION",
   )
 
-  await c
+  const flags = await c
     .get("repositories")
     .pushSubscriptions.upsert(c.get("userId"), subscription)
 
-  return c.json({ ok: true } satisfies OkResponse)
+  return c.json(flags satisfies PushSubscriptionResponse)
 })
 
 // Deleting an endpoint the caller doesn't hold is a no-op, so sign-out never fails on a stale row.

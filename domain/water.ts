@@ -41,7 +41,8 @@ export function isValidWaterWindow(startTime: string, stopTime: string) {
   return isReminderTime(stopTime) && stopTime > startTime
 }
 
-function toMinutes(time: string): number {
+/** The minute of the day of an `HH:MM` time. */
+export function toMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number)
 
   return hours * 60 + minutes

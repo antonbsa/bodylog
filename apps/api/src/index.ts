@@ -1,10 +1,14 @@
 import { app } from "./app"
 import { runDailyReminder } from "./features/reminders/daily-reminder"
+import { runWaterReminder } from "./features/reminders/water-reminder"
 import type { AppBindings } from "./types"
 
 export default {
   fetch: app.fetch,
   scheduled(controller, env, ctx) {
-    ctx.waitUntil(runDailyReminder(env, new Date(controller.scheduledTime)))
+    const now = new Date(controller.scheduledTime)
+
+    ctx.waitUntil(runDailyReminder(env, now))
+    ctx.waitUntil(runWaterReminder(env, now))
   },
 } satisfies ExportedHandler<AppBindings>

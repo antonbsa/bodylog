@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import type { WebPushResult } from "../../apps/api/src/features/push/web-push"
+import { runWaterReminder } from "../../apps/api/src/features/reminders/water-reminder"
 import { readBody } from "./contracts"
 import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
@@ -332,6 +334,45 @@ describe("per-user data", () => {
         .prepare("SELECT user_id FROM push_subscriptions ORDER BY user_id")
         .all(),
     ).toEqual([{ user_id: "ana" }, { user_id: "bia" }])
+  })
+
+  it("counts only each user's own water and container in the water reminder", async () => {
+    const { sqlite, env } = setup()
+    const send = vi.fn<
+      (device: { endpoint: string }, payload: string) => Promise<WebPushResult>
+    >(async () => ({ status: "ok" }))
+
+    sqlite
+      .prepare(
+        "UPDATE users SET water_enabled = 1, water_target_ml = 3000, water_stop_time = '21:00', language = 'en'",
+      )
+      .run()
+
+    for (const userId of ["ana", "bia"]) {
+      sqlite
+        .prepare(
+          "INSERT INTO water_containers (id, user_id, name, capacity_ml, is_default, created_at, updated_at) VALUES (?, ?, 'Bottle', 500, 1, 't', 't')",
+        )
+        .run(`${userId}-bottle`, userId)
+      sqlite
+        .prepare(
+          "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, water_reminder) VALUES (?, ?, ?, 'p', 'a', 't', 1)",
+        )
+        .run(userId, userId, `https://fcm.googleapis.com/${userId}`)
+    }
+
+    sqlite
+      .prepare(
+        "INSERT INTO water_logs (id, user_id, amount_ml, logged_at, date, created_at) VALUES ('1', 'ana', 3000, 't', '2026-06-10', 't')",
+      )
+      .run()
+
+    // 09:20 in São Paulo, the first check of the window.
+    await runWaterReminder(env, new Date("2026-06-10T12:20:00.000Z"), { send })
+
+    expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
+      "https://fcm.googleapis.com/bia",
+    ])
   })
 
   it("reads, changes and ends only the caller's goal", async () => {

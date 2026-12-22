@@ -63,7 +63,7 @@ describe("POST /api/push-subscriptions", () => {
 
     expect(
       await readBody(response, "POST /api/push-subscriptions", 200),
-    ).toEqual({ ok: true })
+    ).toEqual({ dailyReminder: true, waterReminder: false })
     expect(rows()).toEqual([
       {
         auth: "auth-secret",
@@ -207,6 +207,68 @@ describe("POST /api/push-subscriptions", () => {
   })
 })
 
+describe("reminder flags per device", () => {
+  function flagSetup() {
+    const testEnv = setup()
+    const post = async (flags: Record<string, boolean> = {}) =>
+      readBody(
+        await testEnv.send(testEnv.ana, "POST", { ...subscription, ...flags }),
+        "POST /api/push-subscriptions",
+        200,
+      )
+
+    return { ...testEnv, post }
+  }
+
+  it("turns the daily reminder on for a new device that names no reminder", async () => {
+    const { post } = flagSetup()
+
+    expect(await post()).toEqual({
+      dailyReminder: true,
+      waterReminder: false,
+    })
+  })
+
+  it("turns on only the reminder a new device names", async () => {
+    const { post } = flagSetup()
+
+    expect(await post({ waterReminder: true })).toEqual({
+      dailyReminder: false,
+      waterReminder: true,
+    })
+  })
+
+  it("keeps the other reminder when one is turned on or off", async () => {
+    const { post } = flagSetup()
+
+    await post({ dailyReminder: true })
+    expect(await post({ waterReminder: true })).toEqual({
+      dailyReminder: true,
+      waterReminder: true,
+    })
+    expect(await post({ dailyReminder: false })).toEqual({
+      dailyReminder: false,
+      waterReminder: true,
+    })
+    // Sending the subscription again changes nothing.
+    expect(await post()).toEqual({
+      dailyReminder: false,
+      waterReminder: true,
+    })
+  })
+
+  it("deletes the row once both reminders are off", async () => {
+    const { post, rows } = flagSetup()
+
+    await post({ dailyReminder: true })
+    expect(await post({ dailyReminder: false })).toEqual({
+      dailyReminder: false,
+      waterReminder: false,
+    })
+    expect(rows()).toEqual([])
+  })
+})
+
 describe("DELETE /api/push-subscriptions", () => {
   it("removes the caller's row for the endpoint", async () => {
     const { ana, rows, send } = setup()
@@ -218,7 +280,7 @@ describe("DELETE /api/push-subscriptions", () => {
     })
 
     expect(
-      await readBody(response, "POST /api/push-subscriptions", 200),
+      await readBody(response, "DELETE /api/push-subscriptions", 200),
     ).toEqual({ ok: true })
     expect(rows()).toEqual([])
   })
