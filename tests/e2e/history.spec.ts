@@ -820,6 +820,41 @@ test("a flagged day shows the flag icons next to the note in both views", async 
   await expect(rows.nth(1)).not.toContainText("Off-protocol weigh-in")
 })
 
+test("a marker keeps its place on a day that lacks the others", async ({
+  page,
+}) => {
+  const day = (date: string, overrides: Partial<ApiMeasurement>) =>
+    createMeasurement(date, { weightKg: 72.4, ...overrides })
+
+  await mockHistory(page, [
+    {
+      nextBefore: null,
+      weeks: [
+        createWeek("2026-11-09", "2026-11-15", [
+          day("2026-11-11", { notes: "Late", offProtocol: true, sick: true }),
+          day("2026-11-10", { offProtocol: true }),
+        ]),
+      ],
+    },
+  ])
+  await showMeasurementFields(page, ["offProtocol", "sick"], "en")
+  await page.goto("/history")
+
+  const flags = page
+    .locator('[data-slot="history-row"]')
+    .getByText("Off-protocol weigh-in")
+    .locator("xpath=preceding-sibling::*[local-name()='svg']")
+
+  await expect(flags).toHaveCount(2)
+
+  const [all, alone] = await Promise.all([
+    flags.nth(0).boundingBox(),
+    flags.nth(1).boundingBox(),
+  ])
+
+  expect(alone?.x).toBe(all?.x)
+})
+
 test("a flagged day shows no flag icon while the flags are hidden", async ({
   page,
 }) => {

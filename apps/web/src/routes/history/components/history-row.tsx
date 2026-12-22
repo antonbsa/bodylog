@@ -97,7 +97,7 @@ function StackedDate({
             const Icon = FLAG_ICONS[key]
 
             return (
-              <span className="ml-0.5 inline-block align-middle" key={labelKey}>
+              <span className="ml-px inline-block align-middle" key={labelKey}>
                 <Icon aria-hidden size={STACKED_FLAG_ICON_SIZE} />
                 <span className="sr-only">{t(labelKey)}</span>
               </span>
@@ -120,9 +120,9 @@ function Markers({
   const { t } = useLanguage()
 
   return (
-    <span className="flex items-center justify-end text-muted-foreground">
+    <span className="grid auto-cols-fr grid-flow-col items-center text-muted-foreground">
       {showNotes ? (
-        <span className="grid size-4.5 place-items-center">
+        <span className="grid place-items-center">
           {measurement.notes ? (
             <>
               <Note aria-hidden size={MARKER_ICON_SIZE} />
@@ -135,7 +135,7 @@ function Markers({
         const Icon = FLAG_ICONS[key]
 
         return (
-          <span className="grid size-4.5 place-items-center" key={key}>
+          <span className="grid place-items-center" key={key}>
             {measurement[key] ? (
               <>
                 <Icon aria-hidden size={MARKER_ICON_SIZE} />
