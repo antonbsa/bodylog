@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { cn } from "@/lib/utils"
-import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import {
   Dialog,
   DialogClose,
@@ -20,7 +19,7 @@ import { useLanguage } from "@/hooks/use-language"
 import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
 import { CopyButton } from "@/routes/settings/components/copy-button"
 import { CopyStatus } from "@/routes/settings/components/copy-status"
-import { settingsRowClass } from "@/routes/settings/components/settings-row"
+import { SettingsRow } from "@/routes/settings/components/settings-row"
 
 const CLIENTS = [
   { label: "Claude.ai", value: "claude-ai" },
@@ -41,15 +40,7 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
   return (
     <Dialog onOpenChange={(open) => !open && reset()}>
       <DialogTrigger asChild>
-        <button className={settingsRowClass} type="button">
-          {t("settings.connect.title")}
-          <CaretRight
-            aria-hidden
-            className="text-muted-foreground"
-            size={20}
-            weight="bold"
-          />
-        </button>
+        <SettingsRow caret label={t("settings.connect.title")} />
       </DialogTrigger>
       <DialogContent aria-describedby={undefined} className="max-w-dialog-wide">
         <DialogHeader>

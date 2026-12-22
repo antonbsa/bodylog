@@ -1,6 +1,4 @@
 import { useRef, useState, useSyncExternalStore } from "react"
-import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -32,7 +30,7 @@ import { LanguageSection } from "@/routes/settings/components/language-section"
 import { WaterSection } from "@/routes/settings/components/water-section"
 import { ReminderSection } from "@/routes/settings/components/reminder-section"
 import {
-  SettingsRowText,
+  SettingsRow,
   SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
@@ -235,24 +233,16 @@ export function SettingsScreen() {
             }}
           />
         </Label>
-        <button
-          className={settingsRowClass}
+        <SettingsRow
+          caret
           disabled={user === null}
+          label={t("settings.height.label")}
+          note={user?.heightCm === null ? t("settings.height.prompt") : null}
           onClick={openHeightDialog}
-          type="button"
-        >
-          <SettingsRowText
-            note={user?.heightCm === null ? t("settings.height.prompt") : null}
-          >
-            {t("settings.height.label")}
-          </SettingsRowText>
-          <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-            {user
-              ? formatHeight(language, user.heightCm, t, units.length)
-              : "—"}
-            <CaretRight aria-hidden size={20} weight="bold" />
-          </span>
-        </button>
+          value={
+            user ? formatHeight(language, user.heightCm, t, units.length) : "—"
+          }
+        />
       </Card>
 
       <LanguageSection />
@@ -267,18 +257,19 @@ export function SettingsScreen() {
         id="measurement-fields-title"
         title={t("settings.fields.title")}
       >
-        <Link className={settingsRowClass} to="/settings/fields">
-          {t("settings.fields.visible")}
-          <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-            {user
+        <SettingsRow
+          caret
+          label={t("settings.fields.visible")}
+          to="/settings/fields"
+          value={
+            user
               ? t("settings.fields.count", {
                   enabled: enabledMeasurementFields(user).length,
                   total: OPTIONAL_MEASUREMENT_FIELDS.length,
                 })
-              : "—"}
-            <CaretRight aria-hidden size={20} weight="bold" />
-          </span>
-        </Link>
+              : "—"
+          }
+        />
       </SettingsSection>
 
       <input
@@ -290,58 +281,50 @@ export function SettingsScreen() {
       />
 
       <SettingsSection id="data-title" title={t("settings.data.section")}>
-        <button
-          className={settingsRowClass}
+        <SettingsRow
           disabled={!online || isExporting}
-          onClick={handleExportCsv}
-          type="button"
-        >
-          <BusyLabel
-            busy={isExporting}
-            busyLabel={t("settings.data.exporting")}
-            className="justify-items-start"
-          >
-            {t("settings.data.export")}
-          </BusyLabel>
-        </button>
-        <div className="flex items-center">
-          <button
-            className={settingsRowClass}
-            disabled={!online || isPreviewing || isImporting}
-            onClick={() => importFileInputRef.current?.click()}
-            type="button"
-          >
+          label={
             <BusyLabel
-              busy={isPreviewing}
-              busyLabel={t("settings.data.analyzing")}
+              busy={isExporting}
+              busyLabel={t("settings.data.exporting")}
               className="justify-items-start"
             >
-              {t("settings.data.import")}
+              {t("settings.data.export")}
             </BusyLabel>
-          </button>
+          }
+          onClick={handleExportCsv}
+        />
+        <div className="flex items-center">
+          <SettingsRow
+            disabled={!online || isPreviewing || isImporting}
+            label={
+              <BusyLabel
+                busy={isPreviewing}
+                busyLabel={t("settings.data.analyzing")}
+                className="justify-items-start"
+              >
+                {t("settings.data.import")}
+              </BusyLabel>
+            }
+            onClick={() => importFileInputRef.current?.click()}
+          />
           <CsvFormatDialog />
         </div>
-        <button
-          className={settingsRowClass}
+        <SettingsRow
+          label={t("settings.data.agentPrompt")}
+          note={t("settings.data.agentPromptNote")}
           onClick={handleCopyAgentPrompt}
-          type="button"
-        >
-          <SettingsRowText note={t("settings.data.agentPromptNote")}>
-            {t("settings.data.agentPrompt")}
-          </SettingsRowText>
-        </button>
+        />
       </SettingsSection>
 
       <AiAgentsSection />
 
       <Card className="mt-4">
-        <button
-          className={cn(settingsRowClass, "text-destructive")}
+        <SettingsRow
+          label={t("settings.logout.label")}
           onClick={() => setIsLogoutDialogOpen(true)}
-          type="button"
-        >
-          {t("settings.logout.label")}
-        </button>
+          tone="destructive"
+        />
       </Card>
 
       <HeightDialog

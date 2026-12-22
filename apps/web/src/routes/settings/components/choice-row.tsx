@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 
 import {
   Sheet,
@@ -8,7 +7,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { OptionRow } from "@/components/ui/option-row"
-import { settingsRowClass } from "@/routes/settings/components/settings-row"
+import { SettingsRow } from "@/routes/settings/components/settings-row"
 
 export type Choice<T extends string> = {
   /** Sets the language of the option's own text, for names that stay in their language. */
@@ -37,18 +36,14 @@ export function ChoiceRow<T extends string>({
   return (
     <Sheet onOpenChange={setOpen} open={open}>
       <SheetTrigger asChild>
-        <button
+        <SettingsRow
           aria-haspopup="dialog"
-          className={settingsRowClass}
+          caret
           disabled={disabled}
-          type="button"
-        >
-          {label}
-          <span className="flex items-center gap-1 text-muted-foreground">
-            {currentLabel}
-            <CaretRight aria-hidden size={20} weight="bold" />
-          </span>
-        </button>
+          label={label}
+          // The choices are words, so digits keep the text's own spacing.
+          value={<span className="proportional-nums">{currentLabel}</span>}
+        />
       </SheetTrigger>
       <SheetContent aria-describedby={undefined}>
         <SheetTitle>{label}</SheetTitle>

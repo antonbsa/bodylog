@@ -287,6 +287,26 @@ describe("eslint", () => {
     ).toContain("no-restricted-syntax")
   }, 30_000)
 
+  it("rejects a raw <button> in a route and allows it in components/", () => {
+    const code = 'export const x = <button type="button" />\n'
+
+    expect(lintedRules("apps/web/src/routes/home/x.tsx", code)).toContain(
+      "no-restricted-syntax",
+    )
+    expect(lintedRules("apps/web/src/components/x.tsx", code)).not.toContain(
+      "no-restricted-syntax",
+    )
+  }, 30_000)
+
+  it("keeps the web syntax restrictions in routes", () => {
+    expect(
+      lintedRules(
+        "apps/web/src/routes/home/x.ts",
+        "export const id = crypto.randomUUID()\n",
+      ),
+    ).toContain("no-restricted-syntax")
+  }, 30_000)
+
   // The web app reaches its own source and the shared root code only through aliases.
   it("rejects relative imports in web source", () => {
     for (const specifier of [
