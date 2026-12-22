@@ -201,7 +201,8 @@ function WaterCardBody() {
                   })}
                   className={cn(
                     "min-w-0 flex-1 px-3",
-                    hasOtherContainers && "rounded-r-none",
+                    hasOtherContainers &&
+                      "rounded-r-none not-disabled:active:scale-100",
                   )}
                   disabled={isSaving}
                   onClick={() => handleLog(defaultContainer.capacityMl)}
@@ -216,7 +217,9 @@ function WaterCardBody() {
                   aria-label={t("water.otherContainers")}
                   className={cn(
                     "w-control px-0",
-                    defaultContainer ? "rounded-l-none" : "flex-1",
+                    defaultContainer
+                      ? "rounded-l-none not-disabled:active:scale-100"
+                      : "flex-1",
                   )}
                   disabled={isSaving}
                   onClick={() => setIsSheetOpen(true)}

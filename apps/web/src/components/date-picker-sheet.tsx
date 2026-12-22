@@ -59,7 +59,7 @@ export function DatePickerSheet({
           aria-label={t("calendar.openLabel", {
             date: formatDayLabel(language, date),
           })}
-          className="inline-flex min-h-tap items-center justify-center gap-2 rounded-lg px-4 text-xl font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex min-h-tap items-center justify-center gap-2 rounded-lg px-4 text-xl font-semibold tracking-tight transition-colors outline-none active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           type="button"
         >
           {formatDayLabel(language, date)}
@@ -128,7 +128,8 @@ function DayButton({ className, day, modifiers, ...props }: DayButtonProps) {
     <button
       {...props}
       className={cn(
-        "relative inline-grid size-tap place-items-center rounded-full text-lg tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "relative inline-grid size-tap place-items-center rounded-full text-lg tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        !modifiers.selected && "not-disabled:active:bg-muted",
         modifiers.today && "font-semibold text-primary",
         modifiers.disabled && "text-muted-foreground opacity-40",
         modifiers.selected &&
@@ -152,7 +153,7 @@ function DayButton({ className, day, modifiers, ...props }: DayButtonProps) {
 }
 
 const navButtonClass =
-  "grid size-tap place-items-center text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-30"
+  "grid size-tap place-items-center rounded-full text-primary transition-colors outline-none not-aria-disabled:active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-30"
 
 function Calendar({
   date,

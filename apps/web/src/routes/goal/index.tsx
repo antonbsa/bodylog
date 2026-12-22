@@ -569,7 +569,7 @@ function DateField({
                 label,
                 value: display ?? t("goal.date.notChosen"),
               })}
-              className="inline-flex h-control shrink-0 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
+              className="inline-flex h-control shrink-0 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base tabular-nums transition-colors outline-none active:bg-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
               // aria-invalid isn't valid on a button, so the error is announced through aria-describedby
               data-invalid={error ? "" : undefined}
               id={id}

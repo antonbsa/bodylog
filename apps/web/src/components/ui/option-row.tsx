@@ -21,7 +21,7 @@ export function OptionRow({
     <button
       aria-checked={selected}
       className={cn(
-        "flex min-h-control items-center gap-3 rounded-md px-3 text-left text-base font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex min-h-control items-center gap-3 rounded-md px-3 text-left text-base font-medium text-foreground transition-colors outline-none hover:bg-muted active:bg-border focus-visible:ring-3 focus-visible:ring-ring/50",
         selected && "bg-muted",
         className,
       )}

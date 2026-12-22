@@ -1,6 +1,7 @@
 import {
   expect,
   type Locator,
+  type Page,
   type Route,
   signedInEnglishSession,
   test,
@@ -190,3 +191,97 @@ for (const name of ["Copy URL", "Copy instructions"]) {
     await expectShown(copyIcon(button), "copy")
   })
 }
+
+/** Holds the pointer on an element, without the tap that would follow. */
+async function press(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded()
+
+  const box = (await target.boundingBox())!
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+}
+
+test("a pressed button shrinks and a pressed row dims", async ({ page }) => {
+  await page.goto("/history")
+
+  const retry = page.getByRole("button", { name: "Try again" })
+
+  await expect(retry).toBeVisible({ timeout: 15_000 })
+  await expect(retry).toHaveCSS("scale", "none")
+  await press(page, retry)
+  await expect(retry).toHaveCSS("scale", "0.98")
+  await page.mouse.up()
+  await expect(retry).toHaveCSS("scale", "none")
+
+  await page.goto("/settings")
+
+  const row = page.getByRole("button", { name: "How to connect" })
+
+  await expect(row).toHaveCSS("opacity", "1")
+  await press(page, row)
+  await expect(row).toHaveCSS("opacity", "0.6")
+})
+
+test("a disabled control doesn't answer a press", async ({ page }) => {
+  await page.goto("/entry")
+
+  const nextDay = page.getByRole("button", { name: "Next day" })
+
+  await expect(nextDay).toBeDisabled()
+
+  const fill = await nextDay.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  )
+
+  await press(page, nextDay)
+  // Longer than the color transition, so a fill that changed would show.
+  await page.waitForTimeout(250)
+  await expect(nextDay).toHaveCSS("background-color", fill)
+})
+
+test("a closed toast fades out, can't be tapped meanwhile, and is removed", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined })
+  })
+  await page.goto("/settings")
+  await page.getByRole("button", { name: "Copy URL" }).click()
+
+  const pill = page.locator('[data-slot="toast"]')
+
+  await expect(pill).toBeVisible()
+
+  const leaving = pill.evaluate(
+    (el: HTMLElement) =>
+      new Promise<{ inert: boolean; name: string }>((resolve) => {
+        el.addEventListener("animationstart", (event) => {
+          if (event.animationName === "exit") {
+            resolve({
+              inert: el.inert,
+              name: event.animationName,
+            })
+          }
+        })
+      }),
+  )
+
+  await pill.getByRole("button", { name: "Close" }).click()
+  expect(await leaving).toEqual({ inert: true, name: "exit" })
+  await expect(pill).toHaveCount(0)
+})
+
+test("a closed toast is removed with reduced motion too", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined })
+  })
+  await page.goto("/settings")
+  await page.getByRole("button", { name: "Copy URL" }).click()
+
+  const pill = page.locator('[data-slot="toast"]')
+
+  await pill.getByRole("button", { name: "Close" }).click()
+  await expect(pill).toHaveCount(0)
+})

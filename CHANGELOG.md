@@ -8,6 +8,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 - The highlight of a segmented choice slides to the option you tap: the period and unit on Trends, the theme, Simple / Detailed on History, and the 1 to 5 scales when you log a measurement, which are now one connected strip.
 - Copying a URL, a command, a token or the agent instructions turns the copy icon into a check for a moment.
+- Buttons, rows and tabs respond as soon as you press them, and messages at the bottom fade out instead of vanishing.
 - On a phone, tapping a filled field selects its whole value, so what you type replaces it; leave without typing and the value stays. Tap again to edit it from the end instead. With a mouse, fields work as before.
 - The buttons on the sign-in screen sit as close together as stacked buttons elsewhere in the app.
 

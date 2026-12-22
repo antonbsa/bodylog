@@ -83,7 +83,12 @@ export function SettingsRow({
   value,
   ...props
 }: SettingsRowProps) {
-  const rowClass = cn(settingsRowClass, toneClass[tone], className)
+  const rowClass = cn(
+    settingsRowClass,
+    "transition-opacity not-disabled:active:opacity-60",
+    toneClass[tone],
+    className,
+  )
   const content = (
     <>
       {note ? <SettingsRowText note={note}>{label}</SettingsRowText> : label}
