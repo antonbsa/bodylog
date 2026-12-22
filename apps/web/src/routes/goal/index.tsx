@@ -494,7 +494,7 @@ function GoalPage({
           </h1>
         }
       />
-      <main className="px-gutter pb-clear-footer">{children}</main>
+      <main className="px-gutter pt-4 pb-clear-footer">{children}</main>
       {footer}
     </div>
   )

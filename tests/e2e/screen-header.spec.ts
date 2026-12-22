@@ -93,6 +93,13 @@ test("Entry, Goal and a form sheet share one header", async ({ page }) => {
   await expect(goalTitle).toBeFocused()
   expect(await cancelLook(page.getByRole("banner"))).toEqual(sheetCancel)
   expect(await titleLook(goalTitle)).toEqual(sheetTitle)
+  // The content starts 16px under the header, as in a form sheet.
+  const header = (await page.getByRole("banner").boundingBox())!
+  const content = (await page
+    .locator("#goal-form > :first-child")
+    .boundingBox())!
+
+  expect(Math.round(content.y - (header.y + header.height))).toBe(16)
 
   await page.goto("/entry")
   expect(await cancelLook(page.getByRole("banner"))).toEqual(sheetCancel)
