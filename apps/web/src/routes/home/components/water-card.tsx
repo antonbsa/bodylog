@@ -34,6 +34,7 @@ import { buildWaterCard } from "@/lib/water-card"
 import { WaterAdjustDialog } from "@/routes/home/components/water-adjust-dialog"
 import { WaterCardLayout } from "@/routes/home/components/water-card-layout"
 import { WaterGlass } from "@/routes/home/components/water-glass"
+import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useNow } from "@/routes/home/hooks/use-now"
 import { cn } from "@/lib/utils"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
@@ -97,6 +98,8 @@ function WaterCardBody() {
     containers.refetch()
     water.refetch()
   })
+
+  const loadedFade = useLoadedFade(!containers.data || !water.today)
 
   if (
     !containers.data ||
@@ -176,6 +179,7 @@ function WaterCardBody() {
   return (
     <>
       <WaterCardLayout
+        className={loadedFade}
         actions={
           <>
             <Button

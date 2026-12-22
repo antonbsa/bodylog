@@ -11,6 +11,7 @@ import { useSessionUser } from "@/hooks/use-session-user"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import { useHistoryWeeks } from "@/routes/history/hooks/use-history-weeks"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
+import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { getTodayIsoDate } from "@/lib/date-format"
 import {
@@ -40,6 +41,7 @@ export function HistoryScreen() {
     saveHistoryView(next)
   }
 
+  const loadedFade = useLoadedFade(state.status !== "loaded")
   const isEmpty = state.status === "loaded" && state.weeks.length === 0
 
   return (
@@ -91,15 +93,17 @@ export function HistoryScreen() {
       ) : (
         <>
           {state.status === "loaded" ? (
-            state.weeks.map((week) => (
-              <HistoryWeekCard
-                enabled={enabled}
-                key={week.summary.weekStartDate}
-                onOpenDate={openDate}
-                view={view}
-                week={week}
-              />
-            ))
+            <div className={loadedFade}>
+              {state.weeks.map((week) => (
+                <HistoryWeekCard
+                  enabled={enabled}
+                  key={week.summary.weekStartDate}
+                  onOpenDate={openDate}
+                  view={view}
+                  week={week}
+                />
+              ))}
+            </div>
           ) : (
             <HistoryPlaceholderWeek
               enabled={enabled}

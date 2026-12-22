@@ -65,6 +65,7 @@ import {
   type CalendarRange,
 } from "@/components/date-picker-sheet"
 import { NumberField } from "@/components/number-field"
+import { Reveal } from "@/components/reveal"
 import { ScreenFooter } from "@/components/screen-footer"
 import { ScreenHeader } from "@/components/screen-header"
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
@@ -305,7 +306,7 @@ function GoalEditor({
                 setState({ ...state, weightDigits })
               }
             />
-            {state.type === "maintain" ? (
+            <Reveal divided open={state.type === "maintain"}>
               <NumberField
                 {...numberFieldProps}
                 config={goalField("toleranceKg", units).input}
@@ -317,61 +318,60 @@ function GoalEditor({
                   setState({ ...state, toleranceDigits })
                 }
               />
-            ) : (
-              <>
-                <FieldRow className="pb-3">
-                  <FieldHeading className="min-h-control justify-center">
-                    <FieldLabel id="goal-pace-label">
-                      {t("goal.pace.label")}
-                    </FieldLabel>
-                    <FieldDescription className="min-h-4">
-                      {t(GOAL_PACE_HINTS[state.paceChoice])}
-                    </FieldDescription>
-                  </FieldHeading>
-                  <SegmentedControl
-                    aria-labelledby="goal-pace-label"
-                    className="mt-1"
-                    onValueChange={(value) =>
-                      setState(setPaceChoice(state, value as GoalPaceChoice))
-                    }
-                    value={state.paceChoice}
-                  >
-                    {GOAL_PACE_OPTIONS.map((option) => (
-                      <SegmentedControlItem
-                        key={option.value}
-                        value={option.value}
-                      >
-                        {t(option.label)}
-                      </SegmentedControlItem>
-                    ))}
-                  </SegmentedControl>
-                </FieldRow>
-                {state.paceChoice === "deadline" ? (
-                  <DateField
-                    error={errorFor("deadline")}
-                    id="goal-deadline"
-                    label={t("goal.deadline.label")}
-                    onChange={(deadline) => setState({ ...state, deadline })}
-                    range="future"
-                    today={today}
-                    value={state.deadline}
-                  />
-                ) : null}
-                {state.paceChoice === "rate" ? (
-                  <NumberField
-                    {...numberFieldProps}
-                    config={goalField("weeklyRateKg", units).input}
-                    digits={state.rateDigits}
-                    error={errorFor("weeklyRateKg")}
-                    hint={t("goal.rate.hint", { unit: units.weight })}
-                    id="goal-rate"
-                    onDigitsChange={(rateDigits) =>
-                      setState({ ...state, rateDigits })
-                    }
-                  />
-                ) : null}
-              </>
-            )}
+            </Reveal>
+            <Reveal divided open={state.type !== "maintain"}>
+              <FieldRow className="pb-3">
+                <FieldHeading className="min-h-control justify-center">
+                  <FieldLabel id="goal-pace-label">
+                    {t("goal.pace.label")}
+                  </FieldLabel>
+                  <FieldDescription className="min-h-4">
+                    {t(GOAL_PACE_HINTS[state.paceChoice])}
+                  </FieldDescription>
+                </FieldHeading>
+                <SegmentedControl
+                  aria-labelledby="goal-pace-label"
+                  className="mt-1"
+                  onValueChange={(value) =>
+                    setState(setPaceChoice(state, value as GoalPaceChoice))
+                  }
+                  value={state.paceChoice}
+                >
+                  {GOAL_PACE_OPTIONS.map((option) => (
+                    <SegmentedControlItem
+                      key={option.value}
+                      value={option.value}
+                    >
+                      {t(option.label)}
+                    </SegmentedControlItem>
+                  ))}
+                </SegmentedControl>
+              </FieldRow>
+              <Reveal divided open={state.paceChoice === "deadline"}>
+                <DateField
+                  error={errorFor("deadline")}
+                  id="goal-deadline"
+                  label={t("goal.deadline.label")}
+                  onChange={(deadline) => setState({ ...state, deadline })}
+                  range="future"
+                  today={today}
+                  value={state.deadline}
+                />
+              </Reveal>
+              <Reveal divided open={state.paceChoice === "rate"}>
+                <NumberField
+                  {...numberFieldProps}
+                  config={goalField("weeklyRateKg", units).input}
+                  digits={state.rateDigits}
+                  error={errorFor("weeklyRateKg")}
+                  hint={t("goal.rate.hint", { unit: units.weight })}
+                  id="goal-rate"
+                  onDigitsChange={(rateDigits) =>
+                    setState({ ...state, rateDigits })
+                  }
+                />
+              </Reveal>
+            </Reveal>
           </Card>
 
           <SectionTitle>{t("goal.start.section")}</SectionTitle>

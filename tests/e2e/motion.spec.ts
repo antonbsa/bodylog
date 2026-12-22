@@ -285,3 +285,177 @@ test("a closed toast is removed with reduced motion too", async ({ page }) => {
   await pill.getByRole("button", { name: "Close" }).click()
   await expect(pill).toHaveCount(0)
 })
+
+const EMPTY_GOAL = { goal: null, minStart: null, startReference: {} }
+
+/** The distinct heights an element passes through until its animation ends, starting with the action. */
+async function heightsDuring(target: Locator, action: () => Promise<void>) {
+  const heights = target.evaluate(
+    (el) =>
+      new Promise<number[]>((resolve) => {
+        const seen = new Set<number>()
+        const until = performance.now() + 600
+
+        const sample = () => {
+          seen.add(Math.round(el.getBoundingClientRect().height))
+
+          if (performance.now() < until) {
+            requestAnimationFrame(sample)
+          } else {
+            resolve([...seen])
+          }
+        }
+
+        sample()
+      }),
+  )
+
+  await action()
+
+  return heights
+}
+
+test("a goal's pace fields open by height, each under its divider", async ({
+  page,
+}) => {
+  await page.route("**/api/goal", (route) => json(route, EMPTY_GOAL))
+  await page.goto("/meta")
+
+  const pace = page.getByRole("radiogroup", { name: "Deadline or pace" })
+  const card = page.locator('[data-slot="card"]', { has: pace })
+  const before = (await card.boundingBox())!.height
+  const heights = await heightsDuring(card, () =>
+    pace.getByRole("radio", { name: "Deadline" }).click(),
+  )
+  const after = (await card.boundingBox())!.height
+
+  // The row (64px) and its divider.
+  expect(after - before).toBe(65)
+  expect(heights.some((height) => height > before && height < after)).toBe(true)
+
+  await page.getByRole("radio", { name: "Maintain" }).click()
+  await expect(pace).toHaveCount(0)
+  await expect(page.locator("#goal-deadline")).toHaveCount(0)
+  await expect(page.locator("#goal-tolerance")).toBeVisible()
+})
+
+test("picked joints open their scales 8px apart", async ({ page }) => {
+  await page.route("**/api/auth/session", (route) =>
+    json(route, {
+      user: {
+        ...signedInEnglishSession.user,
+        measurementFields: ["jointPain"],
+      },
+    }),
+  )
+  await page.route("**/api/measurements**", (route) =>
+    json(route, { items: [] }),
+  )
+  await page.goto("/entry")
+  await page.getByRole("button", { name: "Choose joints" }).click()
+
+  const sheet = page.getByRole("dialog", { name: "Painful joints" })
+
+  await sheet.getByRole("checkbox", { name: "Neck" }).click()
+  await sheet.getByRole("checkbox", { name: "Right knee" }).click()
+  await sheet.getByRole("button", { name: "Done" }).click()
+  await expect(sheet).toHaveCount(0)
+
+  const row = (name: string) =>
+    page.locator('[data-slot="field-row"] [data-slot="field-row"]', {
+      has: page.getByRole("radiogroup", { name }),
+    })
+  const neck = (await row("Neck").boundingBox())!
+  const knee = (await row("Right knee").boundingBox())!
+
+  expect(knee.y - (neck.y + neck.height)).toBe(8)
+})
+
+test("the Trends chart fades when the period changes, not when it is touched", async ({
+  page,
+}) => {
+  const day = (offset: number) => {
+    const date = new Date(Date.now() - offset * 86_400_000)
+
+    return date.toISOString().slice(0, 10)
+  }
+  const points = [12, 9, 6, 3, 1].map((offset, index) => ({
+    alcohol: null,
+    bodyFatPercentage: null,
+    date: day(offset),
+    disposition: null,
+    energy: null,
+    jointPain: {},
+    musclePercentage: null,
+    sleepHours: null,
+    waistCm: null,
+    weightKg: 73 - index / 2,
+  }))
+
+  await page.route("**/api/trends", (route) => json(route, { points }))
+  await page.route("**/api/goal/history", (route) => json(route, { goals: [] }))
+  await page.goto("/trends")
+  await expect(page.getByTestId("trend-chart")).toBeVisible()
+  await page.evaluate(() => {
+    const fades = { count: 0 }
+
+    Object.assign(window, { fades })
+    document.addEventListener("animationstart", (event) => {
+      if (
+        (event.target as Element).querySelector(
+          ':scope > [data-testid="trend-chart"]',
+        )
+      ) {
+        fades.count += 1
+      }
+    })
+  })
+
+  const fades = () =>
+    page.evaluate(
+      () => (window as unknown as { fades: { count: number } }).fades.count,
+    )
+
+  await page.getByTestId("trend-chart").click()
+  await expect(page.getByTestId("trend-marker")).toBeAttached()
+  expect(await fades()).toBe(0)
+  await page.getByRole("radio", { name: "90d" }).click()
+  await expect.poll(fades).toBe(1)
+})
+
+test("a card fades in over its skeleton, and shows at once when its data is cached", async ({
+  page,
+}) => {
+  await page.route("**/api/history/weeks*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await json(route, {
+      nextBefore: null,
+      weeks: [
+        {
+          measurements: [],
+          summary: {
+            averages: { jointPain: {} },
+            isCurrentWeek: false,
+            isPartialWeek: false,
+            measurementCount: 0,
+            recordedDates: [],
+            weekEndDate: "2026-06-07",
+            weekStartDate: "2026-06-01",
+          },
+        },
+      ],
+    })
+  })
+  await page.goto("/history")
+
+  const weeks = page.locator("div", {
+    has: page.locator(':scope > section [data-slot="history-list"]'),
+  })
+  const list = weeks.last()
+
+  await expect(list).toHaveCSS("animation-name", "enter")
+  await page.getByRole("link", { name: "Settings" }).click()
+  await page.getByRole("link", { name: "History" }).click()
+  await expect(page.locator('[data-slot="history-list"]')).toBeVisible()
+  await expect(list).toHaveCSS("animation-name", "none")
+})

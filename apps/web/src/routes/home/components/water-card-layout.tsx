@@ -1,10 +1,12 @@
 import type { ReactNode } from "react"
 
 import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 /** The water card's frame: the glass on the left, the title row, total, pace and buttons on the right. The loaded, loading and error cards all fill it, so none moves what is below when another replaces it. */
 export function WaterCardLayout({
   actions,
+  className,
   glass,
   ideal,
   pace,
@@ -12,6 +14,7 @@ export function WaterCardLayout({
   total,
 }: {
   actions: ReactNode
+  className?: string
   glass: ReactNode
   ideal: ReactNode
   pace: ReactNode
@@ -19,7 +22,10 @@ export function WaterCardLayout({
   total: ReactNode
 }) {
   return (
-    <Card className="grid grid-cols-4 gap-3 py-3" data-slot="water-card">
+    <Card
+      className={cn("grid grid-cols-4 gap-3 py-3", className)}
+      data-slot="water-card"
+    >
       <div className="flex items-center justify-center">{glass}</div>
       <div className="col-span-3 flex min-w-0 flex-col text-left">
         <div className="flex items-baseline justify-between gap-2">

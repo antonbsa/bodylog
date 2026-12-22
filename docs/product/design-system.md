@@ -55,6 +55,9 @@ Motion confirms a tap or shows where something came from; it never makes the use
 - **Segmented choices.** One fill, `SegmentIndicator`, slides behind the checked option. `SegmentedControl` includes it, and History's switch uses it directly. A fill that appears, or whose control changes size, jumps instead of sliding.
 - **Copying.** `CopyIcon` turns into a check with a quarter turn, then fades back.
 - **Press.** Every tappable element answers on `active:`, since the native tap highlight is off: a filled button shrinks slightly and darkens, a list row or icon button gets a muted fill, and text, tabs and Settings rows, which have no fill to darken, dim. Disabled controls don't answer. The halves of a split button don't shrink, which would pull them apart.
+- **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.
+- **Loaded content.** `useLoadedFade` fades a card in when it replaces its skeleton. Data that was already there shows at once.
+- **Values.** The Trends chart fades when its metric, unit or period changes. The Home goal bar and the water glass glide to a new value. Numbers never count up.
 - **Toasts.** They slide in and fade out; one that is leaving can't be tapped.
 - **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`.
 

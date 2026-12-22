@@ -13,6 +13,7 @@ import { useGoal } from "@/hooks/use-goal"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useSevenDayRecords } from "@/hooks/use-measurements"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useUnits } from "@/hooks/use-units"
 import {
   buildOverview,
@@ -252,6 +253,7 @@ export function OverviewCard({ today }: { today: string }) {
   const failure = failed ? (records.error ?? goal.error) : null
   const loading =
     !failed && (records.data === undefined || goal.data === undefined)
+  const loadedFade = useLoadedFade(loading)
   const overview =
     records.data && goal.data
       ? buildOverview(language, records.data, goal.data.goal, today, units)
@@ -262,7 +264,7 @@ export function OverviewCard({ today }: { today: string }) {
       aria-busy={loading}
       aria-label={t("overview.title")}
       asChild
-      className="py-4"
+      className={cn("py-4", loadedFade)}
     >
       <section>
         <div className="flex items-center justify-between">

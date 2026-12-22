@@ -147,7 +147,7 @@ export function TrendChart({
       </div>
 
       <div
-        className="relative h-chart touch-pan-y select-none touch-callout-none"
+        className="relative h-chart animate-in touch-pan-y duration-200 select-none fade-in-0 touch-callout-none"
         ref={hostRef}
       >
         <svg
