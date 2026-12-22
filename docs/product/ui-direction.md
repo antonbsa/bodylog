@@ -117,7 +117,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 
 ### Meta
 
-Full-screen route `/meta`, outside the tab layout, opened by "Definir meta" or "Editar" in Settings. It follows Entry's frame: a sticky header with "Cancelar", the page title ("Definir meta" or "Editar meta"), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
+Full-screen route `/meta`, outside the tab layout, opened by "Definir meta" or "Editar" in Settings. It follows Entry's frame: a sticky header with "Cancelar" and the title ("Definir meta" or "Editar meta", which takes focus on navigation), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
 
 - A summary card on top: "Atual" (the start reference weight) → "Alvo", each an `xs` label over an `xl` value with an `xs` unit, and one line below with the distance to the target ("8,0 kg até o alvo") or, for Manter, the band ("Faixa de 79,0 a 81,0 kg"); the left label reads "Em dd/mm" instead of "Atual" when the start is not today; it updates as the form changes and keeps its height while empty.
 - Objetivo: segmented Perder, Ganhar, Manter. Choosing Manter fills the target with the current weight.

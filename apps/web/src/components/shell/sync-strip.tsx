@@ -12,6 +12,7 @@ import {
   useOutboxEntries,
   usePendingProfileCount,
 } from "@/hooks/use-outbox"
+import { useWaterQueueEntries } from "@/hooks/use-water-queue"
 import { cn } from "@/lib/utils"
 import { SYNCED_VISIBLE_MS, syncStripState } from "@/lib/sync-strip"
 
@@ -25,6 +26,8 @@ export function SyncStrip() {
   const lastSync = useLastSync()
   const pendingCount =
     useOutboxEntries().filter((entry) => entry.status === "pending").length +
+    useWaterQueueEntries().filter((entry) => entry.status === "pending")
+      .length +
     usePendingProfileCount()
   const [now, setNow] = useState(() => Date.now())
 

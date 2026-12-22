@@ -9,6 +9,14 @@ export type ProfileQueueStorage = {
   write: (pending: PendingProfile) => Promise<void>
 }
 
+/** The server picks the target, stop time and first container, so a queued first turn-on would leave the card with nothing to show. */
+export function needsServerAnswer(
+  update: UpdateProfileRequest,
+  user: SessionUser | null | undefined,
+) {
+  return update.waterEnabled === true && user?.waterTargetMl == null
+}
+
 /** The offline profile queue: later edits of a field replace earlier ones, so one patch holds everything waiting to sync. */
 export class ProfileQueue {
   private listeners = new Set<() => void>()

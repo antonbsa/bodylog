@@ -22,6 +22,7 @@ import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
 import { readOrigin, useTabNavigate } from "@/hooks/use-tab-navigate"
 import { Card } from "@/components/ui/card"
+import { ScreenHeader } from "@/components/screen-header"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
@@ -309,11 +310,19 @@ export function RegistrationScreen() {
 
   return (
     <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
-      <header className="sticky top-0 z-10 border-b border-border bg-background px-gutter pt-safe-top pb-2">
-        <h1 className="sr-only">{t("entry.title")}</h1>
-        <div className="flex items-center justify-between gap-3">
+      <ScreenHeader
+        action={
+          <>
+            {online ? null : (
+              <span className={badgeClass(true)} role="status">
+                <CloudSlash aria-hidden="true" size={14} weight="bold" />
+              </span>
+            )}
+            {badge}
+          </>
+        }
+        cancel={
           <Button
-            className="-ml-4"
             disabled={isSubmitting || isDeleting}
             onClick={() => afterDiscardCheck(leave)}
             type="button"
@@ -321,21 +330,18 @@ export function RegistrationScreen() {
           >
             {t("common.cancel")}
           </Button>
-          <div className="flex items-center gap-2">
-            {online ? null : (
-              <span className={badgeClass(true)} role="status">
-                <CloudSlash aria-hidden="true" size={14} weight="bold" />
-              </span>
-            )}
-            {badge}
-          </div>
+        }
+        sticky
+        title={<h1 className="sr-only">{t("entry.title")}</h1>}
+      >
+        <div className="-mt-1 px-gutter pb-2">
+          <RegistrationDateBar
+            date={date}
+            onDateChange={changeDate}
+            today={today}
+          />
         </div>
-        <RegistrationDateBar
-          date={date}
-          onDateChange={changeDate}
-          today={today}
-        />
-      </header>
+      </ScreenHeader>
 
       <main className="px-gutter pb-clear-footer">
         <form id="registration-form" noValidate onSubmit={handleSubmit}>

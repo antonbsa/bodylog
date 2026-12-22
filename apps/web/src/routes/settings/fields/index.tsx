@@ -1,6 +1,3 @@
-import { CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft"
-import { Link } from "react-router"
-
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -16,6 +13,7 @@ import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import { PageTitle } from "@/components/page-title"
+import { BackLink } from "@/routes/settings/components/back-link"
 import {
   SettingsRowText,
   settingsRowClass,
@@ -51,13 +49,7 @@ export function MeasurementFieldsScreen() {
 
   return (
     <>
-      <Link
-        aria-label={t("settings.fields.back")}
-        className="mt-2 grid size-tap place-items-center rounded-full border border-border bg-card text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        to="/settings"
-      >
-        <CaretLeft aria-hidden="true" size={22} weight="bold" />
-      </Link>
+      <BackLink label={t("settings.fields.back")} />
       <PageTitle>{t("settings.fields.title")}</PageTitle>
       <Card
         aria-label={t("settings.fields.title")}

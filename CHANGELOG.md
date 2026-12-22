@@ -16,6 +16,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 - Tapping the tab you are already on scrolls its screen back to the top.
 - You can turn on Water in Settings, choose a daily target (with a suggestion), a stop-drinking time and your containers, then log each drink from a card at the top of Home: a glass fills with your water and a line marks where you should be by now, with how far behind pace you are. One tap adds your default container, the arrow beside it offers the rest, and a message after each log lets you undo it. The pencil beside them lets you add any amount or remove some of it, so a wrong tap or a forgotten drink is easy to fix; the day's total never goes below 0.
 - An AI agent or script with your API token can read how much water you drank each day, even while Water is off; single drinks and containers stay in the app.
+- Water works offline: drinks and Undo are kept on your phone, move the card's total and pace at once, and sync when the app is open and online. The Water switch, target and stop time can be changed offline too.
 - With Water on, a device can turn on a water reminder in Settings, separate from the daily one. It follows what you log: when you should have finished your next container and haven't logged it, it tells you how far behind you are, in ml and containers, repeats every 2 hours until you log, and opens Home when tapped. If only the last container is missing, it reminds you 2 hours before your stop-drinking time.
 
 ### Fixed
@@ -32,6 +33,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ### Changed
 
+- "Cancel" sits in the same place and looks the same on the measurement screen, the goal screen and the short forms; the goal screen's title now shows beside it, at the top.
 - Forms and sheets are tighter and more even: less empty space before buttons, the same margin as the screens, and helper text at one distance under its label. An error now takes space only while it shows.
 - "Adjust today's water" is now titled "Adjust water" when open, so the title fits on the phone, and the daily target, stop time and height forms no longer repeat their title above the field.
 - The Home goal bar shows a pace window around where you should be today, and how many days are left to the deadline.

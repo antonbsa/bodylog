@@ -2,6 +2,7 @@ import * as React from "react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { Button as BusyButton } from "@/components/busy-button"
+import { ScreenHeader } from "@/components/screen-header"
 import { Button } from "@/components/ui/button"
 import {
   dialogContentClass,
@@ -229,21 +230,13 @@ function FormSheetLayout({
 
   return (
     <>
-      {/* The sides grow alike to center the title but never shrink below their labels, so only the title truncates. */}
-      <header
-        className="flex shrink-0 items-center gap-2 border-b border-border px-1 py-1"
+      <ScreenHeader
+        action={action}
+        cancel={cancel}
+        className="shrink-0"
         data-slot="form-sheet-header"
-      >
-        <div className="flex min-w-fit flex-1 basis-0 justify-start">
-          {cancel}
-        </div>
-        <SheetPrimitive.Title className="min-w-0 truncate text-base font-semibold text-foreground">
-          {title}
-        </SheetPrimitive.Title>
-        <div className="flex min-w-fit flex-1 basis-0 justify-end">
-          {action}
-        </div>
-      </header>
+        title={<SheetPrimitive.Title>{title}</SheetPrimitive.Title>}
+      />
       <div
         className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 pt-4 pb-sheet"
         data-slot="form-sheet-body"
@@ -266,11 +259,7 @@ function FormSheetClose({
   return (
     <SheetPrimitive.Close asChild>
       <Button
-        className={cn(
-          isSheet && "px-3",
-          isSheet && primary && "font-semibold",
-          className,
-        )}
+        className={cn(isSheet && primary && "font-semibold", className)}
         type="button"
         variant={isSheet ? "plain" : primary ? "primary" : "secondary"}
         {...props}
@@ -305,7 +294,7 @@ function FormSheetSubmit({
 
   return (
     <Button
-      className={cn("px-3 font-semibold", className)}
+      className={cn("font-semibold", className)}
       type="submit"
       variant="plain"
       {...props}

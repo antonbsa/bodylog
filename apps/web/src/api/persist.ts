@@ -3,6 +3,7 @@ import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-cl
 import { del, get, set } from "idb-keyval"
 
 import { isPersistedQueryKey, queryKeys } from "@/api/query-keys"
+import { getTodayIsoDate } from "@/lib/date-format"
 
 /** Bump when a persisted query's data changes shape; a different version drops the stored cache, a deploy alone does not (ADR 0063). */
 export const PERSIST_FORMAT_VERSION = "1"
@@ -18,12 +19,20 @@ export const queryPersister = createAsyncStoragePersister({
   },
 })
 
+/** Each day adds a today's-water entry nothing else removes; what is still unsynced lives in the Water queue. */
+function isPastWaterDay([root, second, date]: readonly unknown[]) {
+  const [water, today] = queryKeys.waterTodayPrefix
+
+  return root === water && second === today && date !== getTodayIsoDate()
+}
+
 export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   buster: PERSIST_FORMAT_VERSION,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
       query.state.status === "success" &&
       isPersistedQueryKey(query.queryKey) &&
+      !isPastWaterDay(query.queryKey) &&
       // A signed-out session is never stored, so a cold open offline after sign-out has no user to show.
       !(query.queryKey[0] === queryKeys.sessionUser[0] && !query.state.data),
   },
