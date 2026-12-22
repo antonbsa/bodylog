@@ -31,6 +31,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 | Choosing among a few exclusive options    | `SegmentedControl`                                            |
 | Turning something on or off               | A row with a `Switch`                                         |
 | A group of settings                       | `SettingsSection` with rows                                   |
+| A settings row that acts or opens         | `SettingsRow`                                                 |
 | A label with helper text beside a control | `FieldHeading`, or `SettingsRowText` in a settings row        |
 | A millilitre or time value in a form      | `MlField` or `TimePicker`                                     |
 

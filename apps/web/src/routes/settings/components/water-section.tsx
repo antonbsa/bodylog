@@ -1,6 +1,4 @@
 import { useState } from "react"
-import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
-import { Link } from "react-router"
 
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { Label } from "@/components/ui/label"
@@ -20,7 +18,7 @@ import { cn } from "@/lib/utils"
 import { WaterStopTimeDialog } from "@/routes/settings/components/water-stop-time-dialog"
 import { WaterTargetDialog } from "@/routes/settings/components/water-target-dialog"
 import {
-  SettingsRowText,
+  SettingsRow,
   SettingsSection,
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
@@ -94,50 +92,34 @@ export function WaterSection() {
         <Collapsible open={enabled}>
           <CollapsibleContent>
             <div className="divide-y divide-border border-t border-border">
-              <button
-                className={settingsRowClass}
+              <SettingsRow
+                caret
+                label={t("settings.water.target")}
                 onClick={() => open("target")}
-                type="button"
-              >
-                {t("settings.water.target")}
-                <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-                  {user?.waterTargetMl == null
+                value={
+                  user?.waterTargetMl == null
                     ? "—"
-                    : `${formatDisplayNumber(language, user.waterTargetMl)} ml`}
-                  <CaretRight aria-hidden size={20} weight="bold" />
-                </span>
-              </button>
-              <button
-                className={settingsRowClass}
+                    : `${formatDisplayNumber(language, user.waterTargetMl)} ml`
+                }
+              />
+              <SettingsRow
+                caret
+                label={t("settings.water.stopTime")}
+                note={t("settings.water.stopTimeHint")}
                 onClick={() => open("stop-time")}
-                type="button"
-              >
-                <SettingsRowText note={t("settings.water.stopTimeHint")}>
-                  {t("settings.water.stopTime")}
-                </SettingsRowText>
-                <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
-                  {user?.waterStopTime ?? "—"}
-                  <CaretRight aria-hidden size={20} weight="bold" />
-                </span>
-              </button>
-              <Link
-                className={settingsRowClass}
+                value={user?.waterStopTime ?? "—"}
+              />
+              <SettingsRow
+                caret
+                label={t("settings.water.containers")}
                 to="/settings/water/containers"
-              >
-                {t("settings.water.containers")}
-                <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
+                value={
                   <span className="truncate">
                     {containers.data?.find((container) => container.isDefault)
                       ?.name ?? "—"}
                   </span>
-                  <CaretRight
-                    aria-hidden
-                    className="flex-none"
-                    size={20}
-                    weight="bold"
-                  />
-                </span>
-              </Link>
+                }
+              />
             </div>
           </CollapsibleContent>
         </Collapsible>

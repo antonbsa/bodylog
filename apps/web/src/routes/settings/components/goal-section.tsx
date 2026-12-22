@@ -1,7 +1,5 @@
 import { useState } from "react"
 
-import { cn } from "@/lib/utils"
-
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { LoadingText } from "@/components/loading-text"
 import { useEndGoal, useGoal } from "@/hooks/use-goal"
@@ -13,8 +11,8 @@ import { useToast } from "@/hooks/use-toast"
 import { goalSummaryRows } from "@/lib/goal-summary"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
+  SettingsRow,
   SettingsSection,
-  settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
 /** Settings group for the weight goal: read its summary, open the goal page to define or edit it, or end it (ADR 0054). */
@@ -60,14 +58,12 @@ export function GoalSection() {
         )}
 
         {goalQuery.data !== undefined && goal === null && (
-          <button
-            className={cn(settingsRowClass, "text-primary")}
+          <SettingsRow
             disabled={!online}
+            label={t("settings.goal.set")}
             onClick={() => navigate("/meta")}
-            type="button"
-          >
-            {t("settings.goal.set")}
-          </button>
+            tone="primary"
+          />
         )}
 
         {goal &&
@@ -84,22 +80,18 @@ export function GoalSection() {
           ))}
         {goal && (
           <>
-            <button
-              className={cn(settingsRowClass, "text-primary")}
+            <SettingsRow
               disabled={!online}
+              label={t("settings.goal.edit")}
               onClick={() => navigate("/meta")}
-              type="button"
-            >
-              {t("settings.goal.edit")}
-            </button>
-            <button
-              className={cn(settingsRowClass, "text-destructive")}
+              tone="primary"
+            />
+            <SettingsRow
               disabled={!online}
+              label={t("settings.goal.end")}
               onClick={() => setIsEndDialogOpen(true)}
-              type="button"
-            >
-              {t("settings.goal.end")}
-            </button>
+              tone="destructive"
+            />
           </>
         )}
       </SettingsSection>
