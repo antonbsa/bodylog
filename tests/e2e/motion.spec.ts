@@ -509,3 +509,35 @@ test.describe("with a mouse", () => {
     expect(await enterAnimation(page, "Settings")).toBe("none")
   })
 })
+
+test("a tab turns from gray to blue without dimming when pressed", async ({
+  page,
+}) => {
+  await page.goto("/settings")
+
+  const tab = page.getByRole("link", { name: "Trends" })
+  const color = () => tab.evaluate((el) => getComputedStyle(el).color)
+  const gray = await color()
+
+  await press(page, tab)
+  await expect(tab).toHaveCSS("opacity", "1")
+  await page.mouse.up()
+  await expect(tab).toHaveAttribute("aria-current", "page")
+  await expect(tab).toHaveCSS("transition-duration", "0.2s")
+  await expect(tab).toHaveCSS(
+    "color",
+    await page.getByRole("link", { name: "Trends" }).evaluate((el) => {
+      const probe = document.createElement("i")
+
+      probe.className = "text-primary"
+      el.ownerDocument.body.append(probe)
+
+      const { color: primary } = getComputedStyle(probe)
+
+      probe.remove()
+
+      return primary
+    }),
+  )
+  expect(await color()).not.toBe(gray)
+})

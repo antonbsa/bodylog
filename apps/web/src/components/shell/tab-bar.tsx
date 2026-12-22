@@ -36,7 +36,7 @@ function Tab({
 
   return (
     <NavLink
-      className="flex min-h-control flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-opacity outline-none active:opacity-60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary"
+      className="flex min-h-control flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary"
       end={end}
       onClick={isCurrentScreen ? onActiveClick : undefined}
       replace={replace}
