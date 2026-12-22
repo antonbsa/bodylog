@@ -59,8 +59,7 @@ export async function updateProfile(
   const payload = await request<SessionResponse>(
     "/api/me",
     {
-      body: JSON.stringify(update),
-      headers: { "content-type": "application/json" },
+      json: update,
       method: "PATCH",
       signal,
     },

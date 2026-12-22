@@ -40,13 +40,26 @@ export function api(url: string, init?: RequestInit): Promise<Response> {
   })
 }
 
+/** `json` is sent as the JSON body, with its content type. */
+type JsonRequestInit = Omit<RequestInit, "body"> & { json?: unknown }
+
+function withJsonBody({ json, ...init }: JsonRequestInit): RequestInit {
+  if (json === undefined) return init
+
+  const headers = new Headers(init.headers)
+
+  headers.set("content-type", "application/json")
+
+  return { ...init, body: JSON.stringify(json), headers }
+}
+
 /** Calls the API and returns the parsed JSON body (`undefined` for 204); a non-OK response throws the server's structured error, or one carrying `fallbackCode` when it has none. */
 export async function request<T>(
   path: string,
-  init: RequestInit | undefined,
+  init: JsonRequestInit | undefined,
   fallbackCode: FallbackErrorCode,
 ): Promise<T> {
-  const response = await api(path, init)
+  const response = await api(path, init && withJsonBody(init))
 
   if (!response.ok) await throwApiError(response, fallbackCode)
 
