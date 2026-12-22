@@ -6,7 +6,7 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ### Changed
 
-- The highlight of a segmented choice slides to the option you tap: the period and unit on Trends, the theme, Simple / Detailed on History, and the 1 to 5 scales when you log a measurement, which are now one connected strip.
+- The highlight of a segmented choice slides to the option you tap: the period and unit on Trends, the theme, Simple / Detailed on History, and the 1 to 5 scales when you log a measurement, which are now one connected strip with a fine line between the options.
 - Copying a URL, a command, a token or the agent instructions turns the copy icon into a check for a moment.
 - Buttons and rows respond as soon as you press them, the tab you open turns from gray to blue, and messages at the bottom fade out instead of vanishing.
 - Fields that appear as you fill in a goal or pick painful joints open smoothly, the Trends chart fades between metrics and periods, the Home goal bar glides to a new average, and loaded content fades in over its placeholder.

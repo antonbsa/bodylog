@@ -52,7 +52,7 @@ On a touch screen (`pointer: coarse`), focusing a filled `Input` or number field
 
 Motion confirms a tap or shows where something came from; it never makes the user wait. Animate with CSS transitions and `tw-animate-css` classes, without an animation library, for at most 200ms; only a bar or a level that moves to a new value takes longer.
 
-- **Segmented choices.** One fill, `SegmentIndicator`, slides behind the checked option. `SegmentedControl` includes it, and History's switch uses it directly. A fill that appears, or whose control changes size, jumps instead of sliding.
+- **Segmented choices.** One fill, `SegmentIndicator`, slides behind the checked option. `SegmentedControl` includes it, and History's switch uses it directly. A fill that appears, or whose control changes size, jumps instead of sliding. On the 1 to 5 scales, a hairline with tapered ends (`segment-divider`) separates the options, except beside the chosen one.
 - **Copying.** `CopyIcon` turns into a check with a quarter turn, then fades back.
 - **Press.** Every tappable element answers on `active:`, since the native tap highlight is off: a filled button shrinks slightly and darkens, a list row or icon button gets a muted fill, and text and Settings rows, which have no fill to darken, dim. A tab only turns from gray to blue as its screen opens. Disabled controls don't answer. The halves of a split button don't shrink, which would pull them apart. Text in a `button` or `label` can't be selected; a link that acts as a control adds `select-none touch-callout-none`.
 - **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.

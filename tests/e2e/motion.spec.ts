@@ -560,3 +560,25 @@ test("holding a control doesn't select its text", async ({ page }) => {
     "none",
   )
 })
+
+test("lines separate the options of a scale, except beside the chosen one", async ({
+  page,
+}) => {
+  await page.goto("/entry")
+
+  const options = page
+    .getByRole("radiogroup", { name: "Mood" })
+    .getByRole("radio")
+  const lines = () =>
+    options.evaluateAll((items) =>
+      items.map((el) => {
+        const { content, opacity } = getComputedStyle(el, "::before")
+
+        return content === "none" ? null : Number(opacity)
+      }),
+    )
+
+  await expect.poll(lines).toEqual([null, 0.5, 0.5, 0.5, 0.5])
+  await options.nth(2).click()
+  await expect.poll(lines).toEqual([null, 0.5, 0, 0, 0.5])
+})
