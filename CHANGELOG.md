@@ -4,6 +4,10 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Changed
+
+- "Cancel" sits in the same place and looks the same on the measurement screen, the goal screen and the short forms; the goal screen's title now shows beside it, at the top.
+
 ### Added
 
 - The installed app opens without a network, still signed in, and shows your last-known Home, History and Trends.

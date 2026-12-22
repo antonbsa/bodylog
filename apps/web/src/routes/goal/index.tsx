@@ -64,7 +64,8 @@ import {
   type CalendarRange,
 } from "@/components/date-picker-sheet"
 import { NumberField } from "@/components/number-field"
-import { PageTitle } from "@/components/page-title"
+import { ScreenHeader } from "@/components/screen-header"
+import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 
 const SETTINGS_PATH = "/settings"
 
@@ -456,7 +457,7 @@ function GoalEditor({
   )
 }
 
-/** The page frame: a sticky header with Cancel, the title, the content and an optional fixed footer. */
+/** The page frame: a sticky header with Cancel and the title, the content and an optional fixed footer. */
 function GoalPage({
   cancelDisabled = false,
   children,
@@ -471,24 +472,29 @@ function GoalPage({
   title: string
 }) {
   const { t } = useLanguage()
+  const titleRef = useFocusOnMount<HTMLHeadingElement>()
 
   return (
     <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
-      <header className="sticky top-0 z-10 border-b border-border bg-background px-gutter pt-safe-top pb-2">
-        <Button
-          className="-ml-4"
-          disabled={cancelDisabled}
-          onClick={onCancel}
-          type="button"
-          variant="plain"
-        >
-          {t("common.cancel")}
-        </Button>
-      </header>
-      <main className="px-gutter pb-clear-footer">
-        <PageTitle>{title}</PageTitle>
-        {children}
-      </main>
+      <ScreenHeader
+        cancel={
+          <Button
+            disabled={cancelDisabled}
+            onClick={onCancel}
+            type="button"
+            variant="plain"
+          >
+            {t("common.cancel")}
+          </Button>
+        }
+        sticky
+        title={
+          <h1 className="outline-none" ref={titleRef} tabIndex={-1}>
+            {title}
+          </h1>
+        }
+      />
+      <main className="px-gutter pb-clear-footer">{children}</main>
       {footer}
     </div>
   )
