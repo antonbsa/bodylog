@@ -1,8 +1,9 @@
 import { useLanguage } from "@/hooks/use-language"
 import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
-import { useLocation } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import { Card } from "@/components/ui/card"
+import { linkClass } from "@/components/shell/auth-shell"
 import { cn } from "@/lib/utils"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
@@ -235,7 +236,7 @@ export function OverviewCard({ today }: { today: string }) {
   const units = useUnits()
   const records = useSevenDayRecords(today)
   const goal = useGoal()
-  const { navigate } = useTabNavigate()
+  const { navigate, replace } = useTabNavigate()
   const { pathname } = useLocation()
 
   function reload() {
@@ -311,13 +312,13 @@ export function OverviewCard({ today }: { today: string }) {
           </div>
         ) : overview.weight.target === null ? (
           <div className="flex h-tap items-center border-t border-border">
-            <button
-              className="text-sm text-muted-foreground underline underline-offset-4"
-              onClick={() => navigate("/meta")}
-              type="button"
+            <Link
+              className={cn(linkClass, "flex min-h-tap items-center text-sm")}
+              replace={replace}
+              to="/meta"
             >
               {t("overview.setGoal")}
-            </button>
+            </Link>
           </div>
         ) : (
           <div className="grid gap-4 border-t border-border pt-3">

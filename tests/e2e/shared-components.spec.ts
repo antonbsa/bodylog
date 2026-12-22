@@ -187,3 +187,54 @@ test("down carets are 16px", async ({ page }) => {
   await expect(metric).toBeVisible()
   expect(await iconSize(metric)).toBe(16)
 })
+
+test("Set a goal on Home is a link to the goal page", async ({ page }) => {
+  await mockSession(page)
+  await page.route("**/api/goal", (route) =>
+    json(route, { goal: null, minStart: null, startReference: {} }),
+  )
+  await page.route("**/api/measurements?*", (route) =>
+    json(route, {
+      items: [{ date: "2026-06-12", id: "m1", weightKg: 72 }],
+    }),
+  )
+  await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
+  await page.goto("/")
+
+  const link = page.getByRole("link", { name: "Set a goal" })
+
+  await expect(link).toHaveCSS("text-decoration-line", "underline")
+  await link.click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Set goal" }),
+  ).toBeVisible()
+})
+
+test("Revoke on an API token is a destructive text button", async ({
+  page,
+}) => {
+  await mockSession(page)
+  await page.route("**/api/tokens", (route) =>
+    json(route, {
+      items: [
+        {
+          createdAt: "2026-06-01T12:00:00.000Z",
+          id: "t1",
+          lastFour: "abcd",
+          lastUsedAt: null,
+          name: "Claude",
+        },
+      ],
+    }),
+  )
+  await page.goto("/settings")
+
+  const revoke = page.getByRole("button", { name: /Claude/ })
+
+  await expect(revoke).toHaveAttribute("data-variant", "plain-danger")
+  // The taller button doesn't grow the row past its text and 8px above and below.
+  const row = page.getByRole("listitem")
+  const text = (await row.locator(":scope > span").boundingBox())!
+
+  expect((await row.boundingBox())?.height).toBe(text.height + 16)
+})

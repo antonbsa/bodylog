@@ -7,6 +7,7 @@ import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"
 import { LoadingText } from "@/components/loading-text"
+import { Button } from "@/components/busy-button"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
@@ -74,17 +75,19 @@ export function ApiTokenList() {
                   {formatApiTokenDetails(language, token, t)}
                 </span>
               </span>
-              <button
-                disabled={!online}
+              {/* The negative margins keep the row's height and the label on the card's inset. */}
+              <Button
                 aria-label={t("settings.tokens.revokeLabel", {
                   name: token.name,
                 })}
-                className="min-h-tap shrink-0 rounded-md px-1 text-base text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:text-muted-foreground"
+                className="-my-2 -mr-4 -ml-3"
+                disabled={!online}
                 onClick={() => setPendingRevoke(token)}
                 type="button"
+                variant="plain-danger"
               >
                 {t("settings.tokens.revoke")}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
