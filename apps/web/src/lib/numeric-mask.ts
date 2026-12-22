@@ -38,17 +38,21 @@ export function numberToMaskedDigits(
   return value === null ? "" : String(Math.round(value * 10 ** decimals))
 }
 
-/** A typed digit always appends, wherever the caret is; other characters and digits past the cap are ignored. */
+/** A typed digit appends wherever the caret is, or replaces the value over a selection; other characters and digits past the cap are ignored. */
 export function appendDigit(
   digits: string,
   character: string,
   maxDigits: number,
+  hasSelection: boolean,
 ): string {
   if (!/^\d$/.test(character)) {
     return digits
   }
 
-  const next = `${digits}${character}`.replace(LEADING_ZEROS, "")
+  const next = `${hasSelection ? "" : digits}${character}`.replace(
+    LEADING_ZEROS,
+    "",
+  )
 
   return next.length > maxDigits ? digits : next
 }

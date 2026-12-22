@@ -4,7 +4,7 @@ Use this page to ship `main` to production: publishing a GitHub release starts t
 
 ## Prerequisites
 
-- The `main` commit to ship deployed to preview and works there.
+- The `main` commit to ship deployed to preview and works there, and its `Main checks` run is green (`gh run list --workflow main-checks.yaml`).
 - `gh` authenticated with permission to create releases.
 - The changelog's `Unreleased` section holds an entry for every user-visible change since the last release; each user-visible pull request adds its own.
 
@@ -27,9 +27,9 @@ The `Deploy release` run succeeds (`gh run list --workflow deploy-release.yaml`)
 
 ## When It Fails
 
-| Symptom                                        | Cause                                               | Fix                                                                                                                  |
-| ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| The deploy stops at `Check production secrets` | A required Worker secret is missing in production   | The log names it; set it ([Set an environment's secrets](set-secrets.md)) and re-run the failed job.                 |
-| The deploy stops at the checks                 | The tag isn't a PR's merge commit and fails a check | Fix on `main`, then publish a new release; the tag is not moved.                                                     |
-| The migration step fails                       | A migration doesn't work against production's data  | Nothing is deployed. Fix forward in a new release; if data changed, [Undo a bad migration](undo-a-bad-migration.md). |
-| The release deployed and is wrong              | A bug in the shipped code                           | [Incident](incident.md), step 1.                                                                                     |
+| Symptom                                        | Cause                                              | Fix                                                                                                                                                                                                                   |
+| ---------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The deploy stops at `Check production secrets` | A required Worker secret is missing in production  | The log names it; set it ([Set an environment's secrets](set-secrets.md)) and re-run the failed job.                                                                                                                  |
+| The deploy stops at the checks                 | The tagged commit fails a check                    | If a flaky test failed on `main`, re-run it (`gh run rerun <main-checks-run-id> --failed`) and, once green, re-run the failed release job. Otherwise fix on `main`, then publish a new release; the tag is not moved. |
+| The migration step fails                       | A migration doesn't work against production's data | Nothing is deployed. Fix forward in a new release; if data changed, [Undo a bad migration](undo-a-bad-migration.md).                                                                                                  |
+| The release deployed and is wrong              | A bug in the shipped code                          | [Incident](incident.md), step 1.                                                                                                                                                                                      |

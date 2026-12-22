@@ -354,27 +354,55 @@ describe("CI Playwright image", () => {
   })
 })
 
-describe("deploy workflows", () => {
-  // A deploy that ignores a failed origin lookup, or skips checks for another reason, ships unchecked code.
-  it.each(["deploy-preview", "deploy-release"])(
-    "%s skips the checks only for a merged PR and still waits for them",
-    (name) => {
-      const { jobs } = parse(read(`.github/workflows/${name}.yaml`))
+describe("release deploy", () => {
+  const { jobs } = parse(read(".github/workflows/deploy-release.yaml"))
 
-      for (const check of ["code-quality", "tests"]) {
-        expect(jobs[check].needs).toEqual(["check-pr-origin"])
-        expect(jobs[check].if).toBe(
-          "needs.check-pr-origin.outputs.via_pr != 'true'",
-        )
-      }
-      expect(jobs.deploy.needs).toEqual([
-        "check-pr-origin",
-        "code-quality",
-        "tests",
-      ])
-      expect(jobs.deploy.if).toContain("!failure() && !cancelled()")
-    },
-  )
+  /** Runs the lookup step against a fake `gh` that answers `runs` in order, and returns its exit status and output. */
+  function lookUp(...runs: string[]) {
+    const dir = mkdtempSync(join(tmpdir(), "main-checks-"))
+    const output = join(dir, "output")
+    writeFileSync(join(dir, "runs"), `${runs.join("\n")}\n`)
+    writeFileSync(output, "")
+    const stubs = `cd "${dir}"
+gh() { head -n 1 runs; sed -i.bak 1d runs; }
+sleep() { :; }
+`
+    const { status } = spawnSync(
+      "bash",
+      ["-e", "-c", stubs + jobs["main-checks"].steps[0].run],
+      { env: { ...process.env, GITHUB_OUTPUT: output }, timeout: 10_000 },
+    )
+
+    return { output: readFileSync(output, "utf8").trim(), status }
+  }
+
+  it("trusts a green commit, waiting while its checks run", () => {
+    expect(
+      lookUp("queued/null u", "in_progress/null u", "completed/success u"),
+    ).toEqual({ output: "passed=true", status: 0 })
+  })
+
+  it("asks for the checks when the commit has no result on main", () => {
+    const unchecked = { output: "passed=false", status: 0 }
+
+    expect(lookUp("null/null null")).toEqual(unchecked)
+    expect(lookUp("completed/cancelled u")).toEqual(unchecked)
+  })
+
+  it("fails on a red commit", () => {
+    expect(lookUp("completed/failure u")).toEqual({ output: "", status: 1 })
+    expect(lookUp("completed/timed_out u").status).toBe(1)
+  })
+
+  // Without `needs` or with a looser `if`, a failed lookup or check would still reach production.
+  it("deploys only after the lookup and the checks", () => {
+    for (const check of ["code-quality", "tests"]) {
+      expect(jobs[check].needs).toEqual(["main-checks"])
+      expect(jobs[check].if).toBe("needs.main-checks.outputs.passed != 'true'")
+    }
+    expect(jobs.deploy.needs).toEqual(["main-checks", "code-quality", "tests"])
+    expect(jobs.deploy.if).toContain("!failure() && !cancelled()")
+  })
 })
 
 describe("commit-msg hook", () => {

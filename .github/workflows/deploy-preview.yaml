@@ -7,28 +7,11 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
-  # A merged PR already passed Code quality and Automated tests on its pull_request run; only a direct push is checked here.
-  check-pr-origin:
-    uses: ./.github/workflows/check-pr-origin.yaml
-
-  code-quality:
-    needs: [check-pr-origin]
-    if: needs.check-pr-origin.outputs.via_pr != 'true'
-    uses: ./.github/workflows/code-quality.yaml
-
-  tests:
-    needs: [check-pr-origin]
-    if: needs.check-pr-origin.outputs.via_pr != 'true'
-    uses: ./.github/workflows/tests.yaml
-
+  # Doesn't wait for Main checks, which run alongside: preview may break, and production deploys only a commit they passed.
   deploy:
     name: Deploy to Cloudflare (preview)
-    needs: [check-pr-origin, code-quality, tests]
-    # Skipped checks (a merged PR) must not skip the deploy, while a failed or cancelled one still blocks it.
-    if: ${{ !failure() && !cancelled() }}
     # Deploys queue instead of overlapping, and one is never cancelled mid-migration.
     concurrency:
       group: deploy-preview

@@ -145,6 +145,43 @@ test("with a mouse the form is a centered dialog with its actions below the fiel
   expect(save).toBeLessThan(remove)
 })
 
+const selectedText = (field: Locator) =>
+  field.evaluate((el: HTMLInputElement) =>
+    el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0),
+  )
+
+async function openContainer(page: Page) {
+  await mockApi(page)
+  await page.goto("/settings/water/containers")
+  await page.getByRole("button", { name: /^Bottle/ }).click()
+
+  const form = page.getByRole("dialog", { name: "Edit container" })
+
+  await expect(form).toBeVisible()
+
+  return {
+    capacity: form.getByLabel("Capacity"),
+    name: form.getByLabel("Name"),
+  }
+}
+
+test("with a mouse, clicking a filled field selects nothing", async ({
+  page,
+}) => {
+  const { capacity, name } = await openContainer(page)
+
+  for (const field of [name, capacity]) {
+    await field.click()
+    await expect(field).toBeFocused()
+    // Outlasts the deferred selection a touch screen makes.
+    await page.waitForTimeout(300)
+    expect(await selectedText(field)).toBe("")
+  }
+
+  await capacity.press("Backspace")
+  await expect(capacity).toHaveValue("50")
+})
+
 test.describe("on a phone", () => {
   test.use({
     hasTouch: true,
@@ -289,11 +326,70 @@ test.describe("on a phone", () => {
       await expect(field).toBeInViewport()
       expect(
         await field.evaluate((el: HTMLInputElement) => [
-          el.selectionStart,
-          el.value.length,
+          el.style.opacity,
+          el.style.transform,
         ]),
-      ).toEqual(label === "Name" ? [6, 6] : [3, 3])
+      ).toEqual(["", ""])
     }
+  })
+
+  test("tapping a filled field selects its value, so typing replaces it and leaving keeps it", async ({
+    page,
+  }) => {
+    const { capacity, name } = await openContainer(page)
+
+    await capacity.tap()
+    await expect.poll(() => selectedText(capacity)).toBe("500")
+    await name.tap()
+    await expect.poll(() => selectedText(name)).toBe("Bottle")
+    await expect(capacity).toHaveValue("500")
+
+    await page.keyboard.type("Flask")
+    await expect(name).toHaveValue("Flask")
+
+    await capacity.tap()
+    await expect.poll(() => selectedText(capacity)).toBe("500")
+    await page.keyboard.type("750")
+    await expect(capacity).toHaveValue("750")
+  })
+
+  test("a second tap drops the selection, so the value can be edited from its end", async ({
+    page,
+  }) => {
+    const { capacity } = await openContainer(page)
+
+    await capacity.tap()
+    await expect.poll(() => selectedText(capacity)).toBe("500")
+    await capacity.tap()
+    await expect.poll(() => selectedText(capacity)).toBe("")
+    await page.keyboard.press("Backspace")
+    await expect(capacity).toHaveValue("50")
+  })
+
+  test("typing the digit already shown replaces it once, not on every digit", async ({
+    page,
+  }) => {
+    const { capacity } = await openContainer(page)
+
+    await capacity.fill("5")
+    await page.getByLabel("Name").tap()
+    await capacity.tap()
+    await expect.poll(() => selectedText(capacity)).toBe("5")
+    await page.keyboard.type("50")
+    await expect(capacity).toHaveValue("50")
+  })
+
+  test("a form that opens on a filled field selects its value", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/settings")
+    await page.getByRole("button", { name: /Daily target/ }).click()
+
+    const target = page.getByRole("dialog").getByLabel("Daily target")
+
+    await expect(target).toBeFocused()
+    await expect.poll(() => selectedText(target)).toBe("2500")
   })
 
   test("a form sheet insets its header and fields 16px, with 16px between blocks", async ({
