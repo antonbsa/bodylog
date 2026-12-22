@@ -268,7 +268,10 @@ function WaterCardBody() {
           <SectionTitle inCard>
             {t("water.title")}
             {hasPending ? (
-              <span className="ml-1 inline-block align-middle" data-slot="water-pending">
+              <span
+                className="ml-1 inline-block align-middle"
+                data-slot="water-pending"
+              >
                 <CloudArrowUp aria-hidden="true" size={14} />
                 <span className="sr-only">{t("sync.pendingSave")}</span>
               </span>
