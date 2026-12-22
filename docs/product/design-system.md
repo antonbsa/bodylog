@@ -24,6 +24,10 @@ Which component to use for each case and which gap goes between which blocks. Re
 | Confirming an action                      | `ConfirmationDialog`                                          |
 | Reading something, such as instructions   | `Dialog`                                                      |
 | Picking from a list                       | `Sheet`, as `ChoiceRow` and the calendar                      |
+| A row of a list in a sheet                | `OptionRow`                                                   |
+| The title of a group or of a Home card    | `SectionTitle`                                                |
+| A button holding only an icon             | `IconButton`                                                  |
+| A failed load that can be retried         | `LoadError`                                                   |
 | Choosing among a few exclusive options    | `SegmentedControl`                                            |
 | Turning something on or off               | A row with a `Switch`                                         |
 | A group of settings                       | `SettingsSection` with rows                                   |
@@ -31,6 +35,8 @@ Which component to use for each case and which gap goes between which blocks. Re
 | A millilitre or time value in a form      | `MlField` or `TimePicker`                                     |
 
 **Buttons.** `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Entry's "Cancel", or a header's action) and `plain-danger` (a destructive text action such as "Delete record"), with no larger page-level size.
+
+**Icons.** An `IconButton` icon is 20px, as is a row's right caret; a down caret is 16px.
 
 **Text fields** have two styles:
 
