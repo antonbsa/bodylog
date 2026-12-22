@@ -60,7 +60,7 @@ export function ScaleField({
     <FieldRow className={className}>
       <div className="flex min-h-control items-center">
         <FieldHeading>
-          <FieldLabel className="flex items-center gap-2" id={labelId}>
+          <FieldLabel className="flex items-baseline gap-2" id={labelId}>
             {metric ? <MetricIcon metric={metric} /> : null}
             {label}
           </FieldLabel>

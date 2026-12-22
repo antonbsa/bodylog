@@ -56,7 +56,7 @@ export function NumberField({
     <FieldRow>
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
-          <FieldLabel className="flex items-center gap-2" htmlFor={id}>
+          <FieldLabel className="flex items-baseline gap-2" htmlFor={id}>
             {metric ? (
               <MetricIcon className="hidden xs:block" metric={metric} />
             ) : null}

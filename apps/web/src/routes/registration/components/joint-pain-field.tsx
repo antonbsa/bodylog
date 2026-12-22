@@ -54,7 +54,7 @@ export function JointPainField({
     <FieldRow>
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
-          <span className="flex items-center gap-2 text-base font-medium text-foreground">
+          <span className="flex items-baseline gap-2 text-base font-medium text-foreground">
             <MetricIcon metric="jointPain" />
             {t("settings.fields.field.jointPain")}
           </span>

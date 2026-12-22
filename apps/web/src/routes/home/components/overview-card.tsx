@@ -141,8 +141,8 @@ function SecondaryGauge({ row }: { row: OverviewRow }) {
 
 function SecondaryLabel({ row }: { row: OverviewRow }) {
   return (
-    <span className="flex items-start gap-1 text-xs text-muted-foreground">
-      <MetricIcon metric={OVERVIEW_CATALOG_KEYS[row.metric]} size={14} />
+    <span className="flex items-baseline gap-1 text-sm text-muted-foreground">
+      <MetricIcon metric={OVERVIEW_CATALOG_KEYS[row.metric]} />
       {row.label}
     </span>
   )

@@ -54,6 +54,12 @@
   }
 }
 
+/* For a 1em icon in an `items-baseline` row: centers it on the capital letters, which the middle of the line box misses by a font-dependent amount. */
+@utility icon-on-capitals {
+  position: relative;
+  top: calc((1em - 1cap) / 2);
+}
+
 /* Suppresses the iOS long-press callout (Tailwind has no utility for it). */
 @utility touch-callout-none {
   -webkit-touch-callout: none;
@@ -231,8 +237,9 @@
   --container-field: 104px;
   --container-field-sm: 64px;
   /* Reserved heights, so loading and error states keep the size of the loaded screen: one dashboard metric row (and the six of them), the History week list in each view, and the Trends summary plus chart. */
-  --spacing-week-row: 72px;
-  --spacing-week-rows: 432px;
+  /* Odd because of the 1px divider: an even height centers the content on half a pixel, where text and icon round apart. */
+  --spacing-week-row: 73px;
+  --spacing-week-rows: 438px;
   --spacing-history-list: 322px;
   --spacing-history-list-detailed: 322px;
   --spacing-trend: 424px;

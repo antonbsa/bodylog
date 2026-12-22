@@ -23,7 +23,7 @@ type MeasurementField = OptionalMeasurementField | "weightKg"
 
 const ICONS: Record<
   MeasurementField,
-  ComponentType<{ "aria-hidden": true; className: string; size: number }>
+  ComponentType<{ "aria-hidden": true; className: string; size: string }>
 > = {
   alcohol: Wine,
   bodyFatPercentage: BodyFat,
@@ -42,24 +42,25 @@ const ICONS: Record<
 
 export type MetricIconKey = MeasurementField | JointMetricKey
 
-/** The icon that identifies a measurement field; decorative, so the field's name always sits beside it. */
+/** The icon that identifies a measurement field, at the size of the text beside it; decorative, so the name always follows it in an `items-baseline` row. */
 export function MetricIcon({
   className,
   metric,
-  size = 20,
 }: {
   className?: string
   metric: MetricIconKey
-  size?: 14 | 20
 }) {
   const Icon = ICONS[isJointMetricKey(metric) ? "jointPain" : metric]
 
   return (
     <Icon
       aria-hidden
-      className={cn("shrink-0 text-muted-foreground", className)}
+      className={cn(
+        "icon-on-capitals shrink-0 text-muted-foreground",
+        className,
+      )}
       data-metric-icon={metric}
-      size={size}
+      size="1em"
     />
   )
 }

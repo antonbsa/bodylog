@@ -5,6 +5,7 @@ import type {
 import {
   expect,
   hideMeasurementFields,
+  type Locator,
   type Page,
   showMeasurementFields,
   type Route,
@@ -948,6 +949,36 @@ test("Home with every optional metric hidden shows only the weight", async ({
   await expect(weekCard(page).locator('[data-slot="week-row"]')).toHaveCount(1)
 })
 
+/** Each metric icon's center matches the center of the capital letters on its label's first line. */
+async function expectIconsLevelWithText(scope: Locator) {
+  const offsets = await scope
+    .locator("[data-metric-icon]")
+    .evaluateAll((icons) =>
+      icons.map((icon) => {
+        const text = document.createElement("span")
+        const capital = document.createElement("span")
+
+        // An empty inline-block stands on the baseline, so this one covers the height of a capital.
+        capital.style.cssText = "display: inline-block; height: 1cap"
+        icon.after(text)
+        text.append(capital, text.nextSibling!)
+
+        const [iconBox, capitalBox] = [icon, capital].map((element) =>
+          element.getBoundingClientRect(),
+        )
+
+        return Math.abs(
+          iconBox.top +
+            iconBox.height / 2 -
+            (capitalBox.top + capitalBox.height / 2),
+        )
+      }),
+    )
+
+  expect(offsets.length).toBeGreaterThan(0)
+  expect(Math.max(...offsets)).toBeLessThan(0.1)
+}
+
 for (const width of [320, 360]) {
   test(`three secondary tiles hold the metric icon, the status and the unit at ${width}px`, async ({
     page,
@@ -982,6 +1013,8 @@ for (const width of [320, 360]) {
       "data-metric-icon",
       "waistCm",
     )
+
+    await expectIconsLevelWithText(tiles)
 
     // Text wider than its tile paints over the next one without any scroll, so compare the edges.
     const overflow = await tiles.evaluateAll((elements) =>
@@ -1024,4 +1057,22 @@ test("each row of the week names its metric with an icon", async ({ page }) => {
   await expect(rows.locator("[data-metric-icon]")).toHaveCount(
     await rows.count(),
   )
+  await expect(rows.locator("[data-metric-icon]").first()).toHaveCSS(
+    "height",
+    "14px",
+  )
+  await expectIconsLevelWithText(rows)
+
+  // On half a pixel the browser rounds the text and the icon in opposite directions.
+  const labelOffset = await rows
+    .first()
+    .evaluate(
+      (row) =>
+        row
+          .querySelector("[data-metric-icon]")!
+          .parentElement!.getBoundingClientRect().top -
+        row.getBoundingClientRect().top,
+    )
+
+  expect(labelOffset % 1).toBe(0)
 })

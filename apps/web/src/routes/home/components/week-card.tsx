@@ -77,8 +77,8 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
             key={metric.key}
           >
             <div>
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <MetricIcon metric={metric.key} size={14} />
+              <span className="flex items-baseline gap-1 text-sm text-muted-foreground">
+                <MetricIcon metric={metric.key} />
                 {metric.label(t)}
               </span>
               <span className="block text-xl font-semibold">

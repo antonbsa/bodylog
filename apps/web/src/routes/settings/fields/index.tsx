@@ -68,7 +68,7 @@ export function MeasurementFieldsScreen() {
             </h2>
             {group.id === "scale" ? (
               <div className={cn(settingsRowClass, "text-muted-foreground")}>
-                <span className="flex min-w-0 items-center gap-3">
+                <span className="flex min-w-0 items-baseline gap-2">
                   <MetricIcon metric="weightKg" />
                   <SettingsRowText>
                     {t("settings.fields.field.weightKg")}
@@ -113,7 +113,7 @@ function FieldRow({
       className={cn(settingsRowClass, "cursor-pointer font-normal")}
       htmlFor={`field-switch-${field}`}
     >
-      <span className="flex min-w-0 items-center gap-3">
+      <span className="flex min-w-0 items-baseline gap-2">
         <MetricIcon metric={field} />
         {t(`settings.fields.field.${field}`)}
       </span>

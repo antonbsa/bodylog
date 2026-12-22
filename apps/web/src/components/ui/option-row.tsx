@@ -32,13 +32,15 @@ export function OptionRow({
       type="button"
       {...props}
     >
-      {icon ??
-        (isChoice ? (
-          <span className="w-6 shrink-0">
-            {selected ? <Check aria-hidden size={20} weight="bold" /> : null}
-          </span>
-        ) : null)}
-      <span className="min-w-0 flex-1 wrap-break-word">{children}</span>
+      {isChoice && !icon ? (
+        <span className="w-6 shrink-0">
+          {selected ? <Check aria-hidden size={20} weight="bold" /> : null}
+        </span>
+      ) : null}
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        {icon}
+        <span className="min-w-0 wrap-break-word">{children}</span>
+      </span>
       {value === undefined ? null : (
         <span className="shrink-0 text-sm font-normal text-muted-foreground tabular-nums">
           {value}

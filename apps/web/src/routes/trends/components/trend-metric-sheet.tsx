@@ -106,7 +106,7 @@ export function TrendMetricSheet({
           className={selectTriggerClass}
           type="button"
         >
-          <span className="flex min-w-0 items-center gap-3">
+          <span className="flex min-w-0 items-baseline gap-2">
             <MetricIcon metric={selection} />
             {currentLabel}
           </span>
