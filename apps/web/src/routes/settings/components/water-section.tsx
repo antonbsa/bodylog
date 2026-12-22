@@ -114,7 +114,7 @@ export function WaterSection() {
                 label={t("settings.water.containers")}
                 to="/settings/water/containers"
                 value={
-                  <span className="truncate">
+                  <span className="truncate proportional-nums">
                     {containers.data?.find((container) => container.isDefault)
                       ?.name ?? "—"}
                   </span>
