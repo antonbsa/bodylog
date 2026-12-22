@@ -12,14 +12,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { Reveal } from "@/components/reveal"
 import { cn } from "@/lib/utils"
 import { JOINT_KEYS } from "@domain/joints"
 import { useLanguage } from "@/hooks/use-language"
-import type {
-  JointKey,
-  JointPain,
-  JointPainInput,
-} from "@contracts/measurements"
+import type { JointPain, JointPainInput } from "@contracts/measurements"
 import {
   pickedJoints,
   withJointPain,
@@ -116,12 +113,12 @@ export function JointPainField({
           </SheetContent>
         </Sheet>
       </div>
-      {picked.length > 0 ? (
-        // The joints read as one field, so they skip the rule and padding between separate fields.
-        <div className="mt-2 flex flex-col gap-2">
-          {picked.map((joint: JointKey) => (
+      {/* The joints read as one field, so they skip the rule and padding between separate fields. */}
+      {JOINT_KEYS.map((joint) => (
+        <Reveal key={joint} open={joint in value}>
+          <div className="pt-2">
             <ScaleField
-              className="py-0 not-first:border-t-0 [&_[data-slot=field-label]]:text-sm"
+              className="py-0 [&_[data-slot=field-label]]:text-sm"
               endLabels={{
                 high: t("entry.joint.strong"),
                 low: t("entry.joint.mild"),
@@ -132,15 +129,14 @@ export function JointPainField({
                   : ""
               }
               id={`joint-pain-${joint}`}
-              key={joint}
               label={t(`joint.${joint}`)}
               onChange={(level) => onChange(withJointPain(value, joint, level))}
               options={LEVEL_OPTIONS}
               value={value[joint] ?? null}
             />
-          ))}
-        </div>
-      ) : null}
+          </div>
+        </Reveal>
+      ))}
     </FieldRow>
   )
 }

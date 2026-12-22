@@ -48,6 +48,21 @@ Which component to use for each case and which gap goes between which blocks. Re
 
 On a touch screen (`pointer: coarse`), focusing a filled `Input` or number field selects its whole value, so typing replaces it and leaving without typing keeps it; a tap on the field already in focus places the caret instead. With a mouse a click only places the caret, and a `Textarea` never selects, since a note is edited rather than replaced.
 
+## Motion
+
+Motion confirms a tap or shows where something came from; it never makes the user wait. Animate with CSS transitions and `tw-animate-css` classes, without an animation library, for at most 200ms; only data that moves to a new value (a bar, a level, the chart) takes longer.
+
+- **Segmented choices.** One fill, `SegmentIndicator`, slides behind the checked option. `SegmentedControl` includes it, and History's switch uses it directly. A fill that appears, or whose control changes size, jumps instead of sliding. On the 1 to 5 scales, a hairline with tapered ends (`segment-divider`) separates the options, except beside the chosen one.
+- **Copying.** `CopyIcon` turns into a check with a quarter turn, then fades back.
+- **Press.** Every tappable element answers on `active:`, since the native tap highlight is off: a filled button shrinks slightly and darkens, a list row or icon button gets a muted fill, and text and Settings rows, which have no fill to darken, dim. A tab only turns from gray to blue as its screen opens. Disabled controls don't answer. The halves of a split button don't shrink, which would pull them apart. Text in a `button` or `label` can't be selected; a link that acts as a control adds `select-none touch-callout-none`.
+- **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.
+- **Loaded content.** `useLoadedFade` fades a card in when it replaces its skeleton. Data that was already there shows at once.
+- **Screens.** On a touch screen, `screenEnterClass` fades a screen in for 150ms while the tab bar, the header and the footer stay put. There is no slide: tabs have no order to swipe through.
+- **Values.** When the metric, unit or period changes, the marks of the Trends chart move to their new places in 400ms (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades. The Home goal bar and the water glass glide to a new value. Numbers never count up.
+- **Sheets.** The overlay darkens in the 200ms the sheet takes to slide; a dialog and its overlay take 100ms.
+- **Toasts.** They slide in and fade out; one that is leaving can't be tapped.
+- **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`, and JavaScript motion checks the preference itself.
+
 ## Headers
 
 Entry, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.

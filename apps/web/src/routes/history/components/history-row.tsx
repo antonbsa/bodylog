@@ -233,7 +233,7 @@ export function HistoryRow({
   return (
     // eslint-disable-next-line no-restricted-syntax -- a History row is a grid of metric columns, not a shared button
     <button
-      className={className}
+      className={cn(className, "transition-colors active:bg-muted")}
       data-slot="history-row"
       data-view={layout.view}
       onClick={() => onOpenDate?.(measurement.date)}

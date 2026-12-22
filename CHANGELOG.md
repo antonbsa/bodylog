@@ -6,6 +6,12 @@ All notable changes to BodyLog are listed here, newest release first, following 
 
 ### Changed
 
+- The highlight of a segmented choice slides to the option you tap: the period and unit on Trends, the theme, Simple / Detailed on History, and the 1 to 5 scales when you log a measurement, which are now one connected strip with a fine line between the options.
+- Copying a URL, a command, a token or the agent instructions turns the copy icon into a check for a moment.
+- Buttons and rows respond as soon as you press them, the tab you open turns from gray to blue, and messages at the bottom fade out instead of vanishing.
+- Fields that appear as you fill in a goal or pick painful joints open smoothly, the Trends chart moves its line and dots to a new metric, unit or period, the Home goal bar glides to a new average, and loaded content fades in over its placeholder.
+- On a phone, each screen fades in when you open it, and the page behind a sheet darkens as the sheet slides up instead of before it.
+- Holding a finger on a button, a tab or a settings row no longer selects its text.
 - On a phone, tapping a filled field selects its whole value, so what you type replaces it; leave without typing and the value stays. Tap again to edit it from the end instead. With a mouse, fields work as before.
 - The buttons on the sign-in screen sit as close together as stacked buttons elsewhere in the app.
 - The goal line on Trends shows together with the averages when you open the app, instead of a moment later, and also offline.

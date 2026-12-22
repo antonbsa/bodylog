@@ -5,8 +5,8 @@ import {
   modalDescriptionClass,
   modalFooterClass,
   modalHeaderClass,
-  modalOverlayClass,
   modalTitleClass,
+  sheetOverlayClass,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
@@ -45,7 +45,7 @@ function SheetContent({
   return (
     <SheetPrimitive.Portal data-slot="sheet-portal">
       <SheetPrimitive.Overlay
-        className={modalOverlayClass}
+        className={sheetOverlayClass}
         data-slot="sheet-overlay"
       />
       <SheetPrimitive.Content

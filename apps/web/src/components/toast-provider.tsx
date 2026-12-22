@@ -21,11 +21,18 @@ const ACTION_DURATION_MS = 5000
 
 /** An inverted pill: success auto-dismisses, failures stay until closed. */
 const toastClass =
-  "max-w-full rounded-full bg-foreground px-4 py-3 text-center text-sm font-medium text-balance text-background duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:slide-in-from-bottom-0"
+  "max-w-full rounded-full bg-foreground px-4 py-3 text-center text-sm font-medium text-balance text-background"
+
+const enterClass =
+  "duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:slide-in-from-bottom-0"
+const leaveClass =
+  "duration-150 animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-2 motion-reduce:slide-out-to-bottom-0"
 
 type Toast = {
   action?: ToastAction
   id: number
+  /** Fading out; removed when the animation ends. */
+  isLeaving: boolean
   kind: "success" | "error"
   message: string
 }
@@ -40,10 +47,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setToast((current) => ({
         action,
         id: (current?.id ?? 0) + 1,
+        isLeaving: false,
         kind,
         message,
       }))
     },
+    [],
+  )
+
+  const dismiss = useCallback(
+    () => setToast((current) => current && { ...current, isLeaving: true }),
     [],
   )
 
@@ -56,17 +69,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
-    if (toast?.kind !== "success") {
+    if (toast?.kind !== "success" || toast.isLeaving) {
       return
     }
 
     const timer = setTimeout(
-      () => setToast(null),
+      dismiss,
       toast.action ? ACTION_DURATION_MS : SUCCESS_DURATION_MS,
     )
 
     return () => clearTimeout(timer)
-  }, [toast])
+  }, [dismiss, toast])
+
+  const pillProps = {
+    "data-slot": "toast",
+    // A second tap on Undo while it fades would act again.
+    inert: toast?.isLeaving,
+    onAnimationEnd: () =>
+      setToast((current) => (current?.isLeaving ? null : current)),
+  }
+  const pillClass = cn(toastClass, toast?.isLeaving ? leaveClass : enterClass)
 
   return (
     <ToastContext.Provider value={api}>
@@ -81,18 +103,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             toast.action ? (
               <div
                 className={cn(
-                  toastClass,
+                  pillClass,
                   "pointer-events-auto flex items-center gap-1 py-1 pr-2 text-left",
                 )}
-                data-slot="toast"
                 key={toast.id}
+                {...pillProps}
               >
                 <p className="py-2">{toast.message}</p>
                 <button
-                  className="min-h-tap flex-none rounded-full px-3 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-background/50"
+                  className="min-h-tap flex-none rounded-full px-3 text-sm font-bold transition-opacity outline-none active:opacity-60 focus-visible:ring-3 focus-visible:ring-background/50"
                   onClick={() => {
                     toast.action?.onAction()
-                    setToast(null)
+                    dismiss()
                   }}
                   type="button"
                 >
@@ -100,7 +122,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </button>
               </div>
             ) : (
-              <p className={toastClass} data-slot="toast" key={toast.id}>
+              <p className={pillClass} key={toast.id} {...pillProps}>
                 {toast.message}
               </p>
             )
@@ -109,17 +131,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast?.kind === "error" ? (
           <div
             className={cn(
-              toastClass,
+              pillClass,
               "pointer-events-auto flex items-center gap-1 py-1 pr-2 text-left",
             )}
-            data-slot="toast"
             key={toast.id}
             role="alert"
+            {...pillProps}
           >
             <p className="py-2">{toast.message}</p>
             <IconButton
               aria-label={t("common.close")}
-              onClick={() => setToast(null)}
+              onClick={dismiss}
               variant="inverted"
             >
               <X aria-hidden="true" weight="bold" />

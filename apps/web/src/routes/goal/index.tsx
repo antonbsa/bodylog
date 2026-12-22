@@ -65,7 +65,9 @@ import {
   type CalendarRange,
 } from "@/components/date-picker-sheet"
 import { NumberField } from "@/components/number-field"
+import { Reveal } from "@/components/reveal"
 import { ScreenFooter } from "@/components/screen-footer"
+import { screenEnterClass } from "@/components/shell/screen-enter-class"
 import { ScreenHeader } from "@/components/screen-header"
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 import { SectionTitle } from "@/components/section-title"
@@ -305,7 +307,7 @@ function GoalEditor({
                 setState({ ...state, weightDigits })
               }
             />
-            {state.type === "maintain" ? (
+            <Reveal divided open={state.type === "maintain"}>
               <NumberField
                 {...numberFieldProps}
                 config={goalField("toleranceKg", units).input}
@@ -317,61 +319,60 @@ function GoalEditor({
                   setState({ ...state, toleranceDigits })
                 }
               />
-            ) : (
-              <>
-                <FieldRow className="pb-3">
-                  <FieldHeading className="min-h-control justify-center">
-                    <FieldLabel id="goal-pace-label">
-                      {t("goal.pace.label")}
-                    </FieldLabel>
-                    <FieldDescription className="min-h-4">
-                      {t(GOAL_PACE_HINTS[state.paceChoice])}
-                    </FieldDescription>
-                  </FieldHeading>
-                  <SegmentedControl
-                    aria-labelledby="goal-pace-label"
-                    className="mt-1"
-                    onValueChange={(value) =>
-                      setState(setPaceChoice(state, value as GoalPaceChoice))
-                    }
-                    value={state.paceChoice}
-                  >
-                    {GOAL_PACE_OPTIONS.map((option) => (
-                      <SegmentedControlItem
-                        key={option.value}
-                        value={option.value}
-                      >
-                        {t(option.label)}
-                      </SegmentedControlItem>
-                    ))}
-                  </SegmentedControl>
-                </FieldRow>
-                {state.paceChoice === "deadline" ? (
-                  <DateField
-                    error={errorFor("deadline")}
-                    id="goal-deadline"
-                    label={t("goal.deadline.label")}
-                    onChange={(deadline) => setState({ ...state, deadline })}
-                    range="future"
-                    today={today}
-                    value={state.deadline}
-                  />
-                ) : null}
-                {state.paceChoice === "rate" ? (
-                  <NumberField
-                    {...numberFieldProps}
-                    config={goalField("weeklyRateKg", units).input}
-                    digits={state.rateDigits}
-                    error={errorFor("weeklyRateKg")}
-                    hint={t("goal.rate.hint", { unit: units.weight })}
-                    id="goal-rate"
-                    onDigitsChange={(rateDigits) =>
-                      setState({ ...state, rateDigits })
-                    }
-                  />
-                ) : null}
-              </>
-            )}
+            </Reveal>
+            <Reveal divided open={state.type !== "maintain"}>
+              <FieldRow className="pb-3">
+                <FieldHeading className="min-h-control justify-center">
+                  <FieldLabel id="goal-pace-label">
+                    {t("goal.pace.label")}
+                  </FieldLabel>
+                  <FieldDescription className="min-h-4">
+                    {t(GOAL_PACE_HINTS[state.paceChoice])}
+                  </FieldDescription>
+                </FieldHeading>
+                <SegmentedControl
+                  aria-labelledby="goal-pace-label"
+                  className="mt-1"
+                  onValueChange={(value) =>
+                    setState(setPaceChoice(state, value as GoalPaceChoice))
+                  }
+                  value={state.paceChoice}
+                >
+                  {GOAL_PACE_OPTIONS.map((option) => (
+                    <SegmentedControlItem
+                      key={option.value}
+                      value={option.value}
+                    >
+                      {t(option.label)}
+                    </SegmentedControlItem>
+                  ))}
+                </SegmentedControl>
+              </FieldRow>
+              <Reveal divided open={state.paceChoice === "deadline"}>
+                <DateField
+                  error={errorFor("deadline")}
+                  id="goal-deadline"
+                  label={t("goal.deadline.label")}
+                  onChange={(deadline) => setState({ ...state, deadline })}
+                  range="future"
+                  today={today}
+                  value={state.deadline}
+                />
+              </Reveal>
+              <Reveal divided open={state.paceChoice === "rate"}>
+                <NumberField
+                  {...numberFieldProps}
+                  config={goalField("weeklyRateKg", units).input}
+                  digits={state.rateDigits}
+                  error={errorFor("weeklyRateKg")}
+                  hint={t("goal.rate.hint", { unit: units.weight })}
+                  id="goal-rate"
+                  onDigitsChange={(rateDigits) =>
+                    setState({ ...state, rateDigits })
+                  }
+                />
+              </Reveal>
+            </Reveal>
           </Card>
 
           <SectionTitle>{t("goal.start.section")}</SectionTitle>
@@ -475,7 +476,9 @@ function GoalPage({
           </h1>
         }
       />
-      <main className="px-gutter pt-4 pb-clear-footer">{children}</main>
+      <main className={cn("px-gutter pt-4 pb-clear-footer", screenEnterClass)}>
+        {children}
+      </main>
       {footer}
     </div>
   )
@@ -569,7 +572,7 @@ function DateField({
                 label,
                 value: display ?? t("goal.date.notChosen"),
               })}
-              className="inline-flex h-control shrink-0 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
+              className="inline-flex h-control shrink-0 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base tabular-nums transition-colors outline-none active:bg-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
               // aria-invalid isn't valid on a button, so the error is announced through aria-describedby
               data-invalid={error ? "" : undefined}
               id={id}

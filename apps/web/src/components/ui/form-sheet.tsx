@@ -10,6 +10,7 @@ import {
   modalHeaderClass,
   modalOverlayClass,
   modalTitleClass,
+  sheetOverlayClass,
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { useMediaQuery } from "@/hooks/use-media-query"
@@ -135,7 +136,7 @@ function FormSheetContent({
   return (
     <SheetPrimitive.Portal data-slot="form-sheet-portal">
       <SheetPrimitive.Overlay
-        className={modalOverlayClass}
+        className={isSheet ? sheetOverlayClass : modalOverlayClass}
         data-slot="form-sheet-overlay"
       />
       <SheetPrimitive.Content

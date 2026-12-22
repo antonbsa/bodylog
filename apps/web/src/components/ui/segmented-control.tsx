@@ -1,19 +1,27 @@
 import * as React from "react"
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
 
+import { SegmentIndicator } from "@/components/ui/segment-indicator"
 import { cn } from "@/lib/utils"
 
 /** A segmented choice: one radio per option, arrows move the selection. */
 function SegmentedControl({
+  children,
   className,
+  indicatorClass,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
+}: React.ComponentProps<typeof RadioGroupPrimitive.Root> & {
+  indicatorClass?: string
+}) {
   return (
     <RadioGroupPrimitive.Root
-      className={cn("flex gap-1 rounded-lg bg-muted p-1", className)}
+      className={cn("relative flex gap-1 rounded-lg bg-muted p-1", className)}
       data-slot="segmented-control"
       {...props}
-    />
+    >
+      <SegmentIndicator className={indicatorClass} />
+      {children}
+    </RadioGroupPrimitive.Root>
   )
 }
 
@@ -24,7 +32,7 @@ function SegmentedControlItem({
   return (
     <RadioGroupPrimitive.Item
       className={cn(
-        "min-h-tap flex-1 rounded-md px-1 text-base font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-segment-on data-checked:text-foreground data-checked:shadow-xs dark:data-checked:shadow-none",
+        "relative min-h-tap flex-1 rounded-md px-1 text-base font-medium text-muted-foreground transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:text-foreground",
         className,
       )}
       data-slot="segmented-control-item"

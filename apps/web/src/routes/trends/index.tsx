@@ -37,6 +37,7 @@ import {
 import { cn } from "@/lib/utils"
 import { LoadError } from "@/components/load-error"
 import { useSessionUser } from "@/hooks/use-session-user"
+import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useUnits } from "@/hooks/use-units"
 import {
   enabledMeasurementFields,
@@ -96,6 +97,7 @@ export function TrendsScreen() {
     hasPoints: points !== undefined,
     isError: query.isError,
   })
+  const loadedFade = useLoadedFade(state === "loading")
   const chip = getWindowChip(language, weeks, metric)
   const goalLine = getGoalLine(
     goalQuery.data ?? [],
@@ -168,7 +170,7 @@ export function TrendsScreen() {
             <Card
               aria-label={t("trends.card.summary")}
               asChild
-              className="py-4"
+              className={cn("py-4", loadedFade)}
             >
               <section>
                 <div className="flex items-end justify-between gap-3">
@@ -204,9 +206,9 @@ export function TrendsScreen() {
                 <TrendChart
                   end={window.end}
                   goalLine={goalLine}
-                  key={`${metric.key}-${unit}-${period}`}
                   metric={metric}
                   points={window.points}
+                  series={`${metric.key}-${unit}`}
                   start={window.start}
                   weeks={weeks}
                 />

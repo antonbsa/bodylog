@@ -38,6 +38,22 @@
   padding-left: max(var(--spacing-2), env(safe-area-inset-left, 0px));
 }
 
+/* A hairline in the gap before a segment, with ends that taper off. */
+@utility segment-divider {
+  &::before {
+    position: absolute;
+    inset-block: 20%;
+    left: calc((var(--spacing-1) + 1px) / -2);
+    width: 1px;
+    background: linear-gradient(
+      transparent,
+      var(--muted-foreground),
+      transparent
+    );
+    content: "";
+  }
+}
+
 /* Suppresses the iOS long-press callout (Tailwind has no utility for it). */
 @utility touch-callout-none {
   -webkit-touch-callout: none;
@@ -114,6 +130,13 @@
 
   button:not(:disabled) {
     cursor: pointer;
+  }
+
+  /* Holding a finger on a control would otherwise select its text. */
+  button,
+  label {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* iOS Safari zooms the page on focus when a control computes below 16px. */

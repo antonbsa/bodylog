@@ -26,6 +26,7 @@ import {
 } from "@/lib/measurement-fields"
 import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull } from "@/lib/units"
+import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useUnits } from "@/hooks/use-units"
 import { getWeekCardState } from "@/routes/home/lib/week-card-state"
 import type { WeeklyDashboard } from "@contracts/dashboard"
@@ -134,6 +135,7 @@ export function WeekCard({
   const state = getWeekCardState(dashboard, error)
   const ready = state.status === "ready" ? state.dashboard : null
   const loading = state.status === "loading"
+  const loadedFade = useLoadedFade(loading)
   const entries = useOutboxEntries()
   // The averages and the comparison both come from the server, so a change in either week is missing from them.
   const hasPendingChange =
@@ -151,7 +153,7 @@ export function WeekCard({
       aria-busy={loading}
       aria-labelledby="week-title"
       asChild
-      className="py-4"
+      className={cn("py-4", loadedFade)}
     >
       <section>
         <div className="flex items-center justify-between">

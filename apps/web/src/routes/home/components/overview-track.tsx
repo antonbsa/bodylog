@@ -57,13 +57,19 @@ export function StatusPill({
   )
 }
 
+/** Position and size follow a new average at the pace of the water glass. */
+const moveClass = "transition-all duration-450 ease-out"
+
 const percent = (fraction: number) => `${fraction * 100}%`
 
 /** The pace window: a glass box over the bar, drawn between the fill and the dot. */
 function PaceWindow({ left, width }: { left: number; width: number }) {
   return (
     <div
-      className="absolute -inset-y-1 rounded-sm bg-foreground/15"
+      className={cn(
+        "absolute -inset-y-1 rounded-sm bg-foreground/15",
+        moveClass,
+      )}
       data-slot="overview-window"
       style={{ left: percent(left), width: percent(width) }}
     />
@@ -84,6 +90,7 @@ function Dot({
     <div
       className={cn(
         "absolute top-1/2 -translate-1/2 rounded-full border-2 border-card",
+        moveClass,
         size === "large" ? "size-4" : "size-3",
         toneFillClass[tone],
       )}
@@ -106,6 +113,7 @@ export function TrackBar({
       <div
         className={cn(
           "absolute inset-y-0 rounded-full",
+          moveClass,
           track.kind === "band" && "opacity-40",
           toneFillClass[tone],
         )}

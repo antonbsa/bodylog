@@ -34,6 +34,7 @@ import { buildWaterCard } from "@/lib/water-card"
 import { WaterAdjustDialog } from "@/routes/home/components/water-adjust-dialog"
 import { WaterCardLayout } from "@/routes/home/components/water-card-layout"
 import { WaterGlass } from "@/routes/home/components/water-glass"
+import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useNow } from "@/routes/home/hooks/use-now"
 import { cn } from "@/lib/utils"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
@@ -97,6 +98,8 @@ function WaterCardBody() {
     containers.refetch()
     water.refetch()
   })
+
+  const loadedFade = useLoadedFade(!containers.data || !water.today)
 
   if (
     !containers.data ||
@@ -176,6 +179,7 @@ function WaterCardBody() {
   return (
     <>
       <WaterCardLayout
+        className={loadedFade}
         actions={
           <>
             <Button
@@ -201,7 +205,8 @@ function WaterCardBody() {
                   })}
                   className={cn(
                     "min-w-0 flex-1 px-3",
-                    hasOtherContainers && "rounded-r-none",
+                    hasOtherContainers &&
+                      "rounded-r-none not-disabled:active:scale-100",
                   )}
                   disabled={isSaving}
                   onClick={() => handleLog(defaultContainer.capacityMl)}
@@ -216,7 +221,9 @@ function WaterCardBody() {
                   aria-label={t("water.otherContainers")}
                   className={cn(
                     "w-control px-0",
-                    defaultContainer ? "rounded-l-none" : "flex-1",
+                    defaultContainer
+                      ? "rounded-l-none not-disabled:active:scale-100"
+                      : "flex-1",
                   )}
                   disabled={isSaving}
                   onClick={() => setIsSheetOpen(true)}

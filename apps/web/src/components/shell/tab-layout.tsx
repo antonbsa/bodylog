@@ -1,10 +1,12 @@
-import { Outlet } from "react-router"
+import { Outlet, useLocation } from "react-router"
 
 import { FailedChanges } from "@/components/shell/failed-changes"
 import { TabBar } from "@/components/shell/tab-bar"
+import { screenEnterClass } from "@/components/shell/screen-enter-class"
 import { useTabScroll } from "@/hooks/use-tab-scroll"
 
 export function TabLayout() {
+  const { pathname } = useLocation()
   const { scrollProps, scrollToTop } = useTabScroll()
 
   return (
@@ -15,7 +17,10 @@ export function TabLayout() {
       >
         <div className="mx-auto w-full max-w-form px-gutter pt-4 pb-8">
           <FailedChanges />
-          <Outlet />
+          {/* Keyed so the animation runs again on every screen. */}
+          <div className={screenEnterClass} key={pathname}>
+            <Outlet />
+          </div>
         </div>
       </main>
       <TabBar onActiveTabClick={scrollToTop} />

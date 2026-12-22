@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { useLanguage } from "@/hooks/use-language"
 import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { SegmentIndicator } from "@/components/ui/segment-indicator"
 import { HistoryPlaceholderWeek } from "@/routes/history/components/history-placeholder-week"
 import { HistoryWeekCard } from "@/routes/history/components/history-week-card"
 import { Button } from "@/components/busy-button"
@@ -11,6 +11,7 @@ import { useSessionUser } from "@/hooks/use-session-user"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import { useHistoryWeeks } from "@/routes/history/hooks/use-history-weeks"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
+import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { getTodayIsoDate } from "@/lib/date-format"
 import {
@@ -19,8 +20,8 @@ import {
   type HistoryView,
 } from "@/routes/history/lib/history-view"
 
-const switchOptionClass = "grid h-full place-items-center rounded-md px-2"
-const switchOnClass = "bg-segment-on text-foreground shadow-xs dark:shadow-none"
+const switchOptionClass =
+  "relative grid h-full place-items-center rounded-md px-2 transition-colors duration-200 data-checked:text-foreground"
 
 export function HistoryScreen() {
   const { t } = useLanguage()
@@ -40,6 +41,7 @@ export function HistoryScreen() {
     saveHistoryView(next)
   }
 
+  const loadedFade = useLoadedFade(state.status !== "loaded")
   const isEmpty = state.status === "loaded" && state.weeks.length === 0
 
   return (
@@ -50,26 +52,23 @@ export function HistoryScreen() {
         <button
           aria-checked={view === "detailed"}
           aria-label={t("history.view.label")}
-          className="flex h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="relative flex h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() =>
             chooseView(view === "detailed" ? "simple" : "detailed")
           }
           role="switch"
           type="button"
         >
+          <SegmentIndicator />
           <span
-            className={cn(
-              switchOptionClass,
-              view === "simple" && switchOnClass,
-            )}
+            className={switchOptionClass}
+            data-state={view === "simple" ? "checked" : "unchecked"}
           >
             {t("history.view.simple")}
           </span>
           <span
-            className={cn(
-              switchOptionClass,
-              view === "detailed" && switchOnClass,
-            )}
+            className={switchOptionClass}
+            data-state={view === "detailed" ? "checked" : "unchecked"}
           >
             {t("history.view.detailed")}
           </span>
@@ -94,15 +93,17 @@ export function HistoryScreen() {
       ) : (
         <>
           {state.status === "loaded" ? (
-            state.weeks.map((week) => (
-              <HistoryWeekCard
-                enabled={enabled}
-                key={week.summary.weekStartDate}
-                onOpenDate={openDate}
-                view={view}
-                week={week}
-              />
-            ))
+            <div className={loadedFade}>
+              {state.weeks.map((week) => (
+                <HistoryWeekCard
+                  enabled={enabled}
+                  key={week.summary.weekStartDate}
+                  onOpenDate={openDate}
+                  view={view}
+                  week={week}
+                />
+              ))}
+            </div>
           ) : (
             <HistoryPlaceholderWeek
               enabled={enabled}
