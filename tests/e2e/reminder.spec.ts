@@ -242,7 +242,7 @@ const switchStates = (page: Page) =>
     () => (window as unknown as { __switchStates: string[] }).__switchStates,
   )
 const cachedReminder = (page: Page) =>
-  page.evaluate(() => window.localStorage.getItem("bodylog-reminder-on"))
+  page.evaluate(() => window.localStorage.getItem("weekilo-reminder-on"))
 
 test("turning the reminder on asks permission, subscribes and saves 07:00", async ({
   page,
@@ -373,7 +373,7 @@ test("the cached state shows first and the browser's answer corrects it", async 
   await stubPush(page, { permission: "granted" })
   await mockApi(page, "08:15")
   await page.addInitScript(() =>
-    window.localStorage.setItem("bodylog-reminder-on", "true"),
+    window.localStorage.setItem("weekilo-reminder-on", "true"),
   )
   await recordSwitchStates(page)
   await page.goto("/settings/reminders")
@@ -421,8 +421,8 @@ test("a device with only the water reminder stays that way on opening Reminders"
 }) => {
   await stubPush(page, { existingSubscription: true, permission: "granted" })
   await page.addInitScript(() => {
-    window.localStorage.setItem("bodylog-reminder-on", "false")
-    window.localStorage.setItem("bodylog-water-reminder-on", "true")
+    window.localStorage.setItem("weekilo-reminder-on", "false")
+    window.localStorage.setItem("weekilo-water-reminder-on", "true")
   })
 
   const calls = await mockApi(page, "07:00", true)
@@ -693,8 +693,8 @@ for (const [water, text] of [
   }) => {
     await stubPush(page, { existingSubscription: true, permission: "granted" })
     await page.addInitScript(() => {
-      window.localStorage.setItem("bodylog-reminder-on", "false")
-      window.localStorage.setItem("bodylog-water-reminder-on", "true")
+      window.localStorage.setItem("weekilo-reminder-on", "false")
+      window.localStorage.setItem("weekilo-water-reminder-on", "true")
     })
     await mockApi(page, "07:00", water)
     await page.goto("/settings")

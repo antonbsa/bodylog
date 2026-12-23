@@ -39,7 +39,7 @@ function signedInPage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="refresh" content="0;url=/">
 <title>Weekilo</title>
-<script>try{var t=localStorage.getItem("bodylog-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem("weekilo-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{--bg:#f5f5f5;--fg-2:#636363;--accent:#0969da;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--fg-2:#a1a1a1;--accent:#58a6ff;color-scheme:dark}}
@@ -57,7 +57,7 @@ a{color:var(--accent);opacity:0;animation:show 0s 3s forwards}
 
 /** Routes for `GET /api/auth/<id>` (start) and `/api/auth/<id>/callback`: authorization code with PKCE. */
 export function createOAuthRoutes(provider: OAuthProvider) {
-  const flowCookieName = `bodylog_${provider.id}_oauth`
+  const flowCookieName = `weekilo_${provider.id}_oauth`
   const flowCookiePath = `/api/auth/${provider.id}`
   const getRedirectUri = (requestUrl: string) =>
     `${new URL(requestUrl).origin}${flowCookiePath}/callback`

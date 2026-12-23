@@ -63,7 +63,7 @@ The weekly block has no metabolism or derived values: metabolism shows only in t
 
 ### History
 
-- Title row: "Histórico" on the left and, on the right, a one-tap switch (`role="switch"`, label "Visualização detalhada") that keeps the segmented look with two halves, "Simples" and "Detalhado"; the active half is highlighted and a tap anywhere on the switch flips the view. It fits on the title row down to 320 px with a 44 px touch height. Simples is the default; the choice is kept per device in `localStorage` (`bodylog-history-view`) and applies to every week card. An unknown stored value or blocked storage reads as Simples.
+- Title row: "Histórico" on the left and, on the right, a one-tap switch (`role="switch"`, label "Visualização detalhada") that keeps the segmented look with two halves, "Simples" and "Detalhado"; the active half is highlighted and a tap anywhere on the switch flips the view. It fits on the title row down to 320 px with a 44 px touch height. Simples is the default; the choice is kept per device in `localStorage` (`weekilo-history-view`) and applies to every week card. An unknown stored value or blocked storage reads as Simples.
 - Weeks listed newest first, each in its own card with a title row: the period and the count of recorded days, for example "9–15 nov · 4/7". Weeks start on Monday.
 - Column headings above the list: Peso, Gordura, Músculo; a field the account hid has no column, and the grid refits the columns left.
 - The first row of a card is a "Média" row on a tinted background with the week's average weight (kg), body fat (%) and muscle (%), aligned to the daily columns.

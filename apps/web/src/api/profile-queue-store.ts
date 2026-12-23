@@ -14,7 +14,7 @@ import {
   type PendingProfile,
 } from "@/lib/profile-queue"
 
-const STORAGE_KEY = "bodylog-pending-profile"
+const STORAGE_KEY = "weekilo-pending-profile"
 
 /** The device's queue of profile edits made offline, stored apart from the query cache (ADR 0063). */
 export const profileQueue = new ProfileQueue({

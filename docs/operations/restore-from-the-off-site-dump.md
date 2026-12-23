@@ -4,24 +4,24 @@ Use this page when the production database is deleted or the Cloudflare account 
 
 ## Prerequisites
 
-- The latest `bodylog-prod-<timestamp>.sql.age` file in the bucket, and access to the Backblaze console.
+- The latest `weekilo-prod-<timestamp>.sql.age` file in the bucket, and access to the Backblaze console.
 - The `age` private key, from the password manager. Without it the dump can't be read.
 - The `age` CLI and Wrangler authenticated for the account. After losing the account, first set it up again ([Set up preview](set-up-preview.md) and [Set an environment's secrets](set-secrets.md)) for production.
 - The decrypted dump holds every measurement in plain SQL: never commit it, and delete it when done.
 
 ## Steps
 
-1. **Download.** In the Backblaze console, open the bucket's **Browse Files**, pick the latest `bodylog-prod-<timestamp>.sql.age` and download it.
-2. **Decrypt.** Save the key from the password manager as `bodylog-backup-key.txt`.
+1. **Download.** In the Backblaze console, open the bucket's **Browse Files**, pick the latest `weekilo-prod-<timestamp>.sql.age` and download it.
+2. **Decrypt.** Save the key from the password manager as `weekilo-backup-key.txt`.
 
    ```sh
-   age --decrypt --identity bodylog-backup-key.txt --output dump.sql bodylog-prod-<timestamp>.sql.age
+   age --decrypt --identity weekilo-backup-key.txt --output dump.sql weekilo-prod-<timestamp>.sql.age
    ```
 
 3. **Empty target.** The dump creates its tables with plain `CREATE TABLE`, so the target must not have them. After losing the database, create a new one from `apps/api` and put its `database_id` in `[env.production]` of `apps/api/wrangler.toml`.
 
    ```sh
-   npx wrangler d1 create bodylog-prod
+   npx wrangler d1 create weekilo-prod
    ```
 
 4. **Import.** **Writes to production:** it fills the new database. From `apps/api`. The dump includes `d1_migrations`, so a later `npx wrangler d1 migrations apply DB --env production --remote` applies only the migrations newer than the dump.

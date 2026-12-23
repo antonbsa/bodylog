@@ -6,7 +6,7 @@ import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
 import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
-const ORIGIN = "https://bodylog.example"
+const ORIGIN = "https://weekilo.example"
 
 type Env = ReturnType<typeof createTestEnv>["env"]
 type GoogleClaims = {
@@ -92,7 +92,7 @@ async function startFlow(env: Env, provider: "github" | "google") {
   const response = await app.request(`${ORIGIN}/api/auth/${provider}`, {}, env)
   const flowValue = response.headers
     .get("set-cookie")
-    ?.match(new RegExp(`bodylog_${provider}_oauth=([^;]+)`))?.[1]
+    ?.match(new RegExp(`weekilo_${provider}_oauth=([^;]+)`))?.[1]
   const location = new URL(response.headers.get("location") ?? "")
 
   return {
@@ -113,7 +113,7 @@ async function callback(
     `${ORIGIN}/api/auth/${provider}/callback?${query}`,
     {
       headers: flowValue
-        ? { cookie: `bodylog_${provider}_oauth=${flowValue}` }
+        ? { cookie: `weekilo_${provider}_oauth=${flowValue}` }
         : {},
     },
     env,

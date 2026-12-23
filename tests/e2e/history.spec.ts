@@ -304,7 +304,7 @@ test("a failed load shows the error with retry and keeps the height", async ({
   await expect(page.getByRole("alert")).toHaveCount(0)
 })
 
-const VIEW_STORAGE_KEY = "bodylog-history-view"
+const VIEW_STORAGE_KEY = "weekilo-history-view"
 const fullWeek = createWeek(
   "2026-11-09",
   "2026-11-15",

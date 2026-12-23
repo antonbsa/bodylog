@@ -1,18 +1,18 @@
 # The top level is local dev only; deployed environments live in [env.preview] and [env.production], and [env.e2e] is local real-API E2E only.
 # Named environments don't inherit vars or bindings, so each one re-declares everything it needs.
-name = "bodylog-dev"
+name = "weekilo-dev"
 main = "src/index.ts"
 compatibility_date = "2026-05-25"
 
 # Placeholder id so an accidental `--remote` without `--env` can't reach deployed data.
 [[d1_databases]]
 binding = "DB"
-database_name = "bodylog-dev"
+database_name = "weekilo-dev"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../infra/migrations"
 
 [env.production]
-name = "bodylog"
+name = "weekilo"
 
 [env.production.observability]
 enabled = true
@@ -23,8 +23,8 @@ crons = ["* * * * *"]
 
 [[env.production.d1_databases]]
 binding = "DB"
-database_name = "bodylog-prod"
-database_id = "9b2326c6-b999-41d3-8ce7-6eaf3f5c9043"
+database_name = "weekilo-prod"
+database_id = "b8115e30-cac1-4150-8df5-4e2158bf2224"
 migrations_dir = "../../infra/migrations"
 
 # Kept out of the top level: `wrangler dev` fails when ../web/dist is missing.
@@ -34,15 +34,15 @@ not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/import-format.md", "/mcp"]
 
 [env.preview]
-name = "bodylog-preview"
+name = "weekilo-preview"
 
 [env.preview.observability]
 enabled = true
 
 [[env.preview.d1_databases]]
 binding = "DB"
-database_name = "bodylog-preview"
-database_id = "f1b4910d-f6b3-488f-897c-66b15cc8cc7e"
+database_name = "weekilo-preview"
+database_id = "d576ce7d-2641-4408-8173-62df6023a97c"
 migrations_dir = "../../infra/migrations"
 
 [env.preview.assets]
@@ -52,12 +52,12 @@ run_worker_first = ["/api/*", "/import-format.md", "/mcp"]
 
 # Never deployed: `npm run test:e2e:api` runs it locally with its D1 and web build under .e2e-state/.
 [env.e2e]
-name = "bodylog-e2e"
+name = "weekilo-e2e"
 main = "src/e2e.ts"
 
 [[env.e2e.d1_databases]]
 binding = "DB"
-database_name = "bodylog-e2e"
+database_name = "weekilo-e2e"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../infra/migrations"
 

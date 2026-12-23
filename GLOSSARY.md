@@ -12,7 +12,7 @@ _Avoid_: owner, member, profile (for the account itself)
 
 _Avoid_: login, provider account (in code)
 
-**Session**: A signed-in browser, stored server-side and identified by the `bodylog_session` cookie. It lasts 30 days, renews while in use and ends at most 180 days after sign-in, or at logout.
+**Session**: A signed-in browser, stored server-side and identified by the `weekilo_session` cookie. It lasts 30 days, renews while in use and ends at most 180 days after sign-in, or at logout.
 
 _Avoid_: token (that's the cookie's value, not the session)
 

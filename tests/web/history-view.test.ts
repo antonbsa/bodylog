@@ -7,7 +7,7 @@ import {
   simpleGridColumns,
 } from "../../apps/web/src/routes/history/lib/history-view"
 
-const KEY = "bodylog-history-view"
+const KEY = "weekilo-history-view"
 
 function stubStorage(storage: Partial<Storage>) {
   vi.stubGlobal("window", { localStorage: storage })

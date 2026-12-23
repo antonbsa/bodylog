@@ -1,7 +1,7 @@
 import { expect, type Page, signedInEnglishSession, test } from "./fixtures"
 import { expectEntryLoaded } from "./open-entry"
 
-const THEME_STORAGE_KEY = "bodylog-theme"
+const THEME_STORAGE_KEY = "weekilo-theme"
 
 const MAIN_ROUTES = [
   { heading: "Home", path: "/", tab: "Home" },

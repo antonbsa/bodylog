@@ -20,7 +20,7 @@ import type {
   MeasurementLookup,
 } from "@contracts/measurements"
 
-const store = createStore("bodylog-outbox", "entries")
+const store = createStore("weekilo-outbox", "entries")
 
 /** The device's offline write queue, kept in its own IndexedDB database apart from the query cache (ADR 0063). */
 export const outbox = new Outbox({

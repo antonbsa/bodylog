@@ -13,11 +13,9 @@ Every environment variable and secret Weekilo reads, per environment, and the ru
 
 | Environment | Worker            | D1 database       | Where                                                              |
 | ----------- | ----------------- | ----------------- | ------------------------------------------------------------------ |
-| Local       | `bodylog-dev`     | `bodylog-dev`     | `wrangler dev` on `http://localhost:8787`, behind Vite on `:5173`  |
-| Preview     | `bodylog-preview` | `bodylog-preview` | its `workers.dev` URL, deployed on every merge to `main`           |
-| Production  | `bodylog`         | `bodylog-prod`    | `https://weekilo.antonbsa.dev`, deployed on each published release |
-
-Workers, databases and backup files keep the app's former name, BodyLog ([ADR 0069](../decisions/0069-rename-the-app-to-weekilo.md)).
+| Local       | `weekilo-dev`     | `weekilo-dev`     | `wrangler dev` on `http://localhost:8787`, behind Vite on `:5173`  |
+| Preview     | `weekilo-preview` | `weekilo-preview` | its `workers.dev` URL, deployed on every merge to `main`           |
+| Production  | `weekilo`         | `weekilo-prod`    | `https://weekilo.antonbsa.dev`, deployed on each published release |
 
 ## Worker Secrets And Variables
 
@@ -60,7 +58,7 @@ The backup's `age` private key is not a GitHub or Cloudflare secret: it lives on
 
 `apps/api/wrangler.toml` is the only Wrangler config:
 
-- The top level is local dev only: worker `bodylog-dev`, and the `bodylog-dev` D1 binding with a placeholder `database_id`, so an accidental `--remote` without `--env` cannot reach deployed data. Assets stay out of it because `wrangler dev` fails when `apps/web/dist` is missing.
+- The top level is local dev only: worker `weekilo-dev`, and the `weekilo-dev` D1 binding with a placeholder `database_id`, so an accidental `--remote` without `--env` cannot reach deployed data. Assets stay out of it because `wrangler dev` fails when `apps/web/dist` is missing.
 - `[env.production]` and `[env.preview]` each re-declare everything they need (name, observability, D1 binding, assets), because named environments don't inherit vars or bindings. A change to one's vars, assets or bindings is repeated in the other.
 - The API's `dev` script passes `--local-upstream localhost:5173`, so the Worker derives OAuth callbacks from the Vite origin even though it listens on 8787.
 - The cron trigger (`* * * * *`, the daily and water reminder jobs) exists only in production.

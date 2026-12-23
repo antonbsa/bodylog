@@ -1,6 +1,6 @@
 # Incident
 
-Use this page when production is broken, wrong or losing data. It leads with the fastest way to stop the damage, then says where to look. Production is the `bodylog` Worker and the `bodylog-prod` D1 database ([configuration](../reference/configuration.md#environments)); how the pipeline is built is in [Delivery](../architecture/delivery.md).
+Use this page when production is broken, wrong or losing data. It leads with the fastest way to stop the damage, then says where to look. Production is the `weekilo` Worker and the `weekilo-prod` D1 database ([configuration](../reference/configuration.md#environments)); how the pipeline is built is in [Delivery](../architecture/delivery.md).
 
 ## Prerequisites
 
@@ -19,7 +19,7 @@ Stop the damage first; find the cause afterwards.
 
    | Look at                                                                            | Shows                                                  |
    | ---------------------------------------------------------------------------------- | ------------------------------------------------------ |
-   | Cloudflare dashboard → Workers → `bodylog` → Logs (observability is on)            | Request errors and exceptions of the Worker            |
+   | Cloudflare dashboard → Workers → `weekilo` → Logs (observability is on)            | Request errors and exceptions of the Worker            |
    | `gh run list --workflow deploy-release.yaml`, then `gh run view <id> --log-failed` | Whether the last deploy checked, migrated and deployed |
    | The deploy run's job summary, "D1 bookmark before migrations"                      | The restore point taken before the last migrations     |
    | `gh run list --workflow backup-d1.yaml`                                            | Whether the daily off-site copy is still being made    |

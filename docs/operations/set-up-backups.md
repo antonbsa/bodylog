@@ -17,10 +17,10 @@ Use this page once, to make the daily encrypted D1 export to Backblaze B2 work (
    gh workflow disable backup-d1.yaml
    ```
 
-2. **Encryption key.** Run `age-keygen -o bodylog-backup-key.txt`. Replace the comment in `infra/backups/age-recipient.txt` with the `age1...` public key it prints and commit that change. Store the whole key file (it holds the `AGE-SECRET-KEY-1...` private key) in the password manager, then delete the local copy. Without it, no dump can be decrypted.
-3. **Bucket.** In the Backblaze console, open **B2 Cloud Storage → Buckets → Create a Bucket**. Give it a globally unique name (such as `bodylog-d1-backups-<random suffix>`), set **Files in Bucket** to **Private**, enable **Default Encryption**, leave **Object Lock** disabled and create it. The bucket card shows its **Endpoint**, such as `s3.us-west-004.backblazeb2.com`.
+2. **Encryption key.** Run `age-keygen -o weekilo-backup-key.txt`. Replace the comment in `infra/backups/age-recipient.txt` with the `age1...` public key it prints and commit that change. Store the whole key file (it holds the `AGE-SECRET-KEY-1...` private key) in the password manager, then delete the local copy. Without it, no dump can be decrypted.
+3. **Bucket.** In the Backblaze console, open **B2 Cloud Storage → Buckets → Create a Bucket**. Give it a globally unique name (such as `weekilo-d1-backups-<random suffix>`), set **Files in Bucket** to **Private**, enable **Default Encryption**, leave **Object Lock** disabled and create it. The bucket card shows its **Endpoint**, such as `s3.us-west-004.backblazeb2.com`.
 4. **Retention.** On the bucket card, open **Lifecycle Settings**, choose **Use custom lifecycle rules** and add one rule with an empty **File Name Prefix**, **Days Till Hide** `30` and **Days Till Delete** `1`. Each dump has its own name, so this hides it 30 days after upload and deletes it a day later.
-5. **Application key.** Open **Application Keys → Add a New Application Key**. Name it `bodylog-backup-github`, set **Allow access to Bucket(s)** to the backup bucket only and **Type of Access** to **Read and Write**, and leave the file name prefix and duration empty. Copy the `keyID` and `applicationKey` right away: the console shows the application key only once.
+5. **Application key.** Open **Application Keys → Add a New Application Key**. Name it `weekilo-backup-github`, set **Allow access to Bucket(s)** to the backup bucket only and **Type of Access** to **Read and Write**, and leave the file name prefix and duration empty. Copy the `keyID` and `applicationKey` right away: the console shows the application key only once.
 6. **Daily caps.** Open **Caps & Alerts** and set the daily caps for storage, download bandwidth, Class B and Class C transactions to `$0`, so usage stays within the free allowance and an overrun returns `403` instead of billing. Add an alert email if you want a warning before a cap is hit.
 7. **GitHub.** In **Settings → Secrets and variables → Actions**, add the secrets `B2_KEY_ID` (the `keyID`) and `B2_APPLICATION_KEY` (the `applicationKey`), and on the **Variables** tab `B2_BUCKET` (the bucket name), `B2_ENDPOINT` (the endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com`) and `B2_REGION` (the region part of the endpoint, such as `us-west-004`).
 8. **First run.** Enable the workflow and dispatch it once.
@@ -32,7 +32,7 @@ Use this page once, to make the daily encrypted D1 export to Backblaze B2 work (
 
 ## Check
 
-The run succeeds, its job summary names the uploaded `bodylog-prod-<UTC timestamp>.sql.age` object and its size, and the object appears in the bucket. Then [rehearse a restore](rehearse-a-restore.md).
+The run succeeds, its job summary names the uploaded `weekilo-prod-<UTC timestamp>.sql.age` object and its size, and the object appears in the bucket. Then [rehearse a restore](rehearse-a-restore.md).
 
 ## When It Fails
 

@@ -6,8 +6,8 @@ import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
 import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
-const ORIGIN = "https://bodylog.example"
-const FLOW_COOKIE = "bodylog_github_oauth"
+const ORIGIN = "https://weekilo.example"
+const FLOW_COOKIE = "weekilo_github_oauth"
 
 type GitHubStub = {
   emails?: unknown

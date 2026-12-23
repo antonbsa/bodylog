@@ -16,7 +16,7 @@ import {
 } from "@/lib/water-queue"
 import { createWaterSync } from "@/lib/water-sync"
 
-const store = createStore("bodylog-water-queue", "entries")
+const store = createStore("weekilo-water-queue", "entries")
 
 /** The device's offline Water queue, kept in its own IndexedDB database (ADR 0064). */
 export const waterQueue = new WaterQueue({

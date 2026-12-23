@@ -289,7 +289,7 @@ test("logout returns to the login screen", async ({ page }) => {
       contentType: "application/json",
       headers: {
         "set-cookie":
-          "bodylog_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax",
+          "weekilo_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax",
       },
       status: 200,
     })

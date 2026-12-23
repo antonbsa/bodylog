@@ -1,6 +1,7 @@
 ---
 status: Accepted
 area: product
+amended-by: ["0070"]
 ---
 
 # 0069 — Rename the App to Weekilo

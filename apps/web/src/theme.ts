@@ -1,7 +1,7 @@
 export type ThemePreference = "system" | "light" | "dark"
 
 // Keep in sync with the inline script in apps/web/index.html.
-export const THEME_STORAGE_KEY = "bodylog-theme"
+export const THEME_STORAGE_KEY = "weekilo-theme"
 
 const DARK_QUERY = "(prefers-color-scheme: dark)"
 
