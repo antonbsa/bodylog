@@ -1312,26 +1312,29 @@ test("the document scrolls, the header stays pinned and Delete measurement clear
 
   expect(canScroll).toBe(true)
 
-  await page.evaluate(() =>
-    window.scrollTo(0, document.scrollingElement?.scrollHeight ?? 0),
-  )
+  // The optional fields open with an animation, so the bottom keeps moving until they settle.
+  await expect(async () => {
+    await page.evaluate(() =>
+      window.scrollTo(0, document.scrollingElement?.scrollHeight ?? 0),
+    )
 
-  const scrollY = await page.evaluate(() => window.scrollY)
+    const scrollY = await page.evaluate(() => window.scrollY)
 
-  expect(scrollY).toBeGreaterThan(0)
+    expect(scrollY).toBeGreaterThan(0)
 
-  const header = await page.getByRole("banner").boundingBox()
-  const footer = await page.getByRole("contentinfo").boundingBox()
-  const remove = await page
-    .getByRole("button", { name: "Delete measurement" })
-    .boundingBox()
+    const header = await page.getByRole("banner").boundingBox()
+    const footer = await page.getByRole("contentinfo").boundingBox()
+    const remove = await page
+      .getByRole("button", { name: "Delete measurement" })
+      .boundingBox()
 
-  expect(header?.y).toBe(0)
-  expect(footer).not.toBeNull()
-  expect(remove).not.toBeNull()
-  expect((remove?.y ?? 0) + (remove?.height ?? 0)).toBeLessThanOrEqual(
-    footer?.y ?? 0,
-  )
+    expect(header?.y).toBe(0)
+    expect(footer).not.toBeNull()
+    expect(remove).not.toBeNull()
+    expect((remove?.y ?? 0) + (remove?.height ?? 0)).toBeLessThanOrEqual(
+      footer?.y ?? 0,
+    )
+  }).toPass({ timeout: 5_000 })
 })
 
 async function openDateSheet(page: Page) {
