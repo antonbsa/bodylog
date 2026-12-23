@@ -6,8 +6,7 @@ import { SessionRepository } from "../../db/repositories/sessions"
 import { createOpaqueSecret, hashSecret } from "../../http/credentials"
 import type { AppEnv } from "../../types"
 
-/** Keeps the app's former name: renaming the cookie would sign everyone out. */
-export const SESSION_COOKIE_NAME = "bodylog_session"
+export const SESSION_COOKIE_NAME = "weekilo_session"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const SESSION_TTL_MS = 30 * DAY_MS

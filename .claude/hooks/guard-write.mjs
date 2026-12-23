@@ -26,7 +26,7 @@ while (!existsSync(dir)) dir = dirname(dir)
 const root = git(dir, "rev-parse", "--show-toplevel")
 if (!root) process.exit(0)
 
-// Other repositories (notes, sibling projects) are not governed by this rule; every bodylog worktree shares one common git dir.
+// Other repositories (notes, sibling projects) are not governed by this rule; every weekilo worktree shares one common git dir.
 const projectDir = fileURLToPath(new URL("../..", import.meta.url))
 const commonDir = (cwd) =>
   git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")

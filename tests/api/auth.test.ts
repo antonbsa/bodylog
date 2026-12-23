@@ -423,7 +423,7 @@ describe("session cookie attributes", () => {
   it("is HttpOnly, Secure and SameSite=Lax outside localhost", async () => {
     const { env } = createTestEnv({ DEV_LOGIN_ENABLED: "true" })
     const response = await app.request(
-      "https://bodylog.example/api/auth/dev-login",
+      "https://weekilo.example/api/auth/dev-login",
       { method: "POST" },
       env,
     )

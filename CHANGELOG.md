@@ -4,6 +4,10 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Changed
+
+- You sign in once more after this update, and the theme, the History view and the calendar's first day go back to their defaults on each device. Open the app online before updating, so changes made offline are sent first.
+
 ## [0.9.0] - 2026-12-22
 
 ### Changed

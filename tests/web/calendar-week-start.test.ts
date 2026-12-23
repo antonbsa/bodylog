@@ -5,7 +5,7 @@ import {
   saveCalendarWeekStart,
 } from "../../apps/web/src/lib/calendar-week-start"
 
-const KEY = "bodylog-calendar-week-start"
+const KEY = "weekilo-calendar-week-start"
 
 function stubStorage(storage: Partial<Storage>) {
   vi.stubGlobal("window", { localStorage: storage })

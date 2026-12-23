@@ -1,13 +1,13 @@
 # The top level is local dev only; deployed environments live in [env.preview] and [env.production], and [env.e2e] is local real-API E2E only.
 # Named environments don't inherit vars or bindings, so each one re-declares everything it needs.
-name = "bodylog-dev"
+name = "weekilo-dev"
 main = "src/index.ts"
 compatibility_date = "2026-05-25"
 
 # Placeholder id so an accidental `--remote` without `--env` can't reach deployed data.
 [[d1_databases]]
 binding = "DB"
-database_name = "bodylog-dev"
+database_name = "weekilo-dev"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../infra/migrations"
 
@@ -52,12 +52,12 @@ run_worker_first = ["/api/*", "/import-format.md", "/mcp"]
 
 # Never deployed: `npm run test:e2e:api` runs it locally with its D1 and web build under .e2e-state/.
 [env.e2e]
-name = "bodylog-e2e"
+name = "weekilo-e2e"
 main = "src/e2e.ts"
 
 [[env.e2e.d1_databases]]
 binding = "DB"
-database_name = "bodylog-e2e"
+database_name = "weekilo-e2e"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../infra/migrations"
 

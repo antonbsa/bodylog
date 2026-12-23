@@ -380,7 +380,7 @@ test("the device keeps today's water for the current date only", async ({
           const read = open.result
             .transaction("keyval")
             .objectStore("keyval")
-            .get("bodylog-query-cache")
+            .get("weekilo-query-cache")
 
           read.onsuccess = () =>
             resolve(

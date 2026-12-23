@@ -4,7 +4,7 @@ import type { HistoryWeek } from "@contracts/history"
 
 export type HistoryView = "simple" | "detailed"
 
-const HISTORY_VIEW_STORAGE_KEY = "bodylog-history-view"
+const HISTORY_VIEW_STORAGE_KEY = "weekilo-history-view"
 
 /** The view kept on this device; anything unreadable or unknown is "simple". */
 export function getHistoryView(): HistoryView {

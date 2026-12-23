@@ -5,7 +5,7 @@ import {
   saveCachedReminderOn,
 } from "../../apps/web/src/lib/reminder-cache"
 
-const KEY = "bodylog-reminder-on"
+const KEY = "weekilo-reminder-on"
 
 function stubStorage(storage: Partial<Storage>) {
   vi.stubGlobal("window", { localStorage: storage })
@@ -67,7 +67,7 @@ describe("saveCachedReminderOn", () => {
     stubStorage({ setItem })
     saveCachedReminderOn("water", true)
 
-    expect(setItem).toHaveBeenCalledWith("bodylog-water-reminder-on", "true")
+    expect(setItem).toHaveBeenCalledWith("weekilo-water-reminder-on", "true")
   })
 
   it("ignores a storage that throws", () => {

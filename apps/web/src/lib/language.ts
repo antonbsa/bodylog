@@ -15,7 +15,7 @@ export type MessageKey = BaseKey<RawKey>
 
 export type MessageParams = Record<string, string | number>
 
-export const LANGUAGE_STORAGE_KEY = "bodylog-language"
+export const LANGUAGE_STORAGE_KEY = "weekilo-language"
 
 type Catalogs<K extends string> = Record<
   Language,

@@ -2,8 +2,8 @@
 export type Reminder = "daily" | "water"
 
 const STORAGE_KEYS: Record<Reminder, string> = {
-  daily: "bodylog-reminder-on",
-  water: "bodylog-water-reminder-on",
+  daily: "weekilo-reminder-on",
+  water: "weekilo-water-reminder-on",
 }
 
 /** This device's last known state of a reminder; null when unknown. */

@@ -14,7 +14,7 @@ test("opens authenticated and logout ends the session on the server", async ({
   ).toBeVisible()
 
   const session = (await context.cookies()).find(
-    ({ name }) => name === "bodylog_session",
+    ({ name }) => name === "weekilo_session",
   )
   expect(session).toBeDefined()
 
@@ -28,7 +28,7 @@ test("opens authenticated and logout ends the session on the server", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
   // Replaying the old cookie proves the row is gone, not just the browser's copy.
   const replayed = await context.request.get("/api/auth/session", {
-    headers: { cookie: `bodylog_session=${session?.value}` },
+    headers: { cookie: `weekilo_session=${session?.value}` },
   })
   expect(replayed.status()).toBe(401)
 })

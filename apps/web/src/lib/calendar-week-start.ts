@@ -1,6 +1,6 @@
 export type CalendarWeekStart = "monday" | "sunday"
 
-const CALENDAR_WEEK_START_STORAGE_KEY = "bodylog-calendar-week-start"
+const CALENDAR_WEEK_START_STORAGE_KEY = "weekilo-calendar-week-start"
 
 /** The first column of the date picker calendar; anything unreadable or unknown is "monday". */
 export function getCalendarWeekStart(): CalendarWeekStart {
