@@ -23,7 +23,7 @@ let root: string
 
 // The real page shell and public files around an empty app, so a build takes milliseconds.
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "bodylog-environment-marks-"))
+  root = await mkdtemp(join(tmpdir(), "weekilo-environment-marks-"))
   await cp(join(WEB_DIR, "public"), join(root, "public"), { recursive: true })
   const html = await readFile(join(WEB_DIR, "index.html"), "utf8")
   await writeFile(

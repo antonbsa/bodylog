@@ -5,7 +5,7 @@ import { join } from "node:path"
 
 import { databaseBinding } from "./types"
 
-const localPersistTo = process.env.BODYLOG_D1_PERSIST_TO ?? null
+const localPersistTo = process.env.WEEKILO_D1_PERSIST_TO ?? null
 const wranglerConfigPath = "apps/api/wrangler.toml"
 
 export function applyLocalMigrations(): void {
@@ -50,7 +50,7 @@ export function clearMeasurements(): void {
 }
 
 export function executeSql(sql: string): void {
-  const tempDirectory = mkdtempSync(join(tmpdir(), "bodylog-local-db-"))
+  const tempDirectory = mkdtempSync(join(tmpdir(), "weekilo-local-db-"))
   const sqlFile = join(tempDirectory, "commands.sql")
 
   try {

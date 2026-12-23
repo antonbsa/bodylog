@@ -1,11 +1,11 @@
 {
-  "name": "@bodylog/web",
+  "name": "@weekilo/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json --noEmit && vite build",
-    "dev": "vite --host localhost --port ${BODYLOG_WEB_PORT:-5173} --strictPort",
+    "dev": "vite --host localhost --port ${WEEKILO_WEB_PORT:-5173} --strictPort",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json --noEmit"
   },
   "dependencies": {

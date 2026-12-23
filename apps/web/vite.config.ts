@@ -10,9 +10,9 @@ import { environmentMarks } from "./environment-marks"
 
 const envDir = fileURLToPath(new URL("../..", import.meta.url))
 // Set by `npm run dev`, which moves both ports together when another checkout holds the defaults.
-const apiOrigin = `http://localhost:${process.env.BODYLOG_API_PORT || 8787}`
+const apiOrigin = `http://localhost:${process.env.WEEKILO_API_PORT || 8787}`
 // The origin the Worker sees itself on: the API's --local-upstream.
-const webOrigin = `http://localhost:${process.env.BODYLOG_WEB_PORT || 5173}`
+const webOrigin = `http://localhost:${process.env.WEEKILO_WEB_PORT || 5173}`
 
 /** Delays every /api request by `ms` so loading states stay on screen long enough to see; dev server only. */
 function apiThrottle(ms: number): Plugin {

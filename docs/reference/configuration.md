@@ -38,7 +38,7 @@ The six secrets are required in preview and production: each deploy runs `npm ru
 | Name               | Read by             | Holds                                                                                                                                       | Set by                                                |
 | ------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `API_THROTTLE_MS`  | The Vite dev server | Milliseconds to delay every `/api` call; unset or `0` turns it off. Keep it out of `.env.development`, which Vite ranks above `.env.local`. | [See loading states](../guides/see-loading-states.md) |
-| `BODYLOG_API_PORT` | The Vite proxy      | The API port `npm run dev` picked; set by the script, not by hand.                                                                          | `npm run dev`                                         |
+| `WEEKILO_API_PORT` | The Vite proxy      | The API port `npm run dev` picked; set by the script, not by hand.                                                                          | `npm run dev`                                         |
 
 ## GitHub Actions
 
