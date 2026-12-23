@@ -185,14 +185,14 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.9.0...HEAD
-[0.9.0]: https://github.com/antonbsa/bodylog/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/antonbsa/bodylog/compare/v0.7.0...v0.8.0
-[0.7.0]: https://github.com/antonbsa/bodylog/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/antonbsa/bodylog/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/antonbsa/bodylog/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/antonbsa/bodylog/compare/v0.3.1...v0.4.0
-[0.3.1]: https://github.com/antonbsa/bodylog/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/antonbsa/bodylog/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/antonbsa/bodylog/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/antonbsa/bodylog/releases/tag/v0.1.0
+[Unreleased]: https://github.com/antonbsa/weekilo/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/antonbsa/weekilo/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/antonbsa/weekilo/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/antonbsa/weekilo/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/antonbsa/weekilo/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/antonbsa/weekilo/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/antonbsa/weekilo/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/antonbsa/weekilo/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/antonbsa/weekilo/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/antonbsa/weekilo/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/antonbsa/weekilo/releases/tag/v0.1.0

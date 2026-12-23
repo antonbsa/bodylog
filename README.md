@@ -37,8 +37,8 @@ The [case study](docs/case-study.md) covers the problem, the constraints, the de
 ## Quickstart
 
 ```sh
-git clone https://github.com/antonbsa/bodylog.git
-cd bodylog
+git clone https://github.com/antonbsa/weekilo.git
+cd weekilo
 nvm use
 npm install
 npm run db:setup

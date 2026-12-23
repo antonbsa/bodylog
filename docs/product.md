@@ -165,7 +165,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 ## Non-Goals
 
-- Password or email sign-in, sharing data between accounts, and roles or an admin account; a person without a GitHub or Google account can't sign in yet ([#226](https://github.com/antonbsa/bodylog/issues/226)).
+- Password or email sign-in, sharing data between accounts, and roles or an admin account; a person without a GitHub or Google account can't sign in yet ([#226](https://github.com/antonbsa/weekilo/issues/226)).
 - Google Sheets integration or syncing out to external services. Reading a user's data with a personal token is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
 - Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
@@ -198,7 +198,7 @@ None recorded: the owner is the only user, so there are no usage figures to repo
 
 ### Data And Privacy
 
-The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account is done by email today, with self-service tracked in [#225](https://github.com/antonbsa/bodylog/issues/225). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
+The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account is done by email today, with self-service tracked in [#225](https://github.com/antonbsa/weekilo/issues/225). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
 
 ### End Of Life
 
@@ -206,13 +206,13 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes; a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/bodylog/issues/127). Ideas under consideration:
+Current scope is what this page describes; a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/weekilo/issues/127). Ideas under consideration:
 
-- [#225](https://github.com/antonbsa/bodylog/issues/225): delete your own account.
-- [#226](https://github.com/antonbsa/bodylog/issues/226): sign in with an email link or one-time code.
-- [#227](https://github.com/antonbsa/bodylog/issues/227): 7-, 14- and 30-day moving averages.
-- [#228](https://github.com/antonbsa/bodylog/issues/228): month-over-month comparison.
-- [#229](https://github.com/antonbsa/bodylog/issues/229): a cue when a weekly average rests on few measurements.
-- [#230](https://github.com/antonbsa/bodylog/issues/230): the time of day of a measurement.
+- [#225](https://github.com/antonbsa/weekilo/issues/225): delete your own account.
+- [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
+- [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.
+- [#228](https://github.com/antonbsa/weekilo/issues/228): month-over-month comparison.
+- [#229](https://github.com/antonbsa/weekilo/issues/229): a cue when a weekly average rests on few measurements.
+- [#230](https://github.com/antonbsa/weekilo/issues/230): the time of day of a measurement.
 
-Open issues and milestones are in the [issue tracker](https://github.com/antonbsa/bodylog/issues).
+Open issues and milestones are in the [issue tracker](https://github.com/antonbsa/weekilo/issues).
