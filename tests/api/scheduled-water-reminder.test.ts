@@ -106,7 +106,7 @@ describe("runWaterReminder", () => {
     expect(endpointsSent()).toEqual(["https://fcm.googleapis.com/ana/phone"])
     expect(JSON.parse(send.mock.calls[0]?.[1] ?? "")).toEqual({
       body: "You're 500 ml behind on water (1 container).",
-      title: "BodyLog",
+      title: "Weekilo",
       type: "water",
     })
   })

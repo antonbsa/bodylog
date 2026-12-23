@@ -532,7 +532,7 @@ test("signing out deletes this device's subscription first", async ({
   await page.getByRole("link", { name: "Voltar" }).click()
   await page.getByRole("button", { name: "Sair" }).click()
   await page
-    .getByRole("alertdialog", { name: "Sair do BodyLog" })
+    .getByRole("alertdialog", { name: "Sair do Weekilo" })
     .getByRole("button", { name: "Sair", exact: true })
     .click()
 
@@ -554,7 +554,7 @@ test("signing out still works when deleting the subscription fails", async ({
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
   await page
-    .getByRole("alertdialog", { name: "Sair do BodyLog" })
+    .getByRole("alertdialog", { name: "Sair do Weekilo" })
     .getByRole("button", { name: "Sair", exact: true })
     .click()
 

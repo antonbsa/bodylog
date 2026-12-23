@@ -23,7 +23,7 @@ Stop the damage first; find the cause afterwards.
    | `gh run list --workflow deploy-release.yaml`, then `gh run view <id> --log-failed` | Whether the last deploy checked, migrated and deployed |
    | The deploy run's job summary, "D1 bookmark before migrations"                      | The restore point taken before the last migrations     |
    | `gh run list --workflow backup-d1.yaml`                                            | Whether the daily off-site copy is still being made    |
-   | `curl https://bodylog.antonbsa.dev/api/health`                                     | Whether the Worker answers at all                      |
+   | `curl https://weekilo.antonbsa.dev/api/health`                                     | Whether the Worker answers at all                      |
 
 ## Check
 

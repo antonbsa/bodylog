@@ -41,7 +41,7 @@ self.addEventListener("push", (event) => {
     // A malformed payload still shows the default reminder.
   }
 
-  const title = typeof data?.title === "string" ? data.title : "BodyLog"
+  const title = typeof data?.title === "string" ? data.title : "Weekilo"
   const body = typeof data?.body === "string" ? data.body : DEFAULT_BODY
 
   const isWater = data?.type === "water"

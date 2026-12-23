@@ -1,8 +1,13 @@
 # Changelog
 
-All notable changes to BodyLog are listed here, newest release first, following [Keep a Changelog](https://keepachangelog.com/). How it is kept current is in [Cut a release](docs/operations/cut-a-release.md).
+All notable changes to Weekilo are listed here, newest release first, following [Keep a Changelog](https://keepachangelog.com/). How it is kept current is in [Cut a release](docs/operations/cut-a-release.md).
 
 ## [Unreleased]
+
+### Changed
+
+- BodyLog is now called Weekilo and lives at [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev), with the same accounts and data. To move an installed app: let it sync and turn its reminders off, then install Weekilo from the new address, sign in with the same account and turn the reminders back on.
+- The exported CSV file is named `weekilo-measurements.csv`.
 
 ## [0.8.0] - 2026-12-22
 

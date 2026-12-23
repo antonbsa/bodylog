@@ -49,6 +49,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053
 - [0063 — Offline-first Logging with a Persisted Cache and an Outbox](0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md) · Accepted · amends 0050 · amended by 0064
 - [0064 — Water Intake with Pace Reminders](0064-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054, 0063
+- [0069 — Rename the App to Weekilo](0069-rename-the-app-to-weekilo.md) · Accepted
 
 ### Platform
 

@@ -377,7 +377,7 @@ test("export downloads the CSV and shows a success toast that auto-dismisses", a
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
   expect((await downloadPromise).suggestedFilename()).toBe(
-    "bodylog-measurements.csv",
+    "weekilo-measurements.csv",
   )
   await expect(toast(page)).toHaveText("CSV exportado")
   await expect(toast(page)).toHaveText("", { timeout: 5000 })
@@ -654,7 +654,7 @@ test("logout asks for confirmation and returns to the login screen", async ({
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
-  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
 
   await expect(dialog).toContainText("Deseja encerrar a sessão atual?")
   await dialog.getByRole("button", { name: "Sair", exact: true }).click()
@@ -669,7 +669,7 @@ test("a dialog stacks full-width actions, the safe one first, at least 44px tall
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
-  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
   const cancel = dialog.getByRole("button", { name: "Cancelar" })
   const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
 
@@ -746,7 +746,7 @@ async function openSlowLogoutDialog(page: Page) {
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
 
-  const dialog = page.getByRole("alertdialog", { name: "Sair do BodyLog" })
+  const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
   const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
   await dialog.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
@@ -940,7 +940,7 @@ test("Copiar instruções para agente copies the prompt with the origin's format
 
   await expect(toast(page)).toHaveText("Instruções copiadas")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `I want to import my measurement history into BodyLog. Follow the instructions at ${webOrigin(page)}/import-format.md to convert the spreadsheet I'm about to send you into a CSV file. Extract only the data the format describes and don't invent values. Don't ask me anything during the conversion: whatever doesn't fit is left out. Give me back the file so I can import it in Settings, along with the list of what was ignored.`,
+    `I want to import my measurement history into Weekilo. Follow the instructions at ${webOrigin(page)}/import-format.md to convert the spreadsheet I'm about to send you into a CSV file. Extract only the data the format describes and don't invent values. Don't ask me anything during the conversion: whatever doesn't fit is left out. Give me back the file so I can import it in Settings, along with the list of what was ignored.`,
   )
 })
 
@@ -1136,7 +1136,7 @@ test("Como conectar shows the steps per client and copies the Claude Code comman
 
   const guide = page.getByRole("dialog", { name: "Como conectar" })
   const mcpUrl = `${webOrigin(page)}/mcp`
-  const command = `claude mcp add --transport http bodylog ${mcpUrl} --header "Authorization: Bearer <token>"`
+  const command = `claude mcp add --transport http weekilo ${mcpUrl} --header "Authorization: Bearer <token>"`
 
   await expect(guide.getByRole("radio", { name: "Claude.ai" })).toHaveAttribute(
     "aria-checked",

@@ -1,6 +1,6 @@
 # Case Study
 
-BodyLog on one page: the problem, the constraints, how it works, the decisions that shaped it, the results and what it can't do yet. It takes about ten minutes; every section links deeper.
+Weekilo on one page: the problem, the constraints, how it works, the decisions that shaped it, the results and what it can't do yet. It takes about ten minutes; every section links deeper.
 
 ## At A Glance
 
@@ -14,7 +14,7 @@ BodyLog on one page: the problem, the constraints, how it works, the decisions t
 
 ## The Problem
 
-Daily scale readings lived in a spreadsheet that was slow to fill on a phone and hard to read as a week against the last. BodyLog makes logging a day one screen and shows the weekly comparison without any calculation ([the problem](product.md#the-problem), [alternatives](product.md#alternatives)).
+Daily scale readings lived in a spreadsheet that was slow to fill on a phone and hard to read as a week against the last. Weekilo makes logging a day one screen and shows the weekly comparison without any calculation ([the problem](product.md#the-problem), [alternatives](product.md#alternatives)).
 
 ## Constraints
 

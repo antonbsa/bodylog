@@ -117,11 +117,11 @@ describe("service worker", () => {
 
     await dispatch(
       "push",
-      pushEvent(jsonData({ body: "Corpo", title: "BodyLog" })),
+      pushEvent(jsonData({ body: "Corpo", title: "Weekilo" })),
     )
 
     expect(showNotification).toHaveBeenCalledWith(
-      "BodyLog",
+      "Weekilo",
       expect.objectContaining({ body: "Corpo", tag: "daily-reminder" }),
     )
   })
@@ -181,7 +181,7 @@ describe("service worker", () => {
     await dispatch("push", event)
 
     expect(showNotification).toHaveBeenCalledWith(
-      "BodyLog",
+      "Weekilo",
       expect.objectContaining({
         body: "Hora de registrar sua medição de hoje!",
         tag: "daily-reminder",
@@ -194,11 +194,11 @@ describe("service worker", () => {
 
     await dispatch(
       "push",
-      pushEvent(jsonData({ body: "Corpo", title: "BodyLog", type: "water" })),
+      pushEvent(jsonData({ body: "Corpo", title: "Weekilo", type: "water" })),
     )
 
     expect(showNotification).toHaveBeenCalledWith(
-      "BodyLog",
+      "Weekilo",
       expect.objectContaining({
         body: "Corpo",
         data: { path: "/" },

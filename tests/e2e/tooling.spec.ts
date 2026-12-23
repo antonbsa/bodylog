@@ -158,7 +158,7 @@ test("the login screen links to a privacy policy that opens without signing in",
     page.getByRole("link", { name: "antonbsa.dev@gmail.com" }),
   ).toHaveAttribute("href", "mailto:antonbsa.dev@gmail.com")
 
-  await page.getByRole("link", { name: "Back to BodyLog" }).click()
+  await page.getByRole("link", { name: "Back to Weekilo" }).click()
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
 })
 
@@ -300,7 +300,7 @@ test("logout returns to the login screen", async ({ page }) => {
   await page.getByRole("button", { name: "Sair" }).click()
 
   const logoutDialog = page.getByRole("alertdialog", {
-    name: "Sair do BodyLog",
+    name: "Sair do Weekilo",
   })
 
   await expect(logoutDialog).toBeVisible()
@@ -354,6 +354,7 @@ test("basic PWA manifest and icons are reachable", async ({
   expect(manifestResponse.ok()).toBe(true)
 
   const manifest = (await manifestResponse.json()) as {
+    description?: string
     display?: string
     id?: string
     icons?: Array<{ sizes?: string; src?: string; type?: string }>
@@ -362,7 +363,8 @@ test("basic PWA manifest and icons are reachable", async ({
     theme_color?: string
   }
 
-  expect(manifest.name).toBe("BodyLog")
+  expect(manifest.name).toBe("Weekilo")
+  expect(manifest.description).toBe("Your body's story, week by week.")
   expect(manifest.id).toBe("/")
   expect(manifest.start_url).toBe("/")
   expect(manifest.display).toBe("standalone")

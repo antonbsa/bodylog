@@ -17,7 +17,7 @@ csvExportRoutes.get("/csv", async (c) => {
 
   c.header(
     "content-disposition",
-    'attachment; filename="bodylog-measurements.csv"',
+    'attachment; filename="weekilo-measurements.csv"',
   )
   c.header("content-type", "text/csv; charset=utf-8")
 

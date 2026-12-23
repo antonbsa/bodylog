@@ -23,7 +23,7 @@ Use this page to ship `main` to production: publishing a GitHub release starts t
 
 ## Check
 
-The `Deploy release` run succeeds (`gh run list --workflow deploy-release.yaml`), its summary shows the "D1 bookmark before migrations", and `https://bodylog.antonbsa.dev` serves the new behavior.
+The `Deploy release` run succeeds (`gh run list --workflow deploy-release.yaml`), its summary shows the "D1 bookmark before migrations", and `https://weekilo.antonbsa.dev` serves the new behavior.
 
 ## When It Fails
 

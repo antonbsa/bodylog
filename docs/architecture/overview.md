@@ -1,10 +1,10 @@
 # Architecture Overview
 
-How BodyLog works end to end and why. This page is the map; each subsystem has its own page, and every decision links the ADR behind it. For what the product does see [product](../product.md).
+How Weekilo works end to end and why. This page is the map; each subsystem has its own page, and every decision links the ADR behind it. For what the product does see [product](../product.md).
 
 ## In 30 Seconds
 
-BodyLog is an installable web app, served by one Cloudflare Worker, that stores each account's daily bioimpedance readings in a D1 database and shows how each week compares with the last. The phone-first React app and the HTTP API live behind one origin; accounts sign in with GitHub or Google and every row belongs to one account. Two read-only doors let an AI agent read an account's data with a personal token, a minutely cron job sends the daily logging and water reminders, and a daily encrypted export copies the database off-site.
+Weekilo is an installable web app, served by one Cloudflare Worker, that stores each account's daily bioimpedance readings in a D1 database and shows how each week compares with the last. The phone-first React app and the HTTP API live behind one origin; accounts sign in with GitHub or Google and every row belongs to one account. Two read-only doors let an AI agent read an account's data with a personal token, a minutely cron job sends the daily logging and water reminders, and a daily encrypted export copies the database off-site.
 
 ## Constraints That Shape The Design
 

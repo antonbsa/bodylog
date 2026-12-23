@@ -35,7 +35,7 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
   const { t } = useLanguage()
   const [client, setClient] = useState<Client>("claude-ai")
   const { copy, copyStatus, isFading, isJustCopied, reset } = useCopyFeedback()
-  const command = `claude mcp add --transport http bodylog ${mcpUrl} --header "Authorization: Bearer <token>"`
+  const command = `claude mcp add --transport http weekilo ${mcpUrl} --header "Authorization: Bearer <token>"`
 
   return (
     <Dialog onOpenChange={(open) => !open && reset()}>

@@ -22,7 +22,7 @@ export default defineConfig({
     : localReporter,
   webServer: {
     // Each test opens a cold browser context, which loads ~86 unbundled modules from `vite serve` but 3 files from the build.
-    command: `npm --workspace @bodylog/web exec -- vite build && npm --workspace @bodylog/web exec -- vite preview --host localhost --port ${webPort} --strictPort`,
+    command: `npm --workspace @weekilo/web exec -- vite build && npm --workspace @weekilo/web exec -- vite preview --host localhost --port ${webPort} --strictPort`,
     reuseExistingServer: true,
     url: webBaseUrl,
   },

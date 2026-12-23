@@ -26,7 +26,7 @@ export function waterNotificationPayload(
       isOneContainer: shortfallContainers === 1,
       ml: format.format(shortfallMl),
     }),
-    title: "BodyLog",
+    title: "Weekilo",
     type: "water",
   })
 }

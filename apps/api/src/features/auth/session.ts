@@ -6,6 +6,7 @@ import { SessionRepository } from "../../db/repositories/sessions"
 import { createOpaqueSecret, hashSecret } from "../../http/credentials"
 import type { AppEnv } from "../../types"
 
+/** Keeps the app's former name: renaming the cookie would sign everyone out. */
 export const SESSION_COOKIE_NAME = "bodylog_session"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -13,7 +14,7 @@ const SESSION_TTL_MS = 30 * DAY_MS
 const SESSION_RENEW_WINDOW_MS = 7 * DAY_MS
 const SESSION_MAX_LIFETIME_MS = 180 * DAY_MS
 
-/** Cookie attributes shared by every BodyLog cookie; `Secure` is dropped on localhost so plain-http dev works. */
+/** Cookie attributes shared by every Weekilo cookie; `Secure` is dropped on localhost so plain-http dev works. */
 export function getCookieSecurityOptions(requestUrl: string) {
   const { hostname } = new URL(requestUrl)
   const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1"

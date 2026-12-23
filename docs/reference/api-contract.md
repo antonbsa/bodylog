@@ -458,7 +458,7 @@ Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [water collec
 
 Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/goals`](#get-apigoals) body, the goals in force over the range with their start references and validity periods, as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date or `from` after `to` returns a tool result with `isError: true` and the message and action text, for example "Invalid range. Use a start date on or before the end date.", not a JSON-RPC error.
 
-#### Resource `bodylog://import-format`
+#### Resource `weekilo://import-format`
 
 `text/markdown`, the body of [`/import-format.md`](#get-import-formatmd).
 

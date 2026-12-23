@@ -1012,7 +1012,7 @@ test("signing out with a change still queued asks first, then leaves nothing que
   await page.getByRole("link", { name: "Settings" }).click()
   await page.getByRole("button", { name: "Log out" }).click()
 
-  const dialog = page.getByRole("alertdialog", { name: "Log out of BodyLog" })
+  const dialog = page.getByRole("alertdialog", { name: "Log out of Weekilo" })
 
   await expect(dialog).toContainText(
     "1 change has not synced yet and will be lost.",

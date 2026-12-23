@@ -15,7 +15,7 @@ import {
 
 const PAYLOAD = JSON.stringify({
   body: "Hora de registrar sua medição de hoje!",
-  title: "BodyLog",
+  title: "Weekilo",
 })
 
 /** Sends the daily reminder to every device of each user whose reminder time is now and who hasn't logged their local date. */

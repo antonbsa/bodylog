@@ -1,10 +1,10 @@
 {
-  "name": "@bodylog/api",
+  "name": "@weekilo/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --envFile ../../.env.development --envFile ../../.env.local --port ${BODYLOG_API_PORT:-8787} --local-upstream localhost:${BODYLOG_WEB_PORT:-5173} --show-interactive-dev-session false",
+    "dev": "wrangler dev --envFile ../../.env.development --envFile ../../.env.local --port ${WEEKILO_API_PORT:-8787} --local-upstream localhost:${WEEKILO_WEB_PORT:-5173} --show-interactive-dev-session false",
     "deploy": "wrangler deploy --env production",
     "deploy:preview": "wrangler deploy --env preview",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts --prefix timestamp",

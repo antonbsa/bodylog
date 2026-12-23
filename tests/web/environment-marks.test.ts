@@ -23,7 +23,7 @@ let root: string
 
 // The real page shell and public files around an empty app, so a build takes milliseconds.
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "bodylog-environment-marks-"))
+  root = await mkdtemp(join(tmpdir(), "weekilo-environment-marks-"))
   await cp(join(WEB_DIR, "public"), join(root, "public"), { recursive: true })
   const html = await readFile(join(WEB_DIR, "index.html"), "utf8")
   await writeFile(
@@ -58,7 +58,7 @@ describe("environment marks", () => {
     const read = await build("production")
     const html = String(await read("index.html"))
 
-    expect(html).toContain("<title>BodyLog</title>")
+    expect(html).toContain("<title>Weekilo</title>")
     expect(html).not.toContain("data-environment-strip")
 
     for (const file of MARKED_FILES) {
@@ -70,15 +70,15 @@ describe("environment marks", () => {
     const read = await build("preview")
     const html = String(await read("index.html"))
 
-    expect(html).toContain("<title>BodyLog Preview</title>")
+    expect(html).toContain("<title>Weekilo Preview</title>")
     expect(html).toContain(
-      'name="apple-mobile-web-app-title" content="BodyLog Preview"',
+      'name="apple-mobile-web-app-title" content="Weekilo Preview"',
     )
     expect(html).toContain("PREVIEW · TEST APP")
     expect(JSON.parse(String(await read("manifest.webmanifest")))).toEqual({
       ...JSON.parse(String(await publicFile("manifest.webmanifest"))),
-      name: "BodyLog Preview",
-      short_name: "BodyLog Preview",
+      name: "Weekilo Preview",
+      short_name: "Weekilo Preview",
     })
 
     for (const file of MARKED_FILES) {
@@ -102,7 +102,7 @@ describe("environment marks", () => {
 
       expect(await (await get("")).text()).toContain("DEV · TEST APP")
       expect(await (await get("manifest.webmanifest")).json()).toMatchObject({
-        name: "BodyLog Dev",
+        name: "Weekilo Dev",
       })
 
       const icon = await get("icons/apple-touch-icon.png")

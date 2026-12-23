@@ -1,6 +1,6 @@
 # Product
 
-What BodyLog is for, who uses it, how it behaves and how it keeps running. For how it is built see the [architecture overview](architecture/overview.md); for how the screens look see the [UI direction](product/ui-direction.md) and its [prototype](product/prototype/mobile-redesign.html), which stay as reference for the interface.
+What Weekilo is for, who uses it, how it behaves and how it keeps running. For how it is built see the [architecture overview](architecture/overview.md); for how the screens look see the [UI direction](product/ui-direction.md) and its [prototype](product/prototype/mobile-redesign.html), which stay as reference for the interface.
 
 ## The Problem
 
@@ -12,7 +12,7 @@ People who weigh themselves on a bioimpedance scale most days and want a private
 
 ## Alternatives
 
-- **The spreadsheet.** Storage and formulas work, but logging and reading the week on a phone are slow, which is why BodyLog replaces it. Its history imports from CSV, so nothing is lost by switching.
+- **The spreadsheet.** Storage and formulas work, but logging and reading the week on a phone are slow, which is why Weekilo replaces it. Its history imports from CSV, so nothing is lost by switching.
 - **The scale's own app.** It records readings, but it keeps them inside the vendor's account and is built around single readings rather than weekly averages against the previous week.
 - **Doing nothing.** Without a record there is no trend, only the number on today's screen.
 
@@ -26,8 +26,8 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 
 ### Sign In
 
-- The user opens the app and, when not signed in, sees the login screen with a link to the [privacy policy](https://bodylog.antonbsa.dev/privacy), which opens signed in or not.
-- The user taps "Sign in with GitHub" or "Sign in with Google" and authorizes BodyLog on the provider.
+- The user opens the app and, when not signed in, sees the login screen with a link to the [privacy policy](https://weekilo.antonbsa.dev/privacy), which opens signed in or not.
+- The user taps "Sign in with GitHub" or "Sign in with Google" and authorizes Weekilo on the provider.
 - The first sign-in creates the account; a later one returns to it, and so does the other provider when it reports the same verified email.
 - The user lands on Home. If the user cancels on the provider or the sign-in fails, the login screen shows a message for that case.
 
@@ -198,7 +198,7 @@ None recorded: the owner is the only user, so there are no usage figures to repo
 
 ### Data And Privacy
 
-The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account is done by email today, with self-service tracked in [#225](https://github.com/antonbsa/bodylog/issues/225). The [privacy policy](https://bodylog.antonbsa.dev/privacy) at `/privacy` is the statement users see.
+The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account is done by email today, with self-service tracked in [#225](https://github.com/antonbsa/bodylog/issues/225). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
 
 ### End Of Life
 

@@ -19,7 +19,7 @@ sequenceDiagram
     B->>A: Starts sign-in (with the device language)
     A->>A: Keeps state and a PKCE verifier in a short-lived cookie
     A-->>B: Redirects to the provider
-    B->>P: Authorizes BodyLog
+    B->>P: Authorizes Weekilo
     P-->>B: Redirects back with a code
     B->>A: Callback with code and state
     A->>A: Checks state against the cookie

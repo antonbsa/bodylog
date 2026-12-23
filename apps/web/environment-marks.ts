@@ -10,12 +10,12 @@ const ENVIRONMENTS = {
   development: {
     color: "#f59e0b",
     label: "DEV · TEST APP",
-    name: "BodyLog Dev",
+    name: "Weekilo Dev",
   },
   preview: {
     color: "#c084fc",
     label: "PREVIEW · TEST APP",
-    name: "BodyLog Preview",
+    name: "Weekilo Preview",
   },
 } satisfies Record<string, Environment>
 
@@ -138,8 +138,8 @@ export function environmentMarks(): Plugin {
 
       return {
         html: html
-          .replace("<title>BodyLog<", `<title>${name}<`)
-          .replace('title" content="BodyLog"', `title" content="${name}"`),
+          .replace("<title>Weekilo<", `<title>${name}<`)
+          .replace('title" content="Weekilo"', `title" content="${name}"`),
         tags: [
           {
             attrs: {

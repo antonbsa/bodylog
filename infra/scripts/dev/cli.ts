@@ -12,8 +12,8 @@ async function main(): Promise<void> {
   const viteArgs = process.argv.slice(2).join(" ")
   const ports = await findDevPorts()
   const env = {
-    BODYLOG_WEB_PORT: String(ports.web),
-    BODYLOG_API_PORT: String(ports.api),
+    WEEKILO_WEB_PORT: String(ports.web),
+    WEEKILO_API_PORT: String(ports.api),
   }
 
   console.log(`web: http://localhost:${ports.web}  api: ${ports.api}`)

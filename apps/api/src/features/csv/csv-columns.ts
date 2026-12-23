@@ -218,7 +218,7 @@ export const CSV_COLUMNS: Record<CsvField, CsvColumnSpec> = {
   createdAt: {
     aliases: ["created_at"],
     description:
-      "When the measurement was created. Keeps the original value of the measurement. Only present in BodyLog exports.",
+      "When the measurement was created. Keeps the original value of the measurement. Only present in Weekilo exports.",
     kind: "timestamp",
     type: "ISO 8601 timestamp",
     unit: "-",
@@ -226,7 +226,7 @@ export const CSV_COLUMNS: Record<CsvField, CsvColumnSpec> = {
   updatedAt: {
     aliases: ["updated_at"],
     description:
-      "When the measurement was last changed. Keeps the original value; without the column, the import time is used. Only present in BodyLog exports.",
+      "When the measurement was last changed. Keeps the original value; without the column, the import time is used. Only present in Weekilo exports.",
     kind: "timestamp",
     type: "ISO 8601 timestamp",
     unit: "-",

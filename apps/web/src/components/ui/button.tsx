@@ -4,7 +4,7 @@ import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
-/** The one BodyLog button: 48px tall with 16px text, in five variants: three filled, and two text-only for a header dismiss and a destructive text action (ADR 0051). */
+/** The one Weekilo button: 48px tall with 16px text, in five variants: three filled, and two text-only for a header dismiss and a destructive text action (ADR 0051). */
 const buttonVariants = cva(
   "inline-flex h-control shrink-0 items-center justify-center gap-2 rounded-md px-4 text-base font-medium whitespace-nowrap transition outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 not-disabled:active:scale-98 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {

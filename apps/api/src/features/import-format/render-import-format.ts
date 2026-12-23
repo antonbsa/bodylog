@@ -43,9 +43,9 @@ function fieldRow({
 export function renderImportFormat(): string {
   const rows = CSV_COLUMN_LIST.map(fieldRow)
 
-  return `# BodyLog CSV import format
+  return `# Weekilo CSV import format
 
-These instructions are for an agent that converts a person's spreadsheet into a CSV file that BodyLog imports. Extract only the data this format describes, never invent or estimate values, and don't ask questions during the conversion: whatever doesn't fit is left out and goes in the list of what was left out.
+These instructions are for an agent that converts a person's spreadsheet into a CSV file that Weekilo imports. Extract only the data this format describes, never invent or estimate values, and don't ask questions during the conversion: whatever doesn't fit is left out and goes in the list of what was left out.
 
 ## Fields
 
@@ -61,7 +61,7 @@ ${rows.join("\n")}
 
 ## Joint pain
 
-The \`joint_pain_*\` columns record the pain of each joint over the last 24 hours, from \`1\` to \`5\`. No pain, or unknown, stays empty: BodyLog doesn't store \`0\`, and an empty cell keeps the stored value, so a CSV can only record pain, never erase it. Include only the columns of the joints the spreadsheet has.
+The \`joint_pain_*\` columns record the pain of each joint over the last 24 hours, from \`1\` to \`5\`. No pain, or unknown, stays empty: Weekilo doesn't store \`0\`, and an empty cell keeps the stored value, so a CSV can only record pain, never erase it. Include only the columns of the joints the spreadsheet has.
 
 ## Output format
 
@@ -87,7 +87,7 @@ The importer also accepts \`D/M/YYYY\` dates, decimal commas, the \`;\` delimite
 
 ## created_at and updated_at
 
-These columns exist only in BodyLog exports. If the spreadsheet is a BodyLog export, keep them as they are. In any other case, don't include them and never create or invent them. Without \`updated_at\`, BodyLog uses the import time.
+These columns exist only in Weekilo exports. If the spreadsheet is a Weekilo export, keep them as they are. In any other case, don't include them and never create or invent them. Without \`updated_at\`, Weekilo uses the import time.
 
 ## Valid example
 
@@ -97,6 +97,6 @@ ${EXAMPLE_CSV}
 
 ## Last step
 
-Hand the person the CSV file and the list of what was left out: dropped columns and patterns of ignored rows, each with example rows. If they want adjustments, make them in a second round. The person imports the file in Settings, in BodyLog, and checks the preview before confirming.
+Hand the person the CSV file and the list of what was left out: dropped columns and patterns of ignored rows, each with example rows. If they want adjustments, make them in a second round. The person imports the file in Settings, in Weekilo, and checks the preview before confirming.
 `
 }
