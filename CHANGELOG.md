@@ -4,9 +4,12 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-23
+
 ### Changed
 
 - You sign in once more after this update, and the theme, the History view and the calendar's first day go back to their defaults on each device. Open the app online before updating, so changes made offline are sent first.
+- The old address, `bodylog.antonbsa.dev`, is being switched off. If your installed app or an AI agent still uses it, move to [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev).
 
 ## [0.9.0] - 2026-12-22
 
@@ -189,7 +192,8 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/weekilo/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/antonbsa/weekilo/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/antonbsa/weekilo/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/antonbsa/weekilo/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/antonbsa/weekilo/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/antonbsa/weekilo/compare/v0.6.0...v0.7.0
