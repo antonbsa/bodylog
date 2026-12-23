@@ -26,7 +26,7 @@ Use this page when the pipeline can't deploy (GitHub Actions is down, say) or to
 
 ## Check
 
-The dry run prints `env.DB (bodylog-prod)` (or `bodylog-preview`) and the uploaded asset size. After a deploy, `curl <environment URL>/api/health` answers `{ "ok": true }` ([configuration](../reference/configuration.md#environments)).
+The dry run prints `env.DB (weekilo-prod)` (or `weekilo-preview`) and the uploaded asset size. After a deploy, `curl <environment URL>/api/health` answers `{ "ok": true }` ([configuration](../reference/configuration.md#environments)).
 
 ## When It Fails
 
@@ -34,5 +34,5 @@ The dry run prints `env.DB (bodylog-prod)` (or `bodylog-preview`) and the upload
 | -------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | The dry run can't find `apps/web/dist`             | The web app was not built                                                 | Run `npm run build` first.                                              |
 | Wrangler asks to log in, or fails without a prompt | No credentials in this shell                                              | `npx wrangler login`, or export the two Cloudflare variables.           |
-| A deployed Worker is named `bodylog-dev`           | `wrangler deploy` ran without `--env`, which uses the local-dev top level | Use the npm scripts, or pass `--env preview` or `--env production`.     |
+| A deployed Worker is named `weekilo-dev`           | `wrangler deploy` ran without `--env`, which uses the local-dev top level | Use the npm scripts, or pass `--env preview` or `--env production`.     |
 | Sign-in fails after the deploy                     | A Worker secret is missing in that environment                            | `npm run check-secrets:preview` or `check-secrets:production` names it. |

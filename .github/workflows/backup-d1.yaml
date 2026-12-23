@@ -91,6 +91,6 @@ jobs:
           B2_BUCKET: ${{ vars.B2_BUCKET }}
           B2_ENDPOINT: ${{ vars.B2_ENDPOINT }}
         run: |
-          key="bodylog-prod-$(date -u +%Y-%m-%dT%H%M%SZ).sql.age"
+          key="weekilo-prod-$(date -u +%Y-%m-%dT%H%M%SZ).sql.age"
           aws s3 cp "$RUNNER_TEMP/dump.sql.age" "s3://$B2_BUCKET/$key" --endpoint-url "$B2_ENDPOINT" --no-progress
           echo "Uploaded \`$key\` to \`$B2_BUCKET\` ($(stat -c %s "$RUNNER_TEMP/dump.sql.age") bytes)" >> "$GITHUB_STEP_SUMMARY"

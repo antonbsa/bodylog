@@ -1,6 +1,6 @@
 # Restore To A Point In Time
 
-Use this page for a bad write or a bad migration in production when the damage is less than 30 days old. D1 Time Travel keeps a point-in-time history of `bodylog-prod`. For a deleted database or a lost account use [Restore from the off-site dump](restore-from-the-off-site-dump.md); for a migration with a recorded bookmark, [Undo a bad migration](undo-a-bad-migration.md) is the same restore with the bookmark already known. The preview database is not backed up.
+Use this page for a bad write or a bad migration in production when the damage is less than 30 days old. D1 Time Travel keeps a point-in-time history of `weekilo-prod`. For a deleted database or a lost account use [Restore from the off-site dump](restore-from-the-off-site-dump.md); for a migration with a recorded bookmark, [Undo a bad migration](undo-a-bad-migration.md) is the same restore with the bookmark already known. The preview database is not backed up.
 
 ## Prerequisites
 

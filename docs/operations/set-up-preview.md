@@ -13,11 +13,11 @@ Use this page to create the preview environment from nothing: its D1 database, i
 1. Create the database, from `apps/api`.
 
    ```sh
-   npx wrangler d1 create bodylog-preview
+   npx wrangler d1 create weekilo-preview
    ```
 
 2. Put the printed `database_id` in `[[env.preview.d1_databases]]` in `apps/api/wrangler.toml`, replacing the placeholder, and commit it.
-3. Set the preview secrets ([Set an environment's secrets](set-secrets.md)); this also creates the `bodylog-preview` Worker.
+3. Set the preview secrets ([Set an environment's secrets](set-secrets.md)); this also creates the `weekilo-preview` Worker.
 4. Add the two repository secrets the deploy workflows read, under **Settings → Secrets and variables → Actions** (or `gh secret set <NAME>`):
 
    ```txt
