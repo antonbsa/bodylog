@@ -50,7 +50,7 @@ sequenceDiagram
 
 ## Known Limits
 
-- A person without a GitHub or Google account cannot sign in ([#226](https://github.com/antonbsa/bodylog/issues/226)), and an account cannot delete itself ([#225](https://github.com/antonbsa/bodylog/issues/225)).
+- A person without a GitHub or Google account cannot sign in ([#226](https://github.com/antonbsa/weekilo/issues/226)), and an account cannot delete itself ([#225](https://github.com/antonbsa/weekilo/issues/225)).
 - Sign-up has no rate limit; abuse costs storage, not privacy.
 - An identity's stored email refreshes only when that identity signs in, so a reissued mailbox could join an old account; two simultaneous first sign-ins can create two accounts for one email.
 - Each deployed environment needs its own GitHub OAuth app, since one app accepts a single callback address ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)).

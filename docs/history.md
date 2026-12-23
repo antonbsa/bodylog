@@ -24,7 +24,7 @@ What each stage of Weekilo, called BodyLog until 2026-12, set out to do and what
 
 **What changed afterwards.** Task files gave way to GitHub issues ([0036](decisions/0036-track-tasks-only-as-github-issues.md)) and the specs stopped matching the code. Pages plus a separate Worker became one Worker ([0040](decisions/0040-serve-the-web-app-from-the-api-worker.md)). The single password became accounts ([0044](decisions/0044-multi-user-accounts-with-oauth-sign-in.md)). The fixed height and time zone became per-account settings ([0046](decisions/0046-per-user-height-and-device-time-zone.md)). CSV import changed to match columns by name ([0043](decisions/0043-import-csv-by-column-name-with-validated-preview.md)). The UI direction was revised by the redesign below, and Radix by a new design system ([0051](decisions/0051-adopt-tailwind-and-shadcn-ui-design-system.md)).
 
-Original files: [`specs/v1` at v0.5.0](https://github.com/antonbsa/bodylog/tree/v0.5.0/specs/v1).
+Original files: [`specs/v1` at v0.5.0](https://github.com/antonbsa/weekilo/tree/v0.5.0/specs/v1).
 
 ## Polishing the Foundation
 
@@ -38,13 +38,13 @@ Original files: [`specs/v1` at v0.5.0](https://github.com/antonbsa/bodylog/tree/
 
 **Notable decisions.** Offline-first logging was planned for this stage ([0029](decisions/0029-include-offline-first-logging-v2.md)); the serverless Postgres move stayed a plan ([0017](decisions/0017-plan-serverless-postgres-migration-v2.md)).
 
-**What changed afterwards.** Three planned tasks were overtaken by the mobile redesign: the design-system pass, the form polish and the toasts. Offline-first logging was never built and is now tracked in [#157](https://github.com/antonbsa/bodylog/issues/157), which keeps the task's scope.
+**What changed afterwards.** Three planned tasks were overtaken by the mobile redesign: the design-system pass, the form polish and the toasts. Offline-first logging was never built and is now tracked in [#157](https://github.com/antonbsa/weekilo/issues/157), which keeps the task's scope.
 
-Original files: [`specs/v2` at v0.5.0](https://github.com/antonbsa/bodylog/tree/v0.5.0/specs/v2).
+Original files: [`specs/v2` at v0.5.0](https://github.com/antonbsa/weekilo/tree/v0.5.0/specs/v2).
 
 ## Mobile Redesign
 
-**Goal.** Make registration, the core of the app, fast, practical and accessible on an installed iPhone PWA, with a minimal look and no judgment of changes. It was agreed on 2026-11-11 and shipped on 2026-11-15 as parent issue [#23](https://github.com/antonbsa/bodylog/issues/23) with sub-issues #24–#30.
+**Goal.** Make registration, the core of the app, fast, practical and accessible on an installed iPhone PWA, with a minimal look and no judgment of changes. It was agreed on 2026-11-11 and shipped on 2026-11-15 as parent issue [#23](https://github.com/antonbsa/weekilo/issues/23) with sub-issues #24–#30.
 
 **What was built.**
 
@@ -67,7 +67,7 @@ Original files: none; the brief became the issues above and the prototype is sti
 
 ## Single-Worker Delivery
 
-**Goal.** Align delivery and the repository workflow with `antonbsa/twitch-radar`, so a release is a deliberate, tested step. Parent issue [#32](https://github.com/antonbsa/bodylog/issues/32), closed on 2026-11-22.
+**Goal.** Align delivery and the repository workflow with `antonbsa/twitch-radar`, so a release is a deliberate, tested step. Parent issue [#32](https://github.com/antonbsa/weekilo/issues/32), closed on 2026-11-22.
 
 **What was built.**
 
@@ -99,7 +99,7 @@ Original files: none; the work is tracked in the issue above.
 
 **What changed afterwards.** The "one record per date" rule now holds per account. An empty CSV cell keeps the stored value instead of clearing it ([0049](decisions/0049-empty-csv-cell-keeps-the-stored-value.md)), and migrations are generated from the schema by Drizzle ([0060](decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
 
-Original files: none; the work is tracked in [#64](https://github.com/antonbsa/bodylog/issues/64).
+Original files: none; the work is tracked in [#64](https://github.com/antonbsa/weekilo/issues/64).
 
 ## Agent Access
 
@@ -115,7 +115,7 @@ Original files: none; the work is tracked in [#64](https://github.com/antonbsa/b
 
 **What changed afterwards.** The MCP tools gained goals in 0.4.0 and their text moved to English with the base-language change below ([0056](decisions/0056-english-base-language-with-pt-br-and-es-translations.md)).
 
-Original files: none; the work is tracked in [#79](https://github.com/antonbsa/bodylog/issues/79).
+Original files: none; the work is tracked in [#79](https://github.com/antonbsa/weekilo/issues/79).
 
 ## Design System, Goals and Reminders
 
@@ -132,7 +132,7 @@ Original files: none; the work is tracked in [#79](https://github.com/antonbsa/b
 
 **What changed afterwards.** Pain became one value per joint ([0058](decisions/0058-joint-pain-per-joint.md)). The goal evolved the neutral-variation rule: chips turn green or amber against the active goal, not against the previous week.
 
-Original files: none; the work is tracked in [#113](https://github.com/antonbsa/bodylog/issues/113), [#120](https://github.com/antonbsa/bodylog/issues/120), [#123](https://github.com/antonbsa/bodylog/issues/123) and [#112](https://github.com/antonbsa/bodylog/issues/112).
+Original files: none; the work is tracked in [#113](https://github.com/antonbsa/weekilo/issues/113), [#120](https://github.com/antonbsa/weekilo/issues/120), [#123](https://github.com/antonbsa/weekilo/issues/123) and [#112](https://github.com/antonbsa/weekilo/issues/112).
 
 ## Code Foundations
 
@@ -150,7 +150,7 @@ Original files: none; the work is tracked in [#113](https://github.com/antonbsa/
 
 **What changed afterwards.** Nothing yet; this is the current structure.
 
-Original files: none; the work is tracked in [#160](https://github.com/antonbsa/bodylog/issues/160) and the issues from #161 to #198.
+Original files: none; the work is tracked in [#160](https://github.com/antonbsa/weekilo/issues/160) and the issues from #161 to #198.
 
 ## Units and Languages
 
@@ -166,11 +166,11 @@ Original files: none; the work is tracked in [#160](https://github.com/antonbsa/
 
 **What changed afterwards.** Nothing yet.
 
-Original files: none; the work is tracked in [#131](https://github.com/antonbsa/bodylog/issues/131).
+Original files: none; the work is tracked in [#131](https://github.com/antonbsa/weekilo/issues/131).
 
 ## Documentation Standard
 
-**Goal.** Bring the human docs to the shape of the documentation standard and drop plans that no longer match the code. In progress as of 2026-12; tracked in [#224](https://github.com/antonbsa/bodylog/issues/224).
+**Goal.** Bring the human docs to the shape of the documentation standard and drop plans that no longer match the code. In progress as of 2026-12; tracked in [#224](https://github.com/antonbsa/weekilo/issues/224).
 
 **What was built.**
 

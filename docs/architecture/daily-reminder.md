@@ -50,7 +50,7 @@ sequenceDiagram
 
 ## Known Limits
 
-- No weekly summary ([#127](https://github.com/antonbsa/bodylog/issues/127)), weekday choice or snooze.
+- No weekly summary ([#127](https://github.com/antonbsa/weekilo/issues/127)), weekday choice or snooze.
 - The job sends one push at a time, so many accounts due in the same minute are the first thing to strain it; see Scaling Limits in the [overview](overview.md#scaling-limits).
 - A real push can be checked only on a device with the installed app, in production.
 - iOS delivers push only to the installed app.
