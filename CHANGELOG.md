@@ -4,6 +4,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+
 ### Changed
 
 - BodyLog is now called Weekilo and lives at [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev), with the same accounts and data. To move an installed app: let it sync and turn its reminders off, then install Weekilo from the new address, sign in with the same account and turn the reminders back on.
@@ -183,7 +185,8 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/antonbsa/bodylog/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/antonbsa/bodylog/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/antonbsa/bodylog/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/antonbsa/bodylog/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/antonbsa/bodylog/compare/v0.5.0...v0.6.0
