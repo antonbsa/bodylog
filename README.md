@@ -1,12 +1,14 @@
 <p align="center">
-  <img src="apps/web/icons/app-icon.svg" alt="BodyLog icon" width="96" height="96">
+  <img src="apps/web/icons/app-icon.svg" alt="Weekilo icon" width="96" height="96">
 </p>
 
-<h1 align="center">BodyLog</h1>
+<h1 align="center">Weekilo</h1>
+
+<p align="center"><strong>Your body's story, week by week.</strong></p>
 
 <p align="center">A personal, mobile-first PWA for logging daily body metrics from a bioimpedance scale and tracking weekly progress through simple averages and comparisons.</p>
 
-BodyLog replaces a spreadsheet: log the morning's scale readings in a few taps on the phone, then see how this week compares with the last one without calculating anything. It is built for one person, on purpose, and is not a generic fitness platform.
+Weekilo replaces a spreadsheet: log the morning's scale readings in a few taps on the phone, then see how this week compares with the last one without calculating anything. It is built for one person, on purpose, and is not a generic fitness platform.
 
 | Home                                 | Entry                                  | History                                    | Trends                                   |
 | ------------------------------------ | -------------------------------------- | ------------------------------------------ | ---------------------------------------- |
@@ -21,7 +23,7 @@ BodyLog replaces a spreadsheet: log the morning's scale readings in a few taps o
 - CSV import from the old spreadsheet and CSV export for backup.
 - Installable PWA with GitHub and Google sign-in and a private history per account, served by one Cloudflare Worker with D1.
 
-In use. Try it at [bodylog.antonbsa.dev](https://bodylog.antonbsa.dev).
+In use. Try it at [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev).
 
 ## Engineering Highlights
 
@@ -54,7 +56,7 @@ Open `http://localhost:5173` and tap **Sign in as dev** to sign in as the local 
 
 ## Contributing
 
-BodyLog is maintained by [@antonbsa](https://github.com/antonbsa). Issues are welcome. Executable work is tracked as GitHub issues and described in [how the project is run](docs/architecture/project-process.md); conventions for coding agents live in [`AGENTS.md`](AGENTS.md).
+Weekilo is maintained by [@antonbsa](https://github.com/antonbsa). Issues are welcome. Executable work is tracked as GitHub issues and described in [how the project is run](docs/architecture/project-process.md); conventions for coding agents live in [`AGENTS.md`](AGENTS.md).
 
 ## License
 

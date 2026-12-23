@@ -1,6 +1,6 @@
 # Configuration
 
-Every environment variable and secret BodyLog reads, per environment, and the runbook that sets each one. The Worker's bindings live in `apps/api/wrangler.toml`; the names the Worker expects are typed in `AppBindings` (`apps/api/src/types.ts`).
+Every environment variable and secret Weekilo reads, per environment, and the runbook that sets each one. The Worker's bindings live in `apps/api/wrangler.toml`; the names the Worker expects are typed in `AppBindings` (`apps/api/src/types.ts`).
 
 ## Conventions
 
@@ -15,7 +15,9 @@ Every environment variable and secret BodyLog reads, per environment, and the ru
 | ----------- | ----------------- | ----------------- | ------------------------------------------------------------------ |
 | Local       | `bodylog-dev`     | `bodylog-dev`     | `wrangler dev` on `http://localhost:8787`, behind Vite on `:5173`  |
 | Preview     | `bodylog-preview` | `bodylog-preview` | its `workers.dev` URL, deployed on every merge to `main`           |
-| Production  | `bodylog`         | `bodylog-prod`    | `https://bodylog.antonbsa.dev`, deployed on each published release |
+| Production  | `bodylog`         | `bodylog-prod`    | `https://weekilo.antonbsa.dev`, deployed on each published release |
+
+Workers, databases and backup files keep the app's former name, BodyLog ([ADR 0069](../decisions/0069-rename-the-app-to-weekilo.md)).
 
 ## Worker Secrets And Variables
 

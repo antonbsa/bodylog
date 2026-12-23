@@ -1,6 +1,6 @@
 # Project History
 
-What each stage of BodyLog set out to do and what it delivered, in order. For how the system works now see the [architecture overview](architecture/overview.md) and the [product page](product.md); release-by-release changes are in the [changelog](../CHANGELOG.md), and the reasoning behind each change is in the [decisions](decisions/README.md).
+What each stage of Weekilo, called BodyLog until 2026-12, set out to do and what it delivered, in order. For how the system works now see the [architecture overview](architecture/overview.md) and the [product page](product.md); release-by-release changes are in the [changelog](../CHANGELOG.md), and the reasoning behind each change is in the [decisions](decisions/README.md).
 
 ## Replacing the Spreadsheet
 

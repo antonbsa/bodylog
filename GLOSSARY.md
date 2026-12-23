@@ -1,4 +1,4 @@
-# BodyLog
+# Weekilo
 
 Logs each account's daily bioimpedance scale readings and shows how each week compares with the one before.
 
