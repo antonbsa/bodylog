@@ -7,7 +7,6 @@ import type { CsvImportPreview } from "@contracts/measurements"
 import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
 import { useLanguage } from "@/hooks/use-language"
 import {
-  useExportMeasurementsCsv,
   useImportMeasurementsCsv,
   usePreviewMeasurementsCsv,
 } from "@/hooks/use-measurements"
@@ -16,6 +15,7 @@ import { useToast } from "@/hooks/use-toast"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { BackLink } from "@/routes/settings/components/back-link"
 import { CopyIcon } from "@/routes/settings/components/copy-icon"
+import { ExportCsvRow } from "@/routes/settings/components/export-csv-row"
 import { SettingsRow } from "@/routes/settings/components/settings-row"
 import { CsvFormatDialog } from "@/routes/settings/data/components/csv-format-dialog"
 import { ImportPreviewDialog } from "@/routes/settings/data/components/import-preview-dialog"
@@ -27,10 +27,8 @@ export function DataScreen() {
   const online = useOnlineStatus()
   const { language, t } = useLanguage()
   const toast = useToast()
-  const exportMutation = useExportMeasurementsCsv()
   const previewMutation = usePreviewMeasurementsCsv()
   const importMutation = useImportMeasurementsCsv()
-  const isExporting = exportMutation.isPending
   const isPreviewing = previewMutation.isPending
   const isImporting = importMutation.isPending
   const [pendingImport, setPendingImport] = useState<{
@@ -52,23 +50,6 @@ export function DataScreen() {
           ? toast.showSuccess(t("settings.data.agentPromptCopied"))
           : toast.showError(t("settings.data.agentPromptCopyFailed")),
       )
-  }
-
-  function handleExportCsv() {
-    exportMutation.mutate(undefined, {
-      onError: (error) =>
-        toast.showError(formatApiErrorMessage(language, error)),
-      onSuccess: (csvBlob) => {
-        const url = URL.createObjectURL(csvBlob)
-        const link = document.createElement("a")
-
-        link.href = url
-        link.download = "weekilo-measurements.csv"
-        link.click()
-        URL.revokeObjectURL(url)
-        toast.showSuccess(t("settings.data.exported"))
-      },
-    })
   }
 
   function handleChooseImportFile(file: File | undefined) {
@@ -121,19 +102,7 @@ export function DataScreen() {
         className="divide-y divide-border"
         role="region"
       >
-        <SettingsRow
-          disabled={!online || isExporting}
-          label={
-            <BusyLabel
-              busy={isExporting}
-              busyLabel={t("settings.data.exporting")}
-              className="justify-items-start"
-            >
-              {t("settings.data.export")}
-            </BusyLabel>
-          }
-          onClick={handleExportCsv}
-        />
+        <ExportCsvRow />
         <div className="flex items-center">
           <SettingsRow
             disabled={!online || isPreviewing || isImporting}

@@ -1,5 +1,6 @@
 import {
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -312,6 +313,15 @@ export function useImportMeasurementsCsv() {
   })
 }
 
+const EXPORT_CSV_KEY = ["export-measurements-csv"]
+
 export function useExportMeasurementsCsv() {
-  return useMutation({ mutationFn: exportMeasurementsCsv })
+  return useMutation({
+    mutationFn: exportMeasurementsCsv,
+    mutationKey: EXPORT_CSV_KEY,
+  })
+}
+
+export function useIsExportingMeasurementsCsv() {
+  return useIsMutating({ mutationKey: EXPORT_CSV_KEY }) > 0
 }

@@ -6,18 +6,20 @@ import { PageTitle } from "@/components/page-title"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
+import { useIsExportingMeasurementsCsv } from "@/hooks/use-measurements"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useSession } from "@/hooks/use-session"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { BackLink } from "@/routes/settings/components/back-link"
-import { SettingsRow } from "@/routes/settings/components/settings-row"
+import { ExportCsvRow } from "@/routes/settings/components/export-csv-row"
 
 /** Settings subscreen that says what deleting the account removes, offers the CSV export and deletes it after a confirmation. */
 export function DeleteAccountScreen() {
   const { deleteAccount } = useSession()
   const online = useOnlineStatus()
+  const isExporting = useIsExportingMeasurementsCsv()
   const { language, t } = useLanguage()
   const { navigate } = useTabNavigate()
   const toast = useToast()
@@ -47,17 +49,13 @@ export function DeleteAccountScreen() {
       </p>
 
       <Card className="mt-4">
-        <SettingsRow
-          caret
-          label={t("settings.data.section")}
-          note={t("settings.deleteAccount.exportNote")}
-          to="/settings/data"
-        />
+        <ExportCsvRow note={t("settings.deleteAccount.exportNote")} />
       </Card>
 
       <Button
         className="mt-4 w-full"
-        disabled={!online}
+        // Deleting mid-export would lose the data the user is trying to keep.
+        disabled={!online || isExporting}
         onClick={() => setIsDialogOpen(true)}
         type="button"
         variant="danger"

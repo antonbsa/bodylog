@@ -669,7 +669,7 @@ async function openDeleteAccountDialog(page: Page) {
     page.getByRole("heading", { name: "Excluir conta" }),
   ).toBeVisible()
   await expect(
-    page.getByRole("link", { name: /^Importar e exportar/ }),
+    page.getByRole("button", { name: /^Exportar CSV/ }),
   ).toContainText("exporte-as em CSV antes")
   await page.getByRole("button", { name: "Excluir conta" }).click()
 
@@ -720,6 +720,39 @@ test("a failed account deletion keeps the user signed in and says why", async ({
   await expect(
     page.getByRole("heading", { name: "Excluir conta" }),
   ).toBeVisible()
+})
+
+test("the delete account screen exports the CSV in place and holds the deletion until it finishes", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/export/csv", async (route) => {
+    await gate
+    await route.fulfill({ body: CSV_HEADER, contentType: "text/csv" })
+  })
+  await page.goto("/settings/delete-account")
+
+  const deleteButton = page.getByRole("button", { name: "Excluir conta" })
+  const downloadPromise = page.waitForEvent("download")
+
+  await expect(deleteButton).toBeEnabled()
+  await page.getByRole("button", { name: /^Exportar CSV/ }).click()
+  await expect(page.getByRole("button", { name: /^Exportando/ })).toBeDisabled()
+  await expect(deleteButton).toBeDisabled()
+  release()
+
+  expect((await downloadPromise).suggestedFilename()).toBe(
+    "weekilo-measurements.csv",
+  )
+  await expect(toast(page)).toHaveText("CSV exportado")
+  await expect(deleteButton).toBeEnabled()
+  await expect(page).toHaveURL("/settings/delete-account")
 })
 
 test("the account can't be deleted offline", async ({ context, page }) => {
