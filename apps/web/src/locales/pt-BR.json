@@ -605,7 +605,7 @@
   "privacy.data.account.label": "Da sua conta GitHub ou Google:",
   "privacy.data.account.text": "nome, e-mail verificado e o identificador da conta no provedor. Nenhum outro dado dessas contas é acessado.",
   "privacy.data.records.label": "O que você registra:",
-  "privacy.data.records.text": "peso, percentuais de gordura e músculo, metabolismo basal, cintura, horas de sono, disposição e notas.",
+  "privacy.data.records.text": "peso, percentuais de gordura e músculo, metabolismo basal, cintura, altura, horas de sono, disposição, energia, dor articular, doença, álcool, pesagens fora do padrão, notas, metas e consumo de água.",
   "privacy.data.session.label": "Sessão:",
   "privacy.data.session.text": "um cookie que mantém você conectado e, por alguns minutos durante o login, um cookie temporário do fluxo de autorização. Não usamos cookies de publicidade nem de análise.",
   "privacy.use.heading": "Como usamos",

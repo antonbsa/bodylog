@@ -605,7 +605,7 @@
   "privacy.data.account.label": "From your GitHub or Google account:",
   "privacy.data.account.text": "name, verified email and the account's identifier at the provider. No other data from those accounts is accessed.",
   "privacy.data.records.label": "What you record:",
-  "privacy.data.records.text": "weight, body fat and muscle percentages, resting metabolism, waist, hours of sleep, mood and notes.",
+  "privacy.data.records.text": "weight, body fat and muscle percentages, resting metabolism, waist, height, hours of sleep, mood, energy, joint pain, illness, alcohol, off-protocol weigh-ins, notes, goals and water intake.",
   "privacy.data.session.label": "Session:",
   "privacy.data.session.text": "a cookie that keeps you signed in and, for a few minutes during sign-in, a temporary cookie for the authorization flow. We use no advertising or analytics cookies.",
   "privacy.use.heading": "How we use it",

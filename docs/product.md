@@ -198,7 +198,7 @@ None recorded: the owner is the only user, so there are no usage figures to repo
 
 ### Data And Privacy
 
-The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account under Settings removes it and all its data at once, with no copy kept beyond the backups ([ADR 0071](decisions/0071-delete-accounts-for-real.md)). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
+The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements, height, goals and water intake the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account under Settings removes it and all its data at once, with no copy kept beyond the backups ([ADR 0071](decisions/0071-delete-accounts-for-real.md)). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
 
 ### End Of Life
 
