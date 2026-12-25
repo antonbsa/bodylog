@@ -1,0 +1,1 @@
+ALTER TABLE `push_subscriptions` ADD `weekly_summary` integer DEFAULT false NOT NULL;

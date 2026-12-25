@@ -47,23 +47,25 @@ const StoredPushEndpoint = z.string().max(2048).refine(isHttps)
 
 const PushKey = z.string().min(1).max(256)
 
-/** Body of `POST /api/push-subscriptions`: the shape of `PushSubscription.toJSON()`, plus the reminders to turn on or off for the device. */
+/** Body of `POST /api/push-subscriptions`: the shape of `PushSubscription.toJSON()`, plus the notifications to turn on or off for the device. */
 export const PushSubscriptionRequest = z.object({
   endpoint: PushEndpoint,
   keys: z.object({
     auth: PushKey,
     p256dh: PushKey,
   }),
-  // An absent flag keeps the stored one. A new device that names neither gets the daily reminder.
+  // An absent flag keeps the stored one. A new device that names none gets the daily reminder.
   dailyReminder: z.boolean().optional(),
   waterReminder: z.boolean().optional(),
+  weeklySummary: z.boolean().optional(),
 })
 export type PushSubscriptionRequest = z.infer<typeof PushSubscriptionRequest>
 
-/** Response of `POST /api/push-subscriptions`: the reminders now on for the device; with both off it is no longer stored. */
+/** Response of `POST /api/push-subscriptions`: the notifications now on for the device; with all of them off it is no longer stored. */
 export const PushSubscriptionResponse = z.strictObject({
   dailyReminder: z.boolean(),
   waterReminder: z.boolean(),
+  weeklySummary: z.boolean(),
 })
 export type PushSubscriptionResponse = z.infer<typeof PushSubscriptionResponse>
 

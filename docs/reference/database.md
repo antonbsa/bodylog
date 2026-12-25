@@ -99,6 +99,7 @@ erDiagram
         text created_at
         integer daily_reminder
         integer water_reminder
+        integer weekly_summary
     }
     goals {
         text id PK
