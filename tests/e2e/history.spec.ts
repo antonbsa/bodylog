@@ -216,6 +216,38 @@ test("only rows with notes carry the note label", async ({ page }) => {
   ).toHaveCount(1)
 })
 
+test("notes below the fold leave the document no taller than the window", async ({
+  page,
+}) => {
+  const notedWeek = createWeek(
+    "2026-11-02",
+    "2026-11-08",
+    ["08", "07", "06", "05", "04", "03", "02"].map((day) =>
+      createMeasurement(`2026-11-${day}`, { notes: "Slept badly" }),
+    ),
+  )
+
+  await page.setViewportSize({ height: 400, width: 390 })
+  await mockHistory(page, [{ nextBefore: null, weeks: [notedWeek] }])
+  await page.goto("/history")
+
+  await expect(page.getByText("Has a note")).toHaveCount(7)
+  // The fade-in contains the hidden labels while it runs, which would mask the overflow.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map(({ finished }) => finished)),
+  )
+  expect(
+    await page
+      .getByRole("main")
+      .evaluate((main) => main.scrollHeight > main.clientHeight),
+  ).toBe(true)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    ),
+  ).toBe(0)
+})
+
 test("rows are at least 44px tall buttons that open edit mode", async ({
   page,
 }) => {
