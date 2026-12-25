@@ -11,8 +11,9 @@ export function TabLayout() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {/* relative keeps absolute descendants, such as sr-only labels, scrolling here instead of stretching the document. */}
       <main
-        className="min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain"
+        className="relative min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain"
         {...scrollProps}
       >
         <div className="mx-auto w-full max-w-form px-gutter pt-4 pb-8">

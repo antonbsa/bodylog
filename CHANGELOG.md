@@ -11,6 +11,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 ### Fixed
 
 - The privacy policy lists everything you can record, including height, energy, joint pain, illness, alcohol, goals and water.
+- History no longer shows a second scrollbar that moves the tab bar up when days have notes or flags.
 
 ## [0.10.0] - 2026-12-23
 
