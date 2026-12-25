@@ -58,7 +58,7 @@ _Avoid_: goal summary, goal state
 
 ## Screens
 
-**Home**: The first tab, at `/`: the weekly summary, the goal overview and, when Water is on, today's water. Labeled "Início" in pt-BR.
+**Home**: The first tab, at `/`: the current week's averages, the goal overview and, when Water is on, today's water. Labeled "Início" in pt-BR.
 
 **History**: The tab at `/history` that lists recorded days as week cards, newest first. Labeled "Histórico" in pt-BR.
 

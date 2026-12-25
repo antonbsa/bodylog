@@ -87,6 +87,24 @@ describe("runWeeklySummary", () => {
     })
   })
 
+  it("writes the summary in the account's units", async () => {
+    const { addAccount, payload, run, sqlite } = setup()
+
+    addAccount("ana")
+    sqlite.exec(
+      "UPDATE users SET weight_unit = 'lb', length_unit = 'in' WHERE id = 'ana'",
+    )
+    sqlite.exec("UPDATE goals SET target_waist_cm = 80 WHERE user_id = 'ana'")
+    sqlite.exec("UPDATE measurements SET waist_cm = 90 WHERE user_id = 'ana'")
+    await run()
+
+    expect(payload().body.split("\n")).toEqual([
+      "Average weight 163.1 lb",
+      "8.8 lb to your goal. One step at a time!",
+      "Waist: 3.9 in to go",
+    ])
+  })
+
   it("averages Monday to Sunday and compares it with the week before", async () => {
     const { addAccount, payload, run, weigh } = setup()
 
