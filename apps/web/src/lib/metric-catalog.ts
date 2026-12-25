@@ -1,6 +1,6 @@
 import type { JointKey } from "@contracts/measurements"
 import { DISPLAYED_DECIMALS } from "@domain/week-comparison"
-import type { MessageKey, Translate } from "@/lib/language"
+import type { MessageKey, Translate } from "@domain/messages"
 import { unitOfMetric, type Units } from "@/lib/units"
 
 export type CatalogEntry = {

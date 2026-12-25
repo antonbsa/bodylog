@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { translatorFor } from "../../apps/web/src/lib/language"
+import { translatorFor } from "../../domain/messages"
 import { DISPLAYED_DECIMALS } from "../../domain/week-comparison"
 import { WEEKLY_METRICS } from "../../apps/web/src/lib/dashboard-summary"
 import {

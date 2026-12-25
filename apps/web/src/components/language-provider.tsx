@@ -3,11 +3,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import type { Language } from "@contracts/auth"
 import { LanguageContext, type LanguageApi } from "@/hooks/use-language"
 import { useSessionUser } from "@/hooks/use-session-user"
-import {
-  getInitialLanguage,
-  saveStoredLanguage,
-  translate,
-} from "@/lib/language"
+import { translate } from "@domain/messages"
+import { getInitialLanguage, saveStoredLanguage } from "@/lib/language"
 
 /** Holds the active language: the device's before sign-in, the account's after (the server value wins). */
 export function LanguageProvider({ children }: { children: ReactNode }) {

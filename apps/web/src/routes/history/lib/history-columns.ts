@@ -1,4 +1,4 @@
-import type { MessageKey, Translate } from "@/lib/language"
+import type { MessageKey, Translate } from "@domain/messages"
 import { filterShownMetrics, isMetricShown } from "@/lib/measurement-fields"
 import { withAccountUnits } from "@/lib/metric-catalog"
 import type { Units } from "@/lib/units"

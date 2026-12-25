@@ -2,11 +2,8 @@ import { resolveLanguage, LANGUAGES } from "../../domain/language"
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
-import {
-  LANGUAGE_NAMES,
-  createTranslator,
-  translate,
-} from "../../apps/web/src/lib/language"
+import { createTranslator, translate } from "../../domain/messages"
+import { LANGUAGE_NAMES } from "../../apps/web/src/lib/language"
 
 describe("resolveLanguage", () => {
   it("prefers the stored language over the device's", () => {
@@ -47,7 +44,7 @@ describe("translate", () => {
 
 describe("Spanish catalog", () => {
   const read = (file: string): Record<string, string> =>
-    JSON.parse(readFileSync(`apps/web/src/locales/${file}.json`, "utf8"))
+    JSON.parse(readFileSync(`domain/locales/${file}.json`, "utf8"))
 
   // Words spelled the same in Spanish, or technical values kept as the CSV headers.
   const SAME_AS_ENGLISH = new Set([
@@ -108,7 +105,7 @@ describe("catalogs", () => {
   const catalog = (name: string) =>
     JSON.parse(
       readFileSync(
-        new URL(`../../apps/web/src/locales/${name}.json`, import.meta.url),
+        new URL(`../../domain/locales/${name}.json`, import.meta.url),
         "utf8",
       ),
     ) as Record<string, string>

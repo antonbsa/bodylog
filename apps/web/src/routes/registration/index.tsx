@@ -60,7 +60,7 @@ import {
   enabledMeasurementFields,
   isFieldVisible,
 } from "@/lib/measurement-fields"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull, type Units } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"

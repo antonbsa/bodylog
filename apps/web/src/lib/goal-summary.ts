@@ -1,6 +1,6 @@
 import type { Language } from "@contracts/auth"
 import type { Goal } from "@contracts/goals"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import { formatFixed } from "@/lib/number-format"
 import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 

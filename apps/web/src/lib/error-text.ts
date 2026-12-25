@@ -2,7 +2,7 @@ import type { Language } from "@contracts/auth"
 import type { ErrorCode, ErrorParams } from "@contracts/http"
 import { ApiError } from "@errors"
 import { formatDisplayDateFromIso } from "@/lib/date-format"
-import { hasMessage, translate, type MessageKey } from "@/lib/language"
+import { hasMessage, translate, type MessageKey } from "@domain/messages"
 import { formatInputNumber } from "@/lib/number-format"
 
 type ErrorText = { action: string; message: string }

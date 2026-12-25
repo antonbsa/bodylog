@@ -12,7 +12,7 @@ import {
   saveCalendarWeekStart,
 } from "@/lib/calendar-week-start"
 import { formatApiErrorMessage } from "@/lib/error-text"
-import type { MessageKey } from "@/lib/language"
+import type { MessageKey } from "@domain/messages"
 import { cn } from "@/lib/utils"
 import { BackLink } from "@/routes/settings/components/back-link"
 import { ChoiceRow } from "@/routes/settings/components/choice-row"

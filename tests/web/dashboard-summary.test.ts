@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { translatorFor } from "../../apps/web/src/lib/language"
+import { translatorFor } from "../../domain/messages"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { filterShownMetrics } from "../../apps/web/src/lib/measurement-fields"
 import {

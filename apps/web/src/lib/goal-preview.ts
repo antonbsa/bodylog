@@ -1,5 +1,5 @@
 import type { Language } from "@contracts/auth"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import { formatDayMonth } from "@/lib/date-format"
 import { formatFixed, formatPreciseDisplayNumber } from "@/lib/number-format"
 import { maskedDigitsToNumber } from "@/lib/numeric-mask"

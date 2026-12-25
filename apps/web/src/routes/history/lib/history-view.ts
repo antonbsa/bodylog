@@ -1,4 +1,4 @@
-import type { MessageKey, Translate } from "@/lib/language"
+import type { MessageKey, Translate } from "@domain/messages"
 import { METRIC_CATALOG } from "@/lib/metric-catalog"
 import type { HistoryWeek } from "@contracts/history"
 

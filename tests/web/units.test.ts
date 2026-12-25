@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { translate, type Translate } from "../../apps/web/src/lib/language"
+import { translate, type Translate } from "../../domain/messages"
 import {
   buildMeasurementInput,
   deriveFromForm,

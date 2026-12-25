@@ -6,7 +6,7 @@ import {
   describeImportErrorGroup,
   groupImportErrors,
 } from "../../apps/web/src/routes/settings/data/lib/csv-import-summary"
-import { translate, type Translate } from "../../apps/web/src/lib/language"
+import { translate, type Translate } from "../../domain/messages"
 import type { CsvImportPreview } from "../../contracts/measurements"
 
 const t: Translate = (key, params) => translate("pt-BR", key, params)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { translatorFor } from "../../apps/web/src/lib/language"
+import { translatorFor } from "../../domain/messages"
 import { formatFixed } from "../../apps/web/src/lib/number-format"
 import { getVariationChip } from "../../apps/web/src/lib/dashboard-summary"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
