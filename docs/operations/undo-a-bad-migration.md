@@ -6,13 +6,13 @@ Use this page after a production release applied a migration that damaged data o
 
 - The `Deploy release` run of the bad release and its job summary, which holds "D1 bookmark before migrations".
 - Wrangler authenticated for the account; the command runs from `apps/api`.
-- `jq`, to save which sessions and API tokens exist now.
+- `jq`, to save which accounts, sessions and API tokens exist now.
 - If the app was used after the deploy, a CSV export of what was logged since: the restore replaces the whole database.
 
 ## Steps
 
 1. Copy the bookmark from the run's job summary.
-2. Save the credentials that exist now: step 2 of [Restore to a point in time](restore-to-a-point-in-time.md#steps). The restore brings back sessions and API tokens revoked after the bookmark.
+2. Save the accounts and credentials that exist now: step 2 of [Restore to a point in time](restore-to-a-point-in-time.md#steps). The restore brings back accounts deleted and sessions and API tokens revoked after the bookmark. If the migration removed accounts, follow that step's note on the `users` line.
 3. Restore. **Destructive:** this replaces the whole production database, including every measurement written after the bookmark.
 
    ```sh
@@ -21,7 +21,7 @@ Use this page after a production release applied a migration that damaged data o
 
    It prints the bookmark from just before the restore; keep it, since restoring to that one undoes this step.
 
-4. Remove the credentials revoked since the bookmark: steps 4 and 5 of [Restore to a point in time](restore-to-a-point-in-time.md#steps), before anyone uses the app again.
+4. Remove the accounts deleted and the credentials revoked since the bookmark: steps 4 and 5 of [Restore to a point in time](restore-to-a-point-in-time.md#steps), before anyone uses the app again.
 5. Ship code that matches the restored schema: publish a new release on an earlier commit, or a fix ([Cut a release](cut-a-release.md)). The next release re-applies every migration the restored database no longer records.
 6. Enter again the measurements logged since the bookmark.
 

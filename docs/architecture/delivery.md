@@ -52,4 +52,4 @@ flowchart LR
 - The export makes the database briefly unavailable, so it runs at night in the owner's time zone.
 - A restore from the off-site copy loses up to 24 hours; the encrypted dump is safe only while its private key is, and the key exists only in the owner's password manager.
 - Preview's data is disposable and used to rehearse restores every few months; a rehearsal drops it again afterwards, because preview is public and a production copy there would keep credentials revoked since.
-- A restore brings back sessions and API tokens deleted since the restore point, since revocation is a hard delete; the runbooks remove them again, or all of them after an off-site restore.
+- A restore brings back sessions and API tokens deleted since the restore point, since revocation is a hard delete; the runbooks remove them again, or all of them after an off-site restore. Deleted accounts come back too: a point-in-time restore removes them again, but nothing records the ones deleted since an off-site dump.

@@ -116,6 +116,10 @@ export async function endSession(c: Context<AppEnv>) {
     await new SessionRepository(c.env.DB).delete(await hashSecret(sessionId))
   }
 
+  clearSessionCookie(c)
+}
+
+export function clearSessionCookie(c: Context<AppEnv>) {
   deleteCookie(c, SESSION_COOKIE_NAME, {
     ...getCookieSecurityOptions(c.req.url),
     path: "/",

@@ -132,6 +132,7 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (`A
 | `POST /api/import/csv/preview`          | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
 | `POST /api/import/csv`                  | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
 | `PATCH /api/me`                         | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
+| `DELETE /api/me`                        | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 | `GET /api/push/vapid-public-key`        | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
 | `POST /api/push-subscriptions`          | session | [`PushSubscriptionRequest`](../../contracts/push.ts)       | [`PushSubscriptionResponse`](../../contracts/push.ts)              |
 | `DELETE /api/push-subscriptions`        | session | [`DeletePushSubscriptionRequest`](../../contracts/push.ts) | [`OkResponse`](../../contracts/http.ts)                            |
@@ -228,6 +229,10 @@ Updates the signed-in user's height, time zone, reminder time, enabled measureme
 - `waterEnabled` is the account's Water switch; turning it off keeps containers, logs and settings. Turning it on fills what is missing: a target never set becomes the one sent, else 35 ml/kg × the latest weight rounded to 100 ml (2,500 ml with no weight); a stop time never set becomes the one sent, else `21:00`; and with no container yet, one 500 ml container named in the account's language is created. `waterTargetMl` is a whole number from 500 to 10,000 and `waterStopTime` a 24-hour `HH:MM`; neither takes `null` ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)).
 - With Water on, a stop time at or before the reminder time (07:00 while unset) answers 400 `INVALID_WATER_WINDOW`, whichever of `waterStopTime`, `reminderTime` or `waterEnabled` the request changes.
 - An invalid body answers 400 "Dados do perfil inválidos." and changes nothing.
+
+### DELETE /api/me
+
+Deletes the signed-in account and every row it owns, and clears the session cookie. Its other sessions and its API tokens answer 401 from the next request, and nothing can be restored ([ADR 0071](../decisions/0071-delete-accounts-for-real.md)).
 
 ## Goals
 

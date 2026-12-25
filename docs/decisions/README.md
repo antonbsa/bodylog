@@ -51,6 +51,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0064 — Water Intake with Pace Reminders](0064-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054, 0063
 - [0069 — Rename the App to Weekilo](0069-rename-the-app-to-weekilo.md) · Accepted · amended by 0070
 - [0070 — Use the Weekilo Name for Internal Identifiers](0070-use-the-weekilo-name-for-internal-identifiers.md) · Accepted · amends 0069
+- [0071 — Delete Accounts for Real](0071-delete-accounts-for-real.md) · Accepted
 
 ### Platform
 

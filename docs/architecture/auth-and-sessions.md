@@ -32,6 +32,7 @@ sequenceDiagram
 - **Accounts and identities.** An identity is a provider account; an account can hold one per provider. A new identity joins the account of an existing identity with the same verified email, otherwise it creates an account. An unverified email never joins anything, and an identity that already exists stays on its account even if its email changes.
 - **Why a page, not a redirect.** The callback answers with a page that sets the cookie and redirects on the client, because WebKit drops a cookie set on a redirect that ends a cross-site chain. A failure redirects to the login screen with an error code and sets no session.
 - **Sessions live in D1.** The cookie holds a random id; only its SHA-256 is stored, with an expiry. A session lasts 30 days, renews while in use and ends at most 180 days after sign-in. An expired session is deleted when it is next seen, and each sign-in sweeps the expired ones, so no scheduled job is needed. Logout deletes the row, so a copied cookie stops working.
+- **Deleting an account is one row.** `DELETE /api/me` deletes the user, and cascades remove its identities, sessions, tokens and data, so every device and agent is signed out at once and nothing is kept ([ADR 0071](../decisions/0071-delete-accounts-for-real.md)). Signing in again with the same provider account creates a new, empty account.
 - **Writes check their origin.** The cookie is `SameSite=Lax`, which still travels with a request from a sibling app on the same site, and a form or `text/plain` POST needs no preflight. Session writes and logout therefore go through Hono's `csrf` middleware, which answers 403 unless the browser says the request is same-origin. `/api/collector/*` and `/mcp` use a bearer token, not the cookie, so they are not checked.
 - **Account isolation.** Every request behind the session guard gets repositories built for its account, and each statement filters by that account. A new query on user data must come with a case in the user-isolation tests, which fail when another account's rows leak.
 - **The guard applies by default.** Each data router is mounted behind the session guard; the public routes are the sign-in flow, the health check and the import-format page.
@@ -50,7 +51,7 @@ sequenceDiagram
 
 ## Known Limits
 
-- A person without a GitHub or Google account cannot sign in ([#226](https://github.com/antonbsa/weekilo/issues/226)), and an account cannot delete itself ([#225](https://github.com/antonbsa/weekilo/issues/225)).
+- A person without a GitHub or Google account cannot sign in ([#226](https://github.com/antonbsa/weekilo/issues/226)).
 - Sign-up has no rate limit; abuse costs storage, not privacy.
 - An identity's stored email refreshes only when that identity signs in, so a reissued mailbox could join an old account; two simultaneous first sign-ins can create two accounts for one email.
 - Each deployed environment needs its own GitHub OAuth app, since one app accepts a single callback address ([ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)).

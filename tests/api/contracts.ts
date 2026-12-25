@@ -71,6 +71,7 @@ export const RESPONSE_CONTRACTS = {
   "POST /api/import/csv/preview": { 200: CsvImportPreview },
   "POST /api/import/csv": { 200: CsvImportResult },
   "PATCH /api/me": { 200: SessionResponse },
+  "DELETE /api/me": { 200: OkResponse },
   "GET /api/push/vapid-public-key": { 200: VapidPublicKeyResponse },
   "POST /api/push-subscriptions": { 200: PushSubscriptionResponse },
   "DELETE /api/push-subscriptions": { 200: OkResponse },
