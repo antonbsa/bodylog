@@ -1,4 +1,5 @@
 import type { Ref, SyntheticEvent } from "react"
+import { ClockCounterClockwise } from "@phosphor-icons/react/dist/csr/ClockCounterClockwise"
 import { Minus } from "@phosphor-icons/react/dist/csr/Minus"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
@@ -21,6 +22,8 @@ type NumberFieldProps = {
   caption?: string
   config: NumericFieldInput
   digits: string
+  /** Tints the input and marks the hint with a clock; the card around it takes `bg-due`. */
+  due?: boolean
   error: string
   hint: string
   id: string
@@ -39,6 +42,7 @@ export function NumberField({
   caption,
   config,
   digits,
+  due = false,
   error,
   hint,
   id,
@@ -70,9 +74,21 @@ export function NumberField({
               {/* Both stay in the DOM for aria-describedby; the hint is only visually hidden while an error shows. */}
               {hint ? (
                 <FieldDescription
-                  className={error ? "sr-only" : "min-h-4"}
+                  className={cn(
+                    error ? "sr-only" : "min-h-4",
+                    due &&
+                      "flex items-center gap-1 font-medium text-foreground",
+                  )}
                   id={hintId}
                 >
+                  {due ? (
+                    <ClockCounterClockwise
+                      aria-hidden="true"
+                      className="shrink-0 text-primary"
+                      size={12}
+                      weight="bold"
+                    />
+                  ) : null}
                   {hint}
                 </FieldDescription>
               ) : null}
@@ -101,7 +117,8 @@ export function NumberField({
             aria-invalid={error ? true : undefined}
             className={cn(
               inputClass,
-              "h-control border-transparent bg-muted px-3 text-right tabular-nums",
+              "h-control border-transparent px-3 text-right tabular-nums",
+              due ? "bg-due-input" : "bg-muted",
               onStep ? "w-field-sm px-2" : "w-field",
             )}
             decimals={config.decimals}

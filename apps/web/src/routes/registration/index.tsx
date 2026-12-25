@@ -65,6 +65,7 @@ import type { Translate } from "@domain/messages"
 import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull, type Units } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
+import { isWaistDue } from "@/lib/last-waist"
 import { numericField } from "@/lib/numeric-field"
 import type { ListedMeasurement } from "@contracts/measurements"
 import { SectionTitle } from "@/components/section-title"
@@ -155,6 +156,10 @@ export function RegistrationScreen() {
   const errors = visibleErrors(draft, units)
   const previous = data?.previous ?? null
   const lastWaist = useLastWaist(date)
+  const waistDue =
+    enabledFields.includes("waistCm") &&
+    form.digits.waistCm === "" &&
+    isWaistDue(lastWaist)
   const showDerived = isEditing
   const derived = derivedFromDraft(draft, data?.heightCm ?? null, units)
 
@@ -235,6 +240,7 @@ export function RegistrationScreen() {
 
     return {
       ...props,
+      due: waistDue,
       hint: lastWaist
         ? t("entry.lastWaist", {
             count: lastWaist.ageInDays,
@@ -447,7 +453,11 @@ export function RegistrationScreen() {
             {showWaist ? (
               <>
                 <SectionTitle>{t("entry.section.measures")}</SectionTitle>
-                <Card>
+                <Card
+                  className={cn(
+                    waistDue && "bg-due ring-1 ring-due-border ring-inset",
+                  )}
+                >
                   <NumberField {...waistProps()} />
                 </Card>
               </>

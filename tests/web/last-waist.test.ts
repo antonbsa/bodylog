@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { lastWaistBefore } from "../../apps/web/src/lib/last-waist"
+import { isWaistDue, lastWaistBefore } from "../../apps/web/src/lib/last-waist"
 import type { OutboxEntry } from "../../apps/web/src/lib/outbox"
 import type { TrendPoint } from "../../contracts/trends"
 
@@ -84,5 +84,22 @@ describe("lastWaistBefore", () => {
     expect(
       lastWaistBefore(points, [{ ...deleted, status: "failed" }], "2026-06-10"),
     ).toEqual({ ageInDays: 9, waistCm: 84 })
+  })
+})
+
+describe("isWaistDue", () => {
+  it.each([
+    [1, false],
+    [6, false],
+    [7, true],
+    [13, true],
+    [14, false],
+    [60, false],
+  ])("at %i days is %s", (ageInDays, due) => {
+    expect(isWaistDue({ ageInDays, waistCm: 84 })).toBe(due)
+  })
+
+  it("is false with no earlier waist", () => {
+    expect(isWaistDue(null)).toBe(false)
   })
 })

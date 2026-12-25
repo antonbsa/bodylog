@@ -5,6 +5,11 @@ import { overlayTrendPoints } from "@/lib/outbox-overlay"
 
 export type LastWaist = { ageInDays: number; waistCm: number }
 
+/** Whether a week has passed without a waist; it ends at two weeks so the highlight never becomes permanent. */
+export function isWaistDue(last: LastWaist | null): boolean {
+  return last !== null && last.ageInDays >= 7 && last.ageInDays < 14
+}
+
 /** The latest waist recorded before `date`, queued changes included, and its age in days on that date; null with none. */
 export function lastWaistBefore(
   points: TrendPoint[],
