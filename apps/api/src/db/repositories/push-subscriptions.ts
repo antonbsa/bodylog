@@ -38,7 +38,6 @@ export type WeeklySummaryCandidate = {
   language: Language
   weightUnit: WeightUnit
   lengthUnit: LengthUnit
-  reminderTime: string | null
   devices: PushDevice[]
 }
 
@@ -207,7 +206,6 @@ export class PushSubscriptionRepository {
         language: users.language,
         weightUnit: users.weightUnit,
         lengthUnit: users.lengthUnit,
-        reminderTime: users.reminderTime,
         ...deviceColumns,
       })
       .from(users)

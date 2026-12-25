@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
-import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
+import { DEFAULT_REMINDER_TIME, WEEKLY_SUMMARY_TIME } from "@domain/reminder"
 import { PageTitle } from "@/components/page-title"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useUpdateProfile } from "@/hooks/use-session-user"
@@ -35,17 +35,10 @@ export function RemindersScreen() {
   const isSavingTime = saveTime.isPending
   const hasNoGoal = useGoal().data?.goal === null
   const waterEnabled = user?.waterEnabled === true
-  // The reminder time also starts the Water window, so it stays editable without the daily reminder.
+  // The reminder time also starts the Water window, so it stays editable with only the water reminder on.
   const waterReminds = isOn?.water === true && waterEnabled
-  const showsTime =
-    isOn?.daily === true || waterReminds || isOn?.weekly === true
-  const timeNote = waterReminds
-    ? isOn.daily
-      ? "both"
-      : "water"
-    : isOn?.daily === false && isOn.weekly
-      ? "weekly"
-      : "daily"
+  const showsTime = isOn?.daily === true || waterReminds
+  const timeNote = !waterReminds ? "daily" : isOn.daily ? "both" : "water"
   const time = user?.reminderTime ?? DEFAULT_REMINDER_TIME
   const switchDisabled = !online || !isSupported || isBusy || user === null
   const timeZone =
@@ -141,6 +134,7 @@ export function RemindersScreen() {
               hasNoGoal
                 ? "settings.reminder.weeklyNoGoal"
                 : "settings.reminder.weeklyNote",
+              { time: WEEKLY_SUMMARY_TIME },
             )}
           >
             {t("settings.reminder.weeklyLabel")}

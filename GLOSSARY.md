@@ -26,7 +26,7 @@ _Avoid_: API key, access token, session token
 
 _Avoid_: alert, notification (for this feature in general), alarm
 
-**Weekly summary**: The Web Push notification a device with it on gets on Monday at the **Reminder** time, with the previous Week's average weight and an encouraging line on the active Goal. It is sent only when the Goal applied to that Week and the Week has a Measurement.
+**Weekly summary**: The Web Push notification a device with it on gets on Sunday at 20:00, with the Week's average weight and an encouraging line on the active Goal. It is sent only with an active Goal and a Measurement in the Week.
 
 _Avoid_: weekly reminder, weekly report
 

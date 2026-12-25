@@ -13,7 +13,7 @@ The [case study](case-study.md) covers Weekilo on one page; every page below goe
   - **[The client](architecture/client.md)**: the PWA, routing, server state, languages and the service worker.
   - **[Daily reminder](architecture/daily-reminder.md)**: the scheduled job and the Web Push path.
   - **[Water reminder](architecture/water-reminder.md)**: the water checks, how logs move them and when one notifies.
-  - **[Weekly summary](architecture/weekly-summary.md)**: the Monday notification on the goal and how its text is chosen.
+  - **[Weekly summary](architecture/weekly-summary.md)**: the Sunday notification on the goal and how its text is chosen.
   - **[Agent access](architecture/agent-access.md)**: personal tokens, the collector route and the MCP server.
   - **[Delivery](architecture/delivery.md)**: checks, preview and production deploys, migrations and backups.
   - **[How the project is run](architecture/project-process.md)**: issues, reviews, releases and coding agents.

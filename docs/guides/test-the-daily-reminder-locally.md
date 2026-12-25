@@ -42,19 +42,19 @@ A notification states the shortfall ("500 ml" and "1 container"), with no badge 
 
 ## Weekly Summary
 
-The job acts only on Mondays, so the call simulates the latest one.
+The job acts only on Sundays at 20:00, so the call simulates this week's.
 
-1. With the app running and signed in, set a goal that started before last week in Settings > Goal, and make sure last week (Monday to Sunday) has a measurement.
-2. In Settings > Reminders, turn on the weekly summary (**Resumo semanal da meta** in pt-BR), grant the permission, and set "Weigh-in time" to 07:00.
-3. Fire the job as if it were 07:00 on this week's Monday:
+1. With the app running and signed in, set a goal in Settings > Goal, and make sure this week (Monday to Sunday) has a measurement.
+2. In Settings > Reminders, turn on the weekly summary (**Resumo semanal da meta** in pt-BR) and grant the permission.
+3. Fire the job as if it were 20:00 on this week's Sunday:
 
    ```sh
-   curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=$(node -p 'const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(7, 0, 0, 0)')"
+   curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=$(node -p 'const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); d.setHours(20, 0, 0, 0)')"
    ```
 
 ### Check
 
-A notification titled with last week's dates states the average weight and a line on the goal, with no badge on the icon. Tapping it opens Home.
+A notification titled with the week's dates states the average weight and a line on the goal, with no badge on the icon. Tapping it opens Home.
 
 ## When It Fails
 

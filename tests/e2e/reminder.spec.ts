@@ -469,7 +469,7 @@ test("turning the last reminder off drops the subscription", async ({
 const weeklySwitch = (page: Page) =>
   page.getByRole("switch", { name: /Resumo semanal da meta/ })
 
-test("the weekly summary turns on by itself and shows the time it arrives at", async ({
+test("the weekly summary turns on by itself, with its own time and no weigh-in time", async ({
   page,
 }) => {
   await stubPush(page)
@@ -478,16 +478,13 @@ test("the weekly summary turns on by itself and shows the time it arrives at", a
 
   await page.goto("/settings/reminders")
   await expect(
-    page.getByText("Defina uma meta para receber às segundas."),
+    page.getByText("Defina uma meta para receber aos domingos."),
   ).toBeVisible()
   await weeklySwitch(page).click()
 
   await expect(weeklySwitch(page)).toHaveAttribute("aria-checked", "true")
   await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
-  await expect(timeRow(page)).toContainText(
-    "O resumo semanal chega às segundas, nesta hora.",
-  )
-  await expect(timeRow(page)).toContainText("07:00")
+  await expect(detail(page)).toHaveAttribute("data-state", "closed")
   expect(calls.patches).toEqual([])
   expect(calls.posts).toMatchObject([
     { dailyReminder: false, waterReminder: false, weeklySummary: true },
@@ -497,6 +494,39 @@ test("the weekly summary turns on by itself and shows the time it arrives at", a
 
   await expect(weeklySwitch(page)).toHaveAttribute("aria-checked", "false")
   expect(calls.deletes).toEqual([{ endpoint: ENDPOINT }])
+})
+
+test("with a goal, the weekly summary says when it arrives", async ({
+  page,
+}) => {
+  await stubPush(page)
+  await mockApi(page)
+  await page.route("**/api/goal", (route) =>
+    json(route, {
+      goal: {
+        deadline: null,
+        endDate: null,
+        id: "goal-1",
+        startBodyFatPercentage: null,
+        startDate: "2026-05-01",
+        startMusclePercentage: null,
+        startWaistCm: null,
+        startWeightKg: 80,
+        targetBodyFatPercentage: null,
+        targetMusclePercentage: null,
+        targetWaistCm: null,
+        targetWeightKg: 70,
+        toleranceKg: null,
+        type: "lose",
+        weeklyRateKg: null,
+      },
+    }),
+  )
+  await page.goto("/settings/reminders")
+
+  await expect(
+    page.getByText("Todo domingo às 20:00, com o progresso da semana."),
+  ).toBeVisible()
 })
 
 test("turning the other reminders off keeps the weekly summary and its subscription", async ({

@@ -1,7 +1,7 @@
 import { addDays } from "../../../../../domain/date"
 import { sevenDayAverage } from "../../../../../domain/goal"
 import { goalProgress } from "../../../../../domain/goal-progress"
-import { DEFAULT_REMINDER_TIME } from "../../../../../domain/reminder"
+import { WEEKLY_SUMMARY_TIME } from "../../../../../domain/reminder"
 import {
   getPreviousWeekRange,
   getWeekRange,
@@ -24,16 +24,16 @@ import {
 import { weeklySummaryPayload } from "./weekly-summary-notification"
 
 const JOB = "weekly-summary"
-const UTC_TUESDAY = 2
+const UTC_MONDAY = 1
 
-/** On Monday at the account's reminder time, sends last week's goal progress to its devices with the summary on (ADR 0072). */
+/** On Sunday evening, local time, sends the week's goal progress to its devices with the summary on (ADR 0072). */
 export async function runWeeklySummary(
   env: AppBindings,
   now: Date,
   deps: ReminderDeps = {},
 ): Promise<void> {
-  // It is Monday somewhere only from Sunday to Tuesday in UTC, so the other days cost no query.
-  if (now.getUTCDay() > UTC_TUESDAY) {
+  // It is Sunday evening somewhere only on Sunday and Monday in UTC, so the other days cost no query.
+  if (now.getUTCDay() > UTC_MONDAY) {
     return
   }
 
@@ -56,32 +56,27 @@ export async function runWeeklySummary(
   async function sendSummary(candidate: WeeklySummaryCandidate) {
     const { language, lengthUnit, timeZone, userId, weightUnit } = candidate
     const today = userToday(timeZone, now)
+    const week = getWeekRange(today)
 
     if (
-      getWeekRange(today).weekStartDate !== today ||
-      !isReminderDue(
-        timeZone,
-        candidate.reminderTime ?? DEFAULT_REMINDER_TIME,
-        now,
-      )
+      today !== week.weekEndDate ||
+      !isReminderDue(timeZone, WEEKLY_SUMMARY_TIME, now)
     ) {
       return
     }
 
-    const week = getPreviousWeekRange(today)
     const goal = await new GoalRepository(env.DB, userId).getActive()
 
-    // A goal that starts today didn't apply to the week being summarized.
-    if (!goal || goal.startDate > week.weekEndDate) {
+    if (!goal) {
       return
     }
 
     const records = await new MeasurementRepository(env.DB, userId).list({
       from: getPreviousWeekRange(week.weekStartDate).weekStartDate,
-      to: week.weekEndDate,
+      to: today,
     })
     // The 7 days ending on Sunday are the week itself.
-    const progress = goalProgress(records, goal, week.weekEndDate)
+    const progress = goalProgress(records, goal, today)
 
     if (progress.weight.current === null) {
       return
@@ -93,10 +88,7 @@ export async function runWeeklySummary(
       job: JOB,
       payload: weeklySummaryPayload({
         language,
-        previousWeightKg: sevenDayAverage(
-          records,
-          addDays(week.weekEndDate, -7),
-        ).weightKg,
+        previousWeightKg: sevenDayAverage(records, addDays(today, -7)).weightKg,
         progress,
         units: { length: lengthUnit, weight: weightUnit },
         week,

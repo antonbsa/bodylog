@@ -4,10 +4,10 @@ import type { WebPushResult } from "../../apps/api/src/features/push/web-push"
 import { runWeeklySummary } from "../../apps/api/src/features/reminders/weekly-summary"
 import { createTestEnv } from "./test-env"
 
-// Monday 07:00 in São Paulo (the fallback zone, UTC-3); the week summarized is June 1 to 7.
-const MONDAY = "2026-06-08T10:00:00.000Z"
+// Sunday 20:00 in São Paulo (the fallback zone, UTC-3), closing the week of June 1 to 7.
+const SUNDAY = "2026-06-07T23:00:00.000Z"
 
-type Goal = { endDate?: string | null; startDate?: string }
+type Goal = { endDate?: string }
 
 function setup() {
   const testEnv = createTestEnv()
@@ -33,26 +33,19 @@ function setup() {
         `INSERT INTO goals (id, user_id, type, target_weight_kg, start_weight_kg, start_date, end_date, created_at, updated_at)
          VALUES (?, ?, 'lose', 70, 80, ?, ?, 't', 't')`,
       )
-      .run(
-        `${userId}-goal`,
-        userId,
-        goal.startDate ?? "2026-05-01",
-        goal.endDate ?? null,
-      )
+      .run(`${userId}-goal`, userId, "2026-05-01", goal.endDate ?? null)
   const weigh = (userId: string, date: string, weightKg: number) =>
     testEnv.sqlite
       .prepare(
         "INSERT INTO measurements (id, user_id, date, weight_kg, created_at, updated_at) VALUES (?, ?, ?, ?, 't', 't')",
       )
       .run(crypto.randomUUID(), userId, date, weightKg)
-  /** An eligible account in English, without a reminder time. */
+  /** An eligible account in English. */
   const addAccount = (
     userId: string,
-    options: { goal?: Goal; reminderTime?: string; timeZone?: string } = {},
+    options: { goal?: Goal; timeZone?: string } = {},
   ) => {
-    testEnv.createUser(userId, userId, {
-      reminderTime: options.reminderTime ?? null,
-    })
+    testEnv.createUser(userId, userId, { reminderTime: "07:00" })
     testEnv.sqlite
       .prepare("UPDATE users SET language = 'en', time_zone = ? WHERE id = ?")
       .run(options.timeZone ?? null, userId)
@@ -60,7 +53,7 @@ function setup() {
     weigh(userId, "2026-06-03", 74)
     addDevice(userId)
   }
-  const run = (now = MONDAY) =>
+  const run = (now = SUNDAY) =>
     runWeeklySummary(testEnv.env, new Date(now), { log, send })
   const endpointsSent = () => send.mock.calls.map(([device]) => device.endpoint)
   const payload = () => JSON.parse(send.mock.calls[0]?.[1] ?? "null")
@@ -79,7 +72,7 @@ function setup() {
 }
 
 describe("runWeeklySummary", () => {
-  it("sends one summary to each device with it on, at 07:00 while no time is set", async () => {
+  it("sends one summary to each device with it on", async () => {
     const { addAccount, addDevice, endpointsSent, payload, run } = setup()
 
     addAccount("ana")
@@ -103,31 +96,29 @@ describe("runWeeklySummary", () => {
     weigh("ana", "2026-05-31", 75)
     weigh("ana", "2026-06-01", 73)
     weigh("ana", "2026-06-07", 75)
-    // Today's weigh-in belongs to the new week.
     weigh("ana", "2026-06-08", 60)
     await run()
 
     expect(payload().body).toContain("Average weight 74.0 kg (−1.0 kg)")
   })
 
-  it("follows the account's reminder time and time zone", async () => {
+  it("goes out at 20:00 on the account's own Sunday, whatever the reminder time", async () => {
     const { addAccount, endpointsSent, run } = setup()
 
-    addAccount("ana", { reminderTime: "06:30" })
-    // Monday 05:00 in Tokyo is still Sunday 20:00 in UTC.
-    addAccount("bia", { reminderTime: "05:00", timeZone: "Asia/Tokyo" })
-    // Monday 23:00 in Honolulu is Tuesday 09:00 in UTC.
-    addAccount("caio", {
-      reminderTime: "23:00",
-      timeZone: "Pacific/Honolulu",
-    })
+    addAccount("ana")
+    // The first and the last zones to reach Sunday 20:00: Sunday 06:00 and Monday 07:00 in UTC.
+    addAccount("bia", { timeZone: "Pacific/Kiritimati" })
+    addAccount("caio", { timeZone: "Pacific/Pago_Pago" })
 
-    await run()
+    // 07:00, 19:59 and 20:01 in São Paulo.
+    await run("2026-06-07T10:00:00.000Z")
+    await run("2026-06-07T22:59:00.000Z")
+    await run("2026-06-07T23:01:00.000Z")
     expect(endpointsSent()).toEqual([])
 
-    await run("2026-06-07T20:00:00.000Z")
-    await run("2026-06-08T09:30:00.000Z")
-    await run("2026-06-09T09:00:00.000Z")
+    await run("2026-06-07T06:00:00.000Z")
+    await run(SUNDAY)
+    await run("2026-06-08T07:00:00.000Z")
     expect(endpointsSent()).toEqual([
       "https://fcm.googleapis.com/bia/phone",
       "https://fcm.googleapis.com/ana/phone",
@@ -135,35 +126,25 @@ describe("runWeeklySummary", () => {
     ])
   })
 
-  it.each(["07", "09", "10", "11", "12", "13"])(
-    "sends nothing on June %s, not a Monday",
+  it.each(["01", "02", "03", "04", "05", "06", "08"])(
+    "sends nothing on June %s, not a Sunday",
     async (day) => {
       const { addAccount, run, send } = setup()
 
       addAccount("ana")
-      await run(`2026-06-${day}T10:00:00.000Z`)
+      await run(`2026-06-${day}T23:00:00.000Z`)
 
       expect(send).not.toHaveBeenCalled()
     },
   )
 
-  it("sends nothing without a goal that applied to the week", async () => {
+  it("sends nothing without an active goal", async () => {
     const { addAccount, run, send } = setup()
 
-    addAccount("ana", { goal: { endDate: "2026-06-07" } })
-    addAccount("bia", { goal: { startDate: "2026-06-08" } })
+    addAccount("ana", { goal: { endDate: "2026-06-06" } })
     await run()
 
     expect(send).not.toHaveBeenCalled()
-  })
-
-  it("counts a goal that started on the week's Sunday", async () => {
-    const { addAccount, run, send } = setup()
-
-    addAccount("ana", { goal: { startDate: "2026-06-07" } })
-    await run()
-
-    expect(send).toHaveBeenCalledTimes(1)
   })
 
   it("sends nothing without a record in the week", async () => {

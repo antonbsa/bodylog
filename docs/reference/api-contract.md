@@ -222,7 +222,7 @@ Updates the signed-in user's height, time zone, reminder time, enabled measureme
 - At least one of the ten fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
-- `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the daily reminder on; it also starts the Water window and is when the weekly summary arrives.
+- `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the daily reminder on; it also starts the Water window.
 - `measurementFields` replaces the whole list. Every item must be an `OptionalMeasurementField` key; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
 - `language` is `en`, `pt-BR` or `es`; it is the language the account's screens are shown in, shared by every device ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). Any other value, including `null`, is refused.
 - `weightUnit` is `kg` or `lb` and `lengthUnit` is `cm` or `in`; they change independently of each other and of the language. Any other value, including `null`, is refused. `heightCm` is still sent in cm, since the unit only changes how the app shows and collects it ([ADR 0057](../decisions/0057-per-account-weight-and-length-units.md)).

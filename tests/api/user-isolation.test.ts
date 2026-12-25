@@ -405,8 +405,8 @@ describe("per-user data", () => {
         .run(userId, userId, `https://fcm.googleapis.com/${userId}`)
     }
 
-    // Monday 07:00 in São Paulo.
-    await runWeeklySummary(env, new Date("2026-06-08T10:00:00.000Z"), { send })
+    // Sunday 20:00 in São Paulo.
+    await runWeeklySummary(env, new Date("2026-06-07T23:00:00.000Z"), { send })
 
     expect(
       send.mock.calls.map(([device, payload]) => [

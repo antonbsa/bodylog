@@ -45,12 +45,12 @@ const TEXTS: Record<Language, Texts> = {
       ahead: (left) => `Ahead of plan, only ${left} to go!`,
       on_pace: (left) => `Right on pace, ${left} to go. Keep it up!`,
       behind: (left) =>
-        `${left} to your goal. A new week starts today, let's go!`,
+        `${left} to your goal. A new week starts tomorrow, let's go!`,
       deadline_passed: (left) =>
         `${left} to your goal. It's still yours to reach!`,
       in_band: () => "Right within your goal range. Keep it up!",
       out_of_band: () =>
-        "A new week starts today, a great time to get back to your range!",
+        "A new week starts tomorrow, a great time to get back to your range!",
       distance_only: (left) => `${left} to your goal. One step at a time!`,
     },
     metrics: { bodyFat: "Body fat", muscle: "Muscle", waist: "Waist" },
@@ -72,12 +72,12 @@ const TEXTS: Record<Language, Texts> = {
       ahead: (left) => `À frente do plano, faltam só ${left}!`,
       on_pace: (left) => `No ritmo da meta, faltam ${left}. Continue assim!`,
       behind: (left) =>
-        `Faltam ${left} para a meta. Hoje começa uma nova semana, vamos lá!`,
+        `Faltam ${left} para a meta. Amanhã começa uma nova semana, vamos lá!`,
       deadline_passed: (left) =>
         `Faltam ${left} para a meta. Ela ainda é sua para alcançar!`,
       in_band: () => "Dentro da faixa da meta. Continue assim!",
       out_of_band: () =>
-        "Hoje começa uma nova semana, ótima hora para voltar à sua faixa!",
+        "Amanhã começa uma nova semana, ótima hora para voltar à sua faixa!",
       distance_only: (left) =>
         `Faltam ${left} para a meta. Um passo de cada vez!`,
     },
@@ -100,12 +100,12 @@ const TEXTS: Record<Language, Texts> = {
       ahead: (left) => `Por delante del plan, ¡solo faltan ${left}!`,
       on_pace: (left) => `Al ritmo de tu meta, faltan ${left}. ¡Sigue así!`,
       behind: (left) =>
-        `Faltan ${left} para tu meta. Hoy empieza una nueva semana, ¡vamos!`,
+        `Faltan ${left} para tu meta. Mañana empieza una nueva semana, ¡vamos!`,
       deadline_passed: (left) =>
         `Faltan ${left} para tu meta. ¡Todavía puedes alcanzarla!`,
       in_band: () => "Dentro del rango de tu meta. ¡Sigue así!",
       out_of_band: () =>
-        "Hoy empieza una nueva semana, ¡gran momento para volver a tu rango!",
+        "Mañana empieza una nueva semana, ¡gran momento para volver a tu rango!",
       distance_only: (left) => `Faltan ${left} para tu meta. ¡Paso a paso!`,
     },
     metrics: { bodyFat: "Grasa corporal", muscle: "Músculo", waist: "Cintura" },

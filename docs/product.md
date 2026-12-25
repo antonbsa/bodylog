@@ -70,7 +70,7 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 ### Receive the Weekly Goal Summary
 
 - With an active goal, the user turns on "Weekly goal summary" under Settings > Reminders on a device.
-- On Monday at the weigh-in time, that device gets last week's average weight, how it changed and an encouraging line on the goal; tapping it opens Home ([ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
+- On Sunday at 20:00, that device gets the week's average weight, how it changed and an encouraging line on the goal; tapping it opens Home ([ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 
 ### Track Water Today
 
@@ -141,8 +141,8 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - It is sent at the chosen time on the device's clock and only when that day has no measurement; it is written in the account's language and never sent by a preview environment.
 - Where push isn't available, for example on iOS outside an installed app, the switch is disabled with a line saying to install the app. With permission denied it stays off with a line about allowing notifications ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
 - A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification, up to 15 minutes later, only when today's total is below expected water, stating the shortfall; its switch is disabled while Water is off; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
-- A device can also turn on the weekly goal summary, independent of the reminders. It arrives on Mondays at the reminder time, 07:00 while unset, and covers the previous Monday to Sunday. It is sent only with an active goal that started by that Sunday and at least one measurement in the week, and never by a preview environment; it sets no badge.
-- The summary is written in the account's language and units and follows Home's goal rules as of Sunday, so Home can show another status on Monday. Its text is encouraging: an unfavorable status is worded as the distance left, never named, and never described as good progress ([ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
+- A device can also turn on the weekly goal summary, independent of the reminders. It arrives on Sundays at 20:00 on the device's clock, whatever the reminder time, and covers the week from Monday to that day. It is sent only with an active goal and at least one measurement in the week, and never by a preview environment; it sets no badge.
+- The summary is written in the account's language and units and follows Home's goal rules. Its text is encouraging: an unfavorable status is worded as the distance left, never named, and never described as good progress ([ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 - Besides these three, no notification exists, and there is no weekday choice or snooze.
 
 ### Water

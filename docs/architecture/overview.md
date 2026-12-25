@@ -99,7 +99,7 @@ The client and the API apply the same limits and derived-value rules from one sh
 
 ### The daily reminder
 
-Every minute a scheduled job asks D1 for accounts with a reminder time and at least one device with the daily reminder on, keeps those whose local time matches and who have not logged today, and sends one push per device. [Daily reminder](daily-reminder.md) has the sequence. A second job on the same trigger, which acts every 15 minutes, sends the [water reminder](water-reminder.md) to accounts behind pace at one of their water checks, and a third sends the [weekly summary](weekly-summary.md) on Mondays.
+Every minute a scheduled job asks D1 for accounts with a reminder time and at least one device with the daily reminder on, keeps those whose local time matches and who have not logged today, and sends one push per device. [Daily reminder](daily-reminder.md) has the sequence. A second job on the same trigger, which acts every 15 minutes, sends the [water reminder](water-reminder.md) to accounts behind pace at one of their water checks, and a third sends the [weekly summary](weekly-summary.md) on Sunday evenings.
 
 ### Agent access
 
@@ -156,7 +156,7 @@ As of 2026-12 the owner is the only user, so no usage figures exist and the orde
 - [The client](client.md): the PWA, routing, server state, languages and the service worker.
 - [Daily reminder](daily-reminder.md): the scheduled job and the Web Push path.
 - [Water reminder](water-reminder.md): the water checks and when one notifies.
-- [Weekly summary](weekly-summary.md): the Monday notification on the goal.
+- [Weekly summary](weekly-summary.md): the Sunday notification on the goal.
 - [Agent access](agent-access.md): personal tokens, the collector route and the MCP server.
 - [Delivery](delivery.md): checks, preview and production deploys, migrations and backups.
 - [How the project is run](project-process.md): issues, reviews, releases and coding agents.

@@ -81,7 +81,7 @@ describe("weeklySummaryPayload", () => {
 
     expect(body.split("\n")).toEqual([
       "Average weight 159.6 lb (−0.9 lb)",
-      "3.5 lb to your goal. A new week starts today, let's go!",
+      "3.5 lb to your goal. A new week starts tomorrow, let's go!",
       "Waist: 0.6 in to go",
     ])
   })
