@@ -1,5 +1,5 @@
 import type { Language } from "@contracts/auth"
-import { LANGUAGES } from "@domain/language"
+import { resolveLanguage } from "@domain/language"
 import en from "@/locales/en.json"
 import es from "@/locales/es.json"
 import ptBR from "@/locales/pt-BR.json"
@@ -48,28 +48,6 @@ export const INTL_LOCALES: Record<Language, string> = {
 /** Whether the English catalog has `key`, plural or not; for keys built at runtime, such as an error code's. */
 export function hasMessage(key: string): key is MessageKey {
   return Object.hasOwn(en, key) || Object.hasOwn(en, `${key}_other`)
-}
-
-export function isLanguage(value: unknown): value is Language {
-  return LANGUAGES.some((language) => language === value)
-}
-
-/** The stored choice if valid, else the device's language by prefix (`pt` is pt-BR, `es` is es), else English. */
-export function resolveLanguage(
-  stored: string | null,
-  deviceLanguage: string | undefined,
-): Language {
-  if (isLanguage(stored)) {
-    return stored
-  }
-
-  const prefix = deviceLanguage?.toLowerCase().split("-")[0]
-
-  if (prefix === "pt") {
-    return "pt-BR"
-  }
-
-  return prefix === "es" ? "es" : "en"
 }
 
 export function getStoredLanguage(): string | null {

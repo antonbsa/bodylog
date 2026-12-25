@@ -36,6 +36,13 @@
       "when": 1797902173320,
       "tag": "20261222011613_add_reminder_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798231671704,
+      "tag": "20261225204751_add_weekly_summary_flag",
+      "breakpoints": true
     }
   ]
 }

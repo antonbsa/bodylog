@@ -22,9 +22,13 @@ _Avoid_: API key, access token, session token
 
 ## Reminders
 
-**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`), labeled "Weigh-in time" in the app, belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
+**Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`), labeled "Weigh-in time" in the app, belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder** and the **Weekly summary**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.
 
 _Avoid_: alert, notification (for this feature in general), alarm
+
+**Weekly summary**: The Web Push notification a device with it on gets on Sunday at 20:00, with the Week's average weight and an encouraging line on the active Goal. It is sent only with an active Goal and a Measurement in the Week.
+
+_Avoid_: weekly reminder, weekly report
 
 ## Goals
 

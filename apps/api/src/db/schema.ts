@@ -120,9 +120,10 @@ export const pushSubscriptions = sqliteTable(
     p256dh: text().notNull(),
     auth: text().notNull(),
     createdAt: text().notNull(),
-    // One flag per reminder type; a row with both off is deleted (ADR 0064).
+    // One flag per notification type; a row with all of them off is deleted (ADR 0064, ADR 0072).
     dailyReminder: integer({ mode: "boolean" }).notNull().default(true),
     waterReminder: integer({ mode: "boolean" }).notNull().default(false),
+    weeklySummary: integer({ mode: "boolean" }).notNull().default(false),
   },
   (table) => [index("push_subscriptions_user_id").on(table.userId)],
 )

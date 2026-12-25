@@ -183,18 +183,36 @@ describe("service worker", () => {
     expect(showNotification).toHaveBeenCalledWith(
       "Weekilo",
       expect.objectContaining({
-        body: "Hora de registrar sua medição de hoje!",
+        body: "Time to log today's measurement!",
         tag: "daily-reminder",
       }),
     )
   })
 
-  it("shows a water reminder under its own tag, with no badge", async () => {
+  it("writes the default text in the device's language", async () => {
+    const { dispatch, showNotification } = await loadWorker([], {
+      language: "es-MX",
+    })
+
+    await dispatch("push", pushEvent(undefined))
+
+    expect(showNotification).toHaveBeenCalledWith(
+      "Weekilo",
+      expect.objectContaining({
+        body: "¡Es hora de registrar tu medición de hoy!",
+      }),
+    )
+  })
+
+  it.each([
+    ["a water reminder", "water", "water-reminder"],
+    ["the weekly summary", "weekly", "weekly-summary"],
+  ])("shows %s under its own tag, with no badge", async (_, type, tag) => {
     const { dispatch, self, showNotification } = await loadWorker()
 
     await dispatch(
       "push",
-      pushEvent(jsonData({ body: "Corpo", title: "Weekilo", type: "water" })),
+      pushEvent(jsonData({ body: "Corpo", title: "Weekilo", type })),
     )
 
     expect(showNotification).toHaveBeenCalledWith(
@@ -202,13 +220,13 @@ describe("service worker", () => {
       expect.objectContaining({
         body: "Corpo",
         data: { path: "/" },
-        tag: "water-reminder",
+        tag,
       }),
     )
     expect(self.navigator.setAppBadge).not.toHaveBeenCalled()
   })
 
-  it("opens Home from a water reminder", async () => {
+  it("opens Home from a notification that names it", async () => {
     const { clients, dispatch } = await loadWorker([])
 
     await dispatch("notificationclick", {

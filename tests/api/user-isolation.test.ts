@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { app } from "../../apps/api/src/app"
 import type { WebPushResult } from "../../apps/api/src/features/push/web-push"
 import { runWaterReminder } from "../../apps/api/src/features/reminders/water-reminder"
+import { runWeeklySummary } from "../../apps/api/src/features/reminders/weekly-summary"
 import { readBody } from "./contracts"
 import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
@@ -372,6 +373,55 @@ describe("per-user data", () => {
 
     expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
       "https://fcm.googleapis.com/bia",
+    ])
+  })
+
+  it("summarizes each account's own week and goal", async () => {
+    const { sqlite, env } = setup()
+    const send = vi.fn<
+      (device: { endpoint: string }, payload: string) => Promise<WebPushResult>
+    >(async () => ({ status: "ok" }))
+
+    sqlite.exec("DELETE FROM measurements; UPDATE users SET language = 'en'")
+
+    for (const [userId, weightKg, targetKg] of [
+      ["ana", 60, 55],
+      ["bia", 90, 80],
+    ] as const) {
+      sqlite
+        .prepare(
+          "INSERT INTO measurements (id, user_id, date, weight_kg, created_at, updated_at) VALUES (?, ?, '2026-06-03', ?, 't', 't')",
+        )
+        .run(userId, userId, weightKg)
+      sqlite
+        .prepare(
+          "INSERT INTO goals (id, user_id, type, target_weight_kg, start_weight_kg, start_date, created_at, updated_at) VALUES (?, ?, 'lose', ?, 100, '2026-05-01', 't', 't')",
+        )
+        .run(userId, userId, targetKg)
+      sqlite
+        .prepare(
+          "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, weekly_summary) VALUES (?, ?, ?, 'p', 'a', 't', 1)",
+        )
+        .run(userId, userId, `https://fcm.googleapis.com/${userId}`)
+    }
+
+    // Sunday 20:00 in São Paulo.
+    await runWeeklySummary(env, new Date("2026-06-07T23:00:00.000Z"), { send })
+
+    expect(
+      send.mock.calls.map(([device, payload]) => [
+        device.endpoint,
+        JSON.parse(payload).body,
+      ]),
+    ).toEqual([
+      [
+        "https://fcm.googleapis.com/ana",
+        expect.stringMatching(/60\.0 kg\n5\.0 kg to/),
+      ],
+      [
+        "https://fcm.googleapis.com/bia",
+        expect.stringMatching(/90\.0 kg\n10\.0 kg to/),
+      ],
     ])
   })
 

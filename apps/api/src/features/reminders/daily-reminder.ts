@@ -1,3 +1,4 @@
+import { DAILY_REMINDER_BODY } from "../../../../../domain/reminder"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   type ReminderCandidate,
@@ -12,11 +13,6 @@ import {
   reminderDeps,
   sendToDevices,
 } from "./send-to-devices"
-
-const PAYLOAD = JSON.stringify({
-  body: "Hora de registrar sua medição de hoje!",
-  title: "Weekilo",
-})
 
 /** Sends the daily reminder to every device of each user whose reminder time is now and who hasn't logged their local date. */
 export async function runDailyReminder(
@@ -59,7 +55,10 @@ export async function runDailyReminder(
       deps: resolved,
       devices: candidate.devices,
       job: "daily-reminder",
-      payload: PAYLOAD,
+      payload: JSON.stringify({
+        body: DAILY_REMINDER_BODY[candidate.language],
+        title: "Weekilo",
+      }),
       subscriptions,
       userId: candidate.userId,
     })

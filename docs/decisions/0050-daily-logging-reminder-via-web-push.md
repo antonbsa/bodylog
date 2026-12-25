@@ -2,7 +2,7 @@
 status: Accepted
 area: product
 amends: ["0046"]
-amended-by: ["0063", "0064"]
+amended-by: ["0063", "0064", "0072"]
 ---
 
 # 0050 — Daily Logging Reminder via Web Push

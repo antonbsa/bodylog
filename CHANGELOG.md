@@ -6,10 +6,12 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Added
 
+- You can get a summary of your week every Sunday evening, with your average weight, how it changed and how far you are from your goal. Turn on "Weekly goal summary" under Settings > Reminders on each device.
 - You can delete your account yourself, under Settings > Delete account. It removes the account and everything in it at once and can't be undone, so export your measurements first if you want to keep them.
 
 ### Fixed
 
+- The daily reminder arrives in your language instead of always in Portuguese.
 - The privacy policy lists everything you can record, including height, energy, joint pain, illness, alcohol, goals and water.
 - History no longer shows a second scrollbar that moves the tab bar up when days have notes or flags.
 

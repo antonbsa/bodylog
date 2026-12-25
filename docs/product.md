@@ -67,6 +67,11 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 - The user turns on "Remind me to log" under Settings > Reminders on a device, which asks for notification permission, and picks a time; the first time it is 07:00.
 - At that time, a device whose account has no measurement for the day gets a notification and an app-icon badge; tapping it opens Entry on today. Logging the day, from any device, clears both.
 
+### Receive the Weekly Goal Summary
+
+- With an active goal, the user turns on "Weekly goal summary" under Settings > Reminders on a device.
+- On Sunday at 20:00, that device gets the week's average weight, how it changed and an encouraging line on the goal; tapping it opens Home ([ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
+
 ### Track Water Today
 
 1. The user turns on "Track water" under Settings > Water; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
@@ -104,7 +109,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 - Averages use only the days that have a value for that metric, so a missing day never counts as zero, and a week with no value for a metric shows "-" for it ([weekly rules](reference/measurements.md#weekly-average-rules)).
 - The current week is compared while it is still partial against the previous full week, and the interface marks it as partial. A metric is stable when its change rounds to zero at the displayed precision ([ADR 0039](decisions/0039-compute-weekly-variation-in-the-ui.md)).
-- Variations are neutral in color unless an active goal targets the metric, when they turn green or amber on Home. Trends stays neutral. The app gives no health advice, diagnosis or motivational reading of a change ([ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
+- Variations are neutral in color unless an active goal targets the metric, when they turn green or amber on Home. Trends stays neutral. The app gives no health advice, diagnosis or motivational reading of a change, except the encouraging text of the weekly goal summary ([ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md), [ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 - The weekly target is a number of recorded days, shown as the count and the day dots ([weekly rules](reference/measurements.md#weekly-average-rules), [ADR 0035](decisions/0035-use-seven-day-weekly-target.md)).
 - Home shows the weekly averages of the metrics the account shows, plus one row per joint with a pain level in either compared week. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
 - History shows the weight, body fat and muscle of each day, with "—" for a missing value, and a note, off-protocol or sick icon when the record has one, unless the account hid that field. A selected Trends metric that gets hidden falls back to weight.
@@ -133,10 +138,12 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Reminders
 
 - The reminder is per device: turning it on, or off, affects that device only, while the time is shared by the account's devices that have it on.
-- It is sent at the chosen time on the device's clock and only when that day has no measurement; it is never sent by a preview environment.
+- It is sent at the chosen time on the device's clock and only when that day has no measurement; it is written in the account's language and never sent by a preview environment.
 - Where push isn't available, for example on iOS outside an installed app, the switch is disabled with a line saying to install the app. With permission denied it stays off with a line about allowing notifications ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
 - A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification, up to 15 minutes later, only when today's total is below expected water, stating the shortfall; its switch is disabled while Water is off; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
-- Besides these two, no reminder exists: there is no weekly summary, weekday choice or snooze.
+- A device can also turn on the weekly goal summary, independent of the reminders. It arrives on Sundays at 20:00 on the device's clock, whatever the reminder time, and covers the week from Monday to that day. It is sent only with an active goal and at least one measurement in the week, and never by a preview environment; it sets no badge.
+- The summary is written in the account's language and units and follows Home's goal rules. Its text is encouraging: an unfavorable status is worded as the distance left, never named, and never described as good progress ([ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
+- Besides these three, no notification exists, and there is no weekday choice or snooze.
 
 ### Water
 
@@ -171,7 +178,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
 - A desktop-optimized dashboard ([ADR 0003](decisions/0003-defer-desktop-optimized-dashboard.md)) and a native mobile app.
-- Notifications other than the daily logging reminder and the water reminder.
+- Notifications other than the daily logging reminder, the water reminder and the weekly goal summary.
 
 ## Sustainability
 
@@ -206,7 +213,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes; a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/weekilo/issues/127). Ideas under consideration:
+Current scope is what this page describes. Ideas under consideration:
 
 - [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.

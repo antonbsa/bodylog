@@ -63,7 +63,11 @@ describe("POST /api/push-subscriptions", () => {
 
     expect(
       await readBody(response, "POST /api/push-subscriptions", 200),
-    ).toEqual({ dailyReminder: true, waterReminder: false })
+    ).toEqual({
+      dailyReminder: true,
+      waterReminder: false,
+      weeklySummary: false,
+    })
     expect(rows()).toEqual([
       {
         auth: "auth-secret",
@@ -226,6 +230,7 @@ describe("reminder flags per device", () => {
     expect(await post()).toEqual({
       dailyReminder: true,
       waterReminder: false,
+      weeklySummary: false,
     })
   })
 
@@ -235,6 +240,7 @@ describe("reminder flags per device", () => {
     expect(await post({ waterReminder: true })).toEqual({
       dailyReminder: false,
       waterReminder: true,
+      weeklySummary: false,
     })
   })
 
@@ -245,25 +251,49 @@ describe("reminder flags per device", () => {
     expect(await post({ waterReminder: true })).toEqual({
       dailyReminder: true,
       waterReminder: true,
+      weeklySummary: false,
     })
     expect(await post({ dailyReminder: false })).toEqual({
       dailyReminder: false,
       waterReminder: true,
+      weeklySummary: false,
     })
     // Sending the subscription again changes nothing.
     expect(await post()).toEqual({
       dailyReminder: false,
       waterReminder: true,
+      weeklySummary: false,
     })
   })
 
-  it("deletes the row once both reminders are off", async () => {
+  it("turns on only the weekly summary and keeps the row while it is on", async () => {
+    const { post, rows } = flagSetup()
+
+    expect(await post({ weeklySummary: true })).toEqual({
+      dailyReminder: false,
+      waterReminder: false,
+      weeklySummary: true,
+    })
+    await post({ waterReminder: true })
+    expect(await post({ waterReminder: false })).toEqual({
+      dailyReminder: false,
+      waterReminder: false,
+      weeklySummary: true,
+    })
+    expect(rows()).toHaveLength(1)
+
+    await post({ weeklySummary: false })
+    expect(rows()).toEqual([])
+  })
+
+  it("deletes the row once every flag is off", async () => {
     const { post, rows } = flagSetup()
 
     await post({ dailyReminder: true })
     expect(await post({ dailyReminder: false })).toEqual({
       dailyReminder: false,
       waterReminder: false,
+      weeklySummary: false,
     })
     expect(rows()).toEqual([])
   })

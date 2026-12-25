@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm"
 
 import type { Language } from "../../../../../domain/language"
+import type { LengthUnit, WeightUnit } from "../../../../../domain/units"
 import type {
   PushDevice,
   PushSubscriptionRequest,
@@ -13,6 +14,7 @@ import { pushSubscriptions, users, waterContainers } from "../schema"
 export type ReminderCandidate = {
   userId: string
   timeZone: string | null
+  language: Language
   reminderTime: string
   devices: PushDevice[]
 }
@@ -26,6 +28,16 @@ export type WaterReminderCandidate = {
   targetMl: number
   stopTime: string
   defaultContainerMl: number
+  devices: PushDevice[]
+}
+
+/** A user with at least one device with the weekly summary on. */
+export type WeeklySummaryCandidate = {
+  userId: string
+  timeZone: string | null
+  language: Language
+  weightUnit: WeightUnit
+  lengthUnit: LengthUnit
   devices: PushDevice[]
 }
 
@@ -47,14 +59,14 @@ export class PushSubscriptionRepository {
   }
 
   /**
-   * Stores the device's subscription and returns its reminder flags, deleting the row when both end up off.
+   * Stores the device's subscription and returns its flags, deleting the row when all end up off.
    * An endpoint already held by another account moves to `userId`.
    */
   async upsert(
     userId: string,
     subscription: PushSubscriptionRequest,
   ): Promise<PushSubscriptionResponse> {
-    const { dailyReminder, waterReminder } = subscription
+    const { dailyReminder, waterReminder, weeklySummary } = subscription
     const save = this.db
       .insert(pushSubscriptions)
       .values({
@@ -64,8 +76,11 @@ export class PushSubscriptionRepository {
         p256dh: subscription.keys.p256dh,
         auth: subscription.keys.auth,
         createdAt: this.now().toISOString(),
-        dailyReminder: dailyReminder ?? waterReminder === undefined,
+        dailyReminder:
+          dailyReminder ??
+          (waterReminder === undefined && weeklySummary === undefined),
         waterReminder: waterReminder ?? false,
+        weeklySummary: weeklySummary ?? false,
       })
       .onConflictDoUpdate({
         target: pushSubscriptions.endpoint,
@@ -76,13 +91,15 @@ export class PushSubscriptionRepository {
           // Drizzle skips undefined, so an absent flag keeps the stored one.
           dailyReminder,
           waterReminder,
+          weeklySummary,
         },
       })
       .returning({
         dailyReminder: pushSubscriptions.dailyReminder,
         waterReminder: pushSubscriptions.waterReminder,
+        weeklySummary: pushSubscriptions.weeklySummary,
       })
-    // One transaction, so no other request sees or changes a row with both off.
+    // One transaction, so no other request sees or changes a row with all of them off.
     const [[flags]] = await this.db.batch([
       save,
       this.db
@@ -93,6 +110,7 @@ export class PushSubscriptionRepository {
             eq(pushSubscriptions.endpoint, subscription.endpoint),
             eq(pushSubscriptions.dailyReminder, false),
             eq(pushSubscriptions.waterReminder, false),
+            eq(pushSubscriptions.weeklySummary, false),
           ),
         ),
     ])
@@ -125,6 +143,7 @@ export class PushSubscriptionRepository {
       .select({
         userId: users.id,
         timeZone: users.timeZone,
+        language: users.language,
         // The WHERE below leaves no NULL reminder time.
         reminderTime: sql<string>`${users.reminderTime}`,
         ...deviceColumns,
@@ -173,6 +192,25 @@ export class PushSubscriptionRepository {
           eq(pushSubscriptions.waterReminder, true),
         ),
       )
+      .orderBy(...deviceOrder)
+
+    return groupByUser(rows)
+  }
+
+  /** Every user with a device with the weekly summary on, across all accounts, one query for the job. */
+  async listWeeklySummaryCandidates(): Promise<WeeklySummaryCandidate[]> {
+    const rows = await this.db
+      .select({
+        userId: users.id,
+        timeZone: users.timeZone,
+        language: users.language,
+        weightUnit: users.weightUnit,
+        lengthUnit: users.lengthUnit,
+        ...deviceColumns,
+      })
+      .from(users)
+      .innerJoin(pushSubscriptions, eq(pushSubscriptions.userId, users.id))
+      .where(eq(pushSubscriptions.weeklySummary, true))
       .orderBy(...deviceOrder)
 
     return groupByUser(rows)
