@@ -1,4 +1,4 @@
-import type { PushDevice } from "../../../../../contracts/push"
+import type { PushDevice } from "@contracts/push"
 import { getVapidKeys } from "../../config"
 import type { PushSubscriptionRepository } from "../../db/repositories/push-subscriptions"
 import type { AppBindings } from "../../types"

@@ -1,21 +1,15 @@
-import type { GoalMetric, GoalStatusKind } from "../../../../../contracts/goals"
-import type {
-  GoalMetricProgress,
-  GoalProgress,
-} from "../../../../../domain/goal-progress"
-import type { Language } from "../../../../../domain/language"
-import { type MessageKey, translatorFor } from "../../../../../domain/messages"
+import type { GoalMetric, GoalStatusKind } from "@contracts/goals"
+import type { GoalMetricProgress, GoalProgress } from "@domain/goal-progress"
+import type { Language } from "@domain/language"
+import { type MessageKey, translatorFor } from "@domain/messages"
 import {
   lengthFromCm,
   type LengthUnit,
   weightFromKg,
   type WeightUnit,
-} from "../../../../../domain/units"
-import {
-  DISPLAYED_DECIMALS,
-  variationOf,
-} from "../../../../../domain/week-comparison"
-import type { WeekRange } from "../../../../../domain/week-range"
+} from "@domain/units"
+import { DISPLAYED_DECIMALS, variationOf } from "@domain/week-comparison"
+import type { WeekRange } from "@domain/week-range"
 
 type Units = { length: LengthUnit; weight: WeightUnit }
 

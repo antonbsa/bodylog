@@ -1,13 +1,10 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
-import {
-  JOINT_PAIN_LIMIT,
-  isJointPainLevel,
-} from "../../../../../domain/joints"
+import { JOINT_PAIN_LIMIT, isJointPainLevel } from "@domain/joints"
 import {
   isWithinMeasurementLimit,
   MEASUREMENT_LIMITS,
   normalizeNotes,
-} from "../../../../../domain/measurement"
+} from "@domain/measurement"
 import {
   createCsvFileError,
   createCsvInvalidRowsError,
@@ -18,7 +15,7 @@ import type {
   CsvImportResult,
   CsvImportRowError,
   JointKey,
-} from "../../../../../contracts/measurements"
+} from "@contracts/measurements"
 import {
   CSV_COLUMNS,
   findCsvField,

@@ -2,12 +2,12 @@ import { Hono } from "hono"
 
 import * as z from "zod"
 
-import type { SessionResponse } from "../../../contracts/auth"
+import type { SessionResponse } from "@contracts/auth"
 import { app, handleAppError, handleNotFound } from "./app"
 import { MeasurementRepository } from "./db/repositories/measurements"
 import { UserRepository } from "./db/repositories/users"
 import { startSession } from "./features/auth/session"
-import { DateOnly, MeasurementInput } from "../../../contracts/measurements"
+import { DateOnly, MeasurementInput } from "@contracts/measurements"
 import { createValidationError, parseInput } from "./http/request-validation"
 import type { AppEnv, CreateMeasurementInput } from "./types"
 

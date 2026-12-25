@@ -12,11 +12,8 @@ import {
 } from "drizzle-orm"
 import type { BatchItem } from "drizzle-orm/batch"
 
-import { isJointKey, recordedJointPain } from "../../../../../domain/joints"
-import type {
-  JointPain,
-  Measurement,
-} from "../../../../../contracts/measurements"
+import { isJointKey, recordedJointPain } from "@domain/joints"
+import type { JointPain, Measurement } from "@contracts/measurements"
 import type {
   CreateMeasurementInput,
   ImportedMeasurementRow,

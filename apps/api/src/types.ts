@@ -2,7 +2,7 @@ import type {
   JointPainInput,
   Measurement,
   MeasurementInput,
-} from "../../../contracts/measurements"
+} from "@contracts/measurements"
 
 import type { RequestRepositories } from "./http/request-repositories"
 import type { User } from "./db/repositories/users"

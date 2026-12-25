@@ -1,5 +1,5 @@
-import type { Language } from "../../../../../domain/language"
-import { translate } from "../../../../../domain/messages"
+import type { Language } from "@domain/language"
+import { translate } from "@domain/messages"
 
 /** The push payload of the water reminder; `type` tells the service worker apart from the daily reminder. */
 export function waterNotificationPayload(

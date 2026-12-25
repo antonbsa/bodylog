@@ -1,8 +1,8 @@
 import { Hono } from "hono"
 
 import { userToday } from "../../http/user-settings"
-import type { WeeklyDashboard } from "../../../../../contracts/dashboard"
-import { compareWeeks } from "../../../../../domain/week-comparison"
+import type { WeeklyDashboard } from "@contracts/dashboard"
+import { compareWeeks } from "@domain/week-comparison"
 import type { AppEnv } from "../../types"
 
 export const dashboardRoutes = new Hono<AppEnv>()

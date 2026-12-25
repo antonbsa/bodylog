@@ -1,8 +1,8 @@
 import { Hono } from "hono"
 
 import { requireApiToken } from "../../http/require-api-token"
-import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
-import type { CollectorWaterResponse } from "../../../../../contracts/water"
+import type { CollectorMeasurementsResponse } from "@contracts/measurements"
+import type { CollectorWaterResponse } from "@contracts/water"
 import type { AppEnv } from "../../types"
 import { listCollectorMeasurements } from "./list-measurements"
 import { listCollectorWaterTotals } from "./list-water-totals"

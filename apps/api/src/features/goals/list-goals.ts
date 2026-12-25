@@ -1,5 +1,5 @@
-import type { GoalListResponse } from "../../../../../contracts/goals"
-import { isDateOnly } from "../../../../../domain/date"
+import type { GoalListResponse } from "@contracts/goals"
+import { isDateOnly } from "@domain/date"
 import type { GoalRepository } from "../../db/repositories/goals"
 import { createValidationError } from "../../http/request-validation"
 

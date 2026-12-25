@@ -1,5 +1,5 @@
-import { JOINT_PAIN_LIMIT } from "../../../../../domain/joints"
-import { MEASUREMENT_LIMITS } from "../../../../../domain/measurement"
+import { JOINT_PAIN_LIMIT } from "@domain/joints"
+import { MEASUREMENT_LIMITS } from "@domain/measurement"
 import {
   CSV_COLUMN_LIST,
   jointOfCsvField,
