@@ -183,8 +183,23 @@ describe("service worker", () => {
     expect(showNotification).toHaveBeenCalledWith(
       "Weekilo",
       expect.objectContaining({
-        body: "Hora de registrar sua medição de hoje!",
+        body: "Time to log today's measurement!",
         tag: "daily-reminder",
+      }),
+    )
+  })
+
+  it("writes the default text in the device's language", async () => {
+    const { dispatch, showNotification } = await loadWorker([], {
+      language: "es-MX",
+    })
+
+    await dispatch("push", pushEvent(undefined))
+
+    expect(showNotification).toHaveBeenCalledWith(
+      "Weekilo",
+      expect.objectContaining({
+        body: "¡Es hora de registrar tu medición de hoy!",
       }),
     )
   })

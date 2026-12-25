@@ -6,6 +6,9 @@ import {
 } from "workbox-precaching"
 import { NavigationRoute, registerRoute } from "workbox-routing"
 
+import { resolveLanguage } from "@domain/language"
+import { DAILY_REMINDER_BODY } from "@domain/reminder"
+
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { revision: string | null; url: string }>
 }
@@ -13,7 +16,6 @@ declare const self: ServiceWorkerGlobalScope & {
 const REMINDER_TAG = "daily-reminder"
 const WATER_TAG = "water-reminder"
 const WEEKLY_TAG = "weekly-summary"
-const DEFAULT_BODY = "Hora de registrar sua medição de hoje!"
 
 // Everything the Worker answers itself (API, MCP, the import format) must reach the network, never the app shell.
 const SERVER_PATHS = [/^\/api\//, /^\/mcp/, /^\/import-format\.md$/]
@@ -43,7 +45,11 @@ self.addEventListener("push", (event) => {
   }
 
   const title = typeof data?.title === "string" ? data.title : "Weekilo"
-  const body = typeof data?.body === "string" ? data.body : DEFAULT_BODY
+  // The account's language isn't readable here, so the fallback follows the device's.
+  const body =
+    typeof data?.body === "string"
+      ? data.body
+      : DAILY_REMINDER_BODY[resolveLanguage(null, self.navigator?.language)]
 
   const homeTag =
     data?.type === "water"

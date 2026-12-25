@@ -34,6 +34,7 @@ sequenceDiagram
 
 - **Local time.** The clock is the account's stored time zone, taken from the device, else a default one. A local time that a zone skips on its spring-forward day sends nothing that day, and one it repeats on the fall-back day sends twice, which the notification's fixed tag collapses on the device.
 - **The sender is hand-written** on the platform's crypto (payload encryption and VAPID signing), because the usual package depends on Node crypto.
+- **In the account's language.** If a push arrives without readable text, the service worker shows the same message in the device's language.
 - **Cleared by logging.** Home clears the badge and the notification once the day has a measurement, from any device ([the client](client.md)).
 - **Production only.** The cron exists only in the production environment, so preview sends nothing.
 

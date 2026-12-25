@@ -1,11 +1,10 @@
+import { resolveLanguage, LANGUAGES } from "../../domain/language"
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
-import { LANGUAGES } from "../../domain/language"
 import {
   LANGUAGE_NAMES,
   createTranslator,
-  resolveLanguage,
   translate,
 } from "../../apps/web/src/lib/language"
 

@@ -14,6 +14,7 @@ import { pushSubscriptions, users, waterContainers } from "../schema"
 export type ReminderCandidate = {
   userId: string
   timeZone: string | null
+  language: Language
   reminderTime: string
   devices: PushDevice[]
 }
@@ -143,6 +144,7 @@ export class PushSubscriptionRepository {
       .select({
         userId: users.id,
         timeZone: users.timeZone,
+        language: users.language,
         // The WHERE below leaves no NULL reminder time.
         reminderTime: sql<string>`${users.reminderTime}`,
         ...deviceColumns,

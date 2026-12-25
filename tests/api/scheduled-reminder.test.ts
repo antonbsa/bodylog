@@ -40,6 +40,21 @@ afterEach(() => {
 })
 
 describe("runDailyReminder", () => {
+  it.each([
+    ["en", "Time to log today's measurement!"],
+    ["pt-BR", "Hora de registrar sua medição de hoje!"],
+    ["es", "¡Es hora de registrar tu medición de hoy!"],
+  ])("writes the notification in %s", async (language, body) => {
+    const { addDevice, createUser, run, send, sqlite } = setup()
+
+    createUser("ana", "ana", { reminderTime: "07:00" })
+    sqlite.prepare("UPDATE users SET language = ?").run(language)
+    addDevice("ana", "phone")
+    await run()
+
+    expect(JSON.parse(send.mock.calls[0]?.[1] ?? "").body).toBe(body)
+  })
+
   it("sends one push per device of a due user", async () => {
     const { addDevice, createUser, run, send } = setup()
 
