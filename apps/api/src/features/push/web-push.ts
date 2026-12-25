@@ -1,7 +1,4 @@
-import type {
-  PushDevice,
-  PushSubscriptionRequest,
-} from "../../../../../contracts/push"
+import type { PushDevice, PushSubscriptionRequest } from "@contracts/push"
 
 /** Web Push keeps an undelivered reminder this long; a morning reminder hours late would only confuse. */
 const PUSH_TTL_SECONDS = 60 * 60

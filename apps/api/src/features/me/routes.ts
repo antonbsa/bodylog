@@ -1,11 +1,8 @@
 import { Hono } from "hono"
 
-import {
-  UpdateProfileRequest,
-  type SessionResponse,
-} from "../../../../../contracts/auth"
-import type { OkResponse } from "../../../../../contracts/http"
-import { UnauthorizedError } from "../../../../../infra/errors"
+import { UpdateProfileRequest, type SessionResponse } from "@contracts/auth"
+import type { OkResponse } from "@contracts/http"
+import { UnauthorizedError } from "@errors"
 import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
 import { clearSessionCookie } from "../auth/session"

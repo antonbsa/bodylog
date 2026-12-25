@@ -1,6 +1,6 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
-import { calculateDerivedValues } from "../../../../../domain/measurement"
-import type { TrendsResponse } from "../../../../../contracts/trends"
+import { calculateDerivedValues } from "@domain/measurement"
+import type { TrendsResponse } from "@contracts/trends"
 
 export type TrendsRepository = Pick<MeasurementRepository, "list">
 

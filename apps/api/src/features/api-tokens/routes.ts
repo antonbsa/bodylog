@@ -1,12 +1,12 @@
 import { Hono } from "hono"
 
-import { MAX_API_TOKENS_PER_USER } from "../../../../../domain/api-token"
+import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import {
   CreateApiTokenRequest,
   type ApiTokenListResponse,
   type CreateApiTokenResponse,
-} from "../../../../../contracts/api-tokens"
-import type { OkResponse } from "../../../../../contracts/http"
+} from "@contracts/api-tokens"
+import type { OkResponse } from "@contracts/http"
 import { createOpaqueSecret, hashSecret } from "../../http/credentials"
 import {
   createApiTokenLimitError,

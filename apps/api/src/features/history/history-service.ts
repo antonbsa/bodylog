@@ -1,9 +1,9 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
-import { calculateDerivedValues } from "../../../../../domain/measurement"
-import type { Measurement } from "../../../../../contracts/measurements"
-import type { HistoryWeeksPage } from "../../../../../contracts/history"
-import { getWeekRange } from "../../../../../domain/week-range"
-import { WeekSummary } from "../../../../../domain/week-summary"
+import { calculateDerivedValues } from "@domain/measurement"
+import type { Measurement } from "@contracts/measurements"
+import type { HistoryWeeksPage } from "@contracts/history"
+import { getWeekRange } from "@domain/week-range"
+import { WeekSummary } from "@domain/week-summary"
 
 export const HISTORY_PAGE_WEEKS = 8
 

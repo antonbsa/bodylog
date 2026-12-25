@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm"
 
-import type { WaterLog } from "../../../../../contracts/water"
+import type { WaterLog } from "@contracts/water"
 import { columnsWithout, createDb, type Db } from "../client"
 import { waterLogs } from "../schema"
 

@@ -4,8 +4,8 @@ import {
   jointMetricLabel,
   jointOfMetricKey,
   type JointMetricKey,
-} from "../../../../../domain/joints"
-import type { JointKey } from "../../../../../contracts/measurements"
+} from "@domain/joints"
+import type { JointKey } from "@contracts/measurements"
 
 export type JointCsvField = JointMetricKey
 

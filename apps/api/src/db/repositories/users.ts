@@ -4,13 +4,13 @@ import {
   DEFAULT_MEASUREMENT_FIELDS,
   isOptionalMeasurementField,
   normalizeMeasurementFields,
-} from "../../../../../domain/measurement-fields"
+} from "@domain/measurement-fields"
 import type {
   Language,
   LengthUnit,
   OptionalMeasurementField,
   WeightUnit,
-} from "../../../../../contracts/auth"
+} from "@contracts/auth"
 import { columnsWithout, createDb, type Db } from "../client"
 import { userIdentities, users } from "../schema"
 

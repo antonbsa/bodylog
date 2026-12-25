@@ -1,9 +1,9 @@
 import { Hono } from "hono"
 
-import { isDateOnly } from "../../../../../domain/date"
+import { isDateOnly } from "@domain/date"
 import { createValidationError } from "../../http/request-validation"
 import { userToday } from "../../http/user-settings"
-import type { HistoryWeeksPage } from "../../../../../contracts/history"
+import type { HistoryWeeksPage } from "@contracts/history"
 import type { AppEnv } from "../../types"
 import { getHistoryWeeks } from "./history-service"
 

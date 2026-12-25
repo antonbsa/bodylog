@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull, lte, max, or, sql } from "drizzle-orm"
 
-import type { Goal } from "../../../../../contracts/goals"
+import type { Goal } from "@contracts/goals"
 import { columnsWithout, createDb, type Db } from "../client"
 import { goals } from "../schema"
 

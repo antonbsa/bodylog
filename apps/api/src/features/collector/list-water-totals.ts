@@ -1,4 +1,4 @@
-import type { CollectorWaterResponse } from "../../../../../contracts/water"
+import type { CollectorWaterResponse } from "@contracts/water"
 import type { WaterLogRepository } from "../../db/repositories/water-logs"
 import { assertDateBounds, type DateBounds } from "./date-bounds"
 

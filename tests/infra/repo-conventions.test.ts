@@ -308,8 +308,15 @@ describe("eslint", () => {
   }, 30_000)
 
   // The web app reaches its own source and the shared root code only through aliases.
+  /** How many of `specifiers`, imported together at `filename`, the import rule rejects; one ESLint run, since each blocks the test worker for seconds. */
+  const rejectedImports = (filename: string, specifiers: string[]) =>
+    lintedRules(
+      filename,
+      specifiers.map((specifier) => `import "${specifier}"\n`).join(""),
+    ).filter((rule) => rule.endsWith("no-restricted-imports")).length
+
   it("rejects relative imports in web source", () => {
-    for (const specifier of [
+    const relative = [
       "./number-format",
       "../api/client",
       "../../../../domain/goal",
@@ -317,11 +324,11 @@ describe("eslint", () => {
       "..",
       "./",
       "../",
-    ]) {
-      expect(
-        lintedRules("apps/web/src/lib/sample.ts", `import "${specifier}"\n`),
-      ).toContain("@typescript-eslint/no-restricted-imports")
-    }
+    ]
+
+    expect(rejectedImports("apps/web/src/lib/sample.ts", relative)).toBe(
+      relative.length,
+    )
     expect(
       lintedRules("apps/web/src/routes/home/sample.tsx", 'import "../x"\n'),
     ).toContain("@typescript-eslint/no-restricted-imports")
@@ -332,6 +339,26 @@ describe("eslint", () => {
       ),
     ).not.toContain("@typescript-eslint/no-restricted-imports")
   }, 60_000)
+
+  // The db folder has its own rule options, which could drop the ban.
+  it.each([
+    "apps/api/src/features/goals/sample.ts",
+    "apps/api/src/db/repositories/sample.ts",
+  ])(
+    "makes %s import root shared code through the aliases",
+    (filename) => {
+      const relative = [
+        "../../../../../domain/goal",
+        "../../../../../contracts/goals",
+        "../../../../../infra/errors",
+      ]
+      const allowed = ["@domain/goal", "@contracts/goals", "@errors", "../x"]
+
+      expect(rejectedImports(filename, relative)).toBe(relative.length)
+      expect(rejectedImports(filename, allowed)).toBe(0)
+    },
+    30_000,
+  )
 })
 
 describe("CI Playwright image", () => {

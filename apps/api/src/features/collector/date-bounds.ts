@@ -1,4 +1,4 @@
-import { isDateOnly } from "../../../../../domain/date"
+import { isDateOnly } from "@domain/date"
 import { createValidationError } from "../../http/request-validation"
 
 /** A collector query's inclusive date range; null leaves a side open. */

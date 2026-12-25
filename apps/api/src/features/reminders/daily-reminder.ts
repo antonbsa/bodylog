@@ -1,4 +1,4 @@
-import { translate } from "../../../../../domain/messages"
+import { translate } from "@domain/messages"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   type ReminderCandidate,

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ne } from "drizzle-orm"
 
-import type { WaterContainer } from "../../../../../contracts/water"
+import type { WaterContainer } from "@contracts/water"
 import { columnsWithout, createDb, type Db } from "../client"
 import { waterContainers } from "../schema"
 
