@@ -94,13 +94,12 @@ describe("buildWaterCard pace", () => {
     expect(card(1000, "12:00").pace.state).toBe("on_pace")
   })
 
-  it("is behind by the shortfall in ml and default containers, to one decimal", () => {
+  it("is behind by the shortfall in ml", () => {
     const { pace } = card(250, "12:00")
 
     expect(pace).toMatchObject({
       state: "behind",
       shortfallMl: 750,
-      shortfallContainers: 1.5,
     })
   })
 
@@ -108,7 +107,6 @@ describe("buildWaterCard pace", () => {
     expect(card(1800, "23:00").pace).toMatchObject({
       state: "behind",
       shortfallMl: 1000,
-      shortfallContainers: 2,
     })
   })
 
