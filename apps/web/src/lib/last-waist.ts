@@ -1,7 +1,5 @@
 import { daysBetween } from "@domain/date"
-import type { TrendPoint } from "@contracts/trends"
 import type { OutboxEntry } from "@/lib/outbox"
-import { overlayTrendPoints } from "@/lib/outbox-overlay"
 
 export type LastWaist = { ageInDays: number; waistCm: number }
 
@@ -12,28 +10,36 @@ export function isWaistDue(last: LastWaist | null): boolean {
 
 /** The latest waist recorded before `date`, queued changes included, and its age in days on that date; null with none. */
 export function lastWaistBefore(
-  points: TrendPoint[],
+  records: readonly { date: string; waistCm: number | null }[],
   entries: readonly OutboxEntry[],
   date: string,
 ): LastWaist | null {
-  // The overlay keeps the point of a queued delete, which Entry already shows as gone.
-  const deletedDates = entries
-    .filter((entry) => entry.op === "delete" && entry.status === "pending")
-    .map((entry) => entry.date)
-  let last: LastWaist | null = null
+  const waists = new Map(records.map((item) => [item.date, item.waistCm]))
 
-  for (const point of overlayTrendPoints(points, entries, null)) {
-    if (
-      point.waistCm !== null &&
-      point.date < date &&
-      !deletedDates.includes(point.date)
-    ) {
-      last = {
-        ageInDays: daysBetween(point.date, date),
-        waistCm: point.waistCm,
-      }
+  for (const entry of entries) {
+    if (entry.op === "put") {
+      waists.set(entry.date, entry.input?.waistCm ?? null)
+    } else if (entry.status === "pending") {
+      waists.delete(entry.date)
     }
   }
 
-  return last
+  let last: { date: string; waistCm: number } | null = null
+
+  for (const [recordDate, waistCm] of waists) {
+    if (
+      waistCm !== null &&
+      recordDate < date &&
+      (last === null || recordDate > last.date)
+    ) {
+      last = { date: recordDate, waistCm }
+    }
+  }
+
+  return (
+    last && {
+      ageInDays: daysBetween(last.date, date),
+      waistCm: last.waistCm,
+    }
+  )
 }

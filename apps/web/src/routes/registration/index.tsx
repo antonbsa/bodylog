@@ -155,9 +155,11 @@ export function RegistrationScreen() {
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = visibleErrors(draft, units)
   const previous = data?.previous ?? null
-  const lastWaist = useLastWaist(date)
+  const tracksWaist = enabledFields.includes("waistCm")
+  const lastWaist = useLastWaist(date, tracksWaist && writeSnapshot === null)
   const waistDue =
-    enabledFields.includes("waistCm") &&
+    tracksWaist &&
+    data !== null &&
     form.digits.waistCm === "" &&
     isWaistDue(lastWaist)
   const showDerived = isEditing
@@ -234,7 +236,7 @@ export function RegistrationScreen() {
   function waistProps() {
     const props = fieldProps("waistCm")
 
-    if (!enabledFields.includes("waistCm")) {
+    if (!tracksWaist) {
       return props
     }
 

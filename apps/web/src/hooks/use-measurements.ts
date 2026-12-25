@@ -268,22 +268,22 @@ export function useTrends() {
   return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends, select })
 }
 
-/** The latest waist before `date`; null with none, or while the history isn't on the device. */
-export function useLastWaist(date: string): LastWaist | null {
+/** The latest waist before `date`, null with none; pass `enabled` false during a write, which would otherwise wait for the whole history to reload. */
+export function useLastWaist(date: string, enabled: boolean): LastWaist | null {
   const entries = useOutboxEntries()
-  const select = useCallback(
-    (response: TrendsResponse) =>
-      lastWaistBefore(response.points, entries, date),
-    [date, entries],
-  )
   // Trends' query holds the whole history and is stored on the device, so every date works offline.
-  const { data } = useQuery({
+  const history = useQuery({
+    enabled,
     queryFn: getTrends,
     queryKey: queryKeys.trends,
-    select,
   })
+  const previous = useQuery({ ...previousQuery(date), enabled })
+  const records = history.data?.points ?? previous.data
 
-  return data ?? null
+  return useMemo(
+    () => lastWaistBefore(records ?? [], entries, date),
+    [date, entries, records],
+  )
 }
 
 /** Saves the record of a date, or queues it when offline; resolves once Home's data is fresh. */

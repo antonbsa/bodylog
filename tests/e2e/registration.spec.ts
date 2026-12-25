@@ -768,6 +768,72 @@ test("an account that hides waist sees neither the age nor the highlight, even o
   expect(await waistLook(page)).toEqual(NOT_DUE)
 })
 
+test("a day whose record is still loading or failed to load is not highlighted", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  const lookup = { failed: false }
+  await page.route("**/api/measurements/by-date/2026-06-10", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    lookup.failed = true
+    await json(route, { message: "Falha." }, 500)
+  })
+  await page.goto("/entry?date=2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "9 days ago: 84.0",
+  )
+  expect(lookup.failed).toBe(false)
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible()
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+})
+
+test("without the history on the device, the hint uses the previous record and offline saves", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    records: [{ ...previousMeasurement, date: "2026-06-05" }],
+  })
+  await page.route("**/api/trends", (route) =>
+    route.abort("internetdisconnected"),
+  )
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-08")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "3 days ago: 81.0",
+  )
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await field(page, "Waist").pressSequentially("830")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "2 days ago: 83.0",
+  )
+})
+
+test("saving does not wait for the measurement history to reload", async ({
+  page,
+}) => {
+  const state = await mockApi(page, { records: [waistRecord] })
+  await page.route("**/api/trends", (route) =>
+    // Never answered after the save.
+    state.puts.length > 0 ? undefined : route.fallback(),
+  )
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "9 days ago: 84.0",
+  )
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+
+  await expect(page).toHaveURL("/")
+})
+
 for (const [language, waistLabel, hint] of [
   ["en", "Waist", "13 days ago: 104.0"],
   ["pt-BR", "Cintura", "há 13 dias: 104,0"],
