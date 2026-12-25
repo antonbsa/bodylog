@@ -212,6 +212,5 @@ Current scope is what this page describes; a weekly goal progress summary throug
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.
 - [#228](https://github.com/antonbsa/weekilo/issues/228): month-over-month comparison.
 - [#229](https://github.com/antonbsa/weekilo/issues/229): a cue when a weekly average rests on few measurements.
-- [#230](https://github.com/antonbsa/weekilo/issues/230): the time of day of a measurement.
 
 Open issues and milestones are in the [issue tracker](https://github.com/antonbsa/weekilo/issues).
