@@ -1,4 +1,5 @@
 import { resolveLanguage, LANGUAGES } from "../../domain/language"
+import { DAILY_REMINDER_FALLBACK_BODY } from "../../domain/reminder"
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
@@ -40,6 +41,17 @@ describe("translate", () => {
     expect(translate("pt-BR", "settings.title")).toBe("Ajustes")
     expect(translate("es", "settings.title")).toBe("Ajustes")
   })
+})
+
+describe("service worker fallback", () => {
+  it.each(LANGUAGES)(
+    "matches the daily reminder's message in %s",
+    (language) => {
+      expect(DAILY_REMINDER_FALLBACK_BODY[language]).toBe(
+        translate(language, "notification.daily.body"),
+      )
+    },
+  )
 })
 
 describe("Spanish catalog", () => {

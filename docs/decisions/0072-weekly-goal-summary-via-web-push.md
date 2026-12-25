@@ -23,7 +23,7 @@ Home names a goal's status in one or two words, some of them unfavorable ("Behin
 - **Only with something to say.** It needs an active goal and at least one record in the week; otherwise nothing is sent.
 - **Home's rules.** Status and distance come from the same `domain/` functions as Home, and on a Sunday the 7 days ending today are the week, so the notification and Home agree.
 - **Encouraging text, in this notification only.** This is the exception to ADR 0054's ban on motivational copy. A favorable status is named and celebrated. An unfavorable one is never named: the text gives the distance left, when there is one, and an encouragement for the new week. It stays truthful: the week's average and its variation are always stated, and an unfavorable week is never described as on pace. The bans on health advice and on suggesting targets remain, and Home and the rest of the app keep their factual tone.
-- **In the account's language and units.** The text lives in the Worker, like the water reminder's.
+- **In the account's language and units.** The Worker writes the text from the same catalogs as the app's ([ADR 0056](0056-english-base-language-with-pt-br-and-es-translations.md)), like the other notifications', and sends it ready to show.
 - **On the device.** It has its own tag, sets no icon badge, and tapping it opens Home. Preview sends nothing.
 
 ## Consequences

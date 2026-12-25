@@ -1,8 +1,8 @@
 import type { UpdateProfileRequest } from "../../../../../contracts/auth"
+import { translate } from "../../../../../domain/messages"
 import { DEFAULT_REMINDER_TIME } from "../../../../../domain/reminder"
 import {
   DEFAULT_WATER_CONTAINER_ML,
-  DEFAULT_WATER_CONTAINER_NAMES,
   DEFAULT_WATER_STOP_TIME,
   isValidWaterWindow,
   suggestedWaterTargetMl,
@@ -50,7 +50,10 @@ export async function updateProfile(
     await waterContainers.insert({
       capacityMl: DEFAULT_WATER_CONTAINER_ML,
       isDefault: true,
-      name: DEFAULT_WATER_CONTAINER_NAMES[update.language ?? user.language],
+      name: translate(
+        update.language ?? user.language,
+        "water.defaultContainerName",
+      ),
     })
   }
 

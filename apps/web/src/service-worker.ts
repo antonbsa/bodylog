@@ -7,7 +7,7 @@ import {
 import { NavigationRoute, registerRoute } from "workbox-routing"
 
 import { resolveLanguage } from "@domain/language"
-import { DAILY_REMINDER_BODY } from "@domain/reminder"
+import { DAILY_REMINDER_FALLBACK_BODY } from "@domain/reminder"
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { revision: string | null; url: string }>
@@ -49,7 +49,9 @@ self.addEventListener("push", (event) => {
   const body =
     typeof data?.body === "string"
       ? data.body
-      : DAILY_REMINDER_BODY[resolveLanguage(null, self.navigator?.language)]
+      : DAILY_REMINDER_FALLBACK_BODY[
+          resolveLanguage(null, self.navigator?.language)
+        ]
 
   const homeTag =
     data?.type === "water"
