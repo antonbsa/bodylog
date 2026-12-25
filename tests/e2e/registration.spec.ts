@@ -152,6 +152,13 @@ async function mockApi(
       status: 200,
     }),
   )
+  await page.route("**/api/trends", (route) =>
+    json(route, {
+      points: records
+        .map((record) => ({ ...record, bmi: null }))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    }),
+  )
   await page.route("**/api/measurements?*", async (route) => {
     const url = new URL(route.request().url())
 
@@ -562,7 +569,9 @@ test("loads a past date for editing with calculated values and previous hints", 
   await expect(calculated).toContainText("28.8kg")
 
   await expect(page.getByText("previous: 72.6")).toBeVisible()
-  await expect(page.getByText("previous: 81.0")).toBeVisible()
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "1 day ago: 81.0",
+  )
   await expect(page.getByText("previous: 3")).toBeVisible()
   expect(
     state.listQueries.some((query) => query.includes("to=2026-06-09")),
@@ -574,6 +583,68 @@ test("loads a past date for editing with calculated values and previous hints", 
   await expect(field(page, "Weight")).toHaveValue("7.5")
   await expect(calculated).not.toContainText("22.2")
   await expect(calculated).toContainText("—")
+})
+
+const waistRecord = createMeasurement({ date: "2026-06-01", waistCm: 84 })
+
+test("the waist hint reaches past the previous record and counts its age to the open date", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    records: [
+      waistRecord,
+      createMeasurement({ date: "2026-06-06", weightKg: 72.6 }),
+    ],
+  })
+  await openEntry(page, "2026-06-07")
+
+  const waist = field(page, "Waist")
+
+  await expect(waist).toHaveAccessibleDescription("6 days ago: 84.0")
+  await expect(page.getByText("previous: 72.6")).toBeVisible()
+
+  await page.getByRole("button", { name: "Next day" }).click()
+  await expect(waist).toHaveAccessibleDescription("7 days ago: 84.0")
+
+  await openEntry(page, "2026-06-01")
+  await expect(field(page, "Weight")).toHaveValue("72.9")
+  await expect(waist).toHaveAccessibleDescription("")
+})
+
+test("the waist hint follows the account's language and length unit", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  await page.route("**/api/auth/session", (route) =>
+    json(route, { user: { ...signedInSession.user, lengthUnit: "in" } }),
+  )
+  await openEntry(page, "2026-06-10")
+
+  await expect(field(page, "Cintura")).toHaveAccessibleDescription(
+    "há 9 dias: 33,1",
+  )
+})
+
+test("a waist saved offline becomes the hint of the next days", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-08")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "7 days ago: 84.0",
+  )
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await field(page, "Waist").pressSequentially("830")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "2 days ago: 83.0",
+  )
 })
 
 test("editing without a height shows BMI as a dash and the other calculated values", async ({

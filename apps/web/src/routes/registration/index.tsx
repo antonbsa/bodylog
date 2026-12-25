@@ -10,6 +10,7 @@ import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import {
   useDeleteMeasurement,
+  useLastWaist,
   useRegistrationData,
   useSaveMeasurement,
   type RegistrationData,
@@ -153,6 +154,7 @@ export function RegistrationScreen() {
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = visibleErrors(draft, units)
   const previous = data?.previous ?? null
+  const lastWaist = useLastWaist(date)
   const showDerived = isEditing
   const derived = derivedFromDraft(draft, data?.heightCm ?? null, units)
 
@@ -220,6 +222,28 @@ export function RegistrationScreen() {
       metric: key,
       onBlur: () => setDraft((current) => blurField(current, key)),
       onDigitsChange: (digits: string) => updateDigits(key, digits),
+    }
+  }
+
+  /** Waist is measured about once a week, so its hint reaches past the previous record; an account that hid it keeps the plain hint. */
+  function waistProps() {
+    const props = fieldProps("waistCm")
+
+    if (!enabledFields.includes("waistCm")) {
+      return props
+    }
+
+    return {
+      ...props,
+      hint: lastWaist
+        ? t("entry.lastWaist", {
+            count: lastWaist.ageInDays,
+            value: numericField("waistCm", units).format(
+              lastWaist.waistCm,
+              language,
+            ),
+          })
+        : "",
     }
   }
 
@@ -424,7 +448,7 @@ export function RegistrationScreen() {
               <>
                 <SectionTitle>{t("entry.section.measures")}</SectionTitle>
                 <Card>
-                  <NumberField {...fieldProps("waistCm")} />
+                  <NumberField {...waistProps()} />
                 </Card>
               </>
             ) : null}

@@ -31,6 +31,7 @@ import {
   deleteMeasurementOfDate,
   saveMeasurementOfDate,
 } from "@/api/measurement-writes"
+import { lastWaistBefore, type LastWaist } from "@/lib/last-waist"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { getTrends } from "@/api/trends"
 import {
@@ -265,6 +266,24 @@ export function useTrends() {
   )
 
   return useQuery({ queryFn: getTrends, queryKey: queryKeys.trends, select })
+}
+
+/** The latest waist before `date`; null with none, or while the history isn't on the device. */
+export function useLastWaist(date: string): LastWaist | null {
+  const entries = useOutboxEntries()
+  const select = useCallback(
+    (response: TrendsResponse) =>
+      lastWaistBefore(response.points, entries, date),
+    [date, entries],
+  )
+  // Trends' query holds the whole history and is stored on the device, so every date works offline.
+  const { data } = useQuery({
+    queryFn: getTrends,
+    queryKey: queryKeys.trends,
+    select,
+  })
+
+  return data ?? null
 }
 
 /** Saves the record of a date, or queues it when offline; resolves once Home's data is fresh. */

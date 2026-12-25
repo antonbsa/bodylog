@@ -420,6 +420,8 @@
   "entry.derived.label": "Calculated values, read-only",
   "entry.derived.bmi": "BMI",
   "entry.previous": "previous: {value}",
+  "entry.lastWaist_one": "{count} day ago: {value}",
+  "entry.lastWaist_other": "{count} days ago: {value}",
   "entry.caption.sleep": "last night",
   "entry.caption.disposition": "right now, on waking",
   "entry.caption.energy": "yesterday, through the day",
