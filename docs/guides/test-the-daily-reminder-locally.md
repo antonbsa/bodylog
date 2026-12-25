@@ -38,7 +38,7 @@ The job looks for water checks only on minutes 00, 15, 30 and 45, so the call si
 
 ### Check
 
-A notification states the shortfall ("500 ml" and "1 container"), with no badge on the icon. Tapping it opens Home.
+A notification states the shortfall ("about 500 ml" and "≈ 1 ×" with the container's name), with no badge on the icon. Tapping it opens Home.
 
 ## Weekly Summary
 

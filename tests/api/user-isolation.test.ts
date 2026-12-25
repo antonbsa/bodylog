@@ -352,9 +352,9 @@ describe("per-user data", () => {
     for (const userId of ["ana", "bia"]) {
       sqlite
         .prepare(
-          "INSERT INTO water_containers (id, user_id, name, capacity_ml, is_default, created_at, updated_at) VALUES (?, ?, 'Bottle', 500, 1, 't', 't')",
+          "INSERT INTO water_containers (id, user_id, name, capacity_ml, is_default, created_at, updated_at) VALUES (?, ?, ?, 500, 1, 't', 't')",
         )
-        .run(`${userId}-bottle`, userId)
+        .run(`${userId}-bottle`, userId, `${userId} bottle`)
       sqlite
         .prepare(
           "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, water_reminder) VALUES (?, ?, ?, 'p', 'a', 't', 1)",
@@ -374,6 +374,9 @@ describe("per-user data", () => {
     expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
       "https://fcm.googleapis.com/bia",
     ])
+    expect(JSON.parse(send.mock.calls[0]?.[1] ?? "").body).toContain(
+      "× bia bottle)",
+    )
   })
 
   it("summarizes each account's own week and goal", async () => {
