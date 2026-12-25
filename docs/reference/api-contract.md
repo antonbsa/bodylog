@@ -222,7 +222,7 @@ Updates the signed-in user's height, time zone, reminder time, enabled measureme
 - At least one of the ten fields; an absent field keeps its stored value.
 - `heightCm` is a whole number from 50 to 250, or `null` to clear it.
 - `timeZone` is an IANA zone name that Intl resolves, stored as sent so the app's next comparison with the device's spelling matches. UTC offsets such as `+03:00` are refused.
-- `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the daily reminder on; it also starts the Water window.
+- `reminderTime` is a 24-hour `HH:MM` (`07:00`), or `null` to clear it. It belongs to the account and applies to every device that has the daily reminder on; it also starts the Water window and is when the weekly summary arrives.
 - `measurementFields` replaces the whole list. Every item must be an `OptionalMeasurementField` key; `weightKg`, an unknown key, a non-string item, a non-array or `null` is refused. Duplicates collapse and the list is stored in canonical order. An empty list is valid and hides every optional field.
 - `language` is `en`, `pt-BR` or `es`; it is the language the account's screens are shown in, shared by every device ([ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)). Any other value, including `null`, is refused.
 - `weightUnit` is `kg` or `lb` and `lengthUnit` is `cm` or `in`; they change independently of each other and of the language. Any other value, including `null`, is refused. `heightCm` is still sent in cm, since the unit only changes how the app shows and collects it ([ADR 0057](../decisions/0057-per-account-weight-and-length-units.md)).
@@ -269,11 +269,11 @@ Returns the goals whose validity overlaps the range, oldest start first. The MCP
 
 ## Push
 
-Routes behind the Web Push reminders ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)). They touch only the caller's rows.
+Routes behind the Web Push notifications ([ADR 0050](../decisions/0050-daily-logging-reminder-via-web-push.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md), [ADR 0072](../decisions/0072-weekly-goal-summary-via-web-push.md)). They touch only the caller's rows.
 
 - `GET /api/push/vapid-public-key` returns the key the browser passes to `pushManager.subscribe` as `applicationServerKey`.
-- `POST /api/push-subscriptions` stores this device's subscription so its reminders reach it, in the shape of `PushSubscription.toJSON()`; extra fields such as `expirationTime` are ignored. The optional booleans `dailyReminder` and `waterReminder` turn a reminder on or off for the device; an absent one keeps the stored value, and a new device that names neither gets the daily reminder. It answers with both flags, and a device left with both off is no longer stored. An endpoint is one device: posting it again refreshes its keys, and an endpoint stored under another account moves to the caller. `endpoint` is an https URL, and `keys.p256dh` and `keys.auth` are non-empty strings; an invalid body stores nothing and answers 400 "Inscrição de notificações inválida." (action "Ative o lembrete de novo e tente outra vez.").
-- `DELETE /api/push-subscriptions` removes this device's subscription, which turns both reminders off. An endpoint the caller doesn't hold changes nothing and still answers 200, so signing out never fails on a stale row. A missing or non-https `endpoint` answers the same 400 as `POST`.
+- `POST /api/push-subscriptions` stores this device's subscription so its notifications reach it, in the shape of `PushSubscription.toJSON()`; extra fields such as `expirationTime` are ignored. The optional booleans `dailyReminder`, `waterReminder` and `weeklySummary` turn a notification on or off for the device; an absent one keeps the stored value, and a new device that names none gets the daily reminder. It answers with the three flags, and a device left with all of them off is no longer stored. An endpoint is one device: posting it again refreshes its keys, and an endpoint stored under another account moves to the caller. `endpoint` is an https URL, and `keys.p256dh` and `keys.auth` are non-empty strings; an invalid body stores nothing and answers 400 "Inscrição de notificações inválida." (action "Ative o lembrete de novo e tente outra vez.").
+- `DELETE /api/push-subscriptions` removes this device's subscription, which turns all its notifications off. An endpoint the caller doesn't hold changes nothing and still answers 200, so signing out never fails on a stale row. A missing or non-https `endpoint` answers the same 400 as `POST`.
 
 ## Water
 

@@ -8,7 +8,7 @@ At each water check of an account, tell the devices that turned the water remind
 
 ## How It Works
 
-It runs on the same minutely cron, subscriptions and Web Push sender as the [daily reminder](daily-reminder.md), as a separate job, so a failure in one never stops the other. A push subscription carries one flag per reminder type: a device has a row while either is on, and each job reads only its own flag.
+It runs on the same minutely cron, subscriptions and Web Push sender as the [daily reminder](daily-reminder.md), as a separate job, so a failure in one never stops the other. A push subscription carries one flag per notification type: a device has a row while any is on, and each job reads only its own flag.
 
 The job skips every minute but one in 15, which keeps its D1 reads low. On that minute it reads in one query the accounts with Water on and a device with the water reminder on, and for each:
 
@@ -25,7 +25,7 @@ The job skips every minute but one in 15, which keeps its D1 reads low. On that 
 
 ## Failure Modes
 
-Push failures behave as for the [daily reminder](daily-reminder.md#failure-modes): a subscription reported gone is deleted, which turns off both reminders for that device, and any other failure is logged under the `water-reminder` job and not retried. A run the job misses loses the checks of its 15 minutes, and so does a window that ends before the run that would find the check.
+Push failures behave as for the [daily reminder](daily-reminder.md#failure-modes): a subscription reported gone is deleted, which turns off every notification for that device, and any other failure is logged under the `water-reminder` job and not retried. A run the job misses loses the checks of its 15 minutes, and so does a window that ends before the run that would find the check.
 
 ## Known Limits
 

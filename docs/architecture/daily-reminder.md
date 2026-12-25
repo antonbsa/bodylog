@@ -4,7 +4,7 @@ How a phone gets the notification asking to log today. Part of the [architecture
 
 ## Responsibility
 
-At each account's chosen time, send one notification to every device that turned the reminder on, unless that account already logged its local date. The only other notification the app sends is the [water reminder](water-reminder.md) ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)).
+At each account's chosen time, send one notification to every device that turned the reminder on, unless that account already logged its local date. The app sends two other notifications: the [water reminder](water-reminder.md) ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)) and the [weekly summary](weekly-summary.md) ([ADR 0072](../decisions/0072-weekly-goal-summary-via-web-push.md)).
 
 ## How It Works
 
@@ -50,7 +50,7 @@ sequenceDiagram
 
 ## Known Limits
 
-- No weekly summary ([#127](https://github.com/antonbsa/weekilo/issues/127)), weekday choice or snooze.
+- No weekday choice or snooze.
 - The job sends one push at a time, so many accounts due in the same minute are the first thing to strain it; see Scaling Limits in the [overview](overview.md#scaling-limits).
 - A real push can be checked only on a device with the installed app, in production.
 - iOS delivers push only to the installed app.

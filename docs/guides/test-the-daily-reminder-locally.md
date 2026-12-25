@@ -1,6 +1,6 @@
 # Test The Reminders Locally
 
-Use this page to make the daily and water reminder notifications fire on your machine. The cron trigger exists only in production, but `wrangler dev` exposes the `scheduled()` handler over HTTP. For how they work see [Daily reminder](../architecture/daily-reminder.md) and [Water reminder](../architecture/water-reminder.md).
+Use this page to make the daily and water reminders and the weekly summary fire on your machine. The cron trigger exists only in production, but `wrangler dev` exposes the `scheduled()` handler over HTTP. For how they work see [Daily reminder](../architecture/daily-reminder.md), [Water reminder](../architecture/water-reminder.md) and [Weekly summary](../architecture/weekly-summary.md).
 
 ## Prerequisites
 
@@ -39,6 +39,22 @@ The job looks for water checks only on minutes 00, 15, 30 and 45, so the call si
 ### Check
 
 A notification states the shortfall ("500 ml" and "1 container"), with no badge on the icon. Tapping it opens Home.
+
+## Weekly Summary
+
+The job acts only on Mondays, so the call simulates the latest one.
+
+1. With the app running and signed in, set a goal that started before last week in Settings > Goal, and make sure last week (Monday to Sunday) has a measurement.
+2. In Settings > Reminders, turn on the weekly summary (**Resumo semanal da meta** in pt-BR), grant the permission, and set "Weigh-in time" to 07:00.
+3. Fire the job as if it were 07:00 on this week's Monday:
+
+   ```sh
+   curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=$(node -p 'const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(7, 0, 0, 0)')"
+   ```
+
+### Check
+
+A notification titled with last week's dates states the average weight and a line on the goal, with no badge on the icon. Tapping it opens Home.
 
 ## When It Fails
 
