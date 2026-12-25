@@ -1,5 +1,5 @@
 import type { Language } from "@contracts/auth"
-import type { MessageKey, Translate } from "@/lib/language"
+import type { MessageKey, Translate } from "@domain/messages"
 import {
   jointCatalogEntry,
   METRIC_CATALOG,

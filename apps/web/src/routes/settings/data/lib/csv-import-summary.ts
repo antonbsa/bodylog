@@ -1,4 +1,4 @@
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import type {
   CsvImportPreview,
   CsvImportResult,

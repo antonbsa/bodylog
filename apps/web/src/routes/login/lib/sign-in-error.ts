@@ -1,4 +1,4 @@
-import type { MessageKey } from "@/lib/language"
+import type { MessageKey } from "@domain/messages"
 
 const SIGN_IN_ERROR_KEYS = new Map<string, MessageKey>([
   ["declined", "login.error.declined"],

@@ -1,4 +1,3 @@
-import type { Language } from "./language"
 import { isReminderTime } from "./reminder"
 
 export const WATER_CONTAINER_MIN_ML = 10
@@ -21,13 +20,6 @@ const WATER_ML_PER_KG = 35
 const CHECK_GAP_MINUTES = 120
 /** How often the job looks for due water checks: often enough for a reminder, and a fraction of the reads of a minutely one. */
 export const WATER_CHECK_INTERVAL_MINUTES = 15
-
-/** The name of the container created when Water is first turned on, in the account's language. */
-export const DEFAULT_WATER_CONTAINER_NAMES: Record<Language, string> = {
-  en: "Bottle",
-  "pt-BR": "Garrafa",
-  es: "Botella",
-}
 
 /** The target Settings suggests: a common rule of thumb (35 ml/kg), rounded to 100 ml; 2,500 ml with no weight. */
 export function suggestedWaterTargetMl(weightKg: number | null): number {

@@ -19,7 +19,7 @@ import {
   type CatalogEntry,
   type CatalogMetricKey,
 } from "@/lib/metric-catalog"
-import { translatorFor, type MessageKey } from "@/lib/language"
+import { translatorFor, type MessageKey } from "@domain/messages"
 import { formatOneDecimal } from "@/lib/number-format"
 import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 

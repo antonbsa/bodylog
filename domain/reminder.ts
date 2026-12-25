@@ -1,7 +1,7 @@
 import type { Language } from "./language"
 
-/** The daily reminder's text, shared by the API that sends it and the service worker that falls back to it. */
-export const DAILY_REMINDER_BODY: Record<Language, string> = {
+/** Copy of `notification.daily.body` for the service worker's fallback: importing the catalogs would bundle all of them into it. */
+export const DAILY_REMINDER_FALLBACK_BODY: Record<Language, string> = {
   en: "Time to log today's measurement!",
   "pt-BR": "Hora de registrar sua medição de hoje!",
   es: "¡Es hora de registrar tu medición de hoy!",

@@ -7,7 +7,7 @@ import {
   type FeetInches,
   type LengthUnit,
 } from "@domain/units"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import type { NumericFieldInput } from "@/lib/numeric-field"
 import { formatDisplayNumber } from "@/lib/number-format"
 

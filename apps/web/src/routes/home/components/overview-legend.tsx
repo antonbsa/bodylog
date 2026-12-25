@@ -14,7 +14,7 @@ import {
 import { useLanguage } from "@/hooks/use-language"
 import type { GoalStatusKind } from "@contracts/goals"
 import { getStatusTone } from "@/lib/goal-tone"
-import type { MessageKey } from "@/lib/language"
+import type { MessageKey } from "@domain/messages"
 import { layoutPins } from "@/routes/home/lib/legend-pins"
 import {
   OVERVIEW_SLACK_KINDS,

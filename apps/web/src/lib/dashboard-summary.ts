@@ -13,7 +13,11 @@ import type {
   WeeklyDashboard,
   WeekSummary,
 } from "@contracts/dashboard"
-import { translatorFor, type MessageKey, type Translate } from "@/lib/language"
+import {
+  translatorFor,
+  type MessageKey,
+  type Translate,
+} from "@domain/messages"
 import {
   jointCatalogEntry,
   METRIC_CATALOG,

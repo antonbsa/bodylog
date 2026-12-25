@@ -11,7 +11,7 @@ import {
   maintainBandHint,
 } from "../../apps/web/src/lib/goal-preview"
 import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
-import { translate, type Translate } from "../../apps/web/src/lib/language"
+import { translate, type Translate } from "../../domain/messages"
 import { resolveErrorText } from "../../apps/web/src/lib/error-text"
 import type { Units } from "../../apps/web/src/lib/units"
 import {
