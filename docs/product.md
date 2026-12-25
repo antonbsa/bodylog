@@ -160,7 +160,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Interface
 
 - Interface text is English with pt-BR and es translations, chosen per account. It follows the system's light or dark theme unless the user picks one ([ADR 0034](decisions/0034-support-light-dark-and-system-themes.md)).
-- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Water logs and Undo work offline too, and the water card counts pending logs in its total and pace ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)). Profile settings, including the Water switch, target and stop time, can be changed offline and sync later; turning Water on for the first time, container edits, the reminder switches, API tokens, CSV import and export, goal editing and sign-in need a connection.
+- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Water logs and Undo work offline too, and the water card counts pending logs in its total and pace ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)). Profile settings, including the Water switch, target and stop time, can be changed offline and sync later; turning Water on for the first time, container edits, the reminder switches, API tokens, CSV import and export, goal editing, sign-in and account deletion need a connection.
 - Every screen has loading, empty and error states, and the interface avoids gamified fitness visuals and generic motivational copy.
 
 ## Non-Goals
@@ -198,7 +198,7 @@ None recorded: the owner is the only user, so there are no usage figures to repo
 
 ### Data And Privacy
 
-The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account is done by email today, with self-service tracked in [#225](https://github.com/antonbsa/weekilo/issues/225). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
+The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements, height, goals and water intake the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account under Settings removes it and all its data at once, with no copy kept beyond the backups ([ADR 0071](decisions/0071-delete-accounts-for-real.md)). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
 
 ### End Of Life
 
@@ -208,7 +208,6 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 Current scope is what this page describes; a weekly goal progress summary through Web Push is [#127](https://github.com/antonbsa/weekilo/issues/127). Ideas under consideration:
 
-- [#225](https://github.com/antonbsa/weekilo/issues/225): delete your own account.
 - [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.
 - [#228](https://github.com/antonbsa/weekilo/issues/228): month-over-month comparison.

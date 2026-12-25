@@ -8,6 +8,7 @@ import { HomeScreen } from "@/routes/home"
 import { MeasurementFieldsScreen } from "@/routes/settings/fields"
 import { AiAgentsScreen } from "@/routes/settings/ai-agents"
 import { DataScreen } from "@/routes/settings/data"
+import { DeleteAccountScreen } from "@/routes/settings/delete-account"
 import { PreferencesScreen } from "@/routes/settings/preferences"
 import { RemindersScreen } from "@/routes/settings/reminders"
 import { WaterSettingsScreen } from "@/routes/settings/water"
@@ -33,6 +34,10 @@ export function App() {
           <Route path="settings/data" element={<DataScreen />} />
           <Route path="settings/ai-agents" element={<AiAgentsScreen />} />
           <Route path="settings/fields" element={<MeasurementFieldsScreen />} />
+          <Route
+            path="settings/delete-account"
+            element={<DeleteAccountScreen />}
+          />
           <Route
             path="settings/water/containers"
             element={<WaterContainersScreen />}

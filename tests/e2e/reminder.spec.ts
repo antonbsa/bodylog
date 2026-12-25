@@ -561,6 +561,36 @@ test("signing out still works when deleting the subscription fails", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
 
+test("deleting the account drops this device's subscription, and a failed deletion keeps it", async ({
+  page,
+}) => {
+  await stubPush(page, { existingSubscription: true, permission: "granted" })
+
+  const calls = await mockApi(page, "07:00")
+  let status = 503
+
+  await page.route("**/api/me", (route) => json(route, { ok: true }, status))
+  await page.goto("/settings/delete-account")
+
+  const confirmDeletion = async () => {
+    await page.getByRole("button", { name: "Excluir conta" }).click()
+    await page
+      .getByRole("alertdialog", { name: "Excluir sua conta?" })
+      .getByRole("button", { name: "Excluir conta" })
+      .click()
+  }
+
+  await confirmDeletion()
+  await expect(page.getByRole("alert")).toBeVisible()
+  expect(calls.deletes).toEqual([])
+
+  status = 200
+  await confirmDeletion()
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+  expect(calls.deletes).toEqual([{ endpoint: ENDPOINT }])
+  expect(await cachedReminder(page)).toBe("false")
+})
+
 test("cancelling the time dialog keeps the stored time and saves nothing", async ({
   page,
 }) => {

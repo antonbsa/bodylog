@@ -662,6 +662,110 @@ test("logout asks for confirmation and returns to the login screen", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
 
+async function openDeleteAccountDialog(page: Page) {
+  await page.goto("/settings")
+  await page.getByRole("link", { name: "Excluir conta" }).click()
+  await expect(
+    page.getByRole("heading", { name: "Excluir conta" }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: /^Exportar CSV/ }),
+  ).toContainText("exporte-as em CSV antes")
+  await page.getByRole("button", { name: "Excluir conta" }).click()
+
+  return page.getByRole("alertdialog", { name: "Excluir sua conta?" })
+}
+
+test("deleting the account asks for confirmation, then returns to the login screen", async ({
+  page,
+}) => {
+  const methods: string[] = []
+
+  await mockApi(page)
+  await page.route("**/api/me", (route) => {
+    methods.push(route.request().method())
+
+    return json(route, { ok: true })
+  })
+
+  const dialog = await openDeleteAccountDialog(page)
+
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(methods).not.toContain("DELETE")
+
+  await page.getByRole("button", { name: "Excluir conta" }).click()
+  await dialog.getByRole("button", { name: "Excluir conta" }).click()
+
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+  await expect(toast(page)).toHaveText("Conta excluída")
+  await expect(page).toHaveURL("/")
+  expect(methods.filter((method) => method === "DELETE")).toHaveLength(1)
+})
+
+test("a failed account deletion keeps the user signed in and says why", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/me", (route) =>
+    json(route, { message: "Unavailable" }, 503),
+  )
+
+  const dialog = await openDeleteAccountDialog(page)
+
+  await dialog.getByRole("button", { name: "Excluir conta" }).click()
+
+  await expect(failure(page)).toContainText("Não foi possível excluir a conta.")
+  await expect(dialog).toHaveCount(0)
+  await expect(
+    page.getByRole("heading", { name: "Excluir conta" }),
+  ).toBeVisible()
+})
+
+test("the delete account screen exports the CSV in place and holds the deletion until it finishes", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/export/csv", async (route) => {
+    await gate
+    await route.fulfill({ body: CSV_HEADER, contentType: "text/csv" })
+  })
+  await page.goto("/settings/delete-account")
+
+  const deleteButton = page.getByRole("button", { name: "Excluir conta" })
+  const downloadPromise = page.waitForEvent("download")
+
+  await expect(deleteButton).toBeEnabled()
+  await page.getByRole("button", { name: /^Exportar CSV/ }).click()
+  await expect(page.getByRole("button", { name: /^Exportando/ })).toBeDisabled()
+  await expect(deleteButton).toBeDisabled()
+  release()
+
+  expect((await downloadPromise).suggestedFilename()).toBe(
+    "weekilo-measurements.csv",
+  )
+  await expect(toast(page)).toHaveText("CSV exportado")
+  await expect(deleteButton).toBeEnabled()
+  await expect(page).toHaveURL("/settings/delete-account")
+})
+
+test("the account can't be deleted offline", async ({ context, page }) => {
+  await mockApi(page)
+  await page.goto("/settings/delete-account")
+
+  const button = page.getByRole("button", { name: "Excluir conta" })
+
+  await expect(button).toBeEnabled()
+  await context.setOffline(true)
+  await expect(button).toBeDisabled()
+})
+
 test("a dialog stacks full-width actions, the safe one first, at least 44px tall", async ({
   page,
 }) => {

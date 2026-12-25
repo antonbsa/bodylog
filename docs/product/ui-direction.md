@@ -144,11 +144,11 @@ Full-screen route `/meta`, outside the tab layout, opened by the "Meta" row in S
 
 ### Settings
 
-An index: each row shows the current state and opens the screen that changes it, so the page stays short and what is set once doesn't take the top. Two cards without titles, since the row names say enough, then "Sair".
+An index: each row shows the current state and opens the screen that changes it, so the page stays short and what is set once doesn't take the top. Two cards without titles, since the row names say enough, then the account actions.
 
 1. What the user follows: "Meta" ("Perder · 72,0 kg", or "Definir" without a goal; disabled offline) opens the Meta page; "Água" shows the daily target, or "Desativada" while Water is off, even with a target stored; "Lembretes" shows the weigh-in time, "Só água" with only the water reminder on, or "Desativados"; "Campos do registro" shows "N de 12".
 2. The rest: "Preferências", with "Altura, idioma, unidades e tema" below the label, replaced by "Informe sua altura para calcular o IMC." while the height is missing; "Importar e exportar"; and "Agentes de IA", with the number of tokens when there is any.
-3. A danger "Sair" alone in the last card.
+3. The account actions in danger, alone in the last card: "Sair", which asks for confirmation, and "Excluir conta", which opens its screen.
 
 Each subscreen sits inside the tab layout, so the Settings tab stays current, and has a round back link ("Voltar", to Settings) and the row's name as its title. Status feedback uses toasts (for example "CSV exportado", "24 medidas importadas"), not in-flow callouts.
 
@@ -158,6 +158,7 @@ Each subscreen sits inside the tab layout, so the Settings tab stays current, an
 - **Preferências** (`/settings/preferences`): what is usually set once, in three groups. "Perfil" has "Altura" (the value, or "Não informada" with "Informe sua altura para calcular o IMC." below the label; tapping opens a form sheet to edit it). "Idioma e unidades" has "Idioma", "Peso" and "Medidas", and "Aparência" has "Tema" (Sistema, Claro, Escuro), each row opening a single-choice sheet. "Aparência" also has "Calendário começa no domingo" (a switch, off by default and kept on the device; it only changes the date picker's first column, while weeks are always calculated Monday to Sunday).
 - **Importar e exportar** (`/settings/data`): "Exportar CSV", "Importar CSV" (opens the file picker, with an info button for the format) and "Copiar instruções para agente", with "Para um agente de IA converter sua planilha em CSV." below the label and a trailing copy icon.
 - **Agentes de IA** (`/settings/ai-agents`): one line saying an agent connects with the URL and a token and only reads the measurements, goals and water intake, the `/mcp` URL in a monospace box with a trailing copy icon (the copy and its failure are confirmed by a toast, with no reserved line under the box), one row per token (name, then "•••• last four · Criado em · Último uso" in secondary text, and a trailing danger "Revogar" that asks for confirmation), a "Criar token" row (replaced by a note at three tokens) and a "Como conectar" row with a chevron. "Criar token" opens a form sheet that asks for the name (focused, with Cancelar and "Criar token" in the header) and then shows the token once, with "Concluir" in the header, in a monospace box, already copied, with a trailing copy icon that turns into a check only when the user taps it; feedback in that sheet (and in "Como conectar") stays inline, since the modal hides toasts from screen readers. "Como conectar" opens a dialog with a segmented Claude.ai / Claude Code switch: numbered steps for the Claude.ai custom connector, or the wrapped Claude Code command with a copy icon and inline feedback. The long instructions live there so the screen stays short.
+- **Excluir conta** (`/settings/delete-account`): a paragraph saying what is deleted and that it can't be undone, an "Exportar CSV" row that downloads the file right there, with "Para guardar suas medidas, exporte-as em CSV antes." below the label, and a full-width danger "Excluir conta", disabled offline and during the export, that asks for confirmation. Confirming deletes the account and shows the login screen with the toast "Conta excluída"; a failure closes the dialog and shows the error toast (ADR 0071).
 
 ## Variation display
 

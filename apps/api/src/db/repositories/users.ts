@@ -107,6 +107,11 @@ export class UserRepository {
     return row ? mapUserRow(row) : null
   }
 
+  /** Deletes the account and, by the schema's cascades, every row it owns, sessions and API tokens included. */
+  async delete(id: string): Promise<void> {
+    await this.db.delete(users).where(eq(users.id, id))
+  }
+
   /** Returns the identity's user with its display name and email refreshed; a new identity joins the user owning its verified email, or creates one. `language` applies to a created user only. */
   async upsertFromProfile(
     profile: ProviderProfile,
