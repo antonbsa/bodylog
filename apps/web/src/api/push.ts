@@ -19,10 +19,11 @@ export async function getVapidPublicKey(): Promise<string> {
 export async function savePushSubscription(
   subscription: PushSubscriptionRequest,
 ): Promise<PushSubscriptionResponse> {
-  const turningOff =
-    subscription.dailyReminder === false || subscription.waterReminder === false
-  const turningOn =
-    subscription.dailyReminder === true || subscription.waterReminder === true
+  const flags = [
+    subscription.dailyReminder,
+    subscription.waterReminder,
+    subscription.weeklySummary,
+  ]
 
   return request<PushSubscriptionResponse>(
     "/api/push-subscriptions",
@@ -30,7 +31,7 @@ export async function savePushSubscription(
       json: subscription,
       method: "POST",
     },
-    turningOff && !turningOn
+    flags.includes(false) && !flags.includes(true)
       ? "DISABLE_REMINDER_FAILED"
       : "ENABLE_REMINDER_FAILED",
   )

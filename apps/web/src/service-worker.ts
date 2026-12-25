@@ -12,6 +12,7 @@ declare const self: ServiceWorkerGlobalScope & {
 
 const REMINDER_TAG = "daily-reminder"
 const WATER_TAG = "water-reminder"
+const WEEKLY_TAG = "weekly-summary"
 const DEFAULT_BODY = "Hora de registrar sua medição de hoje!"
 
 // Everything the Worker answers itself (API, MCP, the import format) must reach the network, never the app shell.
@@ -44,20 +45,25 @@ self.addEventListener("push", (event) => {
   const title = typeof data?.title === "string" ? data.title : "Weekilo"
   const body = typeof data?.body === "string" ? data.body : DEFAULT_BODY
 
-  const isWater = data?.type === "water"
+  const homeTag =
+    data?.type === "water"
+      ? WATER_TAG
+      : data?.type === "weekly"
+        ? WEEKLY_TAG
+        : null
   const options = {
     badge: "/icons/icon-192.png",
     body,
     icon: "/icons/icon-192.png",
   }
 
-  // A fixed tag per type makes a new reminder replace the previous one of its own type only.
+  // A fixed tag per type makes a new notification replace the previous one of its own type only.
   event.waitUntil(
-    isWater
+    homeTag
       ? self.registration.showNotification(title, {
           ...options,
           data: { path: "/" },
-          tag: WATER_TAG,
+          tag: homeTag,
         })
       : Promise.all([
           self.registration.showNotification(title, {

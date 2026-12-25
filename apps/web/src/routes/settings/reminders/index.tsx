@@ -10,6 +10,7 @@ import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { PageTitle } from "@/components/page-title"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { useUpdateProfile } from "@/hooks/use-session-user"
+import { useGoal } from "@/hooks/use-goal"
 import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
@@ -22,7 +23,7 @@ import {
   settingsRowClass,
 } from "@/routes/settings/components/settings-row"
 
-/** Settings subscreen for the reminders: a per-device switch for each and the account's reminder time. */
+/** Settings subscreen for the reminders: a per-device switch for each, the weekly summary's, and the account's reminder time. */
 export function RemindersScreen() {
   const toast = useToast()
   const { language, t } = useLanguage()
@@ -32,11 +33,19 @@ export function RemindersScreen() {
   const [isTimeDialogOpen, setIsTimeDialogOpen] = useState(false)
   const saveTime = useUpdateProfile()
   const isSavingTime = saveTime.isPending
+  const hasNoGoal = useGoal().data?.goal === null
   const waterEnabled = user?.waterEnabled === true
-  // The reminder time also starts the Water window, so it stays editable with only the water reminder on.
+  // The reminder time also starts the Water window, so it stays editable without the daily reminder.
   const waterReminds = isOn?.water === true && waterEnabled
-  const showsTime = isOn?.daily === true || waterReminds
-  const timeNote = !waterReminds ? "daily" : isOn.daily ? "both" : "water"
+  const showsTime =
+    isOn?.daily === true || waterReminds || isOn?.weekly === true
+  const timeNote = waterReminds
+    ? isOn.daily
+      ? "both"
+      : "water"
+    : isOn?.daily === false && isOn.weekly
+      ? "weekly"
+      : "daily"
   const time = user?.reminderTime ?? DEFAULT_REMINDER_TIME
   const switchDisabled = !online || !isSupported || isBusy || user === null
   const timeZone =
@@ -117,6 +126,33 @@ export function RemindersScreen() {
               disabled={switchDisabled || !waterEnabled}
               id="water-reminder-switch"
               onCheckedChange={() => toggle("water")}
+            />
+          )}
+        </Label>
+        <Label
+          className={cn(
+            settingsRowClass,
+            "cursor-pointer border-t border-border font-normal",
+          )}
+          htmlFor="weekly-summary-switch"
+        >
+          <SettingsRowText
+            note={t(
+              hasNoGoal
+                ? "settings.reminder.weeklyNoGoal"
+                : "settings.reminder.weeklyNote",
+            )}
+          >
+            {t("settings.reminder.weeklyLabel")}
+          </SettingsRowText>
+          {isOn === null ? (
+            <span aria-hidden className="h-8 w-switch shrink-0" />
+          ) : (
+            <Switch
+              checked={isOn.weekly}
+              disabled={switchDisabled}
+              id="weekly-summary-switch"
+              onCheckedChange={() => toggle("weekly")}
             />
           )}
         </Label>

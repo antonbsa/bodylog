@@ -127,7 +127,11 @@ async function mockApi(
 ) {
   const user = { ...signedInSession.user, reminderTime, waterEnabled }
   // The API's flags for this device; a new device that names neither gets the daily reminder.
-  let stored: { dailyReminder: boolean; waterReminder: boolean } | null = null
+  let stored: {
+    dailyReminder: boolean
+    waterReminder: boolean
+    weeklySummary: boolean
+  } | null = null
   const calls = {
     deletes: [] as unknown[],
     patches: [] as unknown[],
@@ -154,6 +158,7 @@ async function mockApi(
     const body = request.postDataJSON() as {
       dailyReminder?: boolean
       waterReminder?: boolean
+      weeklySummary?: boolean
     }
 
     calls.posts.push(body)
@@ -161,8 +166,9 @@ async function mockApi(
       dailyReminder:
         body.dailyReminder ??
         stored?.dailyReminder ??
-        body.waterReminder === undefined,
+        (body.waterReminder === undefined && body.weeklySummary === undefined),
       waterReminder: body.waterReminder ?? stored?.waterReminder ?? false,
+      weeklySummary: body.weeklySummary ?? stored?.weeklySummary ?? false,
     }
 
     return json(route, stored)
@@ -268,6 +274,7 @@ test("turning the reminder on asks permission, subscribes and saves 07:00", asyn
       endpoint: ENDPOINT,
       keys: { auth: "auth", p256dh: "p256dh" },
       waterReminder: false,
+      weeklySummary: false,
     },
   ])
   expect(await counters(page)).toEqual({ permissionRequests: 1, subscribes: 1 })
@@ -459,6 +466,62 @@ test("turning the last reminder off drops the subscription", async ({
   expect(calls.deletes).toEqual([{ endpoint: ENDPOINT }])
 })
 
+const weeklySwitch = (page: Page) =>
+  page.getByRole("switch", { name: /Resumo semanal da meta/ })
+
+test("the weekly summary turns on by itself and shows the time it arrives at", async ({
+  page,
+}) => {
+  await stubPush(page)
+
+  const calls = await mockApi(page)
+
+  await page.goto("/settings/reminders")
+  await expect(
+    page.getByText("Defina uma meta para receber às segundas."),
+  ).toBeVisible()
+  await weeklySwitch(page).click()
+
+  await expect(weeklySwitch(page)).toHaveAttribute("aria-checked", "true")
+  await expect(reminderSwitch(page)).toHaveAttribute("aria-checked", "false")
+  await expect(timeRow(page)).toContainText(
+    "O resumo semanal chega às segundas, nesta hora.",
+  )
+  await expect(timeRow(page)).toContainText("07:00")
+  expect(calls.patches).toEqual([])
+  expect(calls.posts).toMatchObject([
+    { dailyReminder: false, waterReminder: false, weeklySummary: true },
+  ])
+
+  await weeklySwitch(page).click()
+
+  await expect(weeklySwitch(page)).toHaveAttribute("aria-checked", "false")
+  expect(calls.deletes).toEqual([{ endpoint: ENDPOINT }])
+})
+
+test("turning the other reminders off keeps the weekly summary and its subscription", async ({
+  page,
+}) => {
+  await stubPush(page)
+
+  const calls = await mockApi(page, null, true)
+
+  await page.goto("/settings/reminders")
+
+  for (const item of [weeklySwitch, reminderSwitch, waterSwitch]) {
+    await item(page).click()
+    await expect(item(page)).toHaveAttribute("aria-checked", "true")
+  }
+
+  for (const item of [reminderSwitch, waterSwitch]) {
+    await item(page).click()
+    await expect(item(page)).toHaveAttribute("aria-checked", "false")
+  }
+
+  await expect(weeklySwitch(page)).toHaveAttribute("aria-checked", "true")
+  expect(calls.deletes).toEqual([])
+})
+
 test("with Water off the water reminder switch is disabled", async ({
   page,
 }) => {
@@ -632,6 +695,7 @@ test.describe("on a phone", () => {
 const storedFlags = (dailyReminder: boolean, waterReminder: boolean) => ({
   dailyReminder,
   waterReminder,
+  weeklySummary: false,
 })
 
 test("with nothing cached, no switch can be tapped before the server answers", async ({
@@ -678,6 +742,7 @@ test("a failed re-send doesn't turn its guess into what the device sends next", 
 
   expect(posts[1]).not.toHaveProperty("dailyReminder")
   expect(posts[1]).not.toHaveProperty("waterReminder")
+  expect(posts[1]).not.toHaveProperty("weeklySummary")
 })
 
 test("turning water on sends the daily reminder along, so a lost row keeps it", async ({
@@ -727,6 +792,26 @@ for (const [water, text] of [
       window.localStorage.setItem("weekilo-water-reminder-on", "true")
     })
     await mockApi(page, "07:00", water)
+    await page.goto("/settings")
+
+    await expect(remindersRow(page)).toContainText(text)
+  })
+}
+
+for (const [water, text] of [
+  ["true", "Água e resumo semanal"],
+  ["false", "Só resumo semanal"],
+] as const) {
+  test(`with the weekly summary on and water ${water === "true" ? "on" : "off"}, the Settings row reads "${text}"`, async ({
+    page,
+  }) => {
+    await stubPush(page, { existingSubscription: true, permission: "granted" })
+    await page.addInitScript((waterOn) => {
+      window.localStorage.setItem("weekilo-reminder-on", "false")
+      window.localStorage.setItem("weekilo-water-reminder-on", waterOn)
+      window.localStorage.setItem("weekilo-weekly-summary-on", "true")
+    }, water)
+    await mockApi(page, "07:00", true)
     await page.goto("/settings")
 
     await expect(remindersRow(page)).toContainText(text)

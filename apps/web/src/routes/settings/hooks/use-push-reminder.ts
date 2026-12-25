@@ -15,6 +15,7 @@ import {
 import {
   getCachedReminderOn,
   type Reminder,
+  REMINDERS,
   saveCachedReminders,
 } from "@/lib/reminder-cache"
 import {
@@ -27,27 +28,52 @@ import { useToast } from "@/hooks/use-toast"
 
 type RemindersOn = Record<Reminder, boolean>
 
-const ALL_OFF: RemindersOn = { daily: false, water: false }
+const ALL_OFF: RemindersOn = { daily: false, water: false, weekly: false }
 
-/** This device's cached switches; null when neither is known. */
+const FLAGS = {
+  daily: "dailyReminder",
+  water: "waterReminder",
+  weekly: "weeklySummary",
+} as const satisfies Record<Reminder, keyof PushSubscriptionResponse>
+
+/** This device's cached switches; null when none is known. */
 function getCachedReminders(): RemindersOn | null {
-  const daily = getCachedReminderOn("daily")
-  const water = getCachedReminderOn("water")
+  const [daily, water, weekly] = REMINDERS.map(getCachedReminderOn)
 
-  return daily === null && water === null
+  return daily === null && water === null && weekly === null
     ? null
-    : { daily: daily === true, water: water === true }
+    : {
+        daily: daily === true,
+        water: water === true,
+        weekly: weekly === true,
+      }
 }
 
 function toRemindersOn(flags: PushSubscriptionResponse): RemindersOn {
-  return { daily: flags.dailyReminder, water: flags.waterReminder }
+  return {
+    daily: flags.dailyReminder,
+    water: flags.waterReminder,
+    weekly: flags.weeklySummary,
+  }
+}
+
+function toFlags(on: RemindersOn): PushSubscriptionResponse {
+  return {
+    dailyReminder: on.daily,
+    waterReminder: on.water,
+    weeklySummary: on.weekly,
+  }
+}
+
+function isAnyOn(on: RemindersOn | null): on is RemindersOn {
+  return on !== null && REMINDERS.some((reminder) => on[reminder])
 }
 
 function toRequest(subscription: PushSubscription): PushSubscriptionRequest {
   return subscription.toJSON() as PushSubscriptionRequest
 }
 
-/** This device's reminder switches, sharing one push subscription: cached until the server answers; `null` while neither is known. */
+/** This device's reminder switches, sharing one push subscription: cached until the server answers; `null` while none is known. */
 export function usePushReminder() {
   const updateProfile = useUpdateProfile()
   const { mutateAsync: saveSubscription } = useSavePushSubscription()
@@ -97,14 +123,11 @@ export function usePushReminder() {
 
       const cached = getCachedReminders()
       // With nothing known to be on, the server keeps what it has, or turns the daily reminder on.
-      const known = cached?.daily || cached?.water ? cached : null
+      const known = isAnyOn(cached) ? cached : null
 
       const flags = await saveSubscription({
         ...toRequest(subscription),
-        ...(known && {
-          dailyReminder: known.daily,
-          waterReminder: known.water,
-        }),
+        ...(known && toFlags(known)),
       }).catch(() => null)
 
       if (!isCurrent) {
@@ -115,7 +138,7 @@ export function usePushReminder() {
         confirm(toRemindersOn(flags))
       } else if (!known) {
         // Shown, but neither cached nor sent back: the server may hold something else.
-        setIsOn({ daily: true, water: false })
+        setIsOn({ ...ALL_OFF, daily: true })
       }
     }
 
@@ -158,12 +181,10 @@ export function usePushReminder() {
     try {
       const flags = await saveSubscription({
         ...toRequest(subscription),
-        // The other reminder goes along, so a row the API lost comes back whole.
-        ...(confirmed && {
-          dailyReminder: confirmed.daily,
-          waterReminder: confirmed.water,
-        }),
-        [`${reminder}Reminder`]: true,
+        // The others go along, so a row the API lost comes back whole.
+        ...(confirmed
+          ? toFlags({ ...confirmed, [reminder]: true })
+          : { [FLAGS[reminder]]: true }),
       })
 
       confirm(toRemindersOn(flags))
@@ -178,11 +199,11 @@ export function usePushReminder() {
   }
 
   async function disable(reminder: Reminder) {
-    const other: Reminder = reminder === "daily" ? "water" : "daily"
     const confirmed = confirmedRef.current
-    // With the other one possibly on, only the server can tell whether the row survives.
-    const subscription =
-      confirmed && !confirmed[other] ? null : await getDeviceSubscription()
+    const isLast =
+      confirmed !== null && !isAnyOn({ ...confirmed, [reminder]: false })
+    // With another one possibly on, only the server can tell whether the row survives.
+    const subscription = isLast ? null : await getDeviceSubscription()
 
     // The last reminder going off drops the subscription altogether.
     if (!subscription) {
@@ -194,14 +215,16 @@ export function usePushReminder() {
 
     const flags = await saveSubscription({
       ...toRequest(subscription),
-      [`${reminder}Reminder`]: false,
+      [FLAGS[reminder]]: false,
     })
 
-    if (!flags.dailyReminder && !flags.waterReminder) {
+    const next = toRemindersOn(flags)
+
+    if (!isAnyOn(next)) {
       await unsubscribe()
     }
 
-    confirm(toRemindersOn(flags))
+    confirm(next)
   }
 
   async function toggle(reminder: Reminder) {

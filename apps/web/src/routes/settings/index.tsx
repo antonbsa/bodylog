@@ -68,8 +68,16 @@ export function SettingsScreen() {
       return user.reminderTime ?? DEFAULT_REMINDER_TIME
     }
 
-    return isOn.water && user.waterEnabled
-      ? t("settings.reminder.onlyWater")
+    if (isOn.water && user.waterEnabled) {
+      return t(
+        isOn.weekly
+          ? "settings.reminder.waterAndWeekly"
+          : "settings.reminder.onlyWater",
+      )
+    }
+
+    return isOn.weekly
+      ? t("settings.reminder.onlyWeekly")
       : t("settings.reminder.off")
   }
 
