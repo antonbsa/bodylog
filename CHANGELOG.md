@@ -4,6 +4,10 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Added
+
+- You can delete your account yourself, under Settings > Delete account. It removes the account and everything in it at once and can't be undone, so export your measurements first if you want to keep them.
+
 ## [0.10.0] - 2026-12-23
 
 ### Changed

@@ -662,6 +662,77 @@ test("logout asks for confirmation and returns to the login screen", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
 })
 
+async function openDeleteAccountDialog(page: Page) {
+  await page.goto("/settings")
+  await page.getByRole("link", { name: "Excluir conta" }).click()
+  await expect(
+    page.getByRole("heading", { name: "Excluir conta" }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: /^Importar e exportar/ }),
+  ).toContainText("exporte-as em CSV antes")
+  await page.getByRole("button", { name: "Excluir conta" }).click()
+
+  return page.getByRole("alertdialog", { name: "Excluir sua conta?" })
+}
+
+test("deleting the account asks for confirmation, then returns to the login screen", async ({
+  page,
+}) => {
+  const methods: string[] = []
+
+  await mockApi(page)
+  await page.route("**/api/me", (route) => {
+    methods.push(route.request().method())
+
+    return json(route, { ok: true })
+  })
+
+  const dialog = await openDeleteAccountDialog(page)
+
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(methods).not.toContain("DELETE")
+
+  await page.getByRole("button", { name: "Excluir conta" }).click()
+  await dialog.getByRole("button", { name: "Excluir conta" }).click()
+
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+  await expect(toast(page)).toHaveText("Conta excluída")
+  await expect(page).toHaveURL("/")
+  expect(methods.filter((method) => method === "DELETE")).toHaveLength(1)
+})
+
+test("a failed account deletion keeps the user signed in and says why", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/me", (route) =>
+    json(route, { message: "Unavailable" }, 503),
+  )
+
+  const dialog = await openDeleteAccountDialog(page)
+
+  await dialog.getByRole("button", { name: "Excluir conta" }).click()
+
+  await expect(failure(page)).toContainText("Não foi possível excluir a conta.")
+  await expect(dialog).toHaveCount(0)
+  await expect(
+    page.getByRole("heading", { name: "Excluir conta" }),
+  ).toBeVisible()
+})
+
+test("the account can't be deleted offline", async ({ context, page }) => {
+  await mockApi(page)
+  await page.goto("/settings/delete-account")
+
+  const button = page.getByRole("button", { name: "Excluir conta" })
+
+  await expect(button).toBeEnabled()
+  await context.setOffline(true)
+  await expect(button).toBeDisabled()
+})
+
 test("a dialog stacks full-width actions, the safe one first, at least 44px tall", async ({
   page,
 }) => {

@@ -153,10 +153,16 @@ export function SettingsScreen() {
         />
       </Card>
 
-      <Card className="mt-4">
+      <Card className="mt-4 divide-y divide-border">
         <SettingsRow
           label={t("settings.logout.label")}
           onClick={() => setIsLogoutDialogOpen(true)}
+          tone="destructive"
+        />
+        <SettingsRow
+          caret
+          label={t("settings.deleteAccount.label")}
+          to="/settings/delete-account"
           tone="destructive"
         />
       </Card>

@@ -72,7 +72,7 @@ Every change has an issue and a pull request, the same checks gate every merge, 
 
 - Logging needs the network; offline logging is pending ([#157](https://github.com/antonbsa/weekilo/issues/157)).
 - Agent tokens have no scopes or expiry, and sign-up has no rate limit ([trade-offs](architecture/overview.md#trade-offs), [scaling limits](architecture/overview.md#scaling-limits)).
-- A person without a GitHub or Google account cannot sign in, and deleting an account is done by email ([data and privacy](product.md#data-and-privacy)).
+- A person without a GitHub or Google account cannot sign in ([data and privacy](product.md#data-and-privacy)).
 - It is a body-log tool, not a health advisor ([non-goals](product.md#non-goals)).
 
 ## Going Deeper

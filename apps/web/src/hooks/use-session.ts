@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query"
 
 import {
+  deleteAccount as deleteAccountRequest,
   getSessionUser,
   logout as logoutRequest,
   updateProfile,
@@ -91,13 +92,9 @@ export function useSession() {
     await queryClient.refetchQueries({ queryKey: queryKeys.sessionUser })
   }
 
-  async function logout() {
-    // The device unsubscribes while the session is still valid; a failure here never blocks signing out.
-    await unsubscribeDevice().catch(() => undefined)
-    await logoutRequest()
-
+  /** Shows the login screen and leaves nothing of the account on the device (ADR 0063). */
+  async function forgetAccount() {
     resetSessionCache(queryClient)
-    // Nothing of the account stays on the device (ADR 0063).
     await Promise.all([
       outbox.clear(),
       waterQueue.clear(),
@@ -106,8 +103,23 @@ export function useSession() {
     ])
   }
 
+  async function logout() {
+    // The device unsubscribes while the session is still valid; a failure here never blocks signing out.
+    await unsubscribeDevice().catch(() => undefined)
+    await logoutRequest()
+    await forgetAccount()
+  }
+
+  async function deleteAccount() {
+    // The account goes first, so a failed deletion leaves the device's reminders on.
+    await deleteAccountRequest()
+    await unsubscribeDevice().catch(() => undefined)
+    await forgetAccount()
+  }
+
   return {
     completeLogin,
+    deleteAccount,
     logout,
     retry: () => {
       refetch()

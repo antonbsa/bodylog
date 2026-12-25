@@ -93,6 +93,15 @@ export async function devLogin(language: Language): Promise<LoginResult> {
   }
 }
 
+/** Deletes the signed-in account and everything it holds on the server, ending its sessions on every device. */
+export async function deleteAccount(): Promise<void> {
+  await request<unknown>(
+    "/api/me",
+    { method: "DELETE" },
+    "DELETE_ACCOUNT_FAILED",
+  )
+}
+
 export async function logout(): Promise<void> {
   await request<unknown>(
     "/api/auth/logout",
