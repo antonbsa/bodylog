@@ -36,7 +36,11 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        // The widest narrow layout; wide-screen.spec.ts sets its own widths.
+        viewport: { height: 720, width: 1023 },
+      },
     },
   ],
 })

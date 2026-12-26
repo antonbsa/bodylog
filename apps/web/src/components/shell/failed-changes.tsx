@@ -1,5 +1,4 @@
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle"
-import { useLocation } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { createFallbackApiError } from "@/api/client"
@@ -22,8 +21,7 @@ function FailedChange({ entry }: { entry: OutboxEntry }) {
   const { language, t } = useLanguage()
   const queryClient = useQueryClient()
   const toast = useToast()
-  const { navigate } = useTabNavigate()
-  const { pathname } = useLocation()
+  const { openPage } = useTabNavigate()
   const date = formatDayMonth(language, entry.date)
 
   async function reapply() {
@@ -57,9 +55,7 @@ function FailedChange({ entry }: { entry: OutboxEntry }) {
           </Button>
         ) : (
           <Button
-            onClick={() =>
-              navigate(`/entry?date=${entry.date}`, { from: pathname })
-            }
+            onClick={() => openPage(`/entry?date=${entry.date}`)}
             type="button"
             variant="secondary"
           >

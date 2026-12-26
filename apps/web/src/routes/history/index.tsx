@@ -26,14 +26,14 @@ const switchOptionClass =
 export function HistoryScreen() {
   const { t } = useLanguage()
   const { loadMore, reload, state } = useHistoryWeeks()
-  const { navigate } = useTabNavigate()
+  const { openPage } = useTabNavigate()
   const [view, setView] = useState(getHistoryView)
   const enabled = enabledMeasurementFields(useSessionUser().data)
 
   useRefreshOnResume(reload)
 
   function openDate(date: string) {
-    navigate(`/entry?date=${date}`, { from: "/history" })
+    openPage(`/entry?date=${date}`)
   }
 
   function chooseView(next: HistoryView) {
