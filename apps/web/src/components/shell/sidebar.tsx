@@ -36,7 +36,7 @@ export function Sidebar({
       data-slot="sidebar"
     >
       <Link
-        className="flex min-h-tap items-center gap-2 rounded-md px-3 text-xl font-bold tracking-tight outline-none select-none touch-callout-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
+        className="flex min-h-tap items-center gap-2 rounded-md px-3 text-xl font-bold tracking-tight outline-none select-none touch-callout-none focus-visible:ring-3 focus-visible:ring-ring/50"
         onClick={pathname === "/" ? onActiveItemClick : undefined}
         replace={replace || pathname === "/"}
         to="/"
