@@ -93,12 +93,12 @@ export function TrackRow({
           !isOpen && "cursor-pointer hover:bg-muted/50 active:bg-muted",
         )}
       >
-        <div className="flex w-track-label shrink-0 flex-col pl-4">
+        <div className="flex w-track-label shrink-0 flex-col">
           {/* eslint-disable-next-line no-restricted-syntax -- a track's name and numbers are its own button, as tall as the row */}
           <button
             aria-expanded={isOpen}
             className={cn(
-              "flex items-start rounded-md text-left transition-all duration-200 ease-chart outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+              "flex items-start rounded-md pl-4 text-left transition-all duration-200 ease-chart outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
               isOpen ? "min-h-tap active:opacity-60" : "h-full",
               mode === "row" && isTall ? "pt-1" : nameTopClass[mode],
             )}
@@ -108,7 +108,9 @@ export function TrackRow({
             {isOpen ? <TrackName icon={icon} isOpen label={label} /> : summary}
           </button>
           {isOpen ? (
-            <div className={cn("flex flex-1 flex-col pb-2", trackSwapClass)}>
+            <div
+              className={cn("flex flex-1 flex-col pb-2 pl-4", trackSwapClass)}
+            >
               {details}
               {table ? (
                 <CollapsibleTrigger className="group mt-auto flex min-h-tap items-center gap-1 self-start rounded-md text-sm font-semibold text-primary transition-opacity outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60">

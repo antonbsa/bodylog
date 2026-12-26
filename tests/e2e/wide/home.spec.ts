@@ -403,6 +403,10 @@ test("the whole collapsed row expands it, and an open chart ignores clicks", asy
     )
   }
 
+  // The space before the name is part of the row too.
+  await track(page, "waistCm").click({ position: { x: 6, y: 30 } })
+  await isOpen(page, "waistCm")
+
   await chart(page, "alcohol").click()
   await chart(page, "weightKg").click()
   await isOpen(page, "weightKg")
