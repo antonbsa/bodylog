@@ -23,7 +23,7 @@ export function WaterCardLayout({
 }) {
   return (
     <Card
-      className={cn("grid grid-cols-4 gap-3 py-3", className)}
+      className={cn("grid grid-cols-4 items-center gap-3 py-3", className)}
       data-slot="water-card"
     >
       <div className="flex items-center justify-center">{glass}</div>

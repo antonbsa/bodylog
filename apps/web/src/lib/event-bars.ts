@@ -2,8 +2,9 @@ import { getMonthRange, parseIsoDate } from "@/lib/date-format"
 import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
 import {
   getNiceStep,
+  getPeriodStart,
   type TrendPeriod,
-} from "@/routes/trends/lib/trend-metrics"
+} from "@/lib/trend-metrics"
 import type { JointKey } from "@contracts/measurements"
 import { addDays, daysBetween } from "@domain/date"
 import {
@@ -85,35 +86,41 @@ export type EventBar = {
   start: string
 }
 
+export type BarUnit = "month" | "week"
+
 export type EventBars = {
   bars: EventBar[]
   days: number
   /** Whether a change waiting to sync falls in the bars. */
   hasPending: boolean
   recordedDays: number
-  unit: "month" | "week"
+  unit: BarUnit
 }
 
-function getWindowStart(
-  points: MarkedTrendPoint[],
-  key: EventSeriesKey,
-  period: TrendPeriod,
-  today: string,
-): string {
-  if (period === "all") {
-    return (
-      points.find((point) => occurrenceLevel(point, key) !== null)?.date ??
-      today
-    )
+/** Bars are weekly, or monthly over a longer window. */
+export function getBarUnit(windowStart: string, today: string): BarUnit {
+  return daysBetween(windowStart, today) + 1 > MAX_WEEKLY_DAYS
+    ? "month"
+    : "week"
+}
+
+/** The whole week or month of a date. */
+export function getBarRange(
+  unit: BarUnit,
+  date: string,
+): { end: string; start: string } {
+  if (unit === "month") {
+    const { from, to } = getMonthRange(parseIsoDate(date))
+
+    return { end: to, start: from }
   }
 
-  const start = addDays(today, -(Number(period) - 1))
-  const firstRecord = points[0]?.date ?? today
+  const { weekEndDate, weekStartDate } = getWeekRange(date)
 
-  return firstRecord > start ? firstRecord : start
+  return { end: weekEndDate, start: weekStartDate }
 }
 
-/** One bar per week or month from the period's start, moved back so the first bar is whole, up to `today`; `points` are oldest first. */
+/** The bars of a period on their own axis; "all" starts at the first occurrence of the series. */
 export function getEventBars(
   points: MarkedTrendPoint[],
   metric: EventMetric,
@@ -122,20 +129,26 @@ export function getEventBars(
   today: string,
 ): EventBars {
   const past = points.filter((point) => point.date <= today)
-  const windowStart = getWindowStart(past, key, period, today)
-  const unit =
-    daysBetween(windowStart, today) + 1 > MAX_WEEKLY_DAYS ? "month" : "week"
-  const rangeOf = (date: string) => {
-    if (unit === "month") {
-      const { from, to } = getMonthRange(parseIsoDate(date))
+  const first =
+    period === "all"
+      ? past.find((point) => occurrenceLevel(point, key) !== null)
+      : past[0]
+  const { start } = getPeriodStart(first?.date ?? today, period, today)
 
-      return { end: to, start: from }
-    }
+  return getEventBarsFrom(past, metric, key, start, today)
+}
 
-    const { weekEndDate, weekStartDate } = getWeekRange(date)
-
-    return { end: weekEndDate, start: weekStartDate }
-  }
+/** One bar per week or month from `windowStart`, moved back so the first bar is whole, up to `today`; `points` are oldest first. */
+export function getEventBarsFrom(
+  points: MarkedTrendPoint[],
+  metric: EventMetric,
+  key: EventSeriesKey,
+  windowStart: string,
+  today: string,
+): EventBars {
+  const past = points.filter((point) => point.date <= today)
+  const unit = getBarUnit(windowStart, today)
+  const rangeOf = (date: string) => getBarRange(unit, date)
   const bars: EventBar[] = []
 
   for (

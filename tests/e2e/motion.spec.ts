@@ -460,7 +460,7 @@ test("the Trends chart moves to a new period, metric and unit", async ({
   expect(metric.length).toBeGreaterThan(5)
 
   const unit = await lineShapesDuring(page, () =>
-    page.getByRole("radio", { exact: true, name: "kg" }).click(),
+    page.getByRole("button", { name: "Unit: %" }).click(),
   )
 
   expect(unit.length).toBeGreaterThan(5)

@@ -22,7 +22,7 @@ Logging a day takes one screen and one required value, and Home shows this week'
 
 ## Core Flows
 
-The signed-in app has four screens (Home, History, Trends, Settings) behind a bottom tab bar, or a sidebar on wide screens, and a full-screen Entry route ([ADR 0033](decisions/0033-use-bottom-navigation.md), [ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
+The signed-in app has four screens (Home, History, Trends, Settings) behind a bottom tab bar, or three behind a sidebar on wide screens, where Home takes in Trends, and a full-screen Entry route ([ADR 0033](decisions/0033-use-bottom-navigation.md), [ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 
 ### Sign In
 
@@ -36,6 +36,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 - The "Last 7 days" card shows the 7-day weight average. With an active goal it adds the remaining distance (with the days left to the deadline), the status and a progress track from the start to the target with today's pace window, secondary targets as tiles with a pace gauge, and an info button that explains the card with the user's own numbers, including each targeted metric's accepted variation; without a goal it offers "Set goal", and an account with no record offers "Log today".
 - The "This week" block shows the current week's averages and how they moved against the previous full week. Alcohol, joint pain and the off-protocol and sick flags show how many days they happened instead, with the previous week's count beside them ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
 - Its header shows the recorded days as day dots, the count against the weekly target and the count of the comparison week.
+- On wide screens each metric of the block continues into its chart, so Home also does what Trends does on a phone ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 
 ### Log a Daily Measurement
 
@@ -57,6 +58,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 ### Follow Trends
 
 - Trends draws one metric at a time over a chosen period: a line chart, with the goal line when a goal is active, or bars of how many days it happened for joint pain, alcohol and the off-protocol and sick flags ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
+- On wide screens there is no separate screen. The charts of every metric sit in Home's weekly card, on one time axis, 90 days by default. Pointing at a day shows it in all of them, and opening a metric gives a larger chart, its change over the period and its weekly averages as a table.
 
 ### Set a Weight Goal
 
@@ -113,7 +115,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - The current week is compared while it is still partial against the previous full week, and the interface marks it as partial. A metric is stable when its change rounds to zero at the displayed precision ([ADR 0039](decisions/0039-compute-weekly-variation-in-the-ui.md)).
 - Variations are neutral in color unless an active goal targets the metric, when they turn green or amber on Home. Trends stays neutral. The app gives no health advice, diagnosis or motivational reading of a change, except the encouraging text of the weekly goal summary ([ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md), [ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 - The weekly target is a number of recorded days, shown as the count and the day dots ([weekly rules](reference/measurements.md#weekly-average-rules), [ADR 0035](decisions/0035-use-seven-day-weekly-target.md)).
-- Home shows the weekly averages of the metrics the account shows, and the days of the event metrics: alcohol always, and one row per joint with pain and per flag that occurred in either compared week. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
+- Home shows the weekly averages of the metrics the account shows, and the days of the event metrics: alcohol always, and one row per joint with pain and per flag that occurred in either compared week. On wide screens, joint pain is one row that opens to its joints, and every event metric the account shows keeps its row. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)) and in Home on wide screens.
 - History shows the weight, body fat and muscle of each day, with "—" for a missing value, and a note, off-protocol or sick icon when the record has one, unless the account hid that field. The detailed view and the wide table add waist, metabolism, sleep and mood. A selected Trends metric that gets hidden falls back to weight.
 - Empty states say so: History with no records shows "No measurements yet." and a "Log today" action, and Home shows "-" for averages the current week has no records for.
 
@@ -215,7 +217,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes. Decided and not built yet: Trends merged into Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)), in [#330](https://github.com/antonbsa/weekilo/issues/330). Ideas under consideration:
+Current scope is what this page describes. Ideas under consideration:
 
 - [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.

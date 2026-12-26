@@ -58,11 +58,11 @@ _Avoid_: goal summary, goal state
 
 ## Screens
 
-**Home**: The first tab, at `/`: the current week's averages and event days, the goal overview and, when Water is on, today's water. Labeled "Início" in pt-BR.
+**Home**: The first tab, at `/`: the current week's averages and event days, the goal overview and, when Water is on, today's water. On wide screens it takes in **Trends**: each metric's week continues into its chart. Labeled "Início" in pt-BR.
 
 **History**: The tab at `/history` that lists recorded days as week cards, newest first. Labeled "Histórico" in pt-BR.
 
-**Trends**: The tab at `/trends` that charts one metric at a time over a period. Labeled "Tendências" in pt-BR.
+**Trends**: The tab at `/trends` that charts one metric at a time over a period; on wide screens the address opens **Home** with weight expanded. Labeled "Tendências" in pt-BR.
 
 **Entry**: The full-screen route at `/entry?date=YYYY-MM-DD`, outside the tab layout, where a Measurement is created or edited. Labeled "Registro" in pt-BR.
 

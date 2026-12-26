@@ -3,7 +3,7 @@ import { useEffect, useRef, type RefObject } from "react"
 // A touch held this long inspects the element; a quicker vertical drag still scrolls the page.
 const HOLD_MS = 250
 
-/** Locks vertical scroll while a touch that started on `hostRef` has been held; call `start` on pointer down and `end` on pointer up or cancel. */
+/** Locks vertical scroll while a touch that started on `hostRef` has been held; call `start` on pointer down and `end` on pointer up or cancel, which returns whether the touch was held. */
 export function useHoldToInspect(hostRef: RefObject<HTMLElement | null>) {
   const holdingRef = useRef(false)
   const timerRef = useRef<number | undefined>(undefined)
@@ -30,9 +30,13 @@ export function useHoldToInspect(hostRef: RefObject<HTMLElement | null>) {
     }
   }, [hostRef])
 
-  function end() {
+  function end(): boolean {
+    const wasHolding = holdingRef.current
+
     window.clearTimeout(timerRef.current)
     holdingRef.current = false
+
+    return wasHolding
   }
 
   function start() {

@@ -178,6 +178,23 @@ export function getLastValue(
   return getMetricPoints(points, metric, unit, units).at(-1)?.value ?? null
 }
 
+/** Where a period ending today starts: its first day, or `firstDate` when the history is shorter. */
+export function getPeriodStart(
+  firstDate: string | null,
+  period: TrendPeriod,
+  today: string,
+): Pick<TrendWindow, "clipped" | "start"> {
+  if (period === "all") {
+    return { clipped: false, start: firstDate ?? addDays(today, -13) }
+  }
+
+  const start = addDays(today, -(Number(period) - 1))
+
+  return firstDate !== null && firstDate > start
+    ? { clipped: true, start: firstDate }
+    : { clipped: false, start }
+}
+
 /** Window ending today; clipped to the first record when the history is shorter than the period. */
 export function getTrendWindow(
   metricPoints: MetricPoint[],
@@ -185,19 +202,7 @@ export function getTrendWindow(
   today: string,
 ): TrendWindow {
   const firstDate = metricPoints[0]?.date ?? null
-  let start: string
-  let clipped = false
-
-  if (period === "all") {
-    start = firstDate ?? addDays(today, -13)
-  } else {
-    start = addDays(today, -(Number(period) - 1))
-
-    if (firstDate !== null && firstDate > start) {
-      start = firstDate
-      clipped = true
-    }
-  }
+  const { clipped, start } = getPeriodStart(firstDate, period, today)
 
   return {
     clipped,
