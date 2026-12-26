@@ -65,6 +65,7 @@ describe("weekly dashboard api", () => {
           alcohol: null,
           jointPain: {},
         },
+        eventDays: { alcohol: 0, jointPain: {}, offProtocol: 0, sick: 0 },
       },
       previous: {
         weekStartDate: "2026-06-01",
@@ -88,6 +89,7 @@ describe("weekly dashboard api", () => {
           alcohol: null,
           jointPain: {},
         },
+        eventDays: { alcohol: 0, jointPain: {}, offProtocol: 0, sick: 0 },
       },
     })
   })
@@ -128,6 +130,12 @@ describe("weekly dashboard api", () => {
     })
     expect(current.averages).not.toHaveProperty("offProtocol")
     expect(current.averages).not.toHaveProperty("sick")
+    expect(current.eventDays).toEqual({
+      alcohol: 1,
+      jointPain: {},
+      offProtocol: 1,
+      sick: 1,
+    })
   })
 
   it("averages joint pain per joint over the days that have a level", async () => {
@@ -153,6 +161,11 @@ describe("weekly dashboard api", () => {
 
     expect(current.averages.jointPain).toEqual({ kneeRight: 2.5, neck: 5 })
     expect(previous.averages.jointPain).toEqual({})
+    expect(current.eventDays.jointPain).toEqual({
+      kneeRight: { days: 2, highestLevel: 3 },
+      neck: { days: 1, highestLevel: 5 },
+    })
+    expect(previous.eventDays.jointPain).toEqual({})
   })
 
   it("derives the current date in America/Sao_Paulo for a user with no stored zone", async () => {

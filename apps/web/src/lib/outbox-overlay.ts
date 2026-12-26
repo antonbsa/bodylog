@@ -155,6 +155,7 @@ function emptyWeek(
       waistCm: null,
       weightKg: null,
     },
+    eventDays: { alcohol: 0, jointPain: {}, offProtocol: 0, sick: 0 },
     isCurrentWeek: today >= weekStartDate && today <= weekEndDate,
     isPartialWeek: today >= weekStartDate && today < weekEndDate,
     measurementCount: 0,

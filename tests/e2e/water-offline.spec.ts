@@ -4,6 +4,7 @@ import {
   type Route,
   signedInEnglishSession,
   test,
+  noEventDays,
 } from "./fixtures"
 
 // As `offline.spec.ts`: the worker answers navigations offline, and `page.route` still sees the app's API calls.
@@ -39,6 +40,7 @@ async function mockApi(page: Page) {
   }
   const week = {
     averages: { jointPain: {} },
+    eventDays: noEventDays,
     isCurrentWeek: true,
     isPartialWeek: true,
     measurementCount: 0,

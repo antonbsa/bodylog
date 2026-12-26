@@ -3,10 +3,7 @@ import { describe, expect, it } from "vitest"
 import { translatorFor } from "../../domain/messages"
 import { DISPLAYED_DECIMALS } from "../../domain/week-comparison"
 import { WEEKLY_METRICS } from "../../apps/web/src/lib/dashboard-summary"
-import {
-  METRIC_CATALOG,
-  jointCatalogEntry,
-} from "../../apps/web/src/lib/metric-catalog"
+import { METRIC_CATALOG } from "../../apps/web/src/lib/metric-catalog"
 import { DETAILED_COLUMNS } from "../../apps/web/src/routes/history/lib/history-view"
 import { OVERVIEW_CATALOG_KEYS } from "../../apps/web/src/routes/home/lib/overview"
 import { TREND_METRICS } from "../../apps/web/src/routes/trends/lib/trend-metrics"
@@ -33,14 +30,6 @@ describe("metric catalog", () => {
         DISPLAYED_DECIMALS[key as keyof typeof DISPLAYED_DECIMALS],
       )
     }
-  })
-
-  it("builds a joint entry from the joint label", () => {
-    const { label, ...entry } = jointCatalogEntry("neck")
-
-    expect(entry).toEqual({ changeUnit: "pts", decimals: 1, unit: "/5" })
-    expect(label(translatorFor("pt-BR"))).toBe("Dor · Pescoço")
-    expect(label(translatorFor("en"))).toBe("Pain · Neck")
   })
 
   it("labels each metric in the language", () => {

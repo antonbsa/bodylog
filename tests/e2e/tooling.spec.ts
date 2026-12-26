@@ -1,6 +1,12 @@
 import { readFile } from "node:fs/promises"
 
-import { expect, type Page, signedInSession, test } from "./fixtures"
+import {
+  expect,
+  type Page,
+  signedInSession,
+  test,
+  noEventDays,
+} from "./fixtures"
 
 async function mockSession(page: Page, authenticated: boolean) {
   await page.route("**/api/auth/session", async (route) => {
@@ -44,6 +50,7 @@ async function mockWeeklyDashboard(page: Page) {
             restingMetabolismKcal: 1700,
             jointPain: {},
           },
+          eventDays: noEventDays,
         },
         previous: {
           weekStartDate: "2026-06-01",
@@ -61,6 +68,7 @@ async function mockWeeklyDashboard(page: Page) {
             restingMetabolismKcal: 1690,
             jointPain: {},
           },
+          eventDays: noEventDays,
         },
       }),
       contentType: "application/json",

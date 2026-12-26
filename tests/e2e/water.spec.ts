@@ -4,6 +4,7 @@ import {
   type Route,
   signedInEnglishSession,
   test,
+  noEventDays,
 } from "./fixtures"
 
 const containers = [
@@ -46,6 +47,7 @@ async function mockApi(page: Page, waterEnabled = true) {
   }
   const week = {
     averages: { jointPain: {} },
+    eventDays: noEventDays,
     isCurrentWeek: true,
     isPartialWeek: true,
     measurementCount: 0,

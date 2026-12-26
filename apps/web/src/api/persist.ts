@@ -6,7 +6,7 @@ import { isPersistedQueryKey, queryKeys } from "@/api/query-keys"
 import { getTodayIsoDate } from "@/lib/date-format"
 
 /** Bump when a persisted query's data changes shape; a different version drops the stored cache, a deploy alone does not (ADR 0063). */
-export const PERSIST_FORMAT_VERSION = "2"
+export const PERSIST_FORMAT_VERSION = "3"
 
 const CACHE_KEY = "weekilo-query-cache"
 

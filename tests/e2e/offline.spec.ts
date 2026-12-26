@@ -1,4 +1,10 @@
-import { expect, signedInEnglishSession, test, type Page } from "./fixtures"
+import {
+  expect,
+  signedInEnglishSession,
+  test,
+  type Page,
+  noEventDays,
+} from "./fixtures"
 
 // The installed app's worker answers navigations offline, so these specs let it run; `page.route` still sees the app's own API calls.
 test.use({ serviceWorkers: "allow" })
@@ -17,6 +23,7 @@ async function mockHome(page: Page) {
     )
   const emptyWeek = {
     averages: { jointPain: {} },
+    eventDays: noEventDays,
     isCurrentWeek: true,
     isPartialWeek: true,
     measurementCount: 0,

@@ -15,6 +15,9 @@ import {
   occurrenceLevel,
   type EventMetricKey,
 } from "../../domain/event-metrics"
+import type { Measurement } from "../../contracts/measurements"
+import { getWeekRange } from "../../domain/week-range"
+import { WeekSummary } from "../../domain/week-summary"
 
 // A Friday; its week is Nov 9–15.
 const TODAY = "2026-11-13"
@@ -261,6 +264,37 @@ describe("getDaysAxis", () => {
     expect(getDaysAxis(barsOf(month(21), "365"))).toEqual({
       max: 30,
       ticks: [0, 10, 20, 30],
+    })
+  })
+})
+
+describe("Home's weekly card", () => {
+  it("counts the same days as the bar of the same week", () => {
+    const points = [
+      point("2026-11-08", { alcohol: 3, sick: true }),
+      point("2026-11-09", { alcohol: 1, jointPain: { neck: 2 }, sick: true }),
+      point("2026-11-10", { alcohol: 0, jointPain: { neck: 5 } }),
+      point("2026-11-12", { alcohol: 2, offProtocol: true }),
+    ]
+    const { eventDays } = WeekSummary.forRange(
+      points as unknown as Measurement[],
+      getWeekRange(TODAY),
+      { currentDate: TODAY, heightCm: null, isCurrentWeek: true },
+    )
+    const lastBar = (metric: EventMetricKey, key: EventSeriesKey = metric) =>
+      barsOf(points, "14", metric, key).bars.at(-1)
+
+    expect(eventDays.alcohol).toBe(lastBar("alcohol")?.days)
+    expect(eventDays.offProtocol).toBe(lastBar("offProtocol")?.days)
+    expect(eventDays.sick).toBe(lastBar("sick")?.days)
+    expect(lastBar("jointPain", "jointPain:neck")).toMatchObject(
+      eventDays.jointPain.neck ?? {},
+    )
+    expect(eventDays).toEqual({
+      alcohol: 2,
+      jointPain: { neck: { days: 2, highestLevel: 5 } },
+      offProtocol: 1,
+      sick: 1,
     })
   })
 })

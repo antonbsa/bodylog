@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 import { LoadError } from "@/components/load-error"
-import { MetricIcon } from "@/components/metric-icon"
+import { MetricIcon, type MetricIconKey } from "@/components/metric-icon"
 import { PendingSyncNote } from "@/components/pending-sync-note"
 import { Skeleton } from "@/components/skeleton"
 import { useOutboxEntries } from "@/hooks/use-outbox"
@@ -12,12 +12,12 @@ import { useSessionUser } from "@/hooks/use-session-user"
 import { VariationBadge } from "@/components/variation-badge"
 import {
   weeklyMetricsIn,
-  getJointWeeklyMetrics,
-  getWeeklyAverage,
+  getWeeklyEventRows,
   DAY_LETTER_KEYS,
   WEEKLY_TARGET_DAYS,
   getVariationChip,
   getWeekDays,
+  type WeeklyEventRow,
 } from "@/lib/dashboard-summary"
 import { getChipTone } from "@/lib/goal-tone"
 import { formatWeekRange } from "@/lib/date-format"
@@ -31,34 +31,72 @@ import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useUnits } from "@/hooks/use-units"
 import { getWeekCardState } from "@/routes/home/lib/week-card-state"
 import type { WeeklyDashboard } from "@contracts/dashboard"
+import { JOINT_PAIN_LIMIT } from "@domain/joints"
 import { SectionTitle } from "@/components/section-title"
 
 const MISSING = "—"
 const dayClass =
   "flex flex-col items-center gap-2 text-xs text-muted-foreground"
+const rowClass =
+  "flex h-week-row items-center justify-between gap-3 border-t border-border py-3"
 const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
+
+function RowLabel({ label, metric }: { label: string; metric: MetricIconKey }) {
+  return (
+    <span className="flex items-baseline gap-1 text-sm text-muted-foreground">
+      <MetricIcon metric={metric} />
+      {label}
+    </span>
+  )
+}
+
+/** Days with an occurrence, against last week's in plain text: a chip would read the partial week as a drop. */
+function EventRow({ loading, row }: { loading: boolean; row: WeeklyEventRow }) {
+  const { t } = useLanguage()
+
+  return (
+    <div className={rowClass} data-slot="week-row">
+      <div className="grow">
+        <RowLabel label={row.label(t)} metric={row.key} />
+        {loading ? (
+          <Skeleton className="mb-1 h-6 w-full" />
+        ) : (
+          // Last week's count shares this line, not the label's, so a long joint name fits at 320px.
+          <span className="flex items-baseline justify-between gap-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+            <span className="font-medium">
+              <span className="text-xl font-semibold text-foreground">
+                {row.days}
+              </span>{" "}
+              {t("home.week.days", { count: row.days })}
+              {row.highestLevel === null
+                ? null
+                : ` · ${t("trends.events.upTo", {
+                    level: row.highestLevel,
+                    max: JOINT_PAIN_LIMIT.max,
+                  })}`}
+            </span>
+            <span>{t("home.week.lastWeek", { days: row.previousDays })}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
 
 function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
   const { language, t } = useLanguage()
   const units = useUnits()
-  const metrics = filterShownMetrics(
-    [...weeklyMetricsIn(units), ...getJointWeeklyMetrics(dashboard)],
-    enabledMeasurementFields(useSessionUser().data),
-  )
+  const enabled = enabledMeasurementFields(useSessionUser().data)
+  const metrics = filterShownMetrics(weeklyMetricsIn(units), enabled)
+  const events = filterShownMetrics(getWeeklyEventRows(dashboard), enabled)
   // A goal that is loading or failed to load leaves every chip neutral.
   const goal = useGoal().data?.goal
 
   return (
     <>
       {metrics.map((metric) => {
-        const average = getWeeklyAverage(
-          dashboard?.current.averages,
-          metric.key,
-        )
-        const previous = getWeeklyAverage(
-          dashboard?.previous.averages,
-          metric.key,
-        )
+        const average = dashboard?.current.averages[metric.key] ?? null
+        const previous = dashboard?.previous.averages[metric.key] ?? null
         const shown = toDisplayValueOrNull(metric.key, average, units)
         // Compared in the account's units so the chip agrees with the two values it sits between.
         const chip = dashboard
@@ -71,16 +109,9 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
           : null
 
         return (
-          <div
-            className="flex h-week-row items-center justify-between gap-3 border-t border-border py-3"
-            data-slot="week-row"
-            key={metric.key}
-          >
+          <div className={rowClass} data-slot="week-row" key={metric.key}>
             <div>
-              <span className="flex items-baseline gap-1 text-sm text-muted-foreground">
-                <MetricIcon metric={metric.key} />
-                {metric.label(t)}
-              </span>
+              <RowLabel label={metric.label(t)} metric={metric.key} />
               <span className="block text-xl font-semibold">
                 {dashboard === null ? (
                   // 24px block plus 4px margin: the 28px line of the loaded value.
@@ -118,6 +149,9 @@ function WeekRows({ dashboard }: { dashboard: WeeklyDashboard | null }) {
           </div>
         )
       })}
+      {events.map((row) => (
+        <EventRow key={row.key} loading={dashboard === null} row={row} />
+      ))}
     </>
   )
 }
