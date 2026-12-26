@@ -1400,6 +1400,94 @@ test("cancel with changes asks before discarding", async ({ page }) => {
   await expect(page).toHaveURL("/history")
 })
 
+/** Opens Entry with a screen behind and another ahead of it in browser history: Settings subscreens are the ones that push. */
+async function openEntryAmidHistory(page: Page) {
+  await page.goto("/settings/fields")
+  await page.getByRole("link", { name: "Back" }).click()
+  await expect(page).toHaveURL("/settings")
+  await page.getByRole("link", { name: /^Reminders/ }).click()
+  await expect(page).toHaveURL("/settings/reminders")
+  await goInHistory(page, "back")
+  await expect(page).toHaveURL("/settings")
+  await centralButton(page).click()
+  await expectEntryLoaded(page)
+}
+
+const goInHistory = (page: Page, direction: "back" | "forward") =>
+  page.evaluate((method) => history[method](), direction)
+
+for (const { destination, direction } of [
+  { destination: "/settings/fields", direction: "back" },
+  { destination: "/settings/reminders", direction: "forward" },
+] as const) {
+  test(`going ${direction} in browser history with changes asks before discarding`, async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await openEntryAmidHistory(page)
+    await field(page, "Weight").pressSequentially("725")
+    await goInHistory(page, direction)
+
+    const dialog = page.getByRole("alertdialog", { name: "Discard changes?" })
+
+    await dialog.getByRole("button", { name: "Keep editing" }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page).toHaveURL(/\/entry/)
+    await expect(field(page, "Weight")).toHaveValue("72.5")
+
+    // Asks again, so staying didn't use up the check.
+    await goInHistory(page, direction)
+    await dialog.getByRole("button", { name: "Discard" }).click()
+    await expect(page).toHaveURL(destination)
+    await expect(dialog).toHaveCount(0)
+  })
+}
+
+test("going back in browser history without changes leaves at once", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await openEntryAmidHistory(page)
+  await goInHistory(page, "back")
+
+  await expect(page).toHaveURL("/settings/fields")
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+})
+
+test("going back after a failed save still asks before discarding", async ({
+  page,
+}) => {
+  await mockApi(page, { failPut: true })
+  await openEntryAmidHistory(page)
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled()
+  await goInHistory(page, "back")
+
+  await expect(
+    page.getByRole("alertdialog", { name: "Discard changes?" }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(/\/entry/)
+})
+
+test("deleting a record with unsaved changes leaves without asking to discard", async ({
+  page,
+}) => {
+  const api = await mockApi(page, { records: [existingMeasurement] })
+
+  await openEntry(page, EXISTING_DATE)
+  await paste(page, "Weight", "72.5")
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click()
+
+  await expect(page).toHaveURL("/")
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  expect(api.deletedIds).toHaveLength(1)
+})
+
 test("changing the date with changes asks first, without changes loads the date", async ({
   page,
 }) => {

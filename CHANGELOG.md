@@ -18,6 +18,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
+- Going back or forward to another screen no longer throws away what you typed in Entry or Goal without asking first.
 - The daily reminder arrives in your language instead of always in Portuguese.
 - The legend of the Trends line charts says "Day" in your language instead of always in Portuguese.
 - The privacy policy lists everything you can record, including height, energy, joint pain, illness, alcohol, goals and water.

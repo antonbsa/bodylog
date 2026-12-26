@@ -1,4 +1,9 @@
-import { Route, Routes } from "react-router"
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Route,
+} from "react-router"
+import { RouterProvider } from "react-router/dom"
 
 import { AuthGate } from "@/components/shell/auth-gate"
 import { TabLayout } from "@/components/shell/tab-layout"
@@ -19,9 +24,10 @@ import { RegistrationScreen } from "@/routes/registration"
 import { SettingsScreen } from "@/routes/settings"
 import { TrendsScreen } from "@/routes/trends"
 
-export function App() {
-  return (
-    <Routes>
+// A data router, because `BrowserRouter` can't block a navigation.
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
       <Route element={<AuthGate />}>
         <Route element={<TabLayout />}>
           <Route index element={<HomeScreen />} />
@@ -48,6 +54,10 @@ export function App() {
       </Route>
       <Route path="privacy" element={<PrivacyScreen />} />
       <Route path="*" element={<NotFoundScreen />} />
-    </Routes>
-  )
+    </>,
+  ),
+)
+
+export function App() {
+  return <RouterProvider router={router} />
 }

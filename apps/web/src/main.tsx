@@ -1,6 +1,5 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { BrowserRouter } from "react-router"
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 
 import { App } from "@/app"
@@ -44,11 +43,9 @@ createRoot(rootElement).render(
       persistOptions={persistOptions}
     >
       <LanguageProvider>
-        <BrowserRouter>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        </BrowserRouter>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </LanguageProvider>
     </PersistQueryClientProvider>
   </StrictMode>,
