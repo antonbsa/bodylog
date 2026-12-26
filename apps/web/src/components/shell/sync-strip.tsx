@@ -18,8 +18,8 @@ import { SYNCED_VISIBLE_MS, syncStripState } from "@/lib/sync-strip"
 
 const ICON_SIZE = 16
 
-/** One line docked on the tab bar: offline, syncing, waiting, then a short "synced". */
-export function SyncStrip() {
+/** What the sync status says: offline, syncing, waiting, then a short "synced"; null while there is nothing to say. */
+function useSyncStatus() {
   const { t } = useLanguage()
   const online = useOnlineStatus()
   const syncing = useIsSyncing()
@@ -59,14 +59,13 @@ export function SyncStrip() {
     syncing,
   })
 
-  // Keeps the last content on screen while the strip collapses.
+  // The last state outlives the status, so the strip keeps its content while it collapses.
   const [shown, setShown] = useState(state)
 
   if (state && (state.kind !== shown?.kind || state.count !== shown.count)) {
     setShown(state)
   }
 
-  const open = state !== null
   const display = state ?? shown
 
   let word = ""
@@ -104,6 +103,42 @@ export function SyncStrip() {
     }
   }
 
+  return { detail, icon, kind: display?.kind, open: state !== null, word }
+}
+
+/** The status at the foot of the sidebar. */
+export function SyncStatus() {
+  const { detail, icon, kind, open, word } = useSyncStatus()
+
+  return (
+    // The status region stays mounted so screen readers pick up its updates.
+    <div
+      className="mt-auto px-3 text-xs text-muted-foreground"
+      data-slot="sync-status"
+      role="status"
+    >
+      {open ? (
+        <>
+          <p
+            className={cn(
+              "flex items-center gap-2 text-sm font-semibold",
+              kind === "synced" ? "text-success" : "text-foreground",
+            )}
+          >
+            {icon}
+            {word}
+          </p>
+          <p>{detail}</p>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+/** One line docked on the tab bar. */
+export function SyncStrip() {
+  const { detail, icon, kind, open, word } = useSyncStatus()
+
   return (
     // The status region stays mounted so screen readers pick up its updates.
     // It floats above the bar instead of growing it, so the bar keeps its size and background while the strip slides up from the bar edge, clipped so it never draws over the bar.
@@ -117,18 +152,18 @@ export function SyncStrip() {
         className={cn(
           "text-xs transition duration-200 motion-reduce:transition-none",
           open ? "opacity-100" : "translate-y-full opacity-0",
-          display?.kind === "synced"
+          kind === "synced"
             ? "bg-success-muted text-success"
             : "bg-muted text-muted-foreground",
         )}
       >
-        {display ? (
+        {kind ? (
           <p className="mx-auto flex max-w-form items-center gap-2 px-gutter py-2">
             {icon}
             <span
               className={cn(
                 "font-semibold",
-                display.kind !== "synced" && "text-foreground",
+                kind !== "synced" && "text-foreground",
               )}
             >
               {word}

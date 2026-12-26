@@ -58,7 +58,7 @@ _Avoid_: goal summary, goal state
 
 ## Screens
 
-**Home**: The first tab, at `/`: the weekly summary, the goal overview and, when Water is on, today's water. Labeled "Início" in pt-BR.
+**Home**: The first tab, at `/`: the current week's averages and event days, the goal overview and, when Water is on, today's water. Labeled "Início" in pt-BR.
 
 **History**: The tab at `/history` that lists recorded days as week cards, newest first. Labeled "Histórico" in pt-BR.
 
@@ -115,6 +115,14 @@ _Avoid_: pain field, joint field
 **Derived values**: Values calculated from a Measurement and never stored: BMI (from weight and the user's height; none while it is unset), body fat kg and muscle kg (from weight and the matching percentage, when present).
 
 _Avoid_: computed fields, metrics (when meaning only these)
+
+**Event metric**: A metric read by how many days it happened, not by its average: joint pain, alcohol, and the off-protocol and sick flags (ADR 0073).
+
+_Avoid_: flag metric, bar metric
+
+**Occurrence**: A date whose **Measurement** records an **Event metric** as having happened: the flag set, a joint with a level, or alcohol above none. A date counts once, however many joints hurt.
+
+_Avoid_: event (for the date), episode
 
 ## Weeks
 

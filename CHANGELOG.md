@@ -9,9 +9,20 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - You can get a summary of your week every Sunday evening, with your average weight, how it changed and how far you are from your goal. Turn on "Weekly goal summary" under Settings > Reminders on each device.
 - You can delete your account yourself, under Settings > Delete account. It removes the account and everything in it at once and can't be undone, so export your measurements first if you want to keep them.
 
+### Changed
+
+- On a computer or a tablet in landscape, a sidebar replaces the bottom tab bar, the browser's Back button returns to the previous screen, and saving a day opened from History brings you back to the same place in the list. Calendars and lists of options open next to their button.
+- The water reminder is easier to act on: it rounds how far behind you are and counts it in your own container, such as "about 1,650 ml behind on water (≈ 1½ × Bottle)".
+- Trends shows joint pain and alcohol as bars of how many days they happened in each week or month, instead of an average, and now also shows off-protocol weigh-ins and days you were sick. Joint pain opens on all joints together, and a single record is enough to see the chart.
+- Home's "This week" card counts the days you had alcohol or pain in each joint, with the joint's highest level, instead of averaging them, and shows last week's count beside them. It also shows off-protocol weigh-ins and days you were sick when there was one in either week.
+- The waist field stands out when a week has passed since your last waist measurement, and goes back to normal after two weeks or once you fill it in.
+- The waist field shows your last waist measurement and how many days ago you took it, even when the previous day has none.
+
 ### Fixed
 
+- Going back or forward to another screen no longer throws away what you typed in Entry or Goal without asking first.
 - The daily reminder arrives in your language instead of always in Portuguese.
+- The legend of the Trends line charts says "Day" in your language instead of always in Portuguese.
 - The privacy policy lists everything you can record, including height, energy, joint pain, illness, alcohol, goals and water.
 - History no longer shows a second scrollbar that moves the tab bar up when days have notes or flags.
 

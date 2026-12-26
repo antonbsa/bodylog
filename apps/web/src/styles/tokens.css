@@ -202,6 +202,15 @@
   );
 }
 
+/* Centers toasts on the content, clear of the sidebar while there is one. */
+@utility left-beside-sidebar {
+  left: 0;
+
+  :root:has([data-slot="sidebar"]) & {
+    left: var(--container-sidebar);
+  }
+}
+
 /* The ADR 0051 scale: every default Tailwind value these namespaces ship with is reset, so only what is listed exists. */
 @theme static {
   --color-*: initial;
@@ -233,6 +242,7 @@
   --container-dialog-wide: 420px;
   --container-sheet: 430px;
   --container-form: 520px;
+  --container-sidebar: 208px;
   /* Entry number inputs: one width, and a narrower one beside the sleep steppers. */
   --container-field: 104px;
   --container-field-sm: 64px;
@@ -304,8 +314,18 @@
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
   --color-water-fill: var(--water-fill);
+  /* A field due for a new value: its card, the card's border and its input. */
+  --color-due: var(--due);
+  --color-due-border: var(--due-border);
+  --color-due-input: var(--due-input);
   /* Goal line on Trends: a hue with no toward/away meaning. */
   --color-goal: var(--goal);
+  /* Levels of an event metric on Trends (ADR 0073), lowest to highest. */
+  --color-level-1: var(--level-1);
+  --color-level-2: var(--level-2);
+  --color-level-3: var(--level-3);
+  --color-level-4: var(--level-4);
+  --color-level-5: var(--level-5);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -336,7 +356,17 @@
   --warning: oklch(0.45 0.11 70);
   --warning-muted: oklch(0.95 0.07 85);
   --water-fill: color-mix(in oklab, var(--primary) 42%, var(--card));
+  /* Both themes: the mixes resolve against the active --primary and --card. */
+  --due: color-mix(in oklab, var(--primary) 7%, var(--card));
+  --due-border: color-mix(in oklab, var(--primary) 50%, var(--card));
+  --due-input: color-mix(in oklab, var(--primary) 20%, var(--card));
   --goal: oklch(0.55 0.1 300);
+  /* Even steps of one hue; the lowest keeps 2:1 on the card. */
+  --level-1: color-mix(in oklab, var(--primary) 50%, var(--card));
+  --level-2: color-mix(in oklab, var(--primary) 66%, var(--card));
+  --level-3: color-mix(in oklab, var(--primary) 83%, var(--card));
+  --level-4: var(--primary);
+  --level-5: color-mix(in oklab, var(--primary) 80%, black);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: #0969da;
@@ -367,6 +397,11 @@
     --warning-muted: oklch(0.34 0.07 75);
     --water-fill: color-mix(in oklab, var(--primary) 60%, var(--card));
     --goal: oklch(0.75 0.09 300);
+    --level-1: color-mix(in oklab, var(--primary) 40%, var(--card));
+    --level-2: color-mix(in oklab, var(--primary) 55%, var(--card));
+    --level-3: color-mix(in oklab, var(--primary) 70%, var(--card));
+    --level-4: color-mix(in oklab, var(--primary) 85%, var(--card));
+    --level-5: var(--primary);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: #58a6ff;
@@ -397,6 +432,11 @@
   --warning-muted: oklch(0.34 0.07 75);
   --water-fill: color-mix(in oklab, var(--primary) 60%, var(--card));
   --goal: oklch(0.75 0.09 300);
+  --level-1: color-mix(in oklab, var(--primary) 40%, var(--card));
+  --level-2: color-mix(in oklab, var(--primary) 55%, var(--card));
+  --level-3: color-mix(in oklab, var(--primary) 70%, var(--card));
+  --level-4: color-mix(in oklab, var(--primary) 85%, var(--card));
+  --level-5: var(--primary);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #58a6ff;

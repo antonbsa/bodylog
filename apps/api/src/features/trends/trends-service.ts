@@ -1,6 +1,6 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
-import { calculateDerivedValues } from "../../../../../domain/measurement"
-import type { TrendsResponse } from "../../../../../contracts/trends"
+import { calculateDerivedValues } from "@domain/measurement"
+import type { TrendsResponse } from "@contracts/trends"
 
 export type TrendsRepository = Pick<MeasurementRepository, "list">
 
@@ -22,7 +22,9 @@ export async function getTrends(
         alcohol: measurement.alcohol,
         jointPain: measurement.jointPain,
         musclePercentage: measurement.musclePercentage,
+        offProtocol: measurement.offProtocol,
         restingMetabolismKcal: measurement.restingMetabolismKcal,
+        sick: measurement.sick,
         sleepHours: measurement.sleepHours,
         waistCm: measurement.waistCm,
         weightKg: measurement.weightKg,

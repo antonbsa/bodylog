@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 
-import type { OkResponse } from "../../../../../contracts/http"
+import type { OkResponse } from "@contracts/http"
 import {
   WaterContainerInput,
   WaterContainerUpdate,
@@ -8,7 +8,7 @@ import {
   type WaterContainerResponse,
   type WaterLogResponse,
   type WaterTodayResponse,
-} from "../../../../../contracts/water"
+} from "@contracts/water"
 import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
 import {

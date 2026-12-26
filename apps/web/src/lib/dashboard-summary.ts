@@ -1,10 +1,5 @@
-import {
-  JOINT_KEYS,
-  jointMetricKey,
-  jointOfMetricKey,
-  isJointMetricKey,
-  type JointMetricKey,
-} from "@domain/joints"
+import type { EventMetricKey } from "@domain/event-metrics"
+import { JOINT_KEYS, jointMetricKey, type JointMetricKey } from "@domain/joints"
 import { addDays } from "@domain/date"
 import { variationOf } from "@domain/week-comparison"
 import type { Language } from "@contracts/auth"
@@ -13,9 +8,12 @@ import type {
   WeeklyDashboard,
   WeekSummary,
 } from "@contracts/dashboard"
-import { translatorFor, type MessageKey, type Translate } from "@/lib/language"
 import {
-  jointCatalogEntry,
+  translatorFor,
+  type MessageKey,
+  type Translate,
+} from "@domain/messages"
+import {
   METRIC_CATALOG,
   type CatalogMetricKey,
   withAccountUnits,
@@ -39,13 +37,13 @@ export const DAY_LETTER_KEYS = [
 export type WeeklyMetric = {
   /** Unit of the variation chip. */
   changeUnit: string
-  key: (keyof WeeklyAverages & CatalogMetricKey) | JointMetricKey
+  key: keyof WeeklyAverages & CatalogMetricKey
   label: (t: Translate) => string
   /** Unit shown next to the average. */
   unit: string
 }
 
-/** Rows of the weekly card, in display order. */
+/** Rows of the weekly card that show an average, in display order. */
 export const WEEKLY_METRICS: WeeklyMetric[] = (
   [
     "weightKg",
@@ -55,7 +53,6 @@ export const WEEKLY_METRICS: WeeklyMetric[] = (
     "sleepHours",
     "disposition",
     "energy",
-    "alcohol",
   ] as const
 ).map((key) => {
   const { changeUnit, label, unit } = METRIC_CATALOG[key]
@@ -70,35 +67,49 @@ export function weeklyMetricsIn(units: Units): WeeklyMetric[] {
   )
 }
 
-/** A week's average for a scalar metric or a joint's row; null when the week has none. */
-export function getWeeklyAverage(
-  averages: WeeklyAverages | undefined,
-  key: WeeklyMetric["key"],
-): number | null {
-  if (isJointMetricKey(key)) {
-    return averages?.jointPain[jointOfMetricKey(key)] ?? null
-  }
-
-  return averages?.[key] ?? null
+/** A weekly row that counts days instead of averaging (ADR 0073). */
+export type WeeklyEventRow = {
+  days: number
+  /** The week's highest pain in a joint; null for the other metrics, and for a joint without pain in the week. */
+  highestLevel: number | null
+  key: Exclude<EventMetricKey, "jointPain"> | JointMetricKey
+  label: (t: Translate) => string
+  previousDays: number
 }
 
-/** One row per joint with a level in either week the card compares, in catalog order. */
-export function getJointWeeklyMetrics(
+/** The event rows of the weekly card, in display order: alcohol always, a joint or a flag only when it occurred in either week. While loading, that leaves alcohol, at 0. */
+export function getWeeklyEventRows(
   dashboard: WeeklyDashboard | null,
-): WeeklyMetric[] {
-  if (dashboard === null) {
-    return []
-  }
-
-  return JOINT_KEYS.filter(
-    (joint) =>
-      dashboard.current.averages.jointPain[joint] !== undefined ||
-      dashboard.previous.averages.jointPain[joint] !== undefined,
-  ).map((joint) => {
-    const { changeUnit, label, unit } = jointCatalogEntry(joint)
-
-    return { changeUnit, key: jointMetricKey(joint), label, unit }
+): WeeklyEventRow[] {
+  const current = dashboard?.current.eventDays
+  const previous = dashboard?.previous.eventDays
+  const scalarRow = (
+    key: Exclude<EventMetricKey, "jointPain">,
+  ): WeeklyEventRow => ({
+    days: current?.[key] ?? 0,
+    highestLevel: null,
+    key,
+    label: (t) => t(`settings.fields.field.${key}`),
+    previousDays: previous?.[key] ?? 0,
   })
+  const jointRows = JOINT_KEYS.map((joint): WeeklyEventRow => {
+    const pain = current?.jointPain[joint]
+
+    return {
+      days: pain?.days ?? 0,
+      highestLevel: pain?.highestLevel ?? null,
+      key: jointMetricKey(joint),
+      label: (t) => t("metric.jointPainOf", { joint: t(`joint.${joint}`) }),
+      previousDays: previous?.jointPain[joint]?.days ?? 0,
+    }
+  })
+
+  return [
+    scalarRow("alcohol"),
+    ...[...jointRows, scalarRow("offProtocol"), scalarRow("sick")].filter(
+      (row) => row.days > 0 || row.previousDays > 0,
+    ),
+  ]
 }
 
 export type VariationChip = {

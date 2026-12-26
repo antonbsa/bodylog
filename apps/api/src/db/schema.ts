@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm"
-import { LANGUAGES } from "../../../../domain/language"
-import { LENGTH_UNITS, WEIGHT_UNITS } from "../../../../domain/units"
+import { LANGUAGES } from "@domain/language"
+import { LENGTH_UNITS, WEIGHT_UNITS } from "@domain/units"
 import {
   check,
   index,

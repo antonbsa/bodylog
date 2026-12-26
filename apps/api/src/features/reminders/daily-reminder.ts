@@ -1,4 +1,4 @@
-import { DAILY_REMINDER_BODY } from "../../../../../domain/reminder"
+import { translate } from "@domain/messages"
 import { MeasurementRepository } from "../../db/repositories/measurements"
 import {
   type ReminderCandidate,
@@ -56,7 +56,7 @@ export async function runDailyReminder(
       devices: candidate.devices,
       job: "daily-reminder",
       payload: JSON.stringify({
-        body: DAILY_REMINDER_BODY[candidate.language],
+        body: translate(candidate.language, "notification.daily.body"),
         title: "Weekilo",
       }),
       subscriptions,

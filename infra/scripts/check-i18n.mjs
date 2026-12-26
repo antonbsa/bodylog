@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url"
 const SOURCE = "en"
 const DEFAULT_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../../apps/web/src/locales",
+  "../../domain/locales",
 )
 
 /** The sorted, distinct `{param}` names of a message. */

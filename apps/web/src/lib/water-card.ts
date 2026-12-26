@@ -32,7 +32,6 @@ export function buildWaterCard(input: {
     (container) => container.isDefault,
   )
   const pace = waterPace({
-    defaultContainerMl: defaultContainer?.capacityMl ?? 1,
     nowMinutes: input.nowMinutes,
     startTime: input.startTime,
     stopTime: input.stopTime,

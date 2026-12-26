@@ -4,7 +4,7 @@ import {
   calculateDerivedValues,
   normalizeNotes,
 } from "@domain/measurement"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import { numericField, type NumericFieldFailure } from "@/lib/numeric-field"
 import { METRIC_UNITS, type Units } from "@/lib/units"
 import type {

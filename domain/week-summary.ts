@@ -1,8 +1,10 @@
 import { calculateDerivedValues } from "./measurement"
-import { JOINT_KEYS } from "./joints"
+import { occurrenceLevel, type EventMetricKey } from "./event-metrics"
+import { JOINT_KEYS, jointMetricKey, type JointMetricKey } from "./joints"
 import type {
   JointPainAverages,
   MetricAverages,
+  WeekEventDays,
   WeeklyAverages,
 } from "../contracts/dashboard"
 import type { JointKey, Measurement } from "../contracts/measurements"
@@ -40,6 +42,7 @@ type MetricAccumulator = {
  * Value object encapsulating weekly average calculation rules: only
  * existing measurements count, missing optional values are ignored per
  * metric, and an average is null when no values are available.
+ * Event metrics are also counted in days (ADR 0073).
  */
 export class WeekSummary {
   readonly weekStartDate: string
@@ -49,9 +52,11 @@ export class WeekSummary {
   readonly isCurrentWeek: boolean
   readonly isPartialWeek: boolean
   readonly averages: WeeklyAverages
+  readonly eventDays: WeekEventDays
 
   private constructor(fields: {
     averages: WeeklyAverages
+    eventDays: WeekEventDays
     isCurrentWeek: boolean
     isPartialWeek: boolean
     measurementCount: number
@@ -66,6 +71,7 @@ export class WeekSummary {
     this.isCurrentWeek = fields.isCurrentWeek
     this.isPartialWeek = fields.isPartialWeek
     this.averages = fields.averages
+    this.eventDays = fields.eventDays
   }
 
   static forRange(
@@ -81,6 +87,7 @@ export class WeekSummary {
 
     return new WeekSummary({
       averages: calculateWeeklyAverages(weeklyMeasurements, options.heightCm),
+      eventDays: countEventDays(weeklyMeasurements),
       isCurrentWeek: options.isCurrentWeek,
       isPartialWeek:
         options.isCurrentWeek && options.currentDate < range.weekEndDate,
@@ -91,6 +98,32 @@ export class WeekSummary {
       weekEndDate: range.weekEndDate,
       weekStartDate: range.weekStartDate,
     })
+  }
+}
+
+function countEventDays(measurements: Measurement[]): WeekEventDays {
+  const levelsOf = (key: EventMetricKey | JointMetricKey) =>
+    measurements
+      .map((measurement) => occurrenceLevel(measurement, key))
+      .filter((level) => level !== null)
+  const jointPain: WeekEventDays["jointPain"] = {}
+
+  for (const joint of JOINT_KEYS) {
+    const levels = levelsOf(jointMetricKey(joint))
+
+    if (levels.length > 0) {
+      jointPain[joint] = {
+        days: levels.length,
+        highestLevel: Math.max(...levels),
+      }
+    }
+  }
+
+  return {
+    alcohol: levelsOf("alcohol").length,
+    jointPain,
+    offProtocol: levelsOf("offProtocol").length,
+    sick: levelsOf("sick").length,
   }
 }
 

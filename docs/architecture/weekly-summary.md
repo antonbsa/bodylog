@@ -18,7 +18,7 @@ The job stops at once from Tuesday to Saturday in UTC, when it is Sunday evening
 4. Computes the goal progress with `goalProgress` in `domain/goal-progress.ts`, as Home does. Its 7 days ending today are the week itself.
 5. Sends each device the week's average weight with its variation, a sentence on the goal and the secondary targets with a value, in the account's language and units.
 
-- **The text follows the status.** `weekly-summary-notification.ts` has one sentence per status and language. An unfavorable status is worded as the distance left and an encouragement, never by its name.
+- **The text follows the status.** The message catalogs have one sentence per status, under `notification.weekly.goal`. An unfavorable status is worded as the distance left and an encouragement, never by its name.
 - **No sending state.** Nothing records what was sent.
 - **On the device.** The notification has its own tag, sets no icon badge, and tapping it opens Home.
 - **Local time.** In a zone that skipped 20:00 on a Sunday, that week would have no summary.

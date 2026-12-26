@@ -16,7 +16,7 @@ import {
   withJointPicked,
   type FormValues,
 } from "../../apps/web/src/lib/measurement-form"
-import { translate, type Translate } from "../../apps/web/src/lib/language"
+import { translate, type Translate } from "../../domain/messages"
 import type { Measurement } from "../../contracts/measurements"
 
 const t: Translate = (key, params) => translate("pt-BR", key, params)

@@ -1,10 +1,10 @@
-import { DEFAULT_REMINDER_TIME } from "../../../../../domain/reminder"
+import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import {
   isWaterCheckDue,
   toMinutes,
   WATER_CHECK_INTERVAL_MINUTES,
   waterPace,
-} from "../../../../../domain/water"
+} from "@domain/water"
 import {
   PushSubscriptionRepository,
   type WaterReminderCandidate,
@@ -92,11 +92,12 @@ export async function runWaterReminder(
       deps: resolved,
       devices: candidate.devices,
       job: JOB,
-      payload: waterNotificationPayload(
-        candidate.language,
-        pace.shortfallMl,
-        pace.shortfallContainers,
-      ),
+      payload: waterNotificationPayload({
+        containerMl: candidate.defaultContainerMl,
+        containerName: candidate.defaultContainerName,
+        language: candidate.language,
+        shortfallMl: pace.shortfallMl,
+      }),
       subscriptions,
       userId: candidate.userId,
     })

@@ -17,7 +17,7 @@ name = "weekilo"
 [env.production.observability]
 enabled = true
 
-# The daily reminder job; preview sends nothing, so it has no trigger.
+# The daily reminder, water reminder and weekly summary jobs; preview sends nothing, so it has no trigger.
 [env.production.triggers]
 crons = ["* * * * *"]
 

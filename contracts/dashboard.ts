@@ -26,6 +26,18 @@ export const WeeklyAverages = MetricAverages.extend({
 })
 export type WeeklyAverages = z.infer<typeof WeeklyAverages>
 
+/** Days of the week with an occurrence of each event metric (ADR 0073); a joint without pain in the week is absent. */
+export const WeekEventDays = z.strictObject({
+  alcohol: z.number(),
+  jointPain: z.partialRecord(
+    JointKey,
+    z.strictObject({ days: z.number(), highestLevel: z.number() }),
+  ),
+  offProtocol: z.number(),
+  sick: z.number(),
+})
+export type WeekEventDays = z.infer<typeof WeekEventDays>
+
 export const WeekSummary = z.strictObject({
   weekStartDate: z.string(),
   weekEndDate: z.string(),
@@ -34,6 +46,7 @@ export const WeekSummary = z.strictObject({
   isCurrentWeek: z.boolean(),
   isPartialWeek: z.boolean(),
   averages: WeeklyAverages,
+  eventDays: WeekEventDays,
 })
 export type WeekSummary = z.infer<typeof WeekSummary>
 

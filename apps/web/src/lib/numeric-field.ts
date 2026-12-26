@@ -1,7 +1,7 @@
 import { MEASUREMENT_LIMITS } from "@domain/measurement"
 import { lengthLimit, weightLimit, type DisplayLimit } from "@domain/units"
 import type { Language } from "@contracts/auth"
-import type { MessageKey } from "@/lib/language"
+import type { MessageKey } from "@domain/messages"
 import { withAccountUnits, METRIC_CATALOG } from "@/lib/metric-catalog"
 import { getDecimalSeparator } from "@/lib/number-format"
 import {

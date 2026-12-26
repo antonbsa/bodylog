@@ -1,13 +1,14 @@
 ---
-status: Accepted
+status: Superseded
 area: product
+superseded-by: ["0074"]
 ---
 
 # 0003 — Defer Desktop-optimized Dashboard
 
 ## Status
 
-Accepted
+Superseded by [0074 — Give Wide Screens Their Own Layout](./0074-give-wide-screens-their-own-layout.md)
 
 ## Context
 

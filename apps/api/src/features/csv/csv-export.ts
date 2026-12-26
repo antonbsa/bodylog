@@ -1,4 +1,4 @@
-import type { Measurement } from "../../../../../contracts/measurements"
+import type { Measurement } from "@contracts/measurements"
 import {
   CSV_COLUMN_LIST,
   jointOfCsvField,

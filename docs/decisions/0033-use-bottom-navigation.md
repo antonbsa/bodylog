@@ -2,6 +2,7 @@
 status: Accepted
 area: web
 amends: ["0022"]
+amended-by: ["0074"]
 ---
 
 # 0033 — Use Bottom Navigation

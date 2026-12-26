@@ -12,8 +12,8 @@ import { Skeleton } from "@/components/skeleton"
 import {
   Sheet,
   SheetContent,
-  SheetHeader,
   SheetTitle,
+  SheetTrigger,
 } from "@/components/ui/sheet"
 import { OptionRow } from "@/components/ui/option-row"
 import { toneTextClass } from "@/components/tone-class"
@@ -216,20 +216,41 @@ function WaterCardBody() {
                 </Button>
               ) : null}
               {hasOtherContainers ? (
-                <Button
-                  aria-haspopup="dialog"
-                  aria-label={t("water.otherContainers")}
-                  className={cn(
-                    "w-control px-0",
-                    defaultContainer
-                      ? "rounded-l-none not-disabled:active:scale-100"
-                      : "flex-1",
-                  )}
-                  disabled={isSaving}
-                  onClick={() => setIsSheetOpen(true)}
+                <Sheet
+                  onOpenChange={setIsSheetOpen}
+                  open={isSheetOpen}
+                  wide="popover"
                 >
-                  <CaretDown aria-hidden="true" size={16} weight="bold" />
-                </Button>
+                  <SheetTrigger asChild>
+                    <Button
+                      aria-haspopup="dialog"
+                      aria-label={t("water.otherContainers")}
+                      className={cn(
+                        "w-control px-0",
+                        defaultContainer
+                          ? "rounded-l-none not-disabled:active:scale-100"
+                          : "flex-1",
+                      )}
+                      disabled={isSaving}
+                    >
+                      <CaretDown aria-hidden="true" size={16} weight="bold" />
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent align="end" aria-describedby={undefined}>
+                    <SheetTitle>{t("water.sheetTitle")}</SheetTitle>
+                    <div className="flex flex-col gap-1">
+                      {otherContainers.map((container) => (
+                        <OptionRow
+                          key={container.id}
+                          onClick={() => handleLog(container.capacityMl)}
+                          value={`${formatDisplayNumber(language, container.capacityMl)} ml`}
+                        >
+                          {container.name}
+                        </OptionRow>
+                      ))}
+                    </div>
+                  </SheetContent>
+                </Sheet>
               ) : null}
             </div>
           </>
@@ -298,24 +319,6 @@ function WaterCardBody() {
           </p>
         }
       />
-      <Sheet onOpenChange={setIsSheetOpen} open={isSheetOpen}>
-        <SheetContent aria-describedby={undefined}>
-          <SheetHeader>
-            <SheetTitle>{t("water.sheetTitle")}</SheetTitle>
-          </SheetHeader>
-          <div className="flex flex-col gap-1">
-            {otherContainers.map((container) => (
-              <OptionRow
-                key={container.id}
-                onClick={() => handleLog(container.capacityMl)}
-                value={`${formatDisplayNumber(language, container.capacityMl)} ml`}
-              >
-                {container.name}
-              </OptionRow>
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
       <WaterAdjustDialog
         error={
           logWater.error ? formatApiErrorMessage(language, logWater.error) : ""

@@ -34,7 +34,7 @@ export function ChoiceRow<T extends string>({
   const currentLabel = choices.find((choice) => choice.value === current)?.label
 
   return (
-    <Sheet onOpenChange={setOpen} open={open}>
+    <Sheet onOpenChange={setOpen} open={open} wide="popover">
       <SheetTrigger asChild>
         <SettingsRow
           aria-haspopup="dialog"
@@ -45,7 +45,7 @@ export function ChoiceRow<T extends string>({
           value={<span className="proportional-nums">{currentLabel}</span>}
         />
       </SheetTrigger>
-      <SheetContent aria-describedby={undefined}>
+      <SheetContent align="end" aria-describedby={undefined}>
         <SheetTitle>{label}</SheetTitle>
         <div
           aria-label={label}

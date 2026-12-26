@@ -5,6 +5,7 @@ import type {
 import {
   expect,
   hideMeasurementFields,
+  noEventDays,
   type Locator,
   type Page,
   showMeasurementFields,
@@ -12,16 +13,16 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { JOINT_KEYS } from "../../domain/joints"
+import type { WeekEventDays } from "../../contracts/dashboard"
 import type { Goal } from "../../contracts/goals"
 
 const TODAY = "2026-06-12"
 
 type Averages = Partial<{
-  alcohol: number | null
   bodyFatPercentage: number | null
   disposition: number | null
   energy: number | null
-  jointPain: Record<string, number>
   musclePercentage: number | null
   sleepHours: number | null
   waistCm: number | null
@@ -30,6 +31,7 @@ type Averages = Partial<{
 
 type Week = {
   averages: Averages
+  eventDays: Partial<WeekEventDays>
   recordedDates: string[]
   weekEndDate: string
   weekStartDate: string
@@ -38,15 +40,21 @@ type Week = {
 const currentWeek = (
   recordedDates: string[],
   averages: Averages = {},
+  eventDays: Partial<WeekEventDays> = {},
 ): Week => ({
   averages,
+  eventDays,
   recordedDates,
   weekEndDate: "2026-06-14",
   weekStartDate: "2026-06-08",
 })
 
-const previousWeek = (averages: Averages = {}): Week => ({
+const previousWeek = (
+  averages: Averages = {},
+  eventDays: Partial<WeekEventDays> = {},
+): Week => ({
   averages,
+  eventDays,
   recordedDates: [
     "2026-06-01",
     "2026-06-02",
@@ -112,6 +120,7 @@ function toWeek(week: Week, isCurrent: boolean) {
       weightKg: null,
       ...week.averages,
     },
+    eventDays: { ...noEventDays, ...week.eventDays },
     isCurrentWeek: isCurrent,
     isPartialWeek: isCurrent,
     measurementCount: week.recordedDates.length,
@@ -862,12 +871,12 @@ test("Home leaves out the metrics the account hid", async ({ page }) => {
   ])
 })
 
-test("Home lists the body-state scales once the account enabled them", async ({
+test("Home averages energy and counts alcohol in days once the account enabled them", async ({
   page,
 }) => {
   await mockHome(page, {
-    current: currentWeek([TODAY], { alcohol: 1, energy: 3.5 }),
-    previous: previousWeek({ alcohol: 2, energy: 3 }),
+    current: currentWeek([TODAY], { energy: 3.5 }, { alcohol: 1, sick: 1 }),
+    previous: previousWeek({ energy: 3 }, { alcohol: 2 }),
   })
   await showMeasurementFields(page, ["energy", "alcohol"], "en")
 
@@ -879,17 +888,52 @@ test("Home lists the body-state scales once the account enabled them", async ({
     "Energy3.5/5Up 0.5 pts",
   )
   await expect(rows.filter({ hasText: /^Alcohol/ })).toHaveText(
-    "Alcohol1.0/3Down 1.0 pts",
+    "Alcohol1 daylast week: 2",
   )
-  await expect(rows.filter({ hasText: /Sick|fora do padrão/ })).toHaveCount(0)
+  // The flag occurred, but its field is off.
+  await expect(rows.filter({ hasText: /Sick|Off-protocol/ })).toHaveCount(0)
 })
 
-test("Home lists a row per joint with a level in either week once joint pain is enabled", async ({
+test("Home keeps the alcohol row at 0 days, and shows a flag only when it occurred in either week", async ({
   page,
 }) => {
   await mockHome(page, {
-    current: currentWeek([TODAY], { jointPain: { kneeRight: 3, neck: 2 } }),
-    previous: previousWeek({ jointPain: { kneeRight: 2 } }),
+    current: currentWeek([TODAY]),
+    previous: previousWeek({}, { offProtocol: 1 }),
+  })
+  await showMeasurementFields(page, ["alcohol", "offProtocol", "sick"], "en")
+
+  await page.goto("/")
+
+  const rows = weekCard(page).locator('[data-slot="week-row"]')
+
+  await expect(rows.filter({ hasText: /^Alcohol/ })).toHaveText(
+    "Alcohol0 dayslast week: 0",
+  )
+  await expect(rows.filter({ hasText: /^Off-protocol/ })).toHaveText(
+    "Off-protocol weigh-in0 dayslast week: 1",
+  )
+  await expect(rows.filter({ hasText: /^Sick/ })).toHaveCount(0)
+})
+
+test("Home counts the days of each joint with pain in either week once joint pain is enabled", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    current: currentWeek(
+      [TODAY],
+      {},
+      { jointPain: { kneeRight: { days: 3, highestLevel: 4 } } },
+    ),
+    previous: previousWeek(
+      {},
+      {
+        jointPain: {
+          kneeRight: { days: 4, highestLevel: 5 },
+          neck: { days: 2, highestLevel: 3 },
+        },
+      },
+    ),
   })
   await showMeasurementFields(page, ["jointPain"], "en")
 
@@ -898,16 +942,70 @@ test("Home lists a row per joint with a level in either week once joint pain is 
   const rows = weekCard(page).locator('[data-slot="week-row"]')
 
   await expect(rows.filter({ hasText: /^Pain/ })).toHaveText([
-    "Pain · Neck2.0/5No comparison",
-    "Pain · Right knee3.0/5Up 1.0 pts",
+    "Pain · Neck0 dayslast week: 2",
+    "Pain · Right knee3 days · up to 4/5last week: 4",
   ])
 })
+
+for (const language of ["en", "pt-BR", "es"] as const) {
+  test(`every event row fits at 320px in ${language}`, async ({ page }) => {
+    const pain = { days: 7, highestLevel: 5 }
+    const eventDays: Partial<WeekEventDays> = {
+      alcohol: 7,
+      jointPain: Object.fromEntries(JOINT_KEYS.map((joint) => [joint, pain])),
+      offProtocol: 7,
+      sick: 7,
+    }
+
+    await page.setViewportSize({ height: 800, width: 320 })
+    await mockHome(page, {
+      current: currentWeek([TODAY], {}, eventDays),
+      previous: previousWeek({}, eventDays),
+    })
+    await showMeasurementFields(
+      page,
+      ["alcohol", "jointPain", "offProtocol", "sick"],
+      language,
+    )
+
+    await page.goto("/")
+
+    const rows = page.locator('[data-slot="week-row"]')
+    const eventRows = rows.filter({
+      has: page.locator(
+        '[data-metric-icon^="jointPain"], [data-metric-icon="alcohol"], [data-metric-icon="offProtocol"], [data-metric-icon="sick"]',
+      ),
+    })
+
+    await expect(eventRows).toHaveCount(JOINT_KEYS.length + 3)
+
+    // The row has a fixed height, so a wrapped line would spill over its padding.
+    const spills = await eventRows.evaluateAll((items) =>
+      items
+        .filter((item) => {
+          const content = item.firstElementChild!
+
+          return (
+            content.scrollWidth > content.clientWidth ||
+            content.getBoundingClientRect().height > 49
+          )
+        })
+        .map((item) => item.textContent),
+    )
+
+    expect(spills).toEqual([])
+  })
+}
 
 test("Home shows no joint rows while joint pain is hidden", async ({
   page,
 }) => {
   await mockHome(page, {
-    current: currentWeek([TODAY], { jointPain: { kneeRight: 3 } }),
+    current: currentWeek(
+      [TODAY],
+      {},
+      { jointPain: { kneeRight: { days: 1, highestLevel: 3 } } },
+    ),
     previous: previousWeek(),
   })
 

@@ -45,7 +45,11 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        // The widest narrow layout, as in playwright.config.ts.
+        viewport: { height: 720, width: 1023 },
+      },
     },
   ],
 })

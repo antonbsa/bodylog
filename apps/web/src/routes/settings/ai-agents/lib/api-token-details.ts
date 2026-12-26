@@ -1,6 +1,6 @@
 import type { ApiTokenSummary } from "@contracts/api-tokens"
 import type { Language } from "@contracts/auth"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import { formatDisplayDateFromIso, toIsoDate } from "@/lib/date-format"
 
 /** The secondary line of a token row: last four characters, creation and last use, as local dates. */

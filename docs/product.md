@@ -8,7 +8,7 @@ Daily bioimpedance readings were kept in a Google Sheets spreadsheet. A spreadsh
 
 ## Who It's For
 
-People who weigh themselves on a bioimpedance scale most days and want a private history of those readings on their phone. The app was built for its owner, and anyone can sign in with a GitHub or Google account and keep a history of their own. The phone, installed as an app, is the primary platform and the one the design serves; desktop only has to stay consistent with it.
+People who weigh themselves on a bioimpedance scale most days and want a private history of those readings on their phone. The app was built for its owner, and anyone can sign in with a GitHub or Google account and keep a history of their own. The phone, installed as an app, is the primary platform and the one the design serves first; a computer is where they read, with a layout of its own from 1024px of width ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 
 ## Alternatives
 
@@ -22,7 +22,7 @@ Logging a day takes one screen and one required value, and Home shows this week'
 
 ## Core Flows
 
-The signed-in app has four screens behind a bottom tab bar (Home, History, Trends, Settings) and a full-screen Entry route ([ADR 0033](decisions/0033-use-bottom-navigation.md)).
+The signed-in app has four screens (Home, History, Trends, Settings) behind a bottom tab bar, or a sidebar on wide screens, and a full-screen Entry route ([ADR 0033](decisions/0033-use-bottom-navigation.md), [ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 
 ### Sign In
 
@@ -34,19 +34,19 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 ### Read the Week on Home
 
 - The "Last 7 days" card shows the 7-day weight average. With an active goal it adds the remaining distance (with the days left to the deadline), the status and a progress track from the start to the target with today's pace window, secondary targets as tiles with a pace gauge, and an info button that explains the card with the user's own numbers, including each targeted metric's accepted variation; without a goal it offers "Set goal", and an account with no record offers "Log today".
-- The "This week" block shows the current week's averages and how they moved against the previous full week.
+- The "This week" block shows the current week's averages and how they moved against the previous full week. Alcohol, joint pain and the off-protocol and sick flags show how many days they happened instead, with the previous week's count beside them ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
 - Its header shows the recorded days as day dots, the count against the weekly target and the count of the comparison week.
 
 ### Log a Daily Measurement
 
 - The user taps the central add button, and Entry opens on today.
 - The user enters at least the weight, and any of the optional fields the account shows.
-- On saving, the app returns to Home and confirms with a toast; Home and History reflect the record.
+- On saving, the app returns to Home (on wide screens, to the screen Entry was opened from) and confirms with a toast; Home and History reflect the record.
 
 ### Edit or Delete a Measurement
 
 - The user opens Entry from a History row, from "Edit" on Home, or by changing the date on Entry. A date with a record loads its values.
-- Saving updates that day's record. "Delete measurement" asks for confirmation, then deletes the record and returns to Home.
+- Saving updates that day's record. "Delete measurement" asks for confirmation, then deletes the record and returns as saving does.
 
 ### Browse the History
 
@@ -55,7 +55,7 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 
 ### Follow Trends
 
-- Trends draws one metric at a time as a line chart over a chosen period, with the goal line when a goal is active.
+- Trends draws one metric at a time over a chosen period: a line chart, with the goal line when a goal is active, or bars of how many days it happened for joint pain, alcohol and the off-protocol and sick flags ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
 
 ### Set a Weight Goal
 
@@ -100,6 +100,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Only the weight is required; every other field is optional, and a day can be saved without any of them.
 - Each account can hide any optional field in Settings, except weight. Hiding only changes what the screens show: a record holding a value in a hidden field shows it filled and editable, and the API, CSV and agent endpoints keep every field ([ADR 0052](decisions/0052-hideable-optional-measurement-fields.md)).
 - Energy, alcohol, the off-protocol flag and the sick flag are off by default and appear only after the account turns them on. A flagged measurement still counts in every average, trend and comparison ([ADR 0053](decisions/0053-body-state-measurement-fields.md)).
+- The waist field in Entry shows the latest waist recorded before the open date and how many days before it that was, however old it is. The empty field is highlighted from 7 to 13 days, then returns to normal; nothing tells the user to measure.
 - Joint pain is an optional field, off by default. The user picks the joints that hurt that day and gives each a level; a picked joint left without a level is not recorded ([ADR 0058](decisions/0058-joint-pain-per-joint.md)).
 - A value outside the [limits](reference/measurements.md#fields) is rejected before saving, in the form and in the API.
 - BMI uses the height set in Settings; while it is unset, BMI shows "—" and Settings asks for it on the "Preferences" row. Body fat and muscle in kg appear in Entry and Trends, and the derived values are not listed in History.
@@ -111,7 +112,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - The current week is compared while it is still partial against the previous full week, and the interface marks it as partial. A metric is stable when its change rounds to zero at the displayed precision ([ADR 0039](decisions/0039-compute-weekly-variation-in-the-ui.md)).
 - Variations are neutral in color unless an active goal targets the metric, when they turn green or amber on Home. Trends stays neutral. The app gives no health advice, diagnosis or motivational reading of a change, except the encouraging text of the weekly goal summary ([ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md), [ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 - The weekly target is a number of recorded days, shown as the count and the day dots ([weekly rules](reference/measurements.md#weekly-average-rules), [ADR 0035](decisions/0035-use-seven-day-weekly-target.md)).
-- Home shows the weekly averages of the metrics the account shows, plus one row per joint with a pain level in either compared week. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
+- Home shows the weekly averages of the metrics the account shows, and the days of the event metrics: alcohol always, and one row per joint with pain and per flag that occurred in either compared week. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
 - History shows the weight, body fat and muscle of each day, with "—" for a missing value, and a note, off-protocol or sick icon when the record has one, unless the account hid that field. A selected Trends metric that gets hidden falls back to weight.
 - Empty states say so: History with no records shows "No measurements yet." and a "Log today" action, and Home shows "-" for averages the current week has no records for.
 
@@ -140,7 +141,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - The reminder is per device: turning it on, or off, affects that device only, while the time is shared by the account's devices that have it on.
 - It is sent at the chosen time on the device's clock and only when that day has no measurement; it is written in the account's language and never sent by a preview environment.
 - Where push isn't available, for example on iOS outside an installed app, the switch is disabled with a line saying to install the app. With permission denied it stays off with a line about allowing notifications ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
-- A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification, up to 15 minutes later, only when today's total is below expected water, stating the shortfall; its switch is disabled while Water is off; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
+- A device can also turn on the water reminder, independent of the daily one. At each water check it gets a notification, up to 15 minutes later, only when today's total is below expected water, stating the approximate shortfall: in ml, to the nearest 50 and at least 50, and in halves of the default container with its name, left out below a quarter of a container; its switch is disabled while Water is off; it replaces the previous water reminder, sets no badge and is never sent with Water off, once the target is reached, or by a preview environment.
 - A device can also turn on the weekly goal summary, independent of the reminders. It arrives on Sundays at 20:00 on the device's clock, whatever the reminder time, and covers the week from Monday to that day. It is sent only with an active goal and at least one measurement in the week, and never by a preview environment; it sets no badge.
 - The summary is written in the account's language and units and follows Home's goal rules. Its text is encouraging: an unfavorable status is worded as the distance left, never named, and never described as good progress ([ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 - Besides these three, no notification exists, and there is no weekday choice or snooze.
@@ -174,10 +175,10 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 - Password or email sign-in, sharing data between accounts, and roles or an admin account; a person without a GitHub or Google account can't sign in yet ([#226](https://github.com/antonbsa/weekilo/issues/226)).
 - Google Sheets integration or syncing out to external services. Reading a user's data with a personal token is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
-- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
+- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)), except on Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
-- A desktop-optimized dashboard ([ADR 0003](decisions/0003-defer-desktop-optimized-dashboard.md)) and a native mobile app.
+- A native mobile app.
 - Notifications other than the daily logging reminder, the water reminder and the weekly goal summary.
 
 ## Sustainability
@@ -213,7 +214,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes. Ideas under consideration:
+Current scope is what this page describes. Decided and not built yet: History as one table and Trends merged into Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)), in [#329](https://github.com/antonbsa/weekilo/issues/329) and [#330](https://github.com/antonbsa/weekilo/issues/330). Ideas under consideration:
 
 - [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.

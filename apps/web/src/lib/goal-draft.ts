@@ -12,7 +12,7 @@ import type {
   GoalStartBound,
   GoalType,
 } from "@contracts/goals"
-import type { MessageKey, Translate } from "@/lib/language"
+import type { MessageKey, Translate } from "@domain/messages"
 import { numericField, type FieldKey } from "@/lib/numeric-field"
 import {
   goalField,

@@ -210,7 +210,7 @@ function Count({ label, value }: { label: string; value: number }) {
   )
 }
 
-/** A full-width row that opens the complete list in a sheet, so the preview keeps one row per group however long the list is. */
+/** A full-width row that opens the complete list in a sheet or a second dialog, so the preview keeps one row per group however long the list is. */
 function DetailRow({
   children,
   count,
@@ -223,7 +223,7 @@ function DetailRow({
   const { t } = useLanguage()
 
   return (
-    <Sheet>
+    <Sheet wide="dialog">
       <SheetTrigger asChild>
         {/* eslint-disable-next-line no-restricted-syntax -- the preview's detail row has its own padding, pressed state and text sizes */}
         <button

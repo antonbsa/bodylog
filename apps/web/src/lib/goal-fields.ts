@@ -1,5 +1,5 @@
 import type { GoalField } from "@domain/goal"
-import type { MessageKey } from "@/lib/language"
+import type { MessageKey } from "@domain/messages"
 import { numericField, type FieldKey } from "@/lib/numeric-field"
 import { METRIC_UNITS, type Units } from "@/lib/units"
 

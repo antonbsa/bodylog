@@ -20,7 +20,7 @@ import {
 } from "../../apps/web/src/lib/goal-preview"
 import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
-import { translate, type Translate } from "../../apps/web/src/lib/language"
+import { translate, type Translate } from "../../domain/messages"
 import type { Goal } from "../../contracts/goals"
 
 const t: Translate = (key, params) => translate("pt-BR", key, params)

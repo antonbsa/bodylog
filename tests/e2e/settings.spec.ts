@@ -5,6 +5,7 @@ import {
   type Route,
   signedInSession,
   test,
+  noEventDays,
 } from "./fixtures"
 import { openEntry } from "./open-entry"
 
@@ -34,6 +35,7 @@ async function mockApi(page: Page) {
   await page.route("**/api/dashboard/weekly", (route) => {
     const week = {
       averages: { jointPain: {} },
+      eventDays: noEventDays,
       isCurrentWeek: true,
       isPartialWeek: true,
       measurementCount: 0,

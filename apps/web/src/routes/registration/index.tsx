@@ -10,16 +10,19 @@ import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import {
   useDeleteMeasurement,
+  useLastWaist,
   useRegistrationData,
   useSaveMeasurement,
   type RegistrationData,
 } from "@/hooks/use-measurements"
+import { useDiscardGuard } from "@/hooks/use-discard-guard"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
-import { readOrigin, useTabNavigate } from "@/hooks/use-tab-navigate"
+import { readOrigin, useLeavePage } from "@/hooks/use-tab-navigate"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { Card } from "@/components/ui/card"
 import { ScreenFooter } from "@/components/screen-footer"
 import { screenEnterClass } from "@/components/shell/screen-enter-class"
@@ -60,10 +63,11 @@ import {
   enabledMeasurementFields,
   isFieldVisible,
 } from "@/lib/measurement-fields"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull, type Units } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
+import { isWaistDue } from "@/lib/last-waist"
 import { numericField } from "@/lib/numeric-field"
 import type { ListedMeasurement } from "@contracts/measurements"
 import { SectionTitle } from "@/components/section-title"
@@ -74,8 +78,6 @@ function badgeClass(neutral: boolean) {
     neutral ? "bg-card" : "bg-primary/10",
   )
 }
-
-type Dialog = { kind: "delete" } | { kind: "discard"; proceed: () => void }
 
 const numberOptions = (values: number[]): ScaleOption[] =>
   values.map((value) => ({ label: String(value), value }))
@@ -114,7 +116,8 @@ export function RegistrationScreen() {
   const alcoholChoices = alcoholOptions(t)
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
-  const { navigate, replace } = useTabNavigate()
+  const leavePage = useLeavePage()
+  const isWide = useIsWideScreen()
   const today = getTodayIsoDate()
   const requestedDate = searchParams.get("date")
   const date = isPastOrTodayIsoDate(requestedDate) ? requestedDate : today
@@ -133,7 +136,7 @@ export function RegistrationScreen() {
   const deleteMutation = useDeleteMeasurement()
   const isSubmitting = saveMutation.isPending
   const isDeleting = deleteMutation.isPending
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const inputRefs = useRef<
     Partial<Record<NumericFieldKey, HTMLInputElement | null>>
   >({})
@@ -148,11 +151,20 @@ export function RegistrationScreen() {
   const isDirty = data !== null && isDraftDirty(draft, units)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
-  useUnsavedEditsFlag(isDirty && !isSubmitting && !isDeleting)
+  const hasUnsavedEdits = isDirty && !isSubmitting && !isDeleting
+  const discardGuard = useDiscardGuard(hasUnsavedEdits)
+  useUnsavedEditsFlag(hasUnsavedEdits)
   const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = visibleErrors(draft, units)
   const previous = data?.previous ?? null
+  const tracksWaist = enabledFields.includes("waistCm")
+  const lastWaist = useLastWaist(date, tracksWaist && writeSnapshot === null)
+  const waistDue =
+    tracksWaist &&
+    data !== null &&
+    form.digits.waistCm === "" &&
+    isWaistDue(lastWaist)
   const showDerived = isEditing
   const derived = derivedFromDraft(draft, data?.heightCm ?? null, units)
 
@@ -182,18 +194,18 @@ export function RegistrationScreen() {
   }
 
   function leave() {
-    // The origin entry was replaced, so history back can't reach it; a deep link has no origin and lands on Home.
-    navigate(readOrigin(location.state))
+    leavePage(readOrigin(location.state))
   }
 
-  /** Runs `action` now, or after the user confirms discarding unsaved changes. */
-  function afterDiscardCheck(action: () => void) {
-    if (isDirty) {
-      setDialog({ kind: "discard", proceed: action })
-      return
-    }
+  /** After a save or delete: wide screens return to the origin, narrow ones go to Home. */
+  function finish() {
+    discardGuard.release()
 
-    action()
+    if (isWide) {
+      leave()
+    } else {
+      leavePage("/")
+    }
   }
 
   function changeDate(next: string) {
@@ -201,10 +213,8 @@ export function RegistrationScreen() {
       return
     }
 
-    // Keeps the origin state, which setSearchParams would otherwise drop, so Cancel still finds the tab.
-    afterDiscardCheck(() =>
-      setSearchParams({ date: next }, { replace, state: location.state }),
-    )
+    // Replaces at every width, so Back leaves Entry instead of walking the dates; the origin state would otherwise be dropped.
+    setSearchParams({ date: next }, { replace: true, state: location.state })
   }
 
   function fieldProps(key: NumericFieldKey) {
@@ -220,6 +230,29 @@ export function RegistrationScreen() {
       metric: key,
       onBlur: () => setDraft((current) => blurField(current, key)),
       onDigitsChange: (digits: string) => updateDigits(key, digits),
+    }
+  }
+
+  /** Waist is measured about once a week, so its hint reaches past the previous record; an account that hid it keeps the plain hint. */
+  function waistProps() {
+    const props = fieldProps("waistCm")
+
+    if (!tracksWaist) {
+      return props
+    }
+
+    return {
+      ...props,
+      due: waistDue,
+      hint: lastWaist
+        ? t("entry.lastWaist", {
+            count: lastWaist.ageInDays,
+            value: numericField("waistCm", units).format(
+              lastWaist.waistCm,
+              language,
+            ),
+          })
+        : "",
     }
   }
 
@@ -256,7 +289,7 @@ export function RegistrationScreen() {
               date: formatDayMonth(language, date),
             }),
           )
-          navigate("/")
+          finish()
         },
       },
     )
@@ -274,7 +307,7 @@ export function RegistrationScreen() {
         onError: (error) => {
           toast.showError(formatApiErrorMessage(language, error))
           setWriteSnapshot(null)
-          setDialog(null)
+          setIsDeleteOpen(false)
         },
         onSuccess: (result) => {
           toast.showSuccess(
@@ -282,7 +315,7 @@ export function RegistrationScreen() {
               date: formatDayMonth(language, date),
             }),
           )
-          navigate("/")
+          finish()
         },
       },
     )
@@ -322,7 +355,7 @@ export function RegistrationScreen() {
         cancel={
           <Button
             disabled={isSubmitting || isDeleting}
-            onClick={() => afterDiscardCheck(leave)}
+            onClick={leave}
             type="button"
             variant="plain"
           >
@@ -423,8 +456,12 @@ export function RegistrationScreen() {
             {showWaist ? (
               <>
                 <SectionTitle>{t("entry.section.measures")}</SectionTitle>
-                <Card>
-                  <NumberField {...fieldProps("waistCm")} />
+                <Card
+                  className={cn(
+                    waistDue && "bg-due ring-1 ring-due-border ring-inset",
+                  )}
+                >
+                  <NumberField {...waistProps()} />
                 </Card>
               </>
             ) : null}
@@ -596,7 +633,7 @@ export function RegistrationScreen() {
             {isEditing ? (
               <div className="mt-4 flex justify-center">
                 <Button
-                  onClick={() => setDialog({ kind: "delete" })}
+                  onClick={() => setIsDeleteOpen(true)}
                   type="button"
                   variant="plain-danger"
                 >
@@ -626,20 +663,8 @@ export function RegistrationScreen() {
         cancelLabel={t("common.keepEditing")}
         confirmLabel={t("common.discard")}
         description={t("entry.discard.description")}
-        onConfirm={() => {
-          if (dialog?.kind === "discard") {
-            dialog.proceed()
-          }
-
-          setDialog(null)
-        }}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDialog(null)
-          }
-        }}
-        open={dialog?.kind === "discard"}
         title={t("common.discardTitle")}
+        {...discardGuard.dialogProps}
       />
       <ConfirmationDialog
         confirmLabel={t("common.delete")}
@@ -649,10 +674,10 @@ export function RegistrationScreen() {
         onConfirm={handleDelete}
         onOpenChange={(open) => {
           if (!open && !isDeleting) {
-            setDialog(null)
+            setIsDeleteOpen(false)
           }
         }}
-        open={dialog?.kind === "delete"}
+        open={isDeleteOpen}
         title={t("entry.delete.title", {
           date: formatDayMonth(language, date),
         })}

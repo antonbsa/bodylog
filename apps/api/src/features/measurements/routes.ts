@@ -1,23 +1,20 @@
 import { Hono } from "hono"
 
-import { isDateOnly } from "../../../../../domain/date"
-import { calculateDerivedValues } from "../../../../../domain/measurement"
+import { isDateOnly } from "@domain/date"
+import { calculateDerivedValues } from "@domain/measurement"
 import {
   createNotFoundError,
   createValidationError,
   parseBody,
   parseQuery,
 } from "../../http/request-validation"
-import {
-  MeasurementInput,
-  MeasurementListQuery,
-} from "../../../../../contracts/measurements"
-import type { OkResponse } from "../../../../../contracts/http"
+import { MeasurementInput, MeasurementListQuery } from "@contracts/measurements"
+import type { OkResponse } from "@contracts/http"
 import type {
   MeasurementListResponse,
   MeasurementLookup,
   MeasurementSaveResponse,
-} from "../../../../../contracts/measurements"
+} from "@contracts/measurements"
 import type { AppEnv } from "../../types"
 
 export const measurementRoutes = new Hono<AppEnv>()

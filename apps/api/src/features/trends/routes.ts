@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 
-import type { TrendsResponse } from "../../../../../contracts/trends"
+import type { TrendsResponse } from "@contracts/trends"
 import type { AppEnv } from "../../types"
 import { getTrends } from "./trends-service"
 

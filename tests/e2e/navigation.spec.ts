@@ -1,4 +1,10 @@
-import { expect, type Page, signedInEnglishSession, test } from "./fixtures"
+import {
+  expect,
+  type Page,
+  signedInEnglishSession,
+  test,
+  noEventDays,
+} from "./fixtures"
 import { expectEntryLoaded } from "./open-entry"
 
 const THEME_STORAGE_KEY = "weekilo-theme"
@@ -45,6 +51,7 @@ async function mockApi(page: Page, authenticated = true) {
         restingMetabolismKcal: null,
         jointPain: {},
       },
+      eventDays: noEventDays,
     }
 
     await route.fulfill({

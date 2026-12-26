@@ -1,6 +1,6 @@
 import { and, count, eq, sql } from "drizzle-orm"
 
-import type { ApiTokenSummary } from "../../../../../contracts/api-tokens"
+import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { columnName, columnsWithout, createDb, type Db } from "../client"
 import { apiTokens } from "../schema"
 

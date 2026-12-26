@@ -2,8 +2,8 @@ import type {
   WaterContainer,
   WaterContainerInput,
   WaterContainerUpdate,
-} from "../../../../../contracts/water"
-import { WATER_CONTAINERS_MAX } from "../../../../../domain/water"
+} from "@contracts/water"
+import { WATER_CONTAINERS_MAX } from "@domain/water"
 import type { WaterContainerRepository } from "../../db/repositories/water-containers"
 import {
   createNotFoundError,

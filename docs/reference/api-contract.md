@@ -322,7 +322,7 @@ Deletes a measurement.
 
 Returns the weekly summaries of the current week and the previous week, with week date ranges and measurement counts so the UI can show the weekly registration count against the 7-day target.
 
-Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). `averages.jointPain` maps each joint with a level in the week to its average over the days that have one (two decimals); a joint without a level is absent, and the map is `{}` when no day holds joint pain (ADR 0058). The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
+Each week also returns its `recordedDates` (ascending `YYYY-MM-DD`) so the UI can draw the day dots; `measurementCount` is the recorded count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`) and the response carries no reliability label. Weekly averages include `waistCm`, `sleepHours`, `disposition`, `energy` and `alcohol`; the `offProtocol` and `sick` flags are never averaged, and a measurement flagged off-protocol still counts in every average (ADR 0053). `averages.jointPain` maps each joint with a level in the week to its average over the days that have one (two decimals); a joint without a level is absent, and the map is `{}` when no day holds joint pain (ADR 0058). `eventDays` counts the days of the week with an occurrence of each event metric (ADR 0073): `alcohol`, `offProtocol` and `sick` are numbers, 0 when there was none, and `jointPain` maps each joint with pain in the week to its `days` and `highestLevel`; it is `{}` when there was none. Home shows those counts in place of the alcohol and joint pain averages. The API returns raw averages and counts only; the UI computes variation (`0039-compute-weekly-variation-in-the-ui.md`).
 
 `current` always represents the actual current week in the user's time zone (`America/Sao_Paulo` while none is stored), even when it has no records yet; the web UI reads `current` and `previous` only.
 
@@ -340,7 +340,7 @@ Returns the weeks that have at least one record, newest first, for the History s
 
 Returns every measurement as one point, oldest first, for the Trends screen. It is not paged because the screen switches metric and period on the client, and `GET /api/measurements` caps `limit` at 100, which would break the "Tudo" period.
 
-Every metric can be `null`; `jointPain` is the sparse map of the joints recorded that day (`{}` when none, ADR 0058); the points carry no flag; `bmi` is derived from the user's height and is `null` while it is unset. No records return an empty `points`.
+Every metric can be `null`; `jointPain` is the sparse map of the joints recorded that day (`{}` when none, ADR 0058); `offProtocol` and `sick` are `true` or `null`; `bmi` is derived from the user's height and is `null` while it is unset. No records return an empty `points`.
 
 ## CSV Export
 
@@ -475,4 +475,4 @@ Titles and descriptions are English, like the rest of the MCP text (ADR 0056); t
 
 ## Changing This
 
-A new route, a changed request or response shape or a new error code updates, in the same change: the schema in `contracts/`, its registration in `tests/api/contracts.ts`, the endpoint table and any section of this page that describes the route, the `ErrorCode` enum and the Error Codes table, and the `en`, `pt-BR` and `es` catalogs in `apps/web/src/locales/` for a new `code`. A route that is public or outside `/api/*` also updates `run_worker_first` in `apps/api/wrangler.toml` ([configuration](configuration.md#wrangler-configuration)). The route's rules in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md) say how to add one.
+A new route, a changed request or response shape or a new error code updates, in the same change: the schema in `contracts/`, its registration in `tests/api/contracts.ts`, the endpoint table and any section of this page that describes the route, the `ErrorCode` enum and the Error Codes table, and the `en`, `pt-BR` and `es` catalogs in `domain/locales/` for a new `code`. A route that is public or outside `/api/*` also updates `run_worker_first` in `apps/api/wrangler.toml` ([configuration](configuration.md#wrangler-configuration)). The route's rules in [`apps/api/AGENTS.md`](../../apps/api/AGENTS.md) say how to add one.

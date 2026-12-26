@@ -10,6 +10,8 @@ import type {
   SessionResponse,
 } from "../../contracts/auth"
 
+import type { WeekEventDays } from "../../contracts/dashboard"
+
 import type { Page } from "@playwright/test"
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test"
@@ -28,6 +30,14 @@ export const test = base.extend<{ unmockedApi: void }>({
     { auto: true },
   ],
 })
+
+/** The `eventDays` of a dashboard week without any occurrence. */
+export const noEventDays: WeekEventDays = {
+  alcohol: 0,
+  jointPain: {},
+  offProtocol: 0,
+  sick: 0,
+}
 
 /** The `GET /api/auth/session` body for a signed-in user, stored in the zone the browser reports so the app sends no zone sync. */
 export const signedInSession: SessionResponse = {

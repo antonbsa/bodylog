@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react"
 
 import type { Language } from "@contracts/auth"
-import type { Translate } from "@/lib/language"
+import type { Translate } from "@domain/messages"
 
 export type LanguageApi = {
   language: Language

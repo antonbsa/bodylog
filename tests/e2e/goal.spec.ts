@@ -486,6 +486,28 @@ test("Cancel asks before discarding typed values and returns to Settings", async
   await expect(page).toHaveURL("/settings")
 })
 
+test("going back in browser history asks before discarding typed values", async ({
+  page,
+}) => {
+  await mockGoalApi(page)
+  await page.goto("/settings/fields")
+  // The link pushes, so the field screen stays behind the goal page.
+  await page.getByRole("link", { name: "Back" }).click()
+  await goalRow(page).click()
+  await form(page).getByLabel("Target weight").pressSequentially("720")
+
+  const dialog = page.getByRole("alertdialog", { name: "Discard changes?" })
+
+  await page.evaluate(() => history.back())
+  await dialog.getByRole("button", { name: "Keep editing" }).click()
+  await expect(page).toHaveURL("/meta")
+  await expect(form(page).getByLabel("Target weight")).toHaveValue("72.0")
+
+  await page.evaluate(() => history.back())
+  await dialog.getByRole("button", { name: "Discard" }).click()
+  await expect(page).toHaveURL("/settings/fields")
+})
+
 const ACTIVE_GOAL: Goal = {
   deadline: null,
   endDate: null,
@@ -527,6 +549,22 @@ test("ending the goal asks for confirmation and returns to Settings", async ({
   await expect(toast(page)).toHaveText("Goal ended.")
   await expect(goalRow(page)).toHaveText("GoalSet")
   expect(mock.deletes()).toBe(1)
+})
+
+test("ending the goal with unsaved changes leaves without asking to discard", async ({
+  page,
+}) => {
+  await mockGoalApi(page, { initial: ACTIVE_GOAL })
+  await openGoalPage(page)
+  await form(page).getByLabel("Target weight").pressSequentially("710")
+  await page.getByRole("button", { name: "End goal" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "End" })
+    .click()
+
+  await expect(page).toHaveURL("/settings")
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
 })
 
 test("a goal that fails to end stays on its page and shows the error", async ({
