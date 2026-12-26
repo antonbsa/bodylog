@@ -4,7 +4,7 @@
 
 Current-state description of the mobile UI. The approved interactive prototype is the visual reference: `docs/product/prototype/mobile-redesign.html` (open it in a browser; it has a "Protótipo" panel to jump between screens and states and to switch theme). This document records what the prototype does and the rules behind it; it does not repeat every pixel value. The reasoning behind the decisions lives in the ADRs linked below, and the history of the redesign in `docs/history.md`.
 
-Mobile is the target and must be fully functional as an installed iPhone PWA. Desktop only needs to stay consistent with mobile. Registration is the product: it must be fast, practical and accessible above everything else.
+Mobile is the target and must be fully functional as an installed iPhone PWA. Desktop only needs to stay consistent with mobile until the wide-screen layout of `0074-give-wide-screens-their-own-layout.md` is built; its visual reference is `docs/product/prototype/desktop.html`. Registration is the product: it must be fast, practical and accessible above everything else.
 
 Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see [Design system](design-system.md).
 

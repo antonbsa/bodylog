@@ -175,10 +175,10 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 - Password or email sign-in, sharing data between accounts, and roles or an admin account; a person without a GitHub or Google account can't sign in yet ([#226](https://github.com/antonbsa/weekilo/issues/226)).
 - Google Sheets integration or syncing out to external services. Reading a user's data with a personal token is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
-- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
+- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)), except on Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
-- A desktop-optimized dashboard ([ADR 0003](decisions/0003-defer-desktop-optimized-dashboard.md)) and a native mobile app.
+- A native mobile app.
 - Notifications other than the daily logging reminder, the water reminder and the weekly goal summary.
 
 ## Sustainability
@@ -214,7 +214,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes. Ideas under consideration:
+Current scope is what this page describes. Decided and not built yet: a layout for wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)), in [#327](https://github.com/antonbsa/weekilo/issues/327), [#328](https://github.com/antonbsa/weekilo/issues/328), [#329](https://github.com/antonbsa/weekilo/issues/329) and [#330](https://github.com/antonbsa/weekilo/issues/330). Ideas under consideration:
 
 - [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.
