@@ -26,7 +26,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 ### Product
 
 - [0002 — Design V1 Mobile-first](0002-design-v1-mobile-first.md) · Accepted
-- [0003 — Defer Desktop-optimized Dashboard](0003-defer-desktop-optimized-dashboard.md) · Accepted
+- [0003 — Defer Desktop-optimized Dashboard](0003-defer-desktop-optimized-dashboard.md) · Superseded · superseded by 0074
 - [0004 — Exclude Google Sheets Integration from V1](0004-exclude-google-sheets-integration-v1.md) · Accepted
 - [0005 — Include CSV Export in V1](0005-include-csv-export-v1.md) · Accepted
 - [0006 — Include CSV Import in V1](0006-include-csv-import-v1.md) · Accepted · amended by 0043
@@ -77,9 +77,9 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0018 — Include Basic PWA in V1](0018-include-basic-pwa-v1.md) · Accepted
 - [0022 — Decide V1 UI Direction](0022-decide-v1-ui-direction.md) · Accepted · amends 0012 · amended by 0030, 0033, 0034, 0056
 - [0026 — Use Radix UI Components](0026-use-radix-ui-components.md) · Superseded · superseded by 0051
-- [0030 — Allow Charts in Trends](0030-allow-charts-in-trends.md) · Accepted · amends 0022 · amended by 0054, 0073
+- [0030 — Allow Charts in Trends](0030-allow-charts-in-trends.md) · Accepted · amends 0022 · amended by 0054, 0073, 0074
 - [0031 — Use Neutral Variation Color](0031-use-neutral-variation-color.md) · Accepted · amends 0012 · amended by 0054
-- [0033 — Use Bottom Navigation](0033-use-bottom-navigation.md) · Accepted · amends 0022
+- [0033 — Use Bottom Navigation](0033-use-bottom-navigation.md) · Accepted · amends 0022 · amended by 0074
 - [0034 — Support Light, Dark and System Themes](0034-support-light-dark-and-system-themes.md) · Accepted · amends 0022 · amended by 0051
 - [0037 — Use TanStack Query for Server State](0037-use-tanstack-query-for-server-state.md) · Accepted · amended by 0059
 - [0038 — Use react-day-picker for the Registration Calendar](0038-use-react-day-picker-for-registration-calendar.md) · Accepted · amended by 0056
@@ -90,6 +90,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0061 — Give Every Web Route Folder the Same Layout](0061-web-route-folder-layout.md) · Accepted · amends 0059
 - [0065 — Type in Form Sheets, Not Dialogs](0065-type-in-form-sheets-not-dialogs.md) · Accepted · amends 0051 · amended by 0066
 - [0066 — Compose Forms with One Inset and Gap Scale](0066-compose-forms-with-one-inset-and-gap-scale.md) · Accepted · amends 0051, 0065
+- [0074 — Give Wide Screens Their Own Layout](0074-give-wide-screens-their-own-layout.md) · Accepted · supersedes 0003 · amends 0030, 0033
 - [0075 — Highlight the Waist Card When a Week Passes](0075-highlight-the-waist-card-when-a-week-passes.md) · Accepted · amends 0051
 
 ### Delivery
