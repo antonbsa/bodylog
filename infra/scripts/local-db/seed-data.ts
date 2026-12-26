@@ -1,4 +1,5 @@
 import {
+  DEFAULT_PREVIOUS_WEEKS,
   addDays,
   differenceInDays,
   startOfMondayWeek,
@@ -14,7 +15,7 @@ const currentWeekDispositions = [4, 3, 2, 5, 4, 1, 5]
 
 export function buildDefaultSeedMeasurements(
   today: Date,
-  previousWeeks = 1,
+  previousWeeks = DEFAULT_PREVIOUS_WEEKS,
 ): SeedMeasurement[] {
   const currentWeekStart = startOfMondayWeek(today)
 

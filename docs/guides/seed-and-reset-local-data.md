@@ -8,7 +8,7 @@ Use this page to change the measurements in your local database: reseed them, wi
 
 ## Steps
 
-1. Add or update the default mocked measurements. They belong to the dev user that **Sign in as dev** uses, which the seed creates when missing.
+1. Add or update the default mocked measurements. They belong to the dev user that **Sign in as dev** uses, which the seed creates when missing, with every optional field and Water turned on unless you already changed them in Settings.
 
    ```sh
    npm run db:seed
@@ -27,10 +27,10 @@ Use this page to change the measurements in your local database: reseed them, wi
    npm run db:reset -- --today 2026-06-11
    ```
 
-4. For a longer history, add `--weeks N`: it seeds N full weeks before the current one (default 1). Nine weeks cover about two months.
+4. The default history covers at least 90 days. To change it, add `--weeks N`: it seeds N full weeks before the current one (default 13).
 
    ```sh
-   npm run db:seed -- --weeks 9
+   npm run db:seed -- --weeks 26
    ```
 
 5. Query the local database.
