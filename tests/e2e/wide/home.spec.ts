@@ -664,6 +664,39 @@ test("an account without records shows no weekly card", async ({ page }) => {
   await expect(card(page)).toHaveCount(0)
 })
 
+test("the card fits its column when the first records arrive after an empty Home", async ({
+  page,
+}) => {
+  let isEmpty = true
+
+  await mockHome(page)
+  await page.route("**/api/trends", (route) =>
+    json(route, { points: isEmpty ? [] : RECORDS.map(toTrendPoint) }),
+  )
+  await page.goto("/")
+  await expect(page.getByRole("region", { name: "Last 7 days" })).toBeVisible()
+  await expect(card(page)).toHaveCount(0)
+
+  await page.getByRole("link", { name: "History" }).click()
+  await expect(page).toHaveURL("/history")
+  isEmpty = false
+  await page.getByRole("link", { exact: true, name: "Home" }).click()
+
+  const plot = page.getByTestId("metric-track-chart").first()
+
+  for (const size of [WIDE, WIDER]) {
+    await page.setViewportSize(size)
+    await expect
+      .poll(async () => {
+        const drawn = await plot.boundingBox()
+        const column = await chart(page, "weightKg").boundingBox()
+
+        return drawn && column ? column.width - drawn.width : null
+      })
+      .toBe(0)
+  }
+})
+
 for (const path of ["/", "/trends"]) {
   test(`loading keeps the final heights on ${path}`, async ({ page }) => {
     let release = () => {}

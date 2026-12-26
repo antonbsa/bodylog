@@ -25,7 +25,7 @@ import {
   filterShownMetrics,
 } from "@/lib/measurement-fields"
 import { formatFixed } from "@/lib/number-format"
-import { hasPendingChangeIn } from "@/lib/outbox-overlay"
+import { hasPendingChangeIn, type MarkedTrendPoint } from "@/lib/outbox-overlay"
 import {
   getMetricPoints,
   getTrendMetric,
@@ -73,20 +73,11 @@ export function WeekTracks({
   onRetry: () => void
   today: string
 }) {
-  const { language, t } = useLanguage()
-  const units = useUnits()
-  const enabled = enabledMeasurementFields(useSessionUser().data)
+  const { language } = useLanguage()
   const trends = useTrends()
   // The goal line is secondary to the data: while loading or after a failure the charts show without it.
   const goalHistory = useGoalHistory()
-  const goals = goalHistory.data ?? NO_GOALS
-  const entries = useOutboxEntries()
-  const [expanded, setExpanded] = useState(initialMetric)
-  const [period, setPeriod] = useState<TrendPeriod>("90")
-  const [unit, setUnit] = useState<TrendUnit>("%")
-  const cardRef = useRef<HTMLElement | null>(null)
-  const railRef = useRef<HTMLDivElement | null>(null)
-  const chartWidth = useElementWidth(railRef, FALLBACK_CHART_WIDTH)
+  const points = trends.data?.points
 
   function reload() {
     trends.refetch()
@@ -95,7 +86,63 @@ export function WeekTracks({
 
   useRefreshOnResume(reload)
 
-  const points = trends.data?.points
+  if (points?.length === 0) {
+    return null
+  }
+
+  const failure =
+    dashboard === null && error !== null
+      ? error
+      : points === undefined && trends.isError
+        ? formatApiErrorMessage(language, trends.error)
+        : null
+
+  return (
+    <WeekTracksCard
+      dashboard={dashboard}
+      failure={failure}
+      goals={goalHistory.data ?? NO_GOALS}
+      initialMetric={initialMetric}
+      onRetry={() => {
+        onRetry()
+        reload()
+      }}
+      points={points}
+      today={today}
+    />
+  )
+}
+
+/** Its own component because the hooks that measure the card and listen to touches attach only when it mounts. */
+function WeekTracksCard({
+  dashboard,
+  failure,
+  goals,
+  initialMetric,
+  onRetry,
+  points,
+  today,
+}: {
+  dashboard: WeeklyDashboard | null
+  failure: string | null
+  goals: Goal[]
+  initialMetric: TrendSelection | null
+  onRetry: () => void
+  /** Undefined until they load. */
+  points: MarkedTrendPoint[] | undefined
+  today: string
+}) {
+  const { language, t } = useLanguage()
+  const units = useUnits()
+  const enabled = enabledMeasurementFields(useSessionUser().data)
+  const entries = useOutboxEntries()
+  const [expanded, setExpanded] = useState(initialMetric)
+  const [period, setPeriod] = useState<TrendPeriod>("90")
+  const [unit, setUnit] = useState<TrendUnit>("%")
+  const cardRef = useRef<HTMLElement | null>(null)
+  const railRef = useRef<HTMLDivElement | null>(null)
+  const chartWidth = useElementWidth(railRef, FALLBACK_CHART_WIDTH)
+
   const firstRecord = points?.[0]?.date ?? null
   const axis = useMemo(
     () => getTimeAxis(firstRecord, period, today),
@@ -110,19 +157,8 @@ export function WeekTracks({
   )
   const cursor = useDayCursor({ axis, cardRef, dates, railRef })
   const ready = dashboard && points ? { dashboard, points } : null
-  const failure =
-    dashboard === null && error !== null
-      ? error
-      : points === undefined && trends.isError
-        ? formatApiErrorMessage(language, trends.error)
-        : null
   const loading = ready === null && failure === null
   const loadedFade = useLoadedFade(loading)
-
-  if (points?.length === 0) {
-    return null
-  }
-
   const metrics = filterShownMetrics(TREND_METRICS, enabled)
   const events = filterShownMetrics(EVENT_METRICS, enabled)
   // A metric hidden after it was expanded leaves no row open.
@@ -173,10 +209,7 @@ export function WeekTracks({
         <LoadError
           className="min-h-week-rows content-start border-t border-border px-4 pt-3"
           message={failure}
-          onRetry={() => {
-            onRetry()
-            reload()
-          }}
+          onRetry={onRetry}
         />
       )
     }
