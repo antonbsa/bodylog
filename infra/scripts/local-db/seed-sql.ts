@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 import { OPTIONAL_MEASUREMENT_FIELDS } from "../../../domain/measurement-fields"
+import { translate } from "../../../domain/messages"
 import {
   DEFAULT_WATER_CONTAINER_ML,
-  DEFAULT_WATER_CONTAINER_NAMES,
   DEFAULT_WATER_STOP_TIME,
   suggestedWaterTargetMl,
 } from "../../../domain/water"
@@ -40,7 +40,7 @@ export function buildSeedSql(
     .replace("{{waterStopTime}}", sqlString(DEFAULT_WATER_STOP_TIME))
     .replace(
       "{{waterContainerName}}",
-      sqlString(DEFAULT_WATER_CONTAINER_NAMES["pt-BR"]),
+      sqlString(translate("pt-BR", "water.defaultContainerName")),
     )
     .replace("{{waterContainerMl}}", String(DEFAULT_WATER_CONTAINER_ML))
     .replace("{{rows}}", rows)
