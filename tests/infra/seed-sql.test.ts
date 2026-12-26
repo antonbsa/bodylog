@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
 
+import { UserRepository } from "../../apps/api/src/db/repositories/users"
+import { WaterContainerRepository } from "../../apps/api/src/db/repositories/water-containers"
+import {
+  DEFAULT_MEASUREMENT_FIELDS,
+  OPTIONAL_MEASUREMENT_FIELDS,
+} from "../../domain/measurement-fields"
 import { parseSeedOptions } from "../../infra/scripts/local-db/dates"
 import { buildDefaultSeedMeasurements } from "../../infra/scripts/local-db/seed-data"
 import { buildSeedSql } from "../../infra/scripts/local-db/seed-sql"
@@ -125,14 +131,78 @@ describe("local seed SQL", () => {
   })
 })
 
+describe("dev user settings", () => {
+  const getUser = (d1: D1Database, id = "dev-seed:user") =>
+    new UserRepository(d1).getById(id)
+
+  it("turns on every measurement field and Water with a default container", async () => {
+    const { d1, sqlite } = createSqliteD1()
+
+    sqlite.exec(seedSql)
+    sqlite.exec(seedSql)
+
+    expect(await getUser(d1)).toMatchObject({
+      measurementFields: OPTIONAL_MEASUREMENT_FIELDS,
+      waterEnabled: true,
+      waterTargetMl: 2500,
+      waterStopTime: "21:00",
+    })
+    expect(
+      await new WaterContainerRepository(d1, "dev-seed:user").list(),
+    ).toEqual([
+      {
+        id: "dev-seed:container",
+        name: "Garrafa",
+        capacityMl: 500,
+        isDefault: true,
+      },
+    ])
+  })
+
+  it("turns them on for a dev user that dev-login already created, and for nobody else", async () => {
+    const { d1, sqlite } = createSqliteD1()
+
+    sqlite.exec(`
+      INSERT INTO users (id, display_name, created_at, updated_at) VALUES ('from-dev-login', 'Dev', 't', 't'), ('ana', 'Ana', 't', 't');
+      INSERT INTO user_identities (provider, provider_user_id, user_id, created_at) VALUES ('dev', 'dev', 'from-dev-login', 't');
+    `)
+    sqlite.exec(seedSql)
+
+    expect(await getUser(d1, "from-dev-login")).toMatchObject({
+      measurementFields: OPTIONAL_MEASUREMENT_FIELDS,
+      waterEnabled: true,
+    })
+    expect(await getUser(d1, "ana")).toMatchObject({
+      measurementFields: DEFAULT_MEASUREMENT_FIELDS,
+      waterEnabled: false,
+    })
+  })
+
+  it("keeps the choices made in Settings when seeding again", async () => {
+    const { d1, sqlite } = createSqliteD1()
+
+    sqlite.exec(seedSql)
+    await new UserRepository(d1).updateProfile("dev-seed:user", {
+      measurementFields: ["waistCm"],
+      waterEnabled: false,
+    })
+    sqlite.exec(seedSql)
+
+    expect(await getUser(d1)).toMatchObject({
+      measurementFields: ["waistCm"],
+      waterEnabled: false,
+    })
+  })
+})
+
 describe("seed history length", () => {
   const today = new Date("2026-06-11T12:00:00Z")
 
-  it("seeds one previous week by default and N with previousWeeks", () => {
+  it("covers at least 90 days by default and seeds N weeks with previousWeeks", () => {
     const count = (weeks?: number) =>
       buildDefaultSeedMeasurements(today, weeks).length
 
-    expect(count()).toBe(7 + 4)
+    expect(count()).toBe(13 * 7 + 4)
     expect(count(9)).toBe(9 * 7 + 4)
   })
 
@@ -150,7 +220,7 @@ describe("seed history length", () => {
     expect(
       parseSeedOptions(["--today", "2026-06-11", "--weeks", "9"]).previousWeeks,
     ).toBe(9)
-    expect(parseSeedOptions([]).previousWeeks).toBe(1)
+    expect(parseSeedOptions([]).previousWeeks).toBe(13)
     expect(() => parseSeedOptions(["--weeks", "0"])).toThrow()
     expect(() => parseSeedOptions(["--months", "2"])).toThrow()
   })

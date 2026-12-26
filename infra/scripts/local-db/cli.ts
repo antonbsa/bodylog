@@ -63,7 +63,7 @@ function printUsage(): void {
 
 Options:
   --today YYYY-MM-DD  Override today's date for deterministic local data.
-  --weeks N           Full weeks of history before the current week (default 1).`)
+  --weeks N           Full weeks of history before the current week (default 13, at least 90 days).`)
 }
 
 main()

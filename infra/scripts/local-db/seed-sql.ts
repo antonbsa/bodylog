@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
+import { OPTIONAL_MEASUREMENT_FIELDS } from "../../../domain/measurement-fields"
+import { translate } from "../../../domain/messages"
+import {
+  DEFAULT_WATER_CONTAINER_ML,
+  DEFAULT_WATER_STOP_TIME,
+  suggestedWaterTargetMl,
+} from "../../../domain/water"
 import type { SeedMeasurement } from "./types"
 import { seedIdPrefix } from "./types"
 
@@ -17,9 +24,25 @@ export function buildSeedSql(
 ): string {
   const template = readFileSync(templatePath, "utf8")
   const rows = measurements.map(buildSeedRow).join(",\n")
+  const latestWeightKg = measurements.at(-1)?.weightKg ?? null
 
   return template
     .replaceAll("{{timestamp}}", sqlString(now.toISOString()))
+    .replaceAll("{{devUserId}}", devUserIdSql)
+    .replace(
+      "{{measurementFields}}",
+      sqlString(JSON.stringify(OPTIONAL_MEASUREMENT_FIELDS)),
+    )
+    .replace(
+      "{{waterTargetMl}}",
+      String(suggestedWaterTargetMl(latestWeightKg)),
+    )
+    .replace("{{waterStopTime}}", sqlString(DEFAULT_WATER_STOP_TIME))
+    .replace(
+      "{{waterContainerName}}",
+      sqlString(translate("pt-BR", "water.defaultContainerName")),
+    )
+    .replace("{{waterContainerMl}}", String(DEFAULT_WATER_CONTAINER_ML))
     .replace("{{rows}}", rows)
 }
 

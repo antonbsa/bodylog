@@ -1,3 +1,6 @@
+/** 13 full weeks are 91 days, so the default history covers 90 days whatever the weekday. */
+export const DEFAULT_PREVIOUS_WEEKS = 13
+
 export type SeedOptions = {
   today: Date
   previousWeeks: number
@@ -6,7 +9,7 @@ export type SeedOptions = {
 export function parseSeedOptions(args: string[]): SeedOptions {
   const options: SeedOptions = {
     today: startOfLocalDay(new Date()),
-    previousWeeks: 1,
+    previousWeeks: DEFAULT_PREVIOUS_WEEKS,
   }
 
   for (let index = 0; index < args.length; index += 2) {

@@ -12,6 +12,24 @@ INSERT INTO user_identities (provider, provider_user_id, user_id, email, created
 VALUES ('dev', 'dev', 'dev-seed:user', NULL, {{timestamp}})
 ON CONFLICT(provider, provider_user_id) DO NOTHING;
 
+-- Everything optional starts on, but only where the account never chose, so a reseed keeps what was changed in Settings.
+UPDATE users
+SET measurement_fields = {{measurementFields}}
+WHERE id = {{devUserId}} AND measurement_fields IS NULL;
+
+UPDATE users
+SET
+  water_enabled = 1,
+  water_target_ml = {{waterTargetMl}},
+  water_stop_time = COALESCE(water_stop_time, {{waterStopTime}})
+WHERE id = {{devUserId}} AND water_target_ml IS NULL;
+
+INSERT INTO water_containers (id, user_id, name, capacity_ml, is_default, created_at, updated_at)
+SELECT 'dev-seed:container', {{devUserId}}, {{waterContainerName}}, {{waterContainerMl}}, 1, {{timestamp}}, {{timestamp}}
+WHERE NOT EXISTS (
+  SELECT 1 FROM water_containers WHERE user_id = {{devUserId}}
+);
+
 INSERT INTO measurements (
   id,
   user_id,
