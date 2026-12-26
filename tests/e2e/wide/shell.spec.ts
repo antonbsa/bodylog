@@ -6,14 +6,12 @@ import {
   showMeasurementFields,
   signedInEnglishSession,
   test,
-} from "./fixtures"
-import { expectEntryLoaded, openEntry } from "./open-entry"
+} from "../fixtures"
+import { expectEntryLoaded, openEntry } from "../open-entry"
 
 const NARROW = { height: 720, width: 1023 }
 const WIDE = { height: 720, width: 1024 }
 const WIDER = { height: 720, width: 1280 }
-
-test.use({ viewport: WIDE })
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({
@@ -261,11 +259,17 @@ async function openDayFromHistory(page: Page) {
   return scrollTop
 }
 
-/** Clears a filled masked field, which appends digits and ignores `fill`, before typing. */
+/** Replaces the value of a filled masked field, which appends digits and ignores `fill`. It deletes digit by digit, because the field moves the caret to the end a moment after a click and would drop a selection. */
 async function retype(field: Locator, digits: string) {
   await field.click()
-  await field.press("ControlOrMeta+a")
-  await field.press("Backspace")
+
+  const filled = (await field.inputValue()).replace(/\D/g, "")
+
+  for (let count = filled.length; count > 0; count -= 1) {
+    await field.press("Backspace")
+  }
+
+  await expect(field).toHaveValue("")
   await field.pressSequentially(digits)
 }
 

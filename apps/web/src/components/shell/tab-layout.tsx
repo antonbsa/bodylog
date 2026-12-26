@@ -24,8 +24,11 @@ export function TabLayout() {
       >
         <div
           className={cn(
-            "w-full max-w-form px-gutter pt-4 pb-8",
-            isWide ? "ml-4" : "mx-auto",
+            "max-w-form px-gutter pt-4 pb-8",
+            // Settings and the forms keep the phone's column; a screen marks the content that needs the room.
+            isWide
+              ? "ml-4 has-data-[width=full]:max-w-content"
+              : "mx-auto w-full",
           )}
         >
           <FailedChanges />

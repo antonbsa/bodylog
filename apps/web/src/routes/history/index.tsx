@@ -4,12 +4,14 @@ import { useLanguage } from "@/hooks/use-language"
 import { Card } from "@/components/ui/card"
 import { SegmentIndicator } from "@/components/ui/segment-indicator"
 import { HistoryPlaceholderWeek } from "@/routes/history/components/history-placeholder-week"
+import { HistoryTable } from "@/routes/history/components/history-table"
 import { HistoryWeekCard } from "@/routes/history/components/history-week-card"
 import { Button } from "@/components/busy-button"
 import { PageTitle } from "@/components/page-title"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import { useHistoryWeeks } from "@/routes/history/hooks/use-history-weeks"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
@@ -28,6 +30,7 @@ export function HistoryScreen() {
   const { loadMore, reload, state } = useHistoryWeeks()
   const { openPage } = useTabNavigate()
   const [view, setView] = useState(getHistoryView)
+  const isWide = useIsWideScreen()
   const enabled = enabledMeasurementFields(useSessionUser().data)
 
   useRefreshOnResume(reload)
@@ -48,31 +51,33 @@ export function HistoryScreen() {
     <>
       <div className="flex items-center justify-between gap-2">
         <PageTitle>{t("history.title")}</PageTitle>
-        {/* eslint-disable-next-line no-restricted-syntax -- History's Simple/Detailed switch uses 12px text to fit beside the page title */}
-        <button
-          aria-checked={view === "detailed"}
-          aria-label={t("history.view.label")}
-          className="relative flex h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          onClick={() =>
-            chooseView(view === "detailed" ? "simple" : "detailed")
-          }
-          role="switch"
-          type="button"
-        >
-          <SegmentIndicator />
-          <span
-            className={switchOptionClass}
-            data-state={view === "simple" ? "checked" : "unchecked"}
+        {isWide ? null : (
+          // eslint-disable-next-line no-restricted-syntax -- History's Simple/Detailed switch uses 12px text to fit beside the page title
+          <button
+            aria-checked={view === "detailed"}
+            aria-label={t("history.view.label")}
+            className="relative flex h-tap shrink-0 gap-1 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            onClick={() =>
+              chooseView(view === "detailed" ? "simple" : "detailed")
+            }
+            role="switch"
+            type="button"
           >
-            {t("history.view.simple")}
-          </span>
-          <span
-            className={switchOptionClass}
-            data-state={view === "detailed" ? "checked" : "unchecked"}
-          >
-            {t("history.view.detailed")}
-          </span>
-        </button>
+            <SegmentIndicator />
+            <span
+              className={switchOptionClass}
+              data-state={view === "simple" ? "checked" : "unchecked"}
+            >
+              {t("history.view.simple")}
+            </span>
+            <span
+              className={switchOptionClass}
+              data-state={view === "detailed" ? "checked" : "unchecked"}
+            >
+              {t("history.view.detailed")}
+            </span>
+          </button>
+        )}
       </div>
 
       {isEmpty ? (
@@ -92,7 +97,15 @@ export function HistoryScreen() {
         </Card>
       ) : (
         <>
-          {state.status === "loaded" ? (
+          {isWide ? (
+            <HistoryTable
+              className={loadedFade}
+              enabled={enabled}
+              onOpenDate={openDate}
+              onRetry={reload}
+              state={state}
+            />
+          ) : state.status === "loaded" ? (
             <div className={loadedFade}>
               {state.weeks.map((week) => (
                 <HistoryWeekCard

@@ -33,13 +33,24 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
+  // One project per layout (ADR 0074): the folder a spec is in decides the width it runs at.
   projects: [
     {
-      name: "chromium",
+      name: "narrow",
+      testIgnore: "wide/**",
       use: {
         ...devices["Desktop Chrome"],
-        // The widest narrow layout; wide-screen.spec.ts sets its own widths.
+        // The widest narrow layout.
         viewport: { height: 720, width: 1023 },
+      },
+    },
+    {
+      name: "wide",
+      testMatch: "wide/**/*.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        // The narrowest wide layout.
+        viewport: { height: 720, width: 1024 },
       },
     },
   ],

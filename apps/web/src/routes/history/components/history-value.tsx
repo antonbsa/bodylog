@@ -13,7 +13,7 @@ export function HistoryValue({
   value,
 }: {
   bold?: boolean
-  column: ValueColumn
+  column: Pick<ValueColumn, "display" | "unit">
   decimals: number
   value: number | null
 }) {

@@ -32,6 +32,15 @@ Use this page before opening a pull request, to run what CI runs. Each directory
 
 While iterating, run a single file or test name instead of a whole tier.
 
+The mocked browser flows are split by layout ([ADR 0074](../decisions/0074-give-wide-screens-their-own-layout.md)), one Playwright project each:
+
+| Project  | Specs                        | Width  |
+| -------- | ---------------------------- | ------ |
+| `narrow` | `tests/e2e`, outside `wide/` | 1023px |
+| `wide`   | `tests/e2e/wide`             | 1024px |
+
+A test of what only wide screens show, or of crossing the limit, goes in `wide/`; everything else runs in the narrow layout. To run one layout, use `npm run test:e2e -- --project=wide`.
+
 ## Check
 
 Every command exits 0.

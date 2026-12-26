@@ -4,7 +4,7 @@
 
 Current-state description of the mobile UI. The approved interactive prototype is the visual reference: `docs/product/prototype/mobile-redesign.html` (open it in a browser; it has a "Protótipo" panel to jump between screens and states and to switch theme). This document records what the prototype does and the rules behind it; it does not repeat every pixel value. The reasoning behind the decisions lives in the ADRs linked below, and the history of the redesign in `docs/history.md`.
 
-Mobile is the target and must be fully functional as an installed iPhone PWA. Screens from 1024px wide get their own layout (`0074-give-wide-screens-their-own-layout.md`), whose visual reference is `docs/product/prototype/desktop.html`: the [sidebar](#wide-screens) is built, while History and Home still show the phone's column. Registration is the product: it must be fast, practical and accessible above everything else.
+Mobile is the target and must be fully functional as an installed iPhone PWA. Screens from 1024px wide get their own layout (`0074-give-wide-screens-their-own-layout.md`), whose visual reference is `docs/product/prototype/desktop.html`: the [sidebar](#wide-screens) and [History](#history) are built, while Home still shows the phone's column. Registration is the product: it must be fast, practical and accessible above everything else.
 
 Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see [Design system](design-system.md).
 
@@ -38,7 +38,7 @@ From 1024px of viewport width, by width alone, so a tablet in landscape gets thi
 
 - A 208px sidebar on the left replaces the tab bar: the name, a 48px button that logs or edits today ("Registrar hoje" in the accent color, or a neutral "Editar hoje" once today has a record), then Home, History, Trends and Settings as 44px rows with an icon. The current one has a muted fill, the accent color and `aria-current="page"`; clicking it scrolls the screen to the top.
 - The sync status sits at the foot of the sidebar with the words of the sync strip, only when there is something to say.
-- The content is aligned to the left, beside the sidebar. Every screen keeps the phone's 520px column for now.
+- The content is aligned to the left, beside the sidebar. History takes up to 1120px; the other screens keep the phone's 520px column.
 - Entry and Goal stay full pages in the phone's centered column, without the sidebar.
 - Screens push history entries, so Back returns to the previous screen where it was scrolled to. Cancelar, saving and deleting in Entry or Goal go back to the screen the page was opened from; opened by its address, Entry leaves for Home and Goal for Settings. Changing the date in Entry replaces the entry, so Back leaves Entry instead of walking the dates.
 - The calendar, the container list and the single-choice sheets open in a popover on their button, and the joint picker and the lists of the import preview in a centered dialog. Escape or a click outside closes them, and focus returns to the button. The metric picker in Trends stays a bottom sheet.
@@ -85,6 +85,14 @@ The weekly block has no metabolism or derived values: metabolism shows only in t
 - Paging: only weeks with records are listed, 8 weeks per page. A "Carregar mais" button below the last card appends the next 8 older weeks and disappears on the last page; it stays in place and shows "Carregando" while loading. Weeks are paged whole, so each average matches the one in Home.
 - Empty: a card with "Nenhuma medida ainda." and a "Registrar hoje" button that opens the Entry screen for today.
 - Loading and error: while the first load is pending, one placeholder week card with skeleton blocks (following the chosen view) keeps a real card's height; a loaded field with no data keeps its muted dash; a failed load shows the message and "Tentar de novo" inside it.
+
+On [wide screens](#wide-screens) all weeks share one table instead, without the switch; the choice stays stored for narrow screens:
+
+- Columns: Dia, then the Detalhado metrics with their full names, the unit under each and the same decimals, then Notas. A field the account hid has no column. The header stays in view while scrolling, and the table never scrolls horizontally from 1024px up.
+- A week starts with a tinted, semibold row holding its period, its recorded days ("9–15 nov 4/7") and its averages; "Atualiza ao sincronizar" goes under the period while a change in the week waits to sync. The recorded days follow, newest first, in rows of 45px.
+- Notas shows the flag, thermometer and pending-sync icons, then the note's text on one line, cut with an ellipsis. While the account hides Notas, the icons go after the date.
+- Clicking anywhere in a day's row opens it in Entry; for the keyboard, the date is the button. Week, day and column headings are table headers, so screen readers announce them with each value.
+- "Carregar mais" continues the same table. Loading draws a week of skeleton rows of the loaded height under the real header, and a failed load shows its message in that space. The empty state is the phone's card.
 
 ### Entry
 

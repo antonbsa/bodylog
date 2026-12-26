@@ -332,7 +332,7 @@ export default [
             {
               name: "@playwright/test",
               message:
-                "Import from ./fixtures, which answers unmocked /api calls.",
+                "Import from tests/e2e/fixtures, which answers unmocked /api calls.",
             },
           ],
         },
