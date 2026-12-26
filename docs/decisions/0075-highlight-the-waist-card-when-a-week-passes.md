@@ -4,7 +4,7 @@ area: web
 amends: ["0051"]
 ---
 
-# 0073 — Highlight the Waist Card When a Week Passes
+# 0075 — Highlight the Waist Card When a Week Passes
 
 ## Status
 
