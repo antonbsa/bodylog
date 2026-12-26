@@ -1,6 +1,7 @@
 import { memo } from "react"
 
 import { addDays } from "@domain/date"
+import { useChartMotion } from "@/hooks/use-chart-motion"
 import { useLanguage } from "@/hooks/use-language"
 import { formatMonthYear, formatWeekRange } from "@/lib/date-format"
 import {
@@ -13,17 +14,21 @@ import { getEventTones, SEGMENT_GAP, segmentPath } from "@/lib/event-tones"
 import { DayMark, WeekBands } from "@/routes/home/components/track-marks"
 import { dayCenter, dayStart, type TimeAxis } from "@/routes/home/lib/time-axis"
 import {
+  blendPlots,
   PLOT_LEFT,
   PLOT_RIGHT,
   plotX,
+  plotY,
+  ROW_DURATION_MS,
   TRACK_HEIGHT,
   type TrackMode,
+  type TrackPlot,
 } from "@/routes/home/lib/track-geometry"
 
-const PADDING: Record<TrackMode, { bottom: number; top: number }> = {
-  dim: { bottom: 7, top: 9 },
-  open: { bottom: 18, top: 20 },
-  row: { bottom: 8, top: 12 },
+const PLOT: Record<TrackMode, TrackPlot> = {
+  dim: { bottom: 7, height: TRACK_HEIGHT.dim, top: 9 },
+  open: { bottom: 18, height: TRACK_HEIGHT.open, top: 20 },
+  row: { bottom: 8, height: TRACK_HEIGHT.row, top: 12 },
 }
 const MAX_BAR_GAP = 4
 const BAR_GAP_SHARE = 0.12
@@ -51,16 +56,20 @@ const EventPlot = memo(function EventPlot({
   data,
   metric,
   mode,
+  plot,
   pointedBar,
+  view,
   width,
-}: ChartProps & { pointedBar: string | null }) {
-  const height = TRACK_HEIGHT[mode]
+}: ChartProps & {
+  plot: TrackPlot
+  pointedBar: string | null
+  /** Names the metric, joint and period, so a new one fades in. */
+  view: string
+}) {
   const isOpen = mode === "open"
   const { max, ticks } = getDaysAxis(data)
   const tones = getEventTones(metric.maxLevel)
-  const { bottom, top } = PADDING[mode]
-  const y = (days: number) =>
-    height - bottom - (days / max) * (height - top - bottom)
+  const y = (days: number) => plotY(plot, days / max)
 
   function renderBar(bar: EventBar) {
     const column = getColumn(axis, width, bar)
@@ -109,8 +118,8 @@ const EventPlot = memo(function EventPlot({
   }
 
   return (
-    <>
-      <WeekBands axis={axis} height={height} width={width} />
+    <g className="duration-200 animate-in fade-in-0" key={view}>
+      <WeekBands axis={axis} height={plot.height} width={width} />
 
       {(isOpen ? ticks : [0]).map((tick) => (
         <line
@@ -149,7 +158,7 @@ const EventPlot = memo(function EventPlot({
           {renderBar(bar)}
         </g>
       ))}
-    </>
+    </g>
   )
 })
 
@@ -165,7 +174,13 @@ export function EventTrackChart({
 }) {
   const { language, t } = useLanguage()
   const { axis, data, metric, mode, width } = props
-  const height = TRACK_HEIGHT[mode]
+  const plot = useChartMotion(
+    PLOT[mode],
+    mode,
+    blendPlots,
+    () => ROW_DURATION_MS,
+  )
+  const { height } = plot
   const isOpen = mode === "open"
   const bar = day
     ? data.bars.find(({ end, start }) => day.date >= start && day.date <= end)
@@ -210,7 +225,12 @@ export function EventTrackChart({
           y={0}
         />
       ) : null}
-      <EventPlot {...props} pointedBar={bar?.start ?? null} />
+      <EventPlot
+        {...props}
+        plot={plot}
+        pointedBar={bar?.start ?? null}
+        view={`${label}-${axis.start}-${axis.end}`}
+      />
       {day ? (
         <DayMark
           height={height}

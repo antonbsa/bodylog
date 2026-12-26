@@ -190,6 +190,27 @@ test("sidebar targets are at least 44px and the current screen is marked", async
   await expect(page).toHaveURL("/settings")
 })
 
+test("the name with the logo goes Home, and scrolls it to the top when already there", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/history")
+
+  const brand = sidebar(page).getByRole("link", { name: "Weekilo" })
+
+  await expect(brand.locator("svg")).toBeVisible()
+  await brand.click()
+  await expect(page).toHaveURL("/")
+
+  await page.setViewportSize({ height: 200, width: 1024 })
+  await page.getByRole("main").evaluate((main) => main.scrollTo(0, 100))
+  await expect.poll(() => mainScrollTop(page)).toBeGreaterThan(0)
+  await brand.click()
+  await expect.poll(() => mainScrollTop(page)).toBe(0)
+  await page.goBack()
+  await expect(page).toHaveURL("/history")
+})
+
 for (const { hasToday, name } of [
   { hasToday: false, name: "Log today" },
   { hasToday: true, name: "Edit today" },

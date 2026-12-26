@@ -13,8 +13,13 @@ import { getWeekRange } from "@domain/week-range"
 import type { GoalLineSegment } from "@/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
 import { useElementWidth } from "@/hooks/use-element-width"
-import { useChartMotion } from "@/routes/trends/hooks/use-chart-motion"
-import { getChartFrame, type ChartMark } from "@/routes/trends/lib/chart-frame"
+import { useChartMotion } from "@/hooks/use-chart-motion"
+import {
+  blendFrames,
+  getChartFrame,
+  getDaySpan,
+  type ChartMark,
+} from "@/lib/chart-frame"
 import {
   getYAxis,
   type MetricPoint,
@@ -85,8 +90,17 @@ export function TrendChart({
   const y = (value: number) => plotY((value - axis.min) / (axis.max - axis.min))
   const pointX = (point: MetricPoint) => x(daysBetween(start, point.date))
   const frame = useChartMotion(
-    getChartFrame({ axis, end, goalLine, points, series, start, weeks }),
+    getChartFrame({
+      axis,
+      days: getDaySpan(start, end),
+      goalLine,
+      points,
+      series,
+      start,
+      weeks,
+    }),
     view,
+    blendFrames,
   )
   const toPolyline = (marks: ChartMark[]) =>
     marks.map((mark) => `${plotX(mark.x)},${plotY(mark.y)}`).join(" ")

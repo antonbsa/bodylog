@@ -20,6 +20,7 @@ import {
   TrackMessage,
   TrackName,
   TrackRow,
+  trackSwapClass,
 } from "@/routes/home/components/track-row"
 import { getPeriodName } from "@/routes/home/lib/period-change"
 import type { TimeAxis } from "@/routes/home/lib/time-axis"
@@ -112,7 +113,13 @@ export function EventTrack({
       return (
         <span className="flex w-full items-baseline justify-between pr-4">
           <TrackName icon={key} label={shortLabel} withCaret={false} />
-          <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+          <span
+            className={cn(
+              "text-sm font-semibold whitespace-nowrap tabular-nums",
+              trackSwapClass,
+            )}
+            key={mode}
+          >
             {week.days}
             {daysUnit}
           </span>
@@ -123,7 +130,13 @@ export function EventTrack({
     return (
       <span className="w-full pr-2">
         <TrackName icon={key} label={shortLabel} />
-        <span className="flex items-baseline justify-between gap-2 whitespace-nowrap tabular-nums">
+        <span
+          className={cn(
+            "flex items-baseline justify-between gap-2 whitespace-nowrap tabular-nums",
+            trackSwapClass,
+          )}
+          key={mode}
+        >
           <span className="text-xl font-semibold">
             {week.days}
             {daysUnit}
@@ -132,7 +145,10 @@ export function EventTrack({
         </span>
         {weekJoints.length > 0 ? (
           <span
-            className="block truncate text-xs text-muted-foreground"
+            className={cn(
+              "block truncate text-xs text-muted-foreground",
+              trackSwapClass,
+            )}
             data-slot="week-joints"
           >
             {weekJoints.map((item) => t(`joint.${item}`)).join(", ")}
@@ -225,6 +241,7 @@ export function EventTrack({
         )
       }
       icon={key}
+      isTall={weekJoints.length > 0}
       label={metric.label(t)}
       mode={mode}
       onToggle={toggle}

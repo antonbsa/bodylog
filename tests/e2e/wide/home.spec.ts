@@ -527,7 +527,14 @@ test("body fat switches to a mass and back, in the numbers and the table", async
   const average = row.locator('[data-slot="track-average"]')
 
   await expect(average).toHaveText(/%$/)
-  await row.getByRole("radio", { name: "kg" }).click()
+
+  const toggle = row.getByRole("button", { name: /^Unit:/ })
+  // On the unit already shown: a click anywhere changes it.
+  const onPercent = { position: { x: 20, y: 20 } }
+
+  await expect(toggle).toHaveAccessibleName("Unit: %")
+  await toggle.click(onPercent)
+  await expect(toggle).toHaveAccessibleName("Unit: kg")
   await expect(average).toHaveText(/kg$/)
   await row.getByRole("button", { name: "Weekly averages" }).click()
 
@@ -537,7 +544,7 @@ test("body fat switches to a mass and back, in the numbers and the table", async
   expect(newest[1].replace(/\s/g, "")).toBe(
     ((await average.textContent()) ?? "").replace(/\s/g, ""),
   )
-  await row.getByRole("radio", { name: "%" }).click()
+  await toggle.click(onPercent)
   await expect(average).toHaveText(/%$/)
 })
 
@@ -789,4 +796,137 @@ test("a row grows into place, and at once with reduced motion", async ({
   expect(await transitionSeconds()).toBe(0.2)
   await page.emulateMedia({ reducedMotion: "reduce" })
   expect(await transitionSeconds()).toBeLessThan(0.001)
+})
+
+/** Runs `sample` on every frame for the time a move takes, after clicking `target`. */
+async function sampleFrames(page: Page, target: string, rows: string[]) {
+  return page.evaluate(
+    async ({ rows, target }) => {
+      const find = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector)
+
+        if (!element) {
+          throw new Error(`Nothing matches ${selector}.`)
+        }
+
+        return element
+      }
+      const sample = () => ({
+        lines: rows.map((key) =>
+          find(
+            `[data-track="${key}"] [data-testid="weekly-line"]`,
+          ).getAttribute("points"),
+        ),
+        nameTops: [...document.querySelectorAll("[data-track]")].map(
+          (row) =>
+            (row
+              .querySelector("button svg")
+              ?.parentElement?.getBoundingClientRect().top ?? 0) -
+            row.getBoundingClientRect().top,
+        ),
+      })
+      const samples = [sample()]
+
+      find(target).click()
+
+      const start = performance.now()
+
+      while (performance.now() - start < 600) {
+        await new Promise(requestAnimationFrame)
+        samples.push(sample())
+      }
+
+      return samples
+    },
+    { rows, target },
+  )
+}
+
+const LINES = ["weightKg", "sleepHours"]
+const PERIOD_1Y = '[role="radiogroup"] [role="radio"]:nth-of-type(4)'
+
+test("a new period moves the lines to their new places, as in narrow Trends", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openHome(page)
+
+  const samples = await sampleFrames(page, PERIOD_1Y, LINES)
+
+  await expect(period(page, "1 year")).toBeChecked()
+
+  for (const index of LINES.keys()) {
+    // Two shapes would be a jump.
+    expect(
+      new Set(samples.map(({ lines }) => lines[index])).size,
+    ).toBeGreaterThan(5)
+  }
+})
+
+test("with reduced motion a new period shows at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await mockHome(page)
+  await openHome(page)
+
+  const samples = await sampleFrames(page, PERIOD_1Y, LINES)
+
+  expect(new Set(samples.map(({ lines }) => lines[0])).size).toBe(2)
+})
+
+for (const key of ["musclePercentage", "jointPain"]) {
+  test(`opening and closing ${key} never makes a name jump in its row`, async ({
+    page,
+  }) => {
+    await mockHome(page)
+    await openHome(page)
+
+    for (const expanded of ["true", "false"]) {
+      const samples = await sampleFrames(
+        page,
+        `[data-track="${key}"] button`,
+        LINES,
+      )
+      const [before] = samples
+      const last = samples[samples.length - 1]
+
+      await expect(header(page, key)).toHaveAttribute("aria-expanded", expanded)
+
+      for (const [row, top] of before.nameTops.entries()) {
+        const tops = samples.map(({ nameTops }) => nameTops[row])
+        const ends = [top, last.nameTops[row]]
+
+        expect(Math.min(...tops)).toBeGreaterThanOrEqual(Math.min(...ends) - 3)
+        expect(Math.max(...tops)).toBeLessThanOrEqual(Math.max(...ends) + 3)
+      }
+    }
+  })
+}
+
+test("the joints open and close by height, with their row", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openHome(page)
+
+  const animationAfterClick = () =>
+    track(page, "jointPain").evaluate(async (row) => {
+      row.querySelector("button")?.click()
+      await new Promise(requestAnimationFrame)
+
+      const content = [
+        ...row.querySelectorAll('[data-slot="collapsible-content"]'),
+      ].find((element) => element.querySelector('[role="group"]'))
+      const style = content && getComputedStyle(content)
+
+      return style && [style.animationName, style.animationDuration]
+    })
+
+  expect(await animationAfterClick()).toEqual(["collapsible-down", "0.2s"])
+  await expect(
+    track(page, "jointPain").getByRole("group", { name: "Joint" }),
+  ).toBeVisible()
+  expect(await animationAfterClick()).toEqual(["collapsible-up", "0.2s"])
+  await expect(
+    track(page, "jointPain").getByRole("group", { name: "Joint" }),
+  ).toHaveCount(0)
 })

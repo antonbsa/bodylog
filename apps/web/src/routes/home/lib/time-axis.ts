@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from "@domain/date"
 import { getWeekRange } from "@domain/week-range"
 import { getBarRange, getBarUnit, type BarUnit } from "@/lib/event-bars"
+import { toDayNumber, type DaySpan } from "@/lib/chart-frame"
 import { getPeriodStart, type TrendPeriod } from "@/lib/trend-metrics"
 
 /** The time axis every chart of the wide Home shares. */
@@ -49,6 +50,14 @@ export function dayCenter(axis: TimeAxis, date: string, offset = 0): number {
   const { end, start } = axis
 
   return dayStart(axis, date) + (offset + 0.5) / (daysBetween(start, end) + 1)
+}
+
+/** The axis for a chart that blends its marks: like `dayCenter`, a day is placed at its middle. */
+export function getAxisDays({ end, start }: TimeAxis): DaySpan {
+  return {
+    origin: toDayNumber(start) - 0.5,
+    span: daysBetween(start, end) + 1,
+  }
 }
 
 /** The recorded day nearest to a fraction of the axis; null without any. */

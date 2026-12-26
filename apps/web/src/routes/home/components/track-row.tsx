@@ -12,6 +12,17 @@ import { trackHeightClass } from "@/routes/home/components/track-height-class"
 import type { TrackMode } from "@/routes/home/lib/track-geometry"
 import { cn } from "@/lib/utils"
 
+/** The name keeps its place at the top while the row grows or shrinks; centering it would make it jump with the height. */
+const nameTopClass: Record<TrackMode, string> = {
+  dim: "pt-track-name",
+  open: "pt-3",
+  row: "pt-3",
+}
+
+/** Numbers that a row swaps when it changes size: they fade in, except on the first render. Key them by the mode. */
+export const trackSwapClass =
+  "duration-200 group-data-switched/track:animate-in group-data-switched/track:fade-in-0"
+
 /** Splits a long table in two side by side, so it takes half the height. */
 function getTableColumns({ heads, rows }: DataTableContent) {
   const middle = Math.ceil(rows.length / 2)
@@ -30,6 +41,7 @@ export function TrackRow({
   details,
   footer,
   icon,
+  isTall = false,
   label,
   mode,
   onToggle,
@@ -47,10 +59,18 @@ export function TrackRow({
   onToggle: () => void
   /** The week's numbers beside the name while collapsed. */
   summary: ReactNode
+  /** Whether the collapsed numbers take three lines, which leave less room above the name. */
+  isTall?: boolean
   table: { content: DataTableContent; title: string } | null
 }) {
   const [isTableOpen, setIsTableOpen] = useState(false)
+  const [initialMode] = useState(mode)
+  const [hasSwitched, setHasSwitched] = useState(false)
   const isOpen = mode === "open"
+
+  if (!hasSwitched && mode !== initialMode) {
+    setHasSwitched(true)
+  }
 
   function toggle() {
     setIsTableOpen(false)
@@ -59,15 +79,16 @@ export function TrackRow({
 
   return (
     <Collapsible
-      className="border-t border-border first:border-t-0"
+      className="group/track border-t border-border first:border-t-0"
       data-mode={mode}
+      data-switched={hasSwitched ? "" : undefined}
       data-track={icon}
       onOpenChange={setIsTableOpen}
       open={isOpen && isTableOpen}
     >
       <div
         className={cn(
-          "flex overflow-hidden transition-all duration-200",
+          "flex overflow-hidden transition-all duration-200 ease-chart",
           trackHeightClass[mode],
           !isOpen && "cursor-pointer hover:bg-muted/50",
         )}
@@ -77,8 +98,9 @@ export function TrackRow({
           <button
             aria-expanded={isOpen}
             className={cn(
-              "flex items-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+              "flex items-start rounded-md text-left transition-all duration-200 ease-chart outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
               isOpen ? "min-h-tap" : "h-full",
+              mode === "row" && isTall ? "pt-1" : nameTopClass[mode],
             )}
             onClick={toggle}
             type="button"
@@ -86,7 +108,7 @@ export function TrackRow({
             {isOpen ? <TrackName icon={icon} isOpen label={label} /> : summary}
           </button>
           {isOpen ? (
-            <div className="flex flex-1 flex-col pb-2">
+            <div className={cn("flex flex-1 flex-col pb-2", trackSwapClass)}>
               {details}
               {table ? (
                 <CollapsibleTrigger className="group mt-auto flex min-h-tap items-center gap-1 self-start rounded-md text-sm font-semibold text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -111,7 +133,13 @@ export function TrackRow({
           {chart}
         </div>
       </div>
-      {isOpen ? footer : null}
+      {footer ? (
+        <Collapsible open={isOpen}>
+          <CollapsibleContent className="duration-200 ease-chart">
+            {footer}
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
       {table ? (
         <CollapsibleContent>
           <div className="grid grid-cols-2 items-start gap-8 px-4 pb-4">

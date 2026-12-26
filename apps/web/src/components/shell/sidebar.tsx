@@ -2,6 +2,7 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Link, useLocation } from "react-router"
 
+import { BrandMark } from "@/components/brand-mark"
 import { DESTINATIONS, useTodayEntry } from "@/components/shell/destinations"
 import { SyncStatus } from "@/components/shell/sync-strip"
 import { Button } from "@/components/ui/button"
@@ -31,10 +32,18 @@ export function Sidebar({
 
   return (
     <div
-      className="flex w-sidebar flex-none flex-col gap-4 overflow-y-auto border-r border-border px-3 pt-6 pb-safe-bottom"
+      className="flex w-sidebar flex-none flex-col gap-4 overflow-y-auto border-r border-border px-3 pt-4 pb-safe-bottom"
       data-slot="sidebar"
     >
-      <p className="px-3 text-xl font-bold tracking-tight">Weekilo</p>
+      <Link
+        className="flex min-h-tap items-center gap-2 rounded-md px-3 text-xl font-bold tracking-tight outline-none select-none touch-callout-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
+        onClick={pathname === "/" ? onActiveItemClick : undefined}
+        replace={replace || pathname === "/"}
+        to="/"
+      >
+        <BrandMark className="size-6 shrink-0 text-primary" />
+        Weekilo
+      </Link>
       <Button asChild variant={hasRecord ? "secondary" : "primary"}>
         <Link replace={replace} state={originState} to={to}>
           {hasRecord ? (

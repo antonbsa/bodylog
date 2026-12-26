@@ -8,6 +8,34 @@ export const TRACK_HEIGHT: Record<TrackMode, number> = {
   row: 72,
 }
 
+/** The size of a chart and the room above and below its marks. */
+export type TrackPlot = { bottom: number; height: number; top: number }
+
+/** How long a row takes to grow, the `duration-200` of its transition. */
+export const ROW_DURATION_MS = 200
+
+export function blendPlots(
+  from: TrackPlot,
+  to: TrackPlot,
+  progress: number,
+): TrackPlot {
+  const mix = (a: number, b: number) => a + (b - a) * progress
+
+  return {
+    bottom: mix(from.bottom, to.bottom),
+    height: mix(from.height, to.height),
+    top: mix(from.top, to.top),
+  }
+}
+
+/** Where a fraction of the way up the plot is, in pixels of the chart. */
+export function plotY(
+  { bottom, height, top }: TrackPlot,
+  fraction: number,
+): number {
+  return height - bottom - fraction * (height - top - bottom)
+}
+
 /** Room beside the plot: the scale is on the right, next to today. */
 export const PLOT_LEFT = 10
 export const PLOT_RIGHT = 52

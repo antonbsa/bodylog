@@ -28,7 +28,6 @@ import { cn } from "@/lib/utils"
 import { LoadError } from "@/components/load-error"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
-import { useUnits } from "@/hooks/use-units"
 import {
   enabledMeasurementFields,
   isMetricShown,
@@ -36,12 +35,11 @@ import {
 import { Skeleton } from "@/components/skeleton"
 import { PageTitle } from "@/components/page-title"
 import { ChoiceControl } from "@/components/choice-control"
+import { UnitToggle } from "@/components/unit-toggle"
 import { EventTrend } from "@/routes/trends/components/event-trend"
 import { LineTrend } from "@/routes/trends/components/line-trend"
 import { getTrendsState } from "@/routes/trends/lib/trends-state"
 import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
-
-const UNIT_OPTIONS = ["%", "mass"] as const satisfies readonly TrendUnit[]
 
 export function TrendsScreen() {
   const { language, t } = useLanguage()
@@ -72,7 +70,6 @@ export function TrendsScreen() {
     goalQuery.refetch()
   })
 
-  const units = useUnits()
   const state = getTrendsState({
     hasPoints: points !== undefined,
     isError: query.isError,
@@ -169,15 +166,7 @@ export function TrendsScreen() {
         ) : null}
 
         {hasUnitChoice(selection) ? (
-          <ChoiceControl
-            label={t("trends.unit")}
-            onChange={setUnit}
-            options={UNIT_OPTIONS.map((item) => ({
-              label: item === "mass" ? units.weight : item,
-              value: item,
-            }))}
-            value={unit}
-          />
+          <UnitToggle onChange={setUnit} unit={unit} />
         ) : null}
 
         <ChoiceControl

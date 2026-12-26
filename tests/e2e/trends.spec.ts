@@ -139,10 +139,7 @@ async function pickMetric(page: Page, name: string) {
   await sheetRow(page, name).click()
   await expect(sheet(page)).toHaveCount(0)
 }
-const unitChip = (page: Page, name: string) =>
-  page
-    .getByRole("radiogroup", { name: "Unit" })
-    .getByRole("radio", { name, exact: true })
+const unitToggle = (page: Page) => page.getByRole("button", { name: /^Unit:/ })
 const period = (page: Page, name: string) =>
   page.getByRole("radio", { name, exact: true })
 
@@ -272,7 +269,7 @@ test("lists the six metrics with their last recorded value", async ({
 
   await page.keyboard.press("Escape")
   await pickMetric(page, "Body fat")
-  await unitChip(page, "kg").click()
+  await unitToggle(page).click()
   await openPicker(page)
   await expect(rows.getByRole("radio").nth(1)).toHaveText("Body fat14.8 kg")
   await expect(rows.getByRole("radio").nth(2)).toHaveText("Muscle32.8 kg")
@@ -297,12 +294,12 @@ test("shows fat in % or kg and keeps the unit across fat and muscle", async ({
   await page.goto("/trends")
 
   await pickMetric(page, "Body fat")
-  await expect(unitChip(page, "%")).toHaveAttribute("aria-checked", "true")
+  await expect(unitToggle(page)).toHaveAccessibleName("Unit: %")
   await expect(summary(page)).toContainText("19.5%")
   await expect(summary(page)).toContainText("Down 1.0 p.p.")
 
-  await unitChip(page, "kg").click()
-  await expect(unitChip(page, "kg")).toHaveAttribute("aria-checked", "true")
+  await unitToggle(page).click()
+  await expect(unitToggle(page)).toHaveAccessibleName("Unit: kg")
   await expect(summary(page)).toContainText("15.4kg")
   await expect(summary(page)).toContainText("Down 1.2 kg")
   await expect(page.getByTestId("trend-chart")).toHaveAttribute(
@@ -311,11 +308,11 @@ test("shows fat in % or kg and keeps the unit across fat and muscle", async ({
   )
 
   await pickMetric(page, "Muscle")
-  await expect(unitChip(page, "kg")).toHaveAttribute("aria-checked", "true")
+  await expect(unitToggle(page)).toHaveAccessibleName("Unit: kg")
   await expect(summary(page)).toContainText("32.4kg")
   await expect(summary(page)).toContainText("Up 0.8 kg")
 
-  await unitChip(page, "%").click()
+  await unitToggle(page).click()
   await expect(summary(page)).toContainText("41.0%")
 })
 
@@ -325,7 +322,7 @@ test("hides the unit control unless fat or muscle is selected", async ({
   await mockTrends(page, [], { points: bodyPoints })
   await page.goto("/trends")
 
-  const unit = page.getByRole("radiogroup", { name: "Unit" })
+  const unit = unitToggle(page)
 
   await expect(unit).toHaveCount(0)
 

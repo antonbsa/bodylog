@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest"
 import {
   blendFrames,
   getChartFrame,
+  getDaySpan,
   type ChartMark,
-} from "@/routes/trends/lib/chart-frame"
+} from "@/lib/chart-frame"
 
 const point = (date: string, value: number) => ({ date, value })
 
@@ -17,7 +18,7 @@ function frame(
 ) {
   return getChartFrame({
     axis,
-    end,
+    days: getDaySpan(start, end),
     goalLine: [],
     points,
     series,

@@ -65,8 +65,9 @@ export function DayRail({
       >
         <svg
           aria-hidden="true"
-          className="block"
+          className="block animate-in duration-200 fade-in-0"
           height={HEIGHT}
+          key={`${axis.start}-${axis.end}`}
           viewBox={`0 0 ${width} ${HEIGHT}`}
           width={width}
         >

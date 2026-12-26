@@ -8,6 +8,9 @@ const EPOCH = "1970-01-01"
 type Axis = { offset: number; slope: number }
 type Scale = { x: Axis; y: Axis }
 
+/** The stretch of days a plot spans: `origin` is its left edge, as a day number. */
+export type DaySpan = { origin: number; span: number }
+
 type Datum = { day: number; value: number }
 
 /** A mark placed in fractions of the plot area; outside 0–1 it is off the plot. */
@@ -30,10 +33,22 @@ export type ChartFrame = {
   series: string
 }
 
+export function toDayNumber(date: string): number {
+  return daysBetween(EPOCH, date)
+}
+
+/** From the first day on the left edge to the last one on the right edge. */
+export function getDaySpan(start: string, end: string): DaySpan {
+  return {
+    origin: toDayNumber(start),
+    span: Math.max(1, daysBetween(start, end)),
+  }
+}
+
 /** Everything the chart draws for one metric, unit and window, at rest. */
 export function getChartFrame({
   axis,
-  end,
+  days,
   goalLine,
   points,
   series,
@@ -41,18 +56,19 @@ export function getChartFrame({
   weeks,
 }: {
   axis: { max: number; min: number }
-  end: string
+  days: DaySpan
   goalLine: GoalLineSegment[]
   points: MetricPoint[]
   series: string
+  /** The day the weeks' offsets count from. */
   start: string
   weeks: WeeklyAverage[]
 }): ChartFrame {
-  const startDay = daysBetween(EPOCH, start)
-  const span = Math.max(1, daysBetween(start, end))
+  const startDay = toDayNumber(start)
+  const { origin, span } = days
   const range = axis.max - axis.min
   const scale: Scale = {
-    x: { offset: -startDay / span, slope: 1 / span },
+    x: { offset: -origin / span, slope: 1 / span },
     y: { offset: -axis.min / range, slope: 1 / range },
   }
   const toMark = (
@@ -66,7 +82,7 @@ export function getChartFrame({
     opacity: 1,
     pending,
     value,
-    x: offset / span,
+    x: (startDay + offset - origin) / span,
     y: (value - axis.min) / range,
   })
   const pointMark = ({ date, pending, value }: MetricPoint) =>

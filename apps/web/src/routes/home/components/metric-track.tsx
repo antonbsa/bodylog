@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 
-import { ChoiceControl } from "@/components/choice-control"
+import { UnitToggle } from "@/components/unit-toggle"
 import { VariationBadge } from "@/components/variation-badge"
 import { useGoal } from "@/hooks/use-goal"
 import { useLanguage } from "@/hooks/use-language"
@@ -19,12 +19,14 @@ import {
 } from "@/lib/trend-metrics"
 import { getWeeklyAveragesTable } from "@/lib/trend-tables"
 import { toDisplayValueOrNull } from "@/lib/units"
+import { cn } from "@/lib/utils"
 import { MetricTrackChart } from "@/routes/home/components/metric-track-chart"
 import {
   TrackFacts,
   TrackMessage,
   TrackName,
   TrackRow,
+  trackSwapClass,
 } from "@/routes/home/components/track-row"
 import { getPeriodChange, getPeriodName } from "@/routes/home/lib/period-change"
 import type { TimeAxis } from "@/routes/home/lib/time-axis"
@@ -139,6 +141,7 @@ export function MetricTrack({
                   }
             }
             mode={mode}
+            series={`${metric.key}-${unit}`}
             trend={trend}
             width={chartWidth}
           />
@@ -158,15 +161,7 @@ export function MetricTrack({
             </span>
             {hasUnitChoice(metricKey) ? (
               <div className="w-field">
-                <ChoiceControl
-                  label={t("trends.unit")}
-                  onChange={onUnitChange}
-                  options={[
-                    { label: "%", value: "%" },
-                    { label: units.weight, value: "mass" },
-                  ]}
-                  value={unit}
-                />
+                <UnitToggle onChange={onUnitChange} unit={unit} />
               </div>
             ) : null}
           </div>
@@ -202,7 +197,13 @@ export function MetricTrack({
         mode === "dim" ? (
           <span className="grid w-full grid-cols-2 items-baseline">
             <TrackName icon={metricKey} label={label} withCaret={false} />
-            <span className="text-sm font-semibold tabular-nums">
+            <span
+              className={cn(
+                "text-sm font-semibold tabular-nums",
+                trackSwapClass,
+              )}
+              key={mode}
+            >
               {average}
               {averageUnit}
             </span>
@@ -211,12 +212,18 @@ export function MetricTrack({
           <span className="grid w-full grid-cols-2 items-center">
             <span>
               <TrackName icon={metricKey} label={label} />
-              <span className="text-xl font-semibold tabular-nums">
+              <span
+                className={cn(
+                  "block text-xl font-semibold tabular-nums",
+                  trackSwapClass,
+                )}
+                key={mode}
+              >
                 {average}
                 {averageUnit}
               </span>
             </span>
-            <span>{badge}</span>
+            <span className={trackSwapClass}>{badge}</span>
           </span>
         )
       }
