@@ -164,7 +164,7 @@ test("shows the weight average and first-vs-last-week chip for 30 days", async (
   await expect(page.getByTestId("trend-readout")).toHaveText(
     "Tap the chart to see the values.",
   )
-  await expect(page.getByText("Dia", { exact: true })).toBeVisible()
+  await expect(page.getByText("Day", { exact: true })).toBeVisible()
   await expect(page.getByText("Weekly average", { exact: true })).toBeVisible()
   await expect(page.getByText(/only has records since/)).toHaveCount(0)
 })

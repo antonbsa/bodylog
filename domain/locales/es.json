@@ -562,6 +562,7 @@
   "trends.sheet.title": "Métrica",
   "trends.sheet.current": "Métrica: {metric}",
   "trends.sheet.lastRecord": "Último registro",
+  "trends.legend.day": "Día",
   "trends.legend.weekly": "Promedio semanal",
   "trends.legend.goal": "Meta",
   "trends.allJoints": "Todas las articulaciones",

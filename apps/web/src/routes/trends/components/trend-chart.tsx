@@ -313,7 +313,7 @@ export function TrendChart({
       <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
         <span>
           <i className="mr-2 inline-block size-2 rounded-full bg-muted-foreground align-middle" />
-          Dia
+          {t("trends.legend.day")}
         </span>
         <span>
           <i className="mr-2 inline-block h-1 w-4 rounded-sm bg-primary align-middle" />
