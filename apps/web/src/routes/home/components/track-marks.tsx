@@ -27,6 +27,7 @@ export function WeekBands({
     return right > left ? (
       <rect
         className="fill-primary"
+        data-testid="week-band"
         height={height}
         key={start}
         opacity={opacity}

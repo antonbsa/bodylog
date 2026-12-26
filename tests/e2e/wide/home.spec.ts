@@ -276,6 +276,68 @@ for (const size of [WIDE, WIDER]) {
       ).toBe(0)
     })
 
+    test("the overview takes the full width with Water off", async ({
+      page,
+    }) => {
+      await mockHome(page)
+      await openHome(page)
+
+      const overview = await page
+        .getByRole("region", { name: "Last 7 days" })
+        .boundingBox()
+      const week = await card(page).boundingBox()
+
+      expect(overview?.x).toBe(week?.x)
+      expect(overview?.width).toBe(week?.width)
+    })
+
+    test("bands mark the current week and the previous one", async ({
+      page,
+    }) => {
+      await mockHome(page)
+      await openHome(page)
+      await rail(page).focus()
+
+      /** The band under the day pointed at: 0 for the previous week, 1 for the current one, -1 for none. */
+      const bandOfDay = () =>
+        chart(page, "weightKg").evaluate((element) => {
+          const x = Number(
+            element
+              .querySelector('[data-testid="day-mark"]')
+              ?.getAttribute("x1"),
+          )
+
+          return [
+            ...element.querySelectorAll('[data-testid="week-band"]'),
+          ].findIndex((band) => {
+            const left = Number(band.getAttribute("x"))
+
+            return x > left && x < left + Number(band.getAttribute("width"))
+          })
+        })
+
+      await expect(
+        chart(page, "weightKg").getByTestId("week-band"),
+      ).toHaveCount(2)
+
+      // The recorded days around both Mondays, Nov 9 and Nov 2.
+      for (const [day, band] of [
+        ["Fri, Nov 13", 1],
+        ["Thu, Nov 12", 1],
+        ["Tue, Nov 10", 1],
+        ["Mon, Nov 9", 1],
+        ["Sat, Nov 7", 0],
+        ["Fri, Nov 6", 0],
+        ["Wed, Nov 4", 0],
+        ["Tue, Nov 3", 0],
+        ["Sun, Nov 1", -1],
+      ] as const) {
+        await page.keyboard.press("ArrowLeft")
+        await expect(pointedDay(page)).toHaveText(day)
+        expect(await bandOfDay()).toBe(band)
+      }
+    })
+
     test("pointing at a day shows it in every chart, and a click never opens Entry", async ({
       page,
     }) => {
