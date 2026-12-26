@@ -4,7 +4,7 @@
 
 Current-state description of the mobile UI. The approved interactive prototype is the visual reference: `docs/product/prototype/mobile-redesign.html` (open it in a browser; it has a "Protótipo" panel to jump between screens and states and to switch theme). This document records what the prototype does and the rules behind it; it does not repeat every pixel value. The reasoning behind the decisions lives in the ADRs linked below, and the history of the redesign in `docs/history.md`.
 
-Mobile is the target and must be fully functional as an installed iPhone PWA. Desktop only needs to stay consistent with mobile. Registration is the product: it must be fast, practical and accessible above everything else.
+Mobile is the target and must be fully functional as an installed iPhone PWA. Desktop only needs to stay consistent with mobile until the wide-screen layout of `0074-give-wide-screens-their-own-layout.md` is built; its visual reference is `docs/product/prototype/desktop.html`. Registration is the product: it must be fast, practical and accessible above everything else.
 
 Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see [Design system](design-system.md).
 
@@ -176,7 +176,7 @@ A chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p
 
 `apps/web/src/styles/tokens.css` is the Tailwind `@theme` source (ADR 0051): shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Settings offers System, Light and Dark.
 
-Dark uses neutral grays (no blue tint). Cards are separated from the page by fill alone, with no border (the highlighted waist card is the one exception, ADR 0073): the light page is a soft gray (`oklch(0.97 0 0)`) under white cards, and the dark page `oklch(0.18 0 0)` sits under `oklch(0.22 0 0)` cards. Muted and secondary fills (`oklch(0.94 0 0)` in light) stay visible on both the page and a card, and `text-muted-foreground` keeps at least 4.5:1 on all of them. Cards use the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
+Dark uses neutral grays (no blue tint). Cards are separated from the page by fill alone, with no border (the highlighted waist card is the one exception, ADR 0075): the light page is a soft gray (`oklch(0.97 0 0)`) under white cards, and the dark page `oklch(0.18 0 0)` sits under `oklch(0.22 0 0)` cards. Muted and secondary fills (`oklch(0.94 0 0)` in light) stay visible on both the page and a card, and `text-muted-foreground` keeps at least 4.5:1 on all of them. Cards use the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
 
 ### Accent
 
