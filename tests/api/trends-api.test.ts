@@ -57,13 +57,14 @@ describe("trends api", () => {
       energy: 3,
       alcohol: 2,
       musclePercentage: null,
+      offProtocol: true,
       restingMetabolismKcal: 1650,
+      sick: true,
       sleepHours: 7.5,
       waistCm: 84,
       weightKg: 74,
     })
-    expect(body.points[0]).not.toHaveProperty("offProtocol")
-    expect(body.points[0]).not.toHaveProperty("sick")
+    expect(body.points[1]).toMatchObject({ offProtocol: null, sick: null })
     expect(body.points[0]?.bmi).toBeCloseTo(26.22, 2)
     expect(body.points[1]?.bmi).toBeCloseTo(25.51, 2)
   })

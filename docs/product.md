@@ -55,7 +55,7 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 
 ### Follow Trends
 
-- Trends draws one metric at a time as a line chart over a chosen period, with the goal line when a goal is active.
+- Trends draws one metric at a time over a chosen period: a line chart, with the goal line when a goal is active, or bars of how many days it happened for joint pain, alcohol and the off-protocol and sick flags ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
 
 ### Set a Weight Goal
 

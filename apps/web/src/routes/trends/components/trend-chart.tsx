@@ -1,6 +1,5 @@
 import {
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -13,6 +12,7 @@ import { addDays, daysBetween } from "@domain/date"
 import { getWeekRange } from "@domain/week-range"
 import type { GoalLineSegment } from "@/routes/trends/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
+import { useElementWidth } from "@/routes/trends/hooks/use-element-width"
 import { useChartMotion } from "@/routes/trends/hooks/use-chart-motion"
 import { getChartFrame, type ChartMark } from "@/routes/trends/lib/chart-frame"
 import {
@@ -54,7 +54,7 @@ export function TrendChart({
 }: TrendChartProps) {
   const { language, t } = useLanguage()
   const hostRef = useRef<HTMLDivElement | null>(null)
-  const [width, setWidth] = useState(FALLBACK_WIDTH)
+  const width = useElementWidth(hostRef, FALLBACK_WIDTH)
   const [selection, setSelection] = useState<{
     date: string
     view: string
@@ -63,24 +63,6 @@ export function TrendChart({
   const view = `${series}-${start}-${end}`
   const hold = useHoldToInspect(hostRef)
   const { decimals, unit } = metric
-
-  useLayoutEffect(() => {
-    const host = hostRef.current
-
-    if (!host) {
-      return
-    }
-
-    const measure = () => setWidth(host.clientWidth || FALLBACK_WIDTH)
-
-    measure()
-
-    const observer = new ResizeObserver(measure)
-
-    observer.observe(host)
-
-    return () => observer.disconnect()
-  }, [])
 
   // The goal line widens the axis, so a target away from the data stays in view
   const axis = getYAxis([

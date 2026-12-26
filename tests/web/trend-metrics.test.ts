@@ -17,7 +17,6 @@ import {
   getTrendMetric,
   getTrendWindow,
   getRecordedJoints,
-  getSelectionMetricKey,
   getWeeklyAverages,
   getWindowChip,
   getYAxis,
@@ -61,6 +60,8 @@ function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
     alcohol: null,
     jointPain: {},
     musclePercentage: null,
+    offProtocol: null,
+    sick: null,
     restingMetabolismKcal: null,
     sleepHours: null,
     waistCm: null,
@@ -88,7 +89,7 @@ describe("getMetricPoints", () => {
 })
 
 describe("metrics and units", () => {
-  it("offers the metrics in screen order, the body-state scales last and no flag", () => {
+  it("offers the metrics in screen order, the energy last, and no event metric", () => {
     expect(
       TREND_METRICS.map((item) => item.label(translatorFor("pt-BR"))),
     ).toEqual([
@@ -99,42 +100,23 @@ describe("metrics and units", () => {
       "Sono",
       "Disposição",
       "Energia",
-      "Álcool",
     ])
-    expect(TREND_METRICS.map((item) => item.key)).not.toContain("sick")
+    expect(TREND_METRICS.map((item) => item.key)).not.toContain("alcohol")
   })
 
-  it("lists the body-state scales only when the account enabled them", () => {
+  it("lists energy only when the account enabled it", () => {
     const keys = (enabled: Parameters<typeof filterShownMetrics>[1]) =>
       filterShownMetrics(TREND_METRICS, enabled).map((item) => item.key)
 
-    expect(keys(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("alcohol")
-    expect(keys([...DEFAULT_MEASUREMENT_FIELDS, "energy", "alcohol"])).toEqual(
-      expect.arrayContaining(["energy", "alcohol"]),
-    )
-    expect(keys(["alcohol"])).toEqual(["weightKg", "alcohol"])
+    expect(keys(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("energy")
+    expect(keys(["energy"])).toEqual(["weightKg", "energy"])
   })
 
-  it("gives the scales one decimal and a points change unit", () => {
-    for (const key of ["energy", "alcohol"] as const) {
-      expect(getTrendMetric(key, "%")).toMatchObject({
-        changeUnit: "pts",
-        decimals: 1,
-      })
-    }
-  })
-
-  it("reads the body-state scales from the points, keeping a 0 value", () => {
-    const points = [
-      point("2026-11-01", { alcohol: 0 }),
-      point("2026-11-02", { alcohol: 3, energy: 4 }),
-      point("2026-11-03"),
-    ]
-
-    expect(getMetricPoints(points, "alcohol")).toEqual(
-      values(["2026-11-01", 0], ["2026-11-02", 3]),
-    )
-    expect(getMetricPoints(points, "energy")).toEqual(values(["2026-11-02", 4]))
+  it("gives energy one decimal and a points change unit", () => {
+    expect(getTrendMetric("energy", "%")).toMatchObject({
+      changeUnit: "pts",
+      decimals: 1,
+    })
   })
 
   it("shows fat and muscle in kg with a kg change, in % with p.p.", () => {
@@ -464,31 +446,6 @@ describe("joint pain trends", () => {
   it("lists the joints with a level in the records, in catalog order", () => {
     expect(getRecordedJoints(points)).toEqual(["neck", "kneeRight"])
     expect(getRecordedJoints(undefined)).toEqual([])
-  })
-
-  it("plots the picked joint for joint pain and the metric itself otherwise", () => {
-    expect(getSelectionMetricKey("jointPain", "kneeRight")).toBe(
-      "jointPain:kneeRight",
-    )
-    expect(getSelectionMetricKey("jointPain", undefined)).toBe("jointPain:neck")
-    expect(getSelectionMetricKey("sleepHours", "kneeRight")).toBe("sleepHours")
-    expect(getTrendMetric("jointPain:neck", "%")).toMatchObject({
-      changeUnit: "pts",
-      decimals: 1,
-      unit: "/5",
-    })
-  })
-
-  it("reads a joint's levels from the points and resolves its metric", () => {
-    expect(getMetricPoints(points, "jointPain:kneeRight")).toEqual(
-      values(["2026-11-01", 2], ["2026-11-02", 4]),
-    )
-    expect(
-      getTrendMetric("jointPain:kneeRight", "%").label(translatorFor("pt-BR")),
-    ).toBe("Dor · Joelho direito")
-    expect(
-      getTrendMetric("jointPain:kneeRight", "%").label(translatorFor("en")),
-    ).toBe("Pain · Right knee")
   })
 
   it("shows the joint metrics only when the joint pain field is enabled", () => {

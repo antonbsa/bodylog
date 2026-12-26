@@ -12,7 +12,10 @@ export const TrendPoint = z.strictObject({
   /** Levels of the joints recorded that day. */
   jointPain: JointPain,
   musclePercentage: z.number().nullable(),
+  /** True or null, never false, as in `Measurement`. */
+  offProtocol: z.literal(true).nullable(),
   restingMetabolismKcal: z.number().nullable(),
+  sick: z.literal(true).nullable(),
   sleepHours: z.number().nullable(),
   waistCm: z.number().nullable(),
   weightKg: z.number().nullable(),

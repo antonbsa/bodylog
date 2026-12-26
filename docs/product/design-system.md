@@ -61,7 +61,7 @@ Motion confirms a tap or shows where something came from; it never makes the use
 - **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.
 - **Loaded content.** `useLoadedFade` fades a card in when it replaces its skeleton. Data that was already there shows at once.
 - **Screens.** On a touch screen, `screenEnterClass` fades a screen in for 150ms while the tab bar, the header and the footer stay put. There is no slide: tabs have no order to swipe through.
-- **Values.** When the metric, unit or period changes, the marks of the Trends chart move to their new places in 400ms (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades. The Home goal bar and the water glass glide to a new value. Numbers never count up.
+- **Values.** When the metric, unit or period changes, the marks of the Trends chart move to their new places in 400ms (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades; the event bars, and a switch between them and a line, only fade in. The Home goal bar and the water glass glide to a new value. Numbers never count up.
 - **Sheets.** The overlay darkens in the 200ms the sheet takes to slide; a dialog and its overlay take 100ms.
 - **Toasts.** They slide in and fade out; one that is leaving can't be tapped.
 - **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`, and JavaScript motion checks the preference itself.

@@ -340,7 +340,7 @@ Returns the weeks that have at least one record, newest first, for the History s
 
 Returns every measurement as one point, oldest first, for the Trends screen. It is not paged because the screen switches metric and period on the client, and `GET /api/measurements` caps `limit` at 100, which would break the "Tudo" period.
 
-Every metric can be `null`; `jointPain` is the sparse map of the joints recorded that day (`{}` when none, ADR 0058); the points carry no flag; `bmi` is derived from the user's height and is `null` while it is unset. No records return an empty `points`.
+Every metric can be `null`; `jointPain` is the sparse map of the joints recorded that day (`{}` when none, ADR 0058); `offProtocol` and `sick` are `true` or `null`; `bmi` is derived from the user's height and is `null` while it is unset. No records return an empty `points`.
 
 ## CSV Export
 

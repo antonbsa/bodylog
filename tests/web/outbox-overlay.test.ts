@@ -217,6 +217,33 @@ describe("overlayTrendPoints", () => {
     ])
   })
 
+  it("carries a queued save's flags, alcohol and joint pain", () => {
+    const [queued] = overlayTrendPoints(
+      [],
+      [
+        entry({
+          date: "2026-06-10",
+          input: {
+            alcohol: 2,
+            jointPain: { neck: 3 },
+            offProtocol: true,
+            sick: true,
+            weightKg: 80,
+          },
+        }),
+      ],
+      180,
+    )
+
+    expect(queued).toMatchObject({
+      alcohol: 2,
+      jointPain: { neck: 3 },
+      offProtocol: true,
+      pending: true,
+      sick: true,
+    })
+  })
+
   it("returns the points untouched without queued saves", () => {
     const points = [point("2026-06-08", 80)]
 

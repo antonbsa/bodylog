@@ -1,18 +1,16 @@
-export type TrendsState = "error" | "loading" | "not-enough" | "ready"
+export type TrendsState = "error" | "loading" | "ready"
 
-/** Which body the screen shows: no points yet is loading or a failed load; otherwise enough points in the window or not. */
+/** Which body the screen shows: no points yet is loading or a failed load. */
 export function getTrendsState({
-  hasEnough,
   hasPoints,
   isError,
 }: {
-  hasEnough: boolean
   hasPoints: boolean
   isError: boolean
 }): TrendsState {
-  if (!hasPoints) {
-    return isError ? "error" : "loading"
+  if (hasPoints) {
+    return "ready"
   }
 
-  return hasEnough ? "ready" : "not-enough"
+  return isError ? "error" : "loading"
 }

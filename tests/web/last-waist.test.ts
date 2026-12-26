@@ -13,6 +13,8 @@ const point = (date: string, waistCm: number | null): TrendPoint => ({
   energy: null,
   jointPain: {},
   musclePercentage: null,
+  offProtocol: null,
+  sick: null,
   restingMetabolismKcal: null,
   sleepHours: null,
   waistCm,
