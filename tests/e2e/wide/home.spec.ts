@@ -6,6 +6,7 @@ import { addDays } from "../../../domain/date"
 import { compareWeeks } from "../../../domain/week-comparison"
 import {
   expect,
+  type Locator,
   type Page,
   type Route,
   signedInEnglishSession,
@@ -406,6 +407,59 @@ test("the whole collapsed row expands it, and an open chart ignores clicks", asy
   await chart(page, "weightKg").click()
   await isOpen(page, "weightKg")
   await expect(card(page).locator('[data-mode="open"]')).toHaveCount(1)
+})
+
+test("rows, joints, the unit and the table button answer to a press", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openHome(page)
+
+  /** Presses without releasing over the element, so nothing is clicked. */
+  async function expectPressAnswer(target: Locator, answering = target) {
+    const look = () =>
+      answering.evaluate((element) => {
+        const { backgroundColor, opacity } = getComputedStyle(element)
+
+        return `${backgroundColor} ${opacity}`
+      })
+
+    await target.hover()
+    await expect
+      .poll(() =>
+        answering.evaluate((element) =>
+          element
+            .getAnimations()
+            .every(({ playState }) => playState !== "running"),
+        ),
+      )
+      .toBe(true)
+
+    const resting = await look()
+
+    await page.mouse.down()
+    await expect.poll(look).not.toBe(resting)
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+  }
+
+  const fat = track(page, "bodyFatPercentage")
+
+  await expectPressAnswer(
+    header(page, "bodyFatPercentage"),
+    fat.locator("div:has(> [data-track-chart])"),
+  )
+  await header(page, "bodyFatPercentage").click()
+  await expectPressAnswer(header(page, "bodyFatPercentage"))
+  await expectPressAnswer(fat.getByRole("button", { name: /^Unit:/ }))
+  await expectPressAnswer(fat.getByRole("button", { name: "Weekly averages" }))
+
+  await header(page, "jointPain").click()
+
+  const joints = track(page, "jointPain").getByRole("group", { name: "Joint" })
+
+  await expectPressAnswer(joints.getByRole("button", { name: "All joints" }))
+  await expectPressAnswer(joints.getByRole("button", { name: "Right knee" }))
 })
 
 test("the keyboard expands a row and keeps the focus on it", async ({

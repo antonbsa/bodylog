@@ -303,10 +303,10 @@ function JointChoices({
         <button
           aria-pressed={item === joint}
           className={cn(
-            "min-h-tap rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            "min-h-tap rounded-md px-3 text-sm font-medium transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-98",
             item === joint
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted text-muted-foreground hover:text-foreground",
+              ? "bg-primary text-primary-foreground active:bg-primary/80"
+              : "bg-muted text-muted-foreground hover:text-foreground active:bg-border",
           )}
           key={item}
           onClick={() => onChange(item)}

@@ -20,7 +20,7 @@ export function UnitToggle({
   return (
     <button
       aria-label={`${t("trends.unit")}: ${labelOf(unit)}`}
-      className="relative flex w-full gap-1 rounded-lg bg-muted p-1 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="relative flex w-full gap-1 rounded-lg bg-muted p-1 transition outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-98 active:bg-border"
       data-slot="unit-toggle"
       onClick={() => onChange(unit === "mass" ? "%" : "mass")}
       type="button"

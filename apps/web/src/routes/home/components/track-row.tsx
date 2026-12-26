@@ -90,7 +90,7 @@ export function TrackRow({
         className={cn(
           "flex overflow-hidden transition-all duration-200 ease-chart",
           trackHeightClass[mode],
-          !isOpen && "cursor-pointer hover:bg-muted/50",
+          !isOpen && "cursor-pointer hover:bg-muted/50 active:bg-muted",
         )}
       >
         <div className="flex w-track-label shrink-0 flex-col pl-4">
@@ -99,7 +99,7 @@ export function TrackRow({
             aria-expanded={isOpen}
             className={cn(
               "flex items-start rounded-md text-left transition-all duration-200 ease-chart outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-              isOpen ? "min-h-tap" : "h-full",
+              isOpen ? "min-h-tap active:opacity-60" : "h-full",
               mode === "row" && isTall ? "pt-1" : nameTopClass[mode],
             )}
             onClick={toggle}
@@ -111,7 +111,7 @@ export function TrackRow({
             <div className={cn("flex flex-1 flex-col pb-2", trackSwapClass)}>
               {details}
               {table ? (
-                <CollapsibleTrigger className="group mt-auto flex min-h-tap items-center gap-1 self-start rounded-md text-sm font-semibold text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <CollapsibleTrigger className="group mt-auto flex min-h-tap items-center gap-1 self-start rounded-md text-sm font-semibold text-primary transition-opacity outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60">
                   {table.title}
                   <CaretDown
                     aria-hidden="true"
