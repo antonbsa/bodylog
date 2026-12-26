@@ -105,7 +105,6 @@ describe("waterPace", () => {
     startTime: "07:00",
     stopTime: "21:00",
     targetMl: 2800,
-    defaultContainerMl: 500,
   }
 
   it("expects half the target at the middle of the window", () => {
@@ -114,7 +113,6 @@ describe("waterPace", () => {
         state: "behind",
         expectedMl: 1400,
         shortfallMl: 1400,
-        shortfallContainers: 2.8,
       },
     )
   })

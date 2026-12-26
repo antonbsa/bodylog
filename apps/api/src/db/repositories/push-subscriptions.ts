@@ -28,6 +28,7 @@ export type WaterReminderCandidate = {
   targetMl: number
   stopTime: string
   defaultContainerMl: number
+  defaultContainerName: string
   devices: PushDevice[]
 }
 
@@ -173,6 +174,7 @@ export class PushSubscriptionRepository {
         targetMl: sql<number>`${users.waterTargetMl}`,
         stopTime: sql<string>`${users.waterStopTime}`,
         defaultContainerMl: waterContainers.capacityMl,
+        defaultContainerName: waterContainers.name,
         ...deviceColumns,
       })
       .from(users)

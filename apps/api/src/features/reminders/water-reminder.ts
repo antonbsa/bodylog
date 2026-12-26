@@ -92,11 +92,12 @@ export async function runWaterReminder(
       deps: resolved,
       devices: candidate.devices,
       job: JOB,
-      payload: waterNotificationPayload(
-        candidate.language,
-        pace.shortfallMl,
-        pace.shortfallContainers,
-      ),
+      payload: waterNotificationPayload({
+        containerMl: candidate.defaultContainerMl,
+        containerName: candidate.defaultContainerName,
+        language: candidate.language,
+        shortfallMl: pace.shortfallMl,
+      }),
       subscriptions,
       userId: candidate.userId,
     })

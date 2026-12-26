@@ -90,8 +90,6 @@ export type WaterPace = {
   state: WaterPaceState
   expectedMl: number
   shortfallMl: number
-  /** The shortfall in default containers, to one decimal. */
-  shortfallContainers: number
 }
 
 /** Expected water rises linearly from 0 at the window start to the target at its end. */
@@ -112,7 +110,6 @@ export function waterPace(
   input: WaterWindow & {
     totalMl: number
     nowMinutes: number
-    defaultContainerMl: number
   },
 ): WaterPace {
   const expectedMl = expectedWaterMl(input, input.nowMinutes)
@@ -122,7 +119,6 @@ export function waterPace(
       state: "reached",
       expectedMl,
       shortfallMl: 0,
-      shortfallContainers: 0,
     }
   }
 
@@ -131,17 +127,12 @@ export function waterPace(
       state: "on_pace",
       expectedMl,
       shortfallMl: 0,
-      shortfallContainers: 0,
     }
   }
-
-  const shortfallMl = Math.ceil(expectedMl - input.totalMl)
 
   return {
     state: "behind",
     expectedMl,
-    shortfallMl,
-    shortfallContainers:
-      Math.round((shortfallMl / input.defaultContainerMl) * 10) / 10,
+    shortfallMl: Math.ceil(expectedMl - input.totalMl),
   }
 }

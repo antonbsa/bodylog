@@ -10,6 +10,7 @@ const FIRST_CHECK = "2026-06-10T12:30:00.000Z"
 
 type Account = {
   containerMl?: number
+  containerName?: string
   enabled?: boolean
   language?: string
   reminderTime?: string | null
@@ -54,9 +55,14 @@ function setup() {
       )
     testEnv.sqlite
       .prepare(
-        "INSERT INTO water_containers (id, user_id, name, capacity_ml, is_default, created_at, updated_at) VALUES (?, ?, 'Bottle', ?, 1, 't', 't')",
+        "INSERT INTO water_containers (id, user_id, name, capacity_ml, is_default, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 't', 't')",
       )
-      .run(`${userId}-bottle`, userId, account.containerMl ?? 500)
+      .run(
+        `${userId}-bottle`,
+        userId,
+        account.containerName ?? "Bottle",
+        account.containerMl ?? 500,
+      )
   }
   /** Logs water, by default at 07:00 in São Paulo. */
   const drink = (
@@ -105,7 +111,7 @@ describe("runWaterReminder", () => {
 
     expect(endpointsSent()).toEqual(["https://fcm.googleapis.com/ana/phone"])
     expect(JSON.parse(send.mock.calls[0]?.[1] ?? "")).toEqual({
-      body: "You're 500 ml behind on water (1 container).",
+      body: "You're about 500 ml behind on water (≈ 1 × Bottle).",
       title: "Weekilo",
       type: "water",
     })
@@ -151,12 +157,12 @@ describe("runWaterReminder", () => {
 
     await run("2026-06-10T15:00:00.000Z")
     expect(bodiesSent()).toEqual([
-      "You're 500 ml behind on water (1 container).",
+      "You're about 500 ml behind on water (≈ 1 × Bottle).",
     ])
   })
 
   it.each([
-    [2300, ["You're 100 ml behind on water (0.2 containers)."]],
+    [2300, ["You're about 100 ml behind on water."]],
     [2400, []],
   ])(
     "with %i ml 2 h before the end, sends only when behind pace",
@@ -206,12 +212,25 @@ describe("runWaterReminder", () => {
   })
 
   it.each([
-    ["pt-BR", "Você está 1.500 ml atrás no consumo de água (1,5 recipientes)."],
-    ["es", "Te faltan 1500 ml de agua para ir al ritmo (1,5 recipientes)."],
-  ])("writes the notification in %s", async (language, body) => {
+    [
+      "pt-BR",
+      "Garrafa",
+      "Você está cerca de 1.500 ml atrás no consumo de água (≈ 1½ × Garrafa).",
+    ],
+    [
+      "es",
+      "Botella",
+      "Te faltan cerca de 1.500 ml de agua para ir al ritmo (≈ 1½ × Botella).",
+    ],
+  ])("writes the notification in %s", async (language, containerName, body) => {
     const { addAccount, addDevice, bodiesSent, drink, run } = setup()
 
-    addAccount("ana", { containerMl: 1000, language, targetMl: 5600 })
+    addAccount("ana", {
+      containerMl: 1000,
+      containerName,
+      language,
+      targetMl: 5600,
+    })
     drink("ana", 500, "2026-06-10T13:00:00.000Z")
     addDevice("ana", "phone")
     // Logged at 10:00, so the first check is 12:00, when 2,000 ml are expected.
