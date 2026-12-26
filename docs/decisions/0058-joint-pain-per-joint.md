@@ -2,6 +2,7 @@
 status: Accepted
 area: product
 amends: ["0053"]
+amended-by: ["0073"]
 ---
 
 # 0058 — Joint Pain per Joint
