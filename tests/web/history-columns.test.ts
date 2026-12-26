@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { getHistoryLayout } from "../../apps/web/src/routes/history/lib/history-columns"
+import {
+  getHistoryLayout,
+  getTableColumns,
+} from "../../apps/web/src/routes/history/lib/history-columns"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 
 const keys = (layout: ReturnType<typeof getHistoryLayout>) =>
@@ -73,5 +76,28 @@ describe("getHistoryLayout", () => {
 
     expect(weight("simple")).toMatchObject({ unit: "lb" })
     expect(weight("detailed")).toMatchObject({ unit: "lb" })
+  })
+})
+
+describe("getTableColumns", () => {
+  it("lists the shown metrics of the detailed view, without date or notes", () => {
+    const enabled = ["sleepHours", "waistCm", "notes"] as const
+
+    expect(
+      getTableColumns(enabled, METRIC_UNITS).map((column) => column.key),
+    ).toEqual(["weightKg", "waistCm", "sleepHours"])
+  })
+
+  it("keeps the detailed decimals and uses the account's units", () => {
+    const columns = getTableColumns(["disposition", "waistCm"], {
+      length: "in",
+      weight: "lb",
+    })
+
+    expect(columns).toMatchObject([
+      { key: "weightKg", unit: "lb" },
+      { key: "waistCm", unit: "in" },
+      { averageDecimals: 1, dayDecimals: 0, key: "disposition", unit: "1–5" },
+    ])
   })
 })

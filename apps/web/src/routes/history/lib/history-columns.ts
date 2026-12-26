@@ -1,6 +1,6 @@
 import type { MessageKey, Translate } from "@domain/messages"
 import { filterShownMetrics, isMetricShown } from "@/lib/measurement-fields"
-import { withAccountUnits } from "@/lib/metric-catalog"
+import { METRIC_CATALOG, withAccountUnits } from "@/lib/metric-catalog"
 import type { Units } from "@/lib/units"
 import {
   DETAILED_COLUMNS,
@@ -74,17 +74,59 @@ export type HistoryLayout = {
   view: HistoryView
 }
 
-function detailedLayout(
+/** The flags the account shows, in display order. */
+export function shownFlags(
+  enabled: readonly OptionalMeasurementField[],
+): readonly HistoryFlag[] {
+  return FLAGS.filter((flag) => isMetricShown(enabled, flag.key))
+}
+
+function shownDetailedColumns(
   enabled: readonly OptionalMeasurementField[],
   units: Units,
-  flags: readonly HistoryFlag[],
-): HistoryLayout {
-  const values = filterShownMetrics(
+) {
+  return filterShownMetrics(
     DETAILED_COLUMNS.map((column) =>
       withAccountUnits(column.key, column, units),
     ),
     enabled,
   )
+}
+
+/** A metric column of the wide table: the detailed view's units and decimals under the metric's full name. */
+export type TableColumn = {
+  averageDecimals: number
+  dayDecimals: number
+  key: keyof DetailedValues
+  label: (t: Translate) => string
+  unit: string
+}
+
+export function getTableColumns(
+  enabled: readonly OptionalMeasurementField[],
+  units: Units,
+): TableColumn[] {
+  return shownDetailedColumns(enabled, units).map(
+    ({ averageDecimals, dayDecimals, key, unit }) => ({
+      averageDecimals,
+      dayDecimals,
+      key,
+      // The catalog's name for body fat takes the notes' room in `es`.
+      label:
+        key === "bodyFatPercentage"
+          ? (t) => t("history.table.bodyFatPercentage")
+          : METRIC_CATALOG[key].label,
+      unit,
+    }),
+  )
+}
+
+function detailedLayout(
+  enabled: readonly OptionalMeasurementField[],
+  units: Units,
+  flags: readonly HistoryFlag[],
+): HistoryLayout {
+  const values = shownDetailedColumns(enabled, units)
 
   return {
     averageInnerPadClass: "px-1",
@@ -195,7 +237,7 @@ export function getHistoryLayout(
   enabled: readonly OptionalMeasurementField[],
   units: Units,
 ): HistoryLayout {
-  const flags = FLAGS.filter((flag) => isMetricShown(enabled, flag.key))
+  const flags = shownFlags(enabled)
 
   return view === "detailed"
     ? detailedLayout(enabled, units, flags)

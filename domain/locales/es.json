@@ -532,6 +532,8 @@
   "history.hasNote": "Tiene una nota",
   "history.flag.offProtocol": "Pesaje fuera de protocolo",
   "history.flag.sick": "Enfermedad",
+  "history.table.bodyFatPercentage": "Grasa",
+  "history.table.day": "Día",
   "history.column.bodyFatPercentage": "Grasa",
   "history.column.musclePercentage": "Músc.",
   "history.column.waistCm": "Cint.",

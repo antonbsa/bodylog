@@ -532,6 +532,8 @@
   "history.hasNote": "Has a note",
   "history.flag.offProtocol": "Off-protocol weigh-in",
   "history.flag.sick": "Sick",
+  "history.table.bodyFatPercentage": "Body fat",
+  "history.table.day": "Day",
   "history.column.bodyFatPercentage": "Fat",
   "history.column.musclePercentage": "Musc.",
   "history.column.waistCm": "Waist",
