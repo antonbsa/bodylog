@@ -152,6 +152,13 @@ async function mockApi(
       status: 200,
     }),
   )
+  await page.route("**/api/trends", (route) =>
+    json(route, {
+      points: records
+        .map((record) => ({ ...record, bmi: null }))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    }),
+  )
   await page.route("**/api/measurements?*", async (route) => {
     const url = new URL(route.request().url())
 
@@ -562,7 +569,9 @@ test("loads a past date for editing with calculated values and previous hints", 
   await expect(calculated).toContainText("28.8kg")
 
   await expect(page.getByText("previous: 72.6")).toBeVisible()
-  await expect(page.getByText("previous: 81.0")).toBeVisible()
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "1 day ago: 81.0",
+  )
   await expect(page.getByText("previous: 3")).toBeVisible()
   expect(
     state.listQueries.some((query) => query.includes("to=2026-06-09")),
@@ -575,6 +584,321 @@ test("loads a past date for editing with calculated values and previous hints", 
   await expect(calculated).not.toContainText("22.2")
   await expect(calculated).toContainText("—")
 })
+
+const waistRecord = createMeasurement({ date: "2026-06-01", waistCm: 84 })
+
+test("the waist hint reaches past the previous record and counts its age to the open date", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    records: [
+      waistRecord,
+      createMeasurement({ date: "2026-06-06", weightKg: 72.6 }),
+    ],
+  })
+  await openEntry(page, "2026-06-07")
+
+  const waist = field(page, "Waist")
+
+  await expect(waist).toHaveAccessibleDescription("6 days ago: 84.0")
+  await expect(page.getByText("previous: 72.6")).toBeVisible()
+
+  await page.getByRole("button", { name: "Next day" }).click()
+  await expect(waist).toHaveAccessibleDescription("7 days ago: 84.0")
+
+  await openEntry(page, "2026-06-01")
+  await expect(field(page, "Weight")).toHaveValue("72.9")
+  await expect(waist).toHaveAccessibleDescription("")
+})
+
+test("the waist hint follows the account's language and length unit", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  await page.route("**/api/auth/session", (route) =>
+    json(route, { user: { ...signedInSession.user, lengthUnit: "in" } }),
+  )
+  await openEntry(page, "2026-06-10")
+
+  await expect(field(page, "Cintura")).toHaveAccessibleDescription(
+    "há 9 dias: 33,1",
+  )
+})
+
+test("a waist saved offline becomes the hint of the next days", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-08")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "7 days ago: 84.0",
+  )
+  // The cache is written to the device a moment after the data arrives.
+  await page.waitForTimeout(1500)
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await field(page, "Waist").pressSequentially("830")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "2 days ago: 83.0",
+  )
+})
+
+/** Whether the waist card and its input carry the highlight's fills, and the hint its clock. */
+function waistLook(page: Page) {
+  return field(page, "Waist").evaluate((input) => {
+    const card = input.closest("[data-slot=card]")!
+    const root = getComputedStyle(document.documentElement)
+    const resolve = (token: string) => {
+      const probe = document.body.appendChild(document.createElement("i"))
+      probe.style.backgroundColor = root.getPropertyValue(token)
+      const color = getComputedStyle(probe).backgroundColor
+      probe.remove()
+
+      return color
+    }
+
+    return {
+      card: getComputedStyle(card).backgroundColor === resolve("--due"),
+      clock: card.querySelector("[data-slot=field-description] svg") !== null,
+      input: getComputedStyle(input).backgroundColor === resolve("--due-input"),
+    }
+  })
+}
+
+const DUE = { card: true, clock: true, input: true }
+const NOT_DUE = { card: false, clock: false, input: false }
+
+test("the waist field is highlighted from 7 to 13 days after the last waist, following the open date", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+
+  for (const [date, age, look] of [
+    ["2026-06-07", 6, NOT_DUE],
+    ["2026-06-08", 7, DUE],
+    ["2026-06-14", 13, DUE],
+    ["2026-06-15", 14, NOT_DUE],
+  ] as const) {
+    await openEntry(page, date)
+    await expect(field(page, "Waist")).toHaveAccessibleDescription(
+      `${age} days ago: 84.0`,
+    )
+    expect(await waistLook(page), date).toEqual(look)
+  }
+
+  await page.getByRole("button", { name: "Previous day" }).click()
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "13 days ago: 84.0",
+  )
+  expect(await waistLook(page)).toEqual(DUE)
+})
+
+test("filling the waist removes the highlight and keeps the hint, and clearing it brings the highlight back", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  await openEntry(page, "2026-06-10")
+
+  const waist = field(page, "Waist")
+
+  await expect(waist).toHaveAccessibleDescription("9 days ago: 84.0")
+  expect(await waistLook(page)).toEqual(DUE)
+
+  const before = await waist.boundingBox()
+
+  await waist.pressSequentially("8")
+  await expect(waist).toHaveAccessibleDescription("9 days ago: 84.0")
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+  expect(await waist.boundingBox()).toEqual(before)
+
+  await clearField(page, "Waist")
+  expect(await waistLook(page)).toEqual(DUE)
+})
+
+test("a new waist restarts the count, and an account without one sees no highlight", async ({
+  page,
+}) => {
+  const records = [createMeasurement({ date: "2026-05-01" })]
+  await mockApi(page, { records })
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription("")
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+
+  records.push(
+    waistRecord,
+    createMeasurement({ date: "2026-06-09", waistCm: 83 }),
+  )
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "1 day ago: 83.0",
+  )
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+
+  await openEntry(page, "2026-06-16")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "7 days ago: 83.0",
+  )
+  expect(await waistLook(page)).toEqual(DUE)
+})
+
+test("an account that hides waist sees neither the age nor the highlight, even on a record that has one", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    measurementFields: ["bodyFatPercentage"],
+    records: [
+      waistRecord,
+      createMeasurement({ date: "2026-06-10", waistCm: 83 }),
+    ],
+  })
+  await openEntry(page, "2026-06-09")
+  await expect(field(page, "Waist")).toHaveCount(0)
+
+  await openEntry(page, "2026-06-10")
+  await clearField(page, "Waist")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "previous: 84.0",
+  )
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+})
+
+test("a day whose record is still loading or failed to load is not highlighted", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  const lookup = { failed: false }
+  await page.route("**/api/measurements/by-date/2026-06-10", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    lookup.failed = true
+    await json(route, { message: "Falha." }, 500)
+  })
+  await page.goto("/entry?date=2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "9 days ago: 84.0",
+  )
+  expect(lookup.failed).toBe(false)
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible()
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+})
+
+test("without the history on the device, the hint uses the previous record and offline saves", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    records: [{ ...previousMeasurement, date: "2026-06-05" }],
+  })
+  await page.route("**/api/trends", (route) =>
+    route.abort("internetdisconnected"),
+  )
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-08")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "3 days ago: 81.0",
+  )
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await field(page, "Waist").pressSequentially("830")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "2 days ago: 83.0",
+  )
+})
+
+test("saving does not wait for the measurement history to reload", async ({
+  page,
+}) => {
+  const state = await mockApi(page, { records: [waistRecord] })
+  await page.route("**/api/trends", (route) =>
+    // Never answered after the save.
+    state.puts.length > 0 ? undefined : route.fallback(),
+  )
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "9 days ago: 84.0",
+  )
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+
+  await expect(page).toHaveURL("/")
+})
+
+for (const [language, waistLabel, hint] of [
+  ["en", "Waist", "13 days ago: 104.0"],
+  ["pt-BR", "Cintura", "há 13 dias: 104,0"],
+  ["es", "Cintura", "hace 13 días: 104,0"],
+] as const) {
+  test(`the highlighted waist hint fits on one line at 360px in ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width: 360 })
+    await mockApi(page, { records: [{ ...waistRecord, waistCm: 104 }] })
+    await page.route("**/api/auth/session", (route) =>
+      json(route, { user: { ...signedInSession.user, language } }),
+    )
+    await openEntry(page, "2026-06-14")
+    await expect(field(page, waistLabel)).toHaveAccessibleDescription(hint)
+
+    const box = await page.locator("#field-waistCm-hint").boundingBox()
+
+    expect(box?.height).toBe(16)
+  })
+}
+
+/** Contrast between the waist input's fill and its card's, read off a canvas so any color format compares. */
+function waistContrast(page: Page) {
+  return field(page, "Waist").evaluate((input) => {
+    const context = document.createElement("canvas").getContext("2d")!
+    const luminance = (element: Element) => {
+      context.fillStyle = getComputedStyle(element).backgroundColor
+      context.fillRect(0, 0, 1, 1)
+      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map(
+        (channel) => {
+          const c = channel / 255
+
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        },
+      )
+
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const [dark, light] = [
+      luminance(input),
+      luminance(input.closest("[data-slot=card]")!),
+    ].sort((a, b) => a - b)
+
+    return (light + 0.05) / (dark + 0.05)
+  })
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the highlighted waist input stands out from its card as much as the normal one in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme })
+    await mockApi(page, { records: [waistRecord] })
+    await openEntry(page, "2026-06-10")
+    await expect.poll(() => waistLook(page)).toEqual(DUE)
+
+    const highlighted = await waistContrast(page)
+
+    await field(page, "Waist").pressSequentially("8")
+    await expect.poll(() => waistLook(page)).toEqual(NOT_DUE)
+
+    expect(highlighted).toBeGreaterThanOrEqual(await waistContrast(page))
+  })
+}
 
 test("editing without a height shows BMI as a dash and the other calculated values", async ({
   page,

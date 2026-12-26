@@ -46,7 +46,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 
 **Text fields** have two styles:
 
-- In a card row (Entry, Goal): muted fill and no border.
+- In a card row (Entry, Goal): muted fill and no border; `NumberField`'s `due` tints it with the accent, for a field whose value is due again.
 - Stacked in a form (form sheets and their dialogs): card fill and a border.
 
 On a touch screen (`pointer: coarse`), focusing a filled `Input` or number field selects its whole value, so typing replaces it and leaving without typing keeps it; a tap on the field already in focus places the caret instead. With a mouse a click only places the caret, and a `Textarea` never selects, since a note is edited rather than replaced.

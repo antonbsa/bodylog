@@ -304,6 +304,10 @@
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
   --color-water-fill: var(--water-fill);
+  /* A field due for a new value: its card, the card's border and its input. */
+  --color-due: var(--due);
+  --color-due-border: var(--due-border);
+  --color-due-input: var(--due-input);
   /* Goal line on Trends: a hue with no toward/away meaning. */
   --color-goal: var(--goal);
   --color-border: var(--border);
@@ -336,6 +340,10 @@
   --warning: oklch(0.45 0.11 70);
   --warning-muted: oklch(0.95 0.07 85);
   --water-fill: color-mix(in oklab, var(--primary) 42%, var(--card));
+  /* Both themes: the mixes resolve against the active --primary and --card. */
+  --due: color-mix(in oklab, var(--primary) 7%, var(--card));
+  --due-border: color-mix(in oklab, var(--primary) 50%, var(--card));
+  --due-input: color-mix(in oklab, var(--primary) 20%, var(--card));
   --goal: oklch(0.55 0.1 300);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);

@@ -420,6 +420,8 @@
   "entry.derived.label": "Valores calculados, somente leitura",
   "entry.derived.bmi": "IMC",
   "entry.previous": "anterior: {value}",
+  "entry.lastWaist_one": "há {count} dia: {value}",
+  "entry.lastWaist_other": "há {count} dias: {value}",
   "entry.caption.sleep": "noite passada",
   "entry.caption.disposition": "agora, ao acordar",
   "entry.caption.energy": "ontem, ao longo do dia",
