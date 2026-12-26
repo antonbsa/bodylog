@@ -73,7 +73,6 @@ const LABEL_GAP = 9
 export function DayMark({
   height,
   note,
-  noteY,
   text,
   textY,
   width,
@@ -81,7 +80,6 @@ export function DayMark({
 }: {
   height: number
   note?: string | null
-  noteY?: number
   text: string
   textY: number
   width: number
@@ -115,7 +113,7 @@ export function DayMark({
           className="fill-muted-foreground stroke-card text-xs font-medium tabular-nums"
           textAnchor={textAnchor}
           x={textX}
-          y={noteY ?? textY + 16}
+          y={textY + 16}
         >
           {note}
         </HaloText>
