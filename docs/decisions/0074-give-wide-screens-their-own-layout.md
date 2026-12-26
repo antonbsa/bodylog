@@ -17,7 +17,7 @@ Accepted
 
 Weighing in and logging happen on the phone. A computer is where the user reads: how the week compares, how a metric evolved, what happened on a given day.
 
-The weekly card on Home and the metric picker in Trends list the same metrics. Drawn as separate wide screens, Home leaves most of its width empty, and the reason for a "Rose 0.1 kg" chip sits on another screen. The approved reference is the [desktop prototype](../product/prototype/desktop.html).
+The weekly card on Home and the metric picker in Trends list the same metrics. Drawn as separate wide screens, Home leaves most of its width empty, and the reason for a "Rose 0.1 kg" chip sits on another screen. The approved layout is described in [UI direction](../product/ui-direction.md#wide-screens).
 
 ## Decision
 
