@@ -192,6 +192,22 @@ export function formatAxisDate(
     : shortDayMonth(language, value)
 }
 
+/** "Nov 2026" or "nov 2026". */
+export function formatMonthYear(language: Language, value: string): string {
+  return `${shortName(language, "month", value)} ${value.slice(0, 4)}`
+}
+
+/** "Nov 12", or the full numeric date for a year other than `today`'s. */
+export function formatPastDate(
+  language: Language,
+  value: string,
+  today: string,
+): string {
+  return value.slice(0, 4) === today.slice(0, 4)
+    ? shortDayMonth(language, value)
+    : formatDisplayDateFromIso(language, value)
+}
+
 /** Day and month in the language's order, such as "11/12" in `en` and "12/11" in `pt-BR`, for dialogs, toasts and row labels. */
 export function formatDayMonth(language: Language, value: string): string {
   return formatNumericDate(

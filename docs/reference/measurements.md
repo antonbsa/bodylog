@@ -86,7 +86,7 @@ Each measurement belongs to exactly one week based on its `date`.
 - A metric average should be `null` when no values are available for that metric.
 - Waist, sleep, disposition, energy and alcohol are averaged like the other optional metrics.
 - Each joint's pain is averaged on its own over the days that have a level for it, so a week holds an average only for the joints recorded in it (ADR 0058).
-- `offProtocol` and `sick` are never averaged or charted. A measurement flagged off-protocol still enters every average, trend and comparison: the flag is information, and consumers decide what to discard (`0053-body-state-measurement-fields.md`).
+- `offProtocol` and `sick` are never averaged. A measurement flagged off-protocol still enters every average, trend and comparison: the flag is information, and consumers decide what to discard (`0053-body-state-measurement-fields.md`).
 - Each week also lists the `recordedDates` (ascending) that have a measurement; `measurementCount` is their count. The weekly registration target is 7 (`0035-use-seven-day-weekly-target.md`).
 
 Example:
@@ -96,6 +96,14 @@ If a week has 4 weight values and 2 body fat values:
 - weight average uses 4 values;
 - body fat average uses 2 values.
 ```
+
+## Event Metrics in Trends
+
+Trends counts `offProtocol`, `sick`, `jointPain` and `alcohol` in days instead of averaging them (`0073-count-event-metrics-in-days.md`). `domain/event-metrics.ts` says what an occurrence is.
+
+- An occurrence is a date with the flag set, a joint with a level, or alcohol from 1 to 3. Alcohol 0 is a recorded day without an occurrence.
+- Over all joints a date counts once, at its highest level; a single joint uses its own level.
+- Days are counted per Monday-to-Sunday week in a window of up to 182 days, and per calendar month in a longer one. The window starts at the beginning of its first week or month.
 
 ## Weekly Comparison Rules
 

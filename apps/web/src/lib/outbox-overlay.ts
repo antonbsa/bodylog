@@ -247,7 +247,7 @@ export function hasPendingChangeIn(
   )
 }
 
-/** Trends' points with queued saves in place and flagged; the chart leaves flagged points out of its averages. */
+/** Trends' points with queued saves in place and flagged; the line charts leave flagged points out of their averages. */
 export function overlayTrendPoints(
   points: TrendPoint[],
   entries: readonly OutboxEntry[],
@@ -275,8 +275,10 @@ export function overlayTrendPoints(
       energy: record.energy,
       jointPain: record.jointPain,
       musclePercentage: record.musclePercentage,
+      offProtocol: record.offProtocol,
       pending: true,
       restingMetabolismKcal: record.restingMetabolismKcal,
+      sick: record.sick,
       sleepHours: record.sleepHours,
       waistCm: record.waistCm,
       weightKg: record.weightKg,

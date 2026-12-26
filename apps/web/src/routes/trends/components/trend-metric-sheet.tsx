@@ -13,16 +13,20 @@ import { OptionRow } from "@/components/ui/option-row"
 import { SelectCaret, selectTriggerClass } from "@/components/ui/select"
 import type { TrendPoint } from "@contracts/trends"
 import { filterShownMetrics } from "@/lib/measurement-fields"
-import { JOINT_KEYS } from "@domain/joints"
+import { formatPastDate, getTodayIsoDate } from "@/lib/date-format"
+import { isEventMetricKey, type EventMetricKey } from "@domain/event-metrics"
+import {
+  EVENT_METRICS,
+  getLastOccurrence,
+} from "@/routes/trends/lib/event-bars"
 import { formatFixed } from "@/lib/number-format"
 import { useUnits } from "@/hooks/use-units"
 import type { Units } from "@/lib/units"
 import {
-  JOINT_PAIN_SELECTION,
   TREND_METRICS,
   getLastValue,
-  getRecordedJoints,
   getTrendMetric,
+  type TrendMetricKey,
   type TrendSelection,
   type TrendUnit,
 } from "@/routes/trends/lib/trend-metrics"
@@ -54,7 +58,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 
 function formatLastValue(
   language: Language,
-  key: Exclude<TrendSelection, typeof JOINT_PAIN_SELECTION>,
+  key: TrendMetricKey,
   points: TrendPoint[] | undefined,
   unit: TrendUnit,
   units: Units,
@@ -67,7 +71,18 @@ function formatLastValue(
     : `${formatFixed(language, value, metric.decimals)} ${metric.unit}`
 }
 
-/** Full-width button that opens a bottom sheet listing each metric with its last recorded value. */
+function formatLastOccurrence(
+  language: Language,
+  key: EventMetricKey,
+  points: TrendPoint[] | undefined,
+  today: string,
+): string {
+  const date = getLastOccurrence(points ?? [], key, today)
+
+  return date === null ? "—" : formatPastDate(language, date, today)
+}
+
+/** Full-width button that opens a bottom sheet listing each metric with its last recorded value, or the date it last happened for an event metric. */
 export function TrendMetricSheet({
   enabledFields,
   onSelect,
@@ -78,20 +93,12 @@ export function TrendMetricSheet({
   const { language, t } = useLanguage()
   const units = useUnits()
   const [open, setOpen] = useState(false)
-  const recordedJoints = getRecordedJoints(points)
+  const today = getTodayIsoDate()
   const items: Array<{ key: TrendSelection; label: string }> = [
-    ...TREND_METRICS.map(({ key, label }) => ({
-      key: key as TrendSelection,
+    ...[...TREND_METRICS, ...EVENT_METRICS].map(({ key, label }) => ({
+      key,
       label: label(t),
     })),
-    ...(recordedJoints.length > 0
-      ? [
-          {
-            key: JOINT_PAIN_SELECTION,
-            label: t("metric.jointPain"),
-          } as const,
-        ]
-      : []),
   ]
   const currentLabel =
     items.find((item) => item.key === selection)?.label ?? t("metric.weightKg")
@@ -122,14 +129,9 @@ export function TrendMetricSheet({
           role="radiogroup"
         >
           {filterShownMetrics(items, enabledFields).map((item) => {
-            // Joint pain summarizes how many joints have a level instead of one value.
-            const summary =
-              item.key === JOINT_PAIN_SELECTION
-                ? t("trends.sheet.jointCount", {
-                    count: recordedJoints.length,
-                    total: JOINT_KEYS.length,
-                  })
-                : formatLastValue(language, item.key, points, unit, units)
+            const summary = isEventMetricKey(item.key)
+              ? formatLastOccurrence(language, item.key, points, today)
+              : formatLastValue(language, item.key, points, unit, units)
             const isCurrent = item.key === selection
 
             return (

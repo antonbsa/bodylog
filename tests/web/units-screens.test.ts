@@ -224,6 +224,8 @@ describe("screens in lb and in", () => {
       alcohol: null,
       jointPain: {},
       musclePercentage: 40,
+      offProtocol: null,
+      sick: null,
       restingMetabolismKcal: null,
       sleepHours: 7,
       waistCm: 82.55,

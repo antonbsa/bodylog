@@ -1,38 +1,31 @@
 import type { Language } from "@contracts/auth"
 import type { MessageKey, Translate } from "@domain/messages"
-import {
-  jointCatalogEntry,
-  METRIC_CATALOG,
-  withAccountUnits,
-} from "@/lib/metric-catalog"
+import { METRIC_CATALOG, withAccountUnits } from "@/lib/metric-catalog"
 import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 import { getVariationChip, type VariationChip } from "@/lib/dashboard-summary"
-import {
-  JOINT_KEYS,
-  isJointMetricKey,
-  jointMetricKey,
-  jointOfMetricKey,
-  type JointMetricKey,
-} from "@domain/joints"
+import { JOINT_KEYS } from "@domain/joints"
 import { addDays, daysBetween } from "@domain/date"
+import type { EventMetricKey } from "@domain/event-metrics"
 import { calculateDerivedValues } from "@domain/measurement"
 import { average } from "@domain/numeric"
 import { getWeekRange } from "@domain/week-range"
 import type { JointKey } from "@contracts/measurements"
 import type { TrendPoint } from "@contracts/trends"
 
-export type TrendMetricKey =
-  | Exclude<
-      keyof TrendPoint,
-      "bmi" | "date" | "jointPain" | "restingMetabolismKcal"
-    >
-  | JointMetricKey
+/** Metrics drawn as a line of values; event metrics are counted in days instead (ADR 0073). */
+export type TrendMetricKey = Exclude<
+  keyof TrendPoint,
+  EventMetricKey | "bmi" | "date" | "restingMetabolismKcal"
+>
+
+/** What the metric picker selects. */
+export type TrendSelection = EventMetricKey | TrendMetricKey
 
 /** Unit for body fat and muscle: share of the weight, or the mass it adds up to, in the account's weight unit. */
 export type TrendUnit = "%" | "mass"
 
 /** Metrics that can be shown as a mass as well as in %. */
-export function hasUnitChoice(key: TrendMetricKey): boolean {
+export function hasUnitChoice(key: TrendSelection): boolean {
   return key === "bodyFatPercentage" || key === "musclePercentage"
 }
 
@@ -55,16 +48,8 @@ export const TREND_METRICS: TrendMetric[] = (
     "sleepHours",
     "disposition",
     "energy",
-    "alcohol",
   ] as const
 ).map((key) => ({ ...METRIC_CATALOG[key], key }))
-
-export const JOINT_PAIN_SELECTION = "jointPain"
-
-/** What the metric picker selects: a metric, or the joint pain group whose joint is picked apart. */
-export type TrendSelection =
-  | Exclude<TrendMetricKey, JointMetricKey>
-  | typeof JOINT_PAIN_SELECTION
 
 /** Joints with a level in the records, in catalog order. */
 export function getRecordedJoints(
@@ -75,32 +60,12 @@ export function getRecordedJoints(
   )
 }
 
-/** The metric a selection plots; the joint only matters for joint pain. */
-export function getSelectionMetricKey(
-  selection: TrendSelection,
-  joint: JointKey | undefined,
-): TrendMetricKey {
-  return selection === JOINT_PAIN_SELECTION
-    ? jointMetricKey(joint ?? JOINT_KEYS[0])
-    : selection
-}
-
-function jointTrendMetric(joint: JointKey): TrendMetric {
-  return { ...jointCatalogEntry(joint), key: jointMetricKey(joint) }
-}
-
 /** The metric as shown for the unit; mass only applies to body fat and muscle. */
 export function getTrendMetric(
   key: TrendMetricKey,
   unit: TrendUnit,
   units: Units = METRIC_UNITS,
 ): TrendMetric {
-  const joint = jointOfMetricKey(key)
-
-  if (joint !== null) {
-    return jointTrendMetric(joint)
-  }
-
   const metric =
     TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]
 
@@ -189,9 +154,7 @@ export function getMetricPoints(
   }
 
   return points.flatMap((point) => {
-    const value = isJointMetricKey(metric)
-      ? (point.jointPain[jointOfMetricKey(metric)] ?? null)
-      : point[metric]
+    const value = point[metric]
 
     return value === null
       ? []
@@ -321,7 +284,7 @@ export function getYAxis(values: number[]): {
 } {
   let min = Math.min(...values)
   let max = Math.max(...values)
-  // Widening a flat series must not push a non-negative one (pain, alcohol) below 0.
+  // Widening a flat series must not push a non-negative one below 0.
   const isNonNegative = min >= 0
 
   if (max - min < 0.5) {

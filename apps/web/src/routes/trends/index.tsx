@@ -5,22 +5,12 @@ import { formatApiErrorMessage } from "@/lib/error-text"
 import { useGoalHistory } from "@/hooks/use-goal"
 import { useTrends } from "@/hooks/use-measurements"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
-import { formatDayMonth, getTodayIsoDate } from "@/lib/date-format"
 import type { JointKey } from "@contracts/measurements"
-import { getGoalLine } from "@/routes/trends/lib/goal-line"
-import { formatFixed } from "@/lib/number-format"
+import { isEventMetricKey } from "@domain/event-metrics"
+import { ALL_JOINTS } from "@/routes/trends/lib/event-bars"
 import {
-  JOINT_PAIN_SELECTION,
-  MIN_TREND_POINTS,
   TREND_PERIODS,
-  getMetricPoints,
-  getPeriodAverage,
   getRecordedJoints,
-  getSelectionMetricKey,
-  getTrendMetric,
-  getTrendWindow,
-  getWeeklyAverages,
-  getWindowChip,
   hasUnitChoice,
   type TrendSelection,
   type TrendPeriod,
@@ -45,11 +35,10 @@ import {
 } from "@/lib/measurement-fields"
 import { Skeleton } from "@/components/skeleton"
 import { PageTitle } from "@/components/page-title"
-import { VariationBadge } from "@/components/variation-badge"
 import { ChoiceControl } from "@/routes/trends/components/choice-control"
-import { WeeklyAveragesTable } from "@/routes/trends/components/weekly-averages-table"
+import { EventTrend } from "@/routes/trends/components/event-trend"
+import { LineTrend } from "@/routes/trends/components/line-trend"
 import { getTrendsState } from "@/routes/trends/lib/trends-state"
-import { TrendChart } from "@/routes/trends/components/trend-chart"
 import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
 
 const UNIT_OPTIONS = ["%", "mass"] as const satisfies readonly TrendUnit[]
@@ -57,25 +46,24 @@ const UNIT_OPTIONS = ["%", "mass"] as const satisfies readonly TrendUnit[]
 export function TrendsScreen() {
   const { language, t } = useLanguage()
   const [selected, setSelection] = useState<TrendSelection>("weightKg")
-  const [selectedJoint, setJoint] = useState<JointKey>()
+  const [selectedJoint, setJoint] = useState<JointKey | typeof ALL_JOINTS>(
+    ALL_JOINTS,
+  )
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
   const query = useTrends()
   // The line is secondary to the data: while loading or after a failure the chart shows without it
   const goalQuery = useGoalHistory()
   const points = query.data?.points
   const recordedJoints = getRecordedJoints(points)
-  // A metric hidden after it was picked, or a joint pain group left without records, falls back to weight.
-  const selection =
-    isMetricShown(enabledFields, selected) &&
-    (selected !== JOINT_PAIN_SELECTION || recordedJoints.length > 0)
-      ? selected
-      : "weightKg"
-  // The first joint with a level is the default, and replaces one whose records are gone.
+  // A metric hidden after it was picked falls back to weight.
+  const selection = isMetricShown(enabledFields, selected)
+    ? selected
+    : "weightKg"
+  // A joint whose records are gone falls back to all of them.
   const joint =
-    selectedJoint && recordedJoints.includes(selectedJoint)
+    selectedJoint !== ALL_JOINTS && recordedJoints.includes(selectedJoint)
       ? selectedJoint
-      : recordedJoints[0]
-  const metricKey = getSelectionMetricKey(selection, joint)
+      : ALL_JOINTS
   const [unit, setUnit] = useState<TrendUnit>("%")
   const [period, setPeriod] = useState<TrendPeriod>("30")
 
@@ -85,28 +73,11 @@ export function TrendsScreen() {
   })
 
   const units = useUnits()
-  const metric = getTrendMetric(metricKey, unit, units)
-  const metricPoints = points
-    ? getMetricPoints(points, metric.key, unit, units)
-    : []
-  const window = getTrendWindow(metricPoints, period, getTodayIsoDate())
-  const hasEnough = window.points.length >= MIN_TREND_POINTS
-  const weeks = hasEnough ? getWeeklyAverages(window.points, window.start) : []
   const state = getTrendsState({
-    hasEnough,
     hasPoints: points !== undefined,
     isError: query.isError,
   })
   const loadedFade = useLoadedFade(state === "loading")
-  const chip = getWindowChip(language, weeks, metric)
-  const goalLine = getGoalLine(
-    goalQuery.data ?? [],
-    metric.key,
-    unit,
-    window.start,
-    window.end,
-    units,
-  )
 
   function renderBody() {
     switch (state) {
@@ -137,102 +108,24 @@ export function TrendsScreen() {
             </section>
           </Card>
         )
-      case "not-enough":
-        return (
-          <Card
-            aria-label={t("trends.card.notEnough")}
-            asChild
-            className="py-4"
-          >
-            <section>
-              <div className="grid h-chart place-items-center px-3 text-center text-base text-muted-foreground">
-                <div>
-                  {t("trends.notEnough")}
-                  {window.firstDate ? (
-                    <>
-                      <br />
-                      <span className="text-sm">
-                        {t("trends.notEnough.since", {
-                          date: formatDayMonth(language, window.firstDate),
-                          metric: metric.label(t),
-                        })}
-                      </span>
-                    </>
-                  ) : null}
-                </div>
-              </div>
-            </section>
-          </Card>
-        )
       case "ready":
-        return (
-          <>
-            <Card
-              aria-label={t("trends.card.summary")}
-              asChild
-              className={cn("py-4", loadedFade)}
-            >
-              <section>
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <span className="mb-1 block text-xs text-muted-foreground">
-                      {t("trends.periodAverage")}
-                    </span>
-                    <span className="text-2xl font-semibold tracking-tight">
-                      <span className="tabular-nums">
-                        {formatFixed(
-                          language,
-                          getPeriodAverage(window.points),
-                          metric.decimals,
-                        )}
-                      </span>
-                      <span className="ml-1 text-xs font-medium text-muted-foreground">
-                        {metric.unit}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="mb-1 block text-xs text-muted-foreground">
-                      {t("trends.firstVsLast")}
-                    </span>
-                    <VariationBadge chip={chip} />
-                  </div>
-                </div>
-              </section>
-            </Card>
-
-            <Card aria-label={t("trends.card.chart")} asChild className="py-4">
-              <section>
-                <TrendChart
-                  end={window.end}
-                  goalLine={goalLine}
-                  metric={metric}
-                  points={window.points}
-                  series={`${metric.key}-${unit}`}
-                  start={window.start}
-                  weeks={weeks}
-                />
-                {window.points.some((point) => point.pending) ? (
-                  <p
-                    className="mt-3 text-xs text-muted-foreground"
-                    data-slot="pending-points-note"
-                  >
-                    {t("trends.pendingPoint")}
-                  </p>
-                ) : null}
-                {window.clipped && window.firstDate ? (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    {t("trends.clipped", {
-                      date: formatDayMonth(language, window.firstDate),
-                      metric: metric.label(t),
-                    })}
-                  </p>
-                ) : null}
-              </section>
-            </Card>
-
-            <WeeklyAveragesTable metric={metric} weeks={weeks} />
-          </>
+        return isEventMetricKey(selection) ? (
+          <EventTrend
+            joint={joint}
+            loadedFade={loadedFade}
+            metricKey={selection}
+            period={period}
+            points={points ?? []}
+          />
+        ) : (
+          <LineTrend
+            goals={goalQuery.data ?? []}
+            loadedFade={loadedFade}
+            metricKey={selection}
+            period={period}
+            points={points ?? []}
+            unit={unit}
+          />
         )
     }
   }
@@ -250,10 +143,12 @@ export function TrendsScreen() {
           unit={unit}
         />
 
-        {selection === JOINT_PAIN_SELECTION ? (
+        {selection === "jointPain" && recordedJoints.length > 0 ? (
           <Select
             onValueChange={(value) =>
-              setJoint(recordedJoints.find((item) => item === value))
+              setJoint(
+                recordedJoints.find((item) => item === value) ?? ALL_JOINTS,
+              )
             }
             value={joint}
           >
@@ -261,6 +156,9 @@ export function TrendsScreen() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={ALL_JOINTS}>
+                {t("trends.allJoints")}
+              </SelectItem>
               {recordedJoints.map((item) => (
                 <SelectItem key={item} value={item}>
                   {t(`joint.${item}`)}
@@ -270,7 +168,7 @@ export function TrendsScreen() {
           </Select>
         ) : null}
 
-        {hasUnitChoice(metricKey) ? (
+        {hasUnitChoice(selection) ? (
           <ChoiceControl
             label={t("trends.unit")}
             onChange={setUnit}

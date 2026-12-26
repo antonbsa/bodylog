@@ -18,6 +18,8 @@ type TrendPoint = {
   energy: number | null
   jointPain: Record<string, number>
   musclePercentage: number | null
+  offProtocol: true | null
+  sick: true | null
   restingMetabolismKcal: number | null
   sleepHours: number | null
   waistCm: number | null
@@ -34,6 +36,8 @@ function point(date: string, overrides: Partial<TrendPoint> = {}): TrendPoint {
     energy: null,
     jointPain: {},
     musclePercentage: null,
+    offProtocol: null,
+    sick: null,
     restingMetabolismKcal: null,
     sleepHours: null,
     waistCm: null,
@@ -611,18 +615,52 @@ test("the selection follows refetched data and clears when its day disappears", 
   await expect(page.getByTestId("trend-marker")).toHaveCount(0)
 })
 
-test("the picker adds the body-state scales once enabled, and charts a 0-based one", async ({
+// Today is Friday 2026-11-13; 30 days start on Oct 15, in the week of Oct 12.
+const eventPoints = [
+  point("2026-07-01", { sick: true, weightKg: 80 }),
+  point("2026-11-03", {
+    alcohol: 0,
+    jointPain: { kneeRight: 2, shoulderLeft: 4 },
+    weightKg: 80,
+  }),
+  point("2026-11-05", {
+    alcohol: 1,
+    jointPain: { kneeRight: 1 },
+    weightKg: 80,
+  }),
+  point("2026-11-10", { alcohol: 3, offProtocol: true, weightKg: 78 }),
+  point("2026-11-11", { weightKg: 78 }),
+]
+
+async function openEvents(page: Page, source = { points: eventPoints }) {
+  await mockTrends(page, [], source)
+  await showMeasurementFields(
+    page,
+    ["energy", "alcohol", "jointPain", "offProtocol", "sick"],
+    "en",
+  )
+  await page.goto("/trends")
+}
+
+const barDays = (page: Page) =>
+  page
+    .getByTestId("event-bar")
+    .evaluateAll((bars) => bars.map((bar) => Number(bar.dataset.days)))
+
+/** Touches the column of the bar at `index`. */
+async function touchBar(page: Page, index: number) {
+  const chart = page.getByTestId("event-chart")
+  const width = (await chart.boundingBox())!.width
+  const count = await page.getByTestId("event-bar").count()
+  const slot = (width - 36) / count
+
+  await chart.click({ position: { x: 28 + slot * (index + 0.5), y: 100 } })
+}
+
+test("the picker lists the event metrics once enabled, with the date each last happened", async ({
   page,
 }) => {
-  await mockTrends(page, [], {
-    points: [
-      point("2026-11-03", { alcohol: 0, weightKg: 80 }),
-      point("2026-11-05", { alcohol: 1, weightKg: 80 }),
-      point("2026-11-10", { alcohol: 3, weightKg: 78 }),
-    ],
-  })
-  await showMeasurementFields(page, ["energy", "alcohol"], "en")
-  await page.goto("/trends")
+  await openEvents(page)
   await openPicker(page)
 
   await expect(
@@ -635,13 +673,152 @@ test("the picker adds the body-state scales once enabled, and charts a 0-based o
     "Sleep—",
     "Mood—",
     "Energy—",
-    "Alcohol3.0 /3",
+    "AlcoholNov 10",
+    "Joint painNov 5",
+    "Off-protocol weigh-inNov 10",
+    "Sick / with symptomsJul 1",
   ])
+})
 
-  await sheetRow(page, "Alcohol").click()
+test("an event metric is drawn as days per week from a single occurrence", async ({
+  page,
+}) => {
+  await openEvents(page)
+  await pickMetric(page, "Off-protocol")
+
   await expect(
-    page.getByRole("img", { name: /^Chart of Alcohol, average/ }),
+    page.getByRole("img", {
+      name: "Chart of Off-protocol weigh-in, days with an occurrence: 1",
+    }),
   ).toBeVisible()
+  expect(await barDays(page)).toEqual([0, 0, 0, 0, 1])
+  await expect(summary(page)).toContainText("Days in the period1 of 4 recorded")
+  await expect(summary(page)).toContainText("Last occurrenceNov 10")
+
+  await touchBar(page, 4)
+  await expect(page.getByTestId("event-readout")).toHaveText(
+    "Nov 9–15 · 1 of 2 recorded days",
+  )
+  await touchBar(page, 0)
+  await expect(page.getByTestId("event-readout")).toHaveText(
+    "Oct 12–18 · no recorded days",
+  )
+
+  await period(page, "14d").click()
+  await expect(page.getByTestId("event-marker")).toHaveCount(0)
+  expect(await barDays(page)).toEqual([0, 0, 1])
+})
+
+test("alcohol none is a recorded day without an occurrence", async ({
+  page,
+}) => {
+  await openEvents(page)
+  await pickMetric(page, "Alcohol")
+
+  await expect(summary(page)).toContainText("2 of 4 recorded")
+  await touchBar(page, 3)
+  await expect(page.getByTestId("event-readout")).toHaveText(
+    "Nov 2–8 · 1 of 2 recorded days · up to 1/3",
+  )
+
+  const table = page.locator('[data-slot="events-table"]')
+
+  await table
+    .getByRole("button", { name: "View occurrences as a table" })
+    .click()
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Week",
+    "Days",
+    "Recorded",
+    "Highest level",
+  ])
+  await expect(table.locator("tbody tr")).toHaveText([
+    "Nov 9–15123/3",
+    "Nov 2–8121/3",
+    "Oct 26 – Nov 100—",
+    "Oct 19–2500—",
+    "Oct 12–1800—",
+  ])
+})
+
+test("draws months past 182 days", async ({ page }) => {
+  await openEvents(page, {
+    points: [point("2024-03-05", { sick: true }), ...eventPoints],
+  })
+  await pickMetric(page, "Sick")
+  await period(page, "1 year").click()
+
+  await expect(page.getByTestId("event-bar")).toHaveCount(13)
+  await touchBar(page, 8)
+  await expect(page.getByTestId("event-readout")).toHaveText(
+    "Jul 2026 · 1 of 1 recorded day",
+  )
+
+  await period(page, "All").click()
+  await expect(page.getByTestId("event-bar")).toHaveCount(33)
+})
+
+test("a period without an occurrence shows an empty chart and a zero total", async ({
+  page,
+}) => {
+  await openEvents(page)
+  await pickMetric(page, "Sick")
+
+  await expect(summary(page)).toContainText("0 of 4 recorded")
+  await expect(summary(page)).toContainText("Last occurrenceJul 1")
+  expect(await barDays(page)).toEqual([0, 0, 0, 0, 0])
+})
+
+test("a metric that never happened shows a message instead of a chart", async ({
+  page,
+}) => {
+  await openEvents(page, { points })
+  await pickMetric(page, "Joint pain")
+
+  await expect(page.getByText("No occurrences recorded.")).toBeVisible()
+  await expect(page.getByTestId("event-chart")).toHaveCount(0)
+  await expect(page.getByRole("combobox", { name: "Joint" })).toHaveCount(0)
+})
+
+test("monthly bars don't overlap and the page doesn't scroll sideways at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 700, width: 320 })
+  await openEvents(page, {
+    points: Array.from({ length: 360 }, (_, index) =>
+      point(
+        new Date(Date.UTC(2025, 10, 19 + index)).toISOString().slice(0, 10),
+        { sick: true },
+      ),
+    ),
+  })
+  await pickMetric(page, "Sick")
+  await period(page, "1 year").click()
+
+  const boxes = await page
+    .getByTestId("event-bar")
+    .locator("path")
+    .evaluateAll((paths) =>
+      paths.map((path) => {
+        const { left, right } = path.getBoundingClientRect()
+
+        return { left, right }
+      }),
+    )
+
+  expect(boxes).toHaveLength(13)
+
+  for (const [index, box] of boxes.slice(1).entries()) {
+    expect(box.left).toBeGreaterThan(boxes[index].right)
+  }
+
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
 })
 
 test("the picker lists only weight and the metrics the account shows", async ({
@@ -657,41 +834,35 @@ test("the picker lists only weight and the metrics the account shows", async ({
   ).toHaveText(["Weight78.0 kg", "Muscle42.0 %", "Sleep—", "Mood—"])
 })
 
-test("joint pain is one metric whose joint is picked in a second select", async ({
+test("joint pain opens on all joints, counting a day once, and narrows to one", async ({
   page,
 }) => {
-  await mockTrends(page, [], {
-    points: [
-      point("2026-11-03", { jointPain: { kneeRight: 2 }, weightKg: 80 }),
-      point("2026-11-05", {
-        jointPain: { kneeRight: 4, neck: 1 },
-        weightKg: 80,
-      }),
-      point("2026-11-10", { jointPain: { kneeRight: 3 }, weightKg: 78 }),
-    ],
-  })
-  await showMeasurementFields(page, ["jointPain"], "en")
-  await page.goto("/trends")
-  await openPicker(page)
-
-  const radios = sheet(page)
-    .getByRole("radiogroup", { name: "Metric" })
-    .getByRole("radio")
-
-  await expect(radios.filter({ hasText: /^Joint pain/ })).toHaveText([
-    "Joint pain2 of 14",
-  ])
-
-  await sheetRow(page, "Joint pain").click()
+  await openEvents(page)
+  await pickMetric(page, "Joint pain")
 
   const joint = page.getByRole("combobox", { name: "Joint" })
 
-  await expect(joint).toHaveText("Neck")
+  await expect(joint).toHaveText("All joints")
+  await expect(summary(page)).toContainText("2 of 4 recorded")
+  await touchBar(page, 3)
+  await expect(page.getByTestId("event-readout")).toHaveText(
+    "Nov 2–8 · 2 of 2 recorded days · up to 4/5",
+  )
+
   await joint.click()
+  await expect(page.getByRole("option")).toHaveText([
+    "All joints",
+    "Left shoulder",
+    "Right knee",
+  ])
   await page.getByRole("option", { name: "Right knee" }).click()
   await expect(
-    page.getByRole("img", { name: /^Chart of Pain · Right knee, average/ }),
+    page.getByRole("img", { name: /^Chart of Pain · Right knee, days/ }),
   ).toBeVisible()
+  await touchBar(page, 3)
+  await expect(page.getByTestId("event-readout")).toHaveText(
+    "Nov 2–8 · 2 of 2 recorded days · up to 2/5",
+  )
 })
 
 test("the picker has no joint metrics while joint pain is hidden", async ({
