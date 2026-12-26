@@ -6,14 +6,12 @@ import {
   showMeasurementFields,
   signedInEnglishSession,
   test,
-} from "./fixtures"
-import { expectEntryLoaded, openEntry } from "./open-entry"
+} from "../fixtures"
+import { expectEntryLoaded, openEntry } from "../open-entry"
 
 const NARROW = { height: 720, width: 1023 }
 const WIDE = { height: 720, width: 1024 }
 const WIDER = { height: 720, width: 1280 }
-
-test.use({ viewport: WIDE })
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({

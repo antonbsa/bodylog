@@ -1,5 +1,5 @@
-import type { Language } from "../../contracts/auth"
-import type { Measurement } from "../../contracts/measurements"
+import type { Language } from "../../../contracts/auth"
+import type { Measurement } from "../../../contracts/measurements"
 import {
   expect,
   hideMeasurementFields,
@@ -8,14 +8,12 @@ import {
   showMeasurementFields,
   signedInEnglishSession,
   test,
-} from "./fixtures"
-import { expectEntryLoaded } from "./open-entry"
+} from "../fixtures"
+import { expectEntryLoaded } from "../open-entry"
 
 const WIDTHS = [1024, 1280]
 const LONG_NOTE =
   "Slept badly after a late dinner with friends, then trained legs early in the morning and skipped breakfast"
-
-test.use({ viewport: { height: 720, width: 1024 } })
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({
