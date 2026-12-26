@@ -176,7 +176,7 @@ A chip with an arrow icon, a word and the magnitude: "Subiu 0,4 kg", "Caiu 0,3 p
 
 `apps/web/src/styles/tokens.css` is the Tailwind `@theme` source (ADR 0051): shadcn's semantic color variables on the `neutral` base (background, foreground, card, muted, border and the rest), plus the scale below. Light is the base; the dark values apply under `prefers-color-scheme: dark` unless light is forced, and when dark is chosen explicitly (`data-theme`); Tailwind's `dark` variant is bound to that mechanism. Settings offers System, Light and Dark.
 
-Dark uses neutral grays (no blue tint). Cards are separated from the page by fill alone, with no border (the highlighted waist card is the one exception): the light page is a soft gray (`oklch(0.97 0 0)`) under white cards, and the dark page `oklch(0.18 0 0)` sits under `oklch(0.22 0 0)` cards. Muted and secondary fills (`oklch(0.94 0 0)` in light) stay visible on both the page and a card, and `text-muted-foreground` keeps at least 4.5:1 on all of them. Cards use the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
+Dark uses neutral grays (no blue tint). Cards are separated from the page by fill alone, with no border (the highlighted waist card is the one exception, ADR 0073): the light page is a soft gray (`oklch(0.97 0 0)`) under white cards, and the dark page `oklch(0.18 0 0)` sits under `oklch(0.22 0 0)` cards. Muted and secondary fills (`oklch(0.94 0 0)` in light) stay visible on both the page and a card, and `text-muted-foreground` keeps at least 4.5:1 on all of them. Cards use the radius of the `vega` style. The prototype's `:root` blocks hold the concrete values.
 
 ### Accent
 
