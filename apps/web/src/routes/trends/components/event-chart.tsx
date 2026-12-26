@@ -1,63 +1,28 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 
+import { EventLegend } from "@/components/event-legend"
 import { useHoldToInspect } from "@/hooks/use-hold-to-inspect"
 import { useLanguage } from "@/hooks/use-language"
+import { getEventTones, SEGMENT_GAP, segmentPath } from "@/lib/event-tones"
 import {
   formatAxisDate,
   formatMonthYear,
   formatWeekRange,
 } from "@/lib/date-format"
-import { useElementWidth } from "@/routes/trends/hooks/use-element-width"
+import { useElementWidth } from "@/hooks/use-element-width"
 import {
   getDaysAxis,
   type EventBar,
   type EventBars,
   type EventMetric,
-} from "@/routes/trends/lib/event-bars"
+} from "@/lib/event-bars"
 
 const HEIGHT = 240
 const MARGIN = { bottom: 26, left: 28, right: 8, top: 10 }
 const FALLBACK_WIDTH = 326
 const BAR_SHARE = 0.7
 const MAX_BAR_WIDTH = 40
-const CORNER = 4
-const SEGMENT_GAP = 2
 const MAX_CENTERED_BARS = 5
-
-const LEVEL_TONES = [
-  { background: "bg-level-1", fill: "fill-level-1" },
-  { background: "bg-level-2", fill: "fill-level-2" },
-  { background: "bg-level-3", fill: "fill-level-3" },
-  { background: "bg-level-4", fill: "fill-level-4" },
-  { background: "bg-level-5", fill: "fill-level-5" },
-]
-const FLAG_TONE = { background: "bg-primary", fill: "fill-primary" }
-
-/** The tone of each level, lowest first; fewer levels spread over the whole ramp. */
-function getTones(maxLevel: number | null) {
-  return maxLevel === null
-    ? [FLAG_TONE]
-    : Array.from(
-        { length: maxLevel },
-        (_, index) =>
-          LEVEL_TONES[
-            Math.round((index * (LEVEL_TONES.length - 1)) / (maxLevel - 1))
-          ],
-      )
-}
-
-/** A bar segment, with its top corners rounded when it ends the bar. */
-function segmentPath(
-  x: number,
-  top: number,
-  bottom: number,
-  width: number,
-  isTop: boolean,
-): string {
-  const r = isTop ? Math.min(CORNER, width / 2, bottom - top) : 0
-
-  return `M${x},${bottom}V${top + r}q0,${-r} ${r},${-r}H${x + width - r}q${r},0 ${r},${r}V${bottom}Z`
-}
 
 /** Hand-drawn SVG bars of days with an occurrence, one per week or month, each stacked by level with the strongest at the base. Touching a bar's column shows its numbers. */
 export function EventChart({
@@ -83,7 +48,7 @@ export function EventChart({
   const hold = useHoldToInspect(hostRef)
   const { bars, unit } = data
   const axis = getDaysAxis(data)
-  const tones = getTones(metric.maxLevel)
+  const tones = getEventTones(metric.maxLevel)
   const baseline = HEIGHT - MARGIN.bottom
   const slot = (width - MARGIN.left - MARGIN.right) / bars.length
   const barWidth = Math.min(MAX_BAR_WIDTH, slot * BAR_SHARE)
@@ -256,49 +221,7 @@ export function EventChart({
         </svg>
       </div>
 
-      <EventLegend metric={metric} />
+      <EventLegend className="mt-2" metric={metric} />
     </>
   )
-}
-
-/** What the tones mean; a flag has one tone, so it needs none. */
-function EventLegend({ metric }: { metric: EventMetric }) {
-  const { t } = useLanguage()
-  const swatches = getTones(metric.maxLevel).map(({ background }) => (
-    <i
-      className={`inline-block size-2 rounded-full ${background}`}
-      key={background}
-    />
-  ))
-
-  if (metric.key === "jointPain") {
-    return (
-      <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-        <span className="mr-1">{t("entry.joint.mild")}</span>
-        {swatches}
-        <span className="ml-1">{t("entry.joint.strong")}</span>
-      </div>
-    )
-  }
-
-  if (metric.key === "alcohol") {
-    const labels = [
-      t("entry.alcohol.low"),
-      t("entry.alcohol.moderate"),
-      t("entry.alcohol.high"),
-    ]
-
-    return (
-      <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-        {labels.map((label, index) => (
-          <span className="flex items-center gap-2" key={label}>
-            {swatches[index]}
-            {label}
-          </span>
-        ))}
-      </div>
-    )
-  }
-
-  return null
 }

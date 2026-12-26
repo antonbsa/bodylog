@@ -1,12 +1,8 @@
 import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
-import {
-  formatMonthYear,
-  formatPastDate,
-  formatWeekRange,
-  getTodayIsoDate,
-} from "@/lib/date-format"
+import { formatPastDate, getTodayIsoDate } from "@/lib/date-format"
 import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
+import { getEventTable } from "@/lib/trend-tables"
 import { cn } from "@/lib/utils"
 import { CollapsibleTable } from "@/routes/trends/components/collapsible-table"
 import { EventChart } from "@/routes/trends/components/event-chart"
@@ -16,8 +12,8 @@ import {
   getEventMetric,
   getEventSeriesKey,
   getLastOccurrence,
-} from "@/routes/trends/lib/event-bars"
-import type { TrendPeriod } from "@/routes/trends/lib/trend-metrics"
+} from "@/lib/event-bars"
+import type { TrendPeriod } from "@/lib/trend-metrics"
 import type { JointKey } from "@contracts/measurements"
 import type { EventMetricKey } from "@domain/event-metrics"
 
@@ -54,8 +50,6 @@ export function EventTrend({
   }
 
   const data = getEventBars(points, metric, seriesKey, period, today)
-  const isWeekly = data.unit === "week"
-  const { maxLevel } = metric
 
   return (
     <>
@@ -111,29 +105,7 @@ export function EventTrend({
       </Card>
 
       <CollapsibleTable
-        heads={[
-          t(isWeekly ? "trends.table.week" : "trends.events.month"),
-          t("trends.table.days"),
-          t("trends.events.recorded"),
-          ...(maxLevel === null ? [] : [t("trends.events.level")]),
-        ]}
-        rows={[...data.bars].reverse().map((bar) => ({
-          cells: [
-            String(bar.days),
-            String(bar.recordedDays),
-            ...(maxLevel === null
-              ? []
-              : [
-                  bar.highestLevel === null
-                    ? "—"
-                    : `${bar.highestLevel}/${maxLevel}`,
-                ]),
-          ],
-          key: bar.start,
-          label: isWeekly
-            ? formatWeekRange(language, bar.start, bar.end)
-            : formatMonthYear(language, bar.start),
-        }))}
+        {...getEventTable(language, metric, data)}
         slot="events-table"
         title={t("trends.events.table")}
       />

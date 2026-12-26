@@ -6,7 +6,7 @@ import { WEEKLY_METRICS } from "../../apps/web/src/lib/dashboard-summary"
 import { METRIC_CATALOG } from "../../apps/web/src/lib/metric-catalog"
 import { DETAILED_COLUMNS } from "../../apps/web/src/routes/history/lib/history-view"
 import { OVERVIEW_CATALOG_KEYS } from "../../apps/web/src/routes/home/lib/overview"
-import { TREND_METRICS } from "../../apps/web/src/routes/trends/lib/trend-metrics"
+import { TREND_METRICS } from "../../apps/web/src/lib/trend-metrics"
 
 describe("metric catalog", () => {
   const catalogKeys = Object.keys(METRIC_CATALOG)

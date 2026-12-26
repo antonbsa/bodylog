@@ -21,7 +21,7 @@ import {
   getWindowChip,
   getYAxis,
   type MetricPoint,
-} from "../../apps/web/src/routes/trends/lib/trend-metrics"
+} from "../../apps/web/src/lib/trend-metrics"
 import type { Measurement } from "../../contracts/measurements"
 import type { TrendPoint } from "../../contracts/trends"
 import { getWeekRange } from "../../domain/week-range"

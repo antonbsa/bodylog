@@ -8,8 +8,8 @@ import {
   getEventSeriesKey,
   getLastOccurrence,
   type EventSeriesKey,
-} from "../../apps/web/src/routes/trends/lib/event-bars"
-import type { TrendPeriod } from "../../apps/web/src/routes/trends/lib/trend-metrics"
+} from "../../apps/web/src/lib/event-bars"
+import type { TrendPeriod } from "../../apps/web/src/lib/trend-metrics"
 import { addDays } from "../../domain/date"
 import {
   occurrenceLevel,

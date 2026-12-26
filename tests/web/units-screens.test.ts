@@ -25,8 +25,8 @@ import { buildOverview } from "../../apps/web/src/routes/home/lib/overview"
 import {
   getMetricPoints,
   getTrendMetric,
-} from "../../apps/web/src/routes/trends/lib/trend-metrics"
-import { getGoalLine } from "../../apps/web/src/routes/trends/lib/goal-line"
+} from "../../apps/web/src/lib/trend-metrics"
+import { getGoalLine } from "../../apps/web/src/lib/goal-line"
 import type { Goal } from "../../contracts/goals"
 import type { TrendPoint } from "../../contracts/trends"
 

@@ -1,8 +1,5 @@
-import type { GoalLineSegment } from "@/routes/trends/lib/goal-line"
-import type {
-  MetricPoint,
-  WeeklyAverage,
-} from "@/routes/trends/lib/trend-metrics"
+import type { GoalLineSegment } from "@/lib/goal-line"
+import type { MetricPoint, WeeklyAverage } from "@/lib/trend-metrics"
 import { daysBetween } from "@domain/date"
 
 const EPOCH = "1970-01-01"

@@ -10,9 +10,9 @@ import { useLanguage } from "@/hooks/use-language"
 import { formatAxisDate, formatRowDate } from "@/lib/date-format"
 import { addDays, daysBetween } from "@domain/date"
 import { getWeekRange } from "@domain/week-range"
-import type { GoalLineSegment } from "@/routes/trends/lib/goal-line"
+import type { GoalLineSegment } from "@/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
-import { useElementWidth } from "@/routes/trends/hooks/use-element-width"
+import { useElementWidth } from "@/hooks/use-element-width"
 import { useChartMotion } from "@/routes/trends/hooks/use-chart-motion"
 import { getChartFrame, type ChartMark } from "@/routes/trends/lib/chart-frame"
 import {
@@ -20,7 +20,7 @@ import {
   type MetricPoint,
   type TrendMetric,
   type WeeklyAverage,
-} from "@/routes/trends/lib/trend-metrics"
+} from "@/lib/trend-metrics"
 
 const HEIGHT = 240
 const MARGIN = { bottom: 26, left: 40, right: 8, top: 10 }

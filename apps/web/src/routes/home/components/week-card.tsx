@@ -13,10 +13,8 @@ import { VariationBadge } from "@/components/variation-badge"
 import {
   weeklyMetricsIn,
   getWeeklyEventRows,
-  DAY_LETTER_KEYS,
   WEEKLY_TARGET_DAYS,
   getVariationChip,
-  getWeekDays,
   type WeeklyEventRow,
 } from "@/lib/dashboard-summary"
 import { getChipTone } from "@/lib/goal-tone"
@@ -29,17 +27,15 @@ import { formatOneDecimal } from "@/lib/number-format"
 import { toDisplayValueOrNull } from "@/lib/units"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useUnits } from "@/hooks/use-units"
+import { WeekDays } from "@/routes/home/components/week-days"
 import { getWeekCardState } from "@/routes/home/lib/week-card-state"
 import type { WeeklyDashboard } from "@contracts/dashboard"
 import { JOINT_PAIN_LIMIT } from "@domain/joints"
 import { SectionTitle } from "@/components/section-title"
 
 const MISSING = "—"
-const dayClass =
-  "flex flex-col items-center gap-2 text-xs text-muted-foreground"
 const rowClass =
   "flex h-week-row items-center justify-between gap-3 border-t border-border py-3"
-const dotClass = "size-4 rounded-full border-2 border-muted-foreground"
 
 function RowLabel({ label, metric }: { label: string; metric: MetricIconKey }) {
   return (
@@ -181,7 +177,6 @@ export function WeekCard({
       ready.previous.weekStartDate,
       ready.current.weekEndDate,
     )
-  const days = ready ? getWeekDays(ready.current, today) : null
   const count = ready?.current.measurementCount
 
   return (
@@ -208,54 +203,12 @@ export function WeekCard({
           )}
         </div>
 
-        <div
-          aria-label={
-            count === undefined
-              ? undefined
-              : t("week.recordedDays", { count, total: WEEKLY_TARGET_DAYS })
-          }
+        <WeekDays
           className="mt-4 mb-2 grid grid-cols-7 text-center"
-          role="img"
-        >
-          {/* Letters stay while loading or after a failed load, so the dots row keeps its size. */}
-          {DAY_LETTER_KEYS.map((letterKey, index) => {
-            const day = days?.[index]
-
-            return (
-              <div
-                className={dayClass}
-                data-slot="week-day"
-                data-status={day?.status}
-                data-today={day?.isToday ? "" : undefined}
-                key={letterKey}
-              >
-                <span
-                  className={
-                    day
-                      ? cn(day.isToday && "font-bold text-primary")
-                      : undefined
-                  }
-                >
-                  {t(letterKey)}
-                </span>
-                {loading ? (
-                  <Skeleton className="size-4 rounded-full" />
-                ) : (
-                  <span
-                    className={cn(
-                      dotClass,
-                      day?.status === "recorded" &&
-                        "border-foreground bg-foreground",
-                      day?.status === "future" && "opacity-30",
-                      day?.isToday &&
-                        "ring-2 ring-primary ring-offset-2 ring-offset-card",
-                    )}
-                  />
-                )}
-              </div>
-            )
-          })}
-        </div>
+          loading={loading}
+          today={today}
+          week={ready?.current ?? null}
+        />
 
         <p
           className="mb-1 flex h-6 items-center text-sm text-muted-foreground"

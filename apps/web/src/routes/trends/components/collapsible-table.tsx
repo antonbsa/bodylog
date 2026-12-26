@@ -6,10 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { cn } from "@/lib/utils"
-
-const cellClass = "border-t border-border px-1 py-2 text-right first:text-left"
-const headClass = "font-medium text-muted-foreground"
+import { DataTable, type DataTableContent } from "@/components/data-table"
 
 /** The accessible alternative to a chart: a table collapsed under `title`, with the first column as row headers. */
 export function CollapsibleTable({
@@ -17,9 +14,7 @@ export function CollapsibleTable({
   rows,
   slot,
   title,
-}: {
-  heads: readonly string[]
-  rows: ReadonlyArray<{ cells: readonly string[]; key: string; label: string }>
+}: DataTableContent & {
   slot: string
   title: string
 }) {
@@ -36,35 +31,7 @@ export function CollapsibleTable({
           />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr>
-                {heads.map((head) => (
-                  <th
-                    className={cn(cellClass, headClass)}
-                    key={head}
-                    scope="col"
-                  >
-                    {head}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.key}>
-                  <th className={cn(cellClass, "font-normal")} scope="row">
-                    {row.label}
-                  </th>
-                  {row.cells.map((cell, index) => (
-                    <td className={cn(cellClass, "tabular-nums")} key={index}>
-                      {cell}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable heads={heads} rows={rows} />
         </CollapsibleContent>
       </Collapsible>
     </Card>

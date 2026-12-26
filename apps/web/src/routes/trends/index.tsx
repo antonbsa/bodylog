@@ -7,7 +7,7 @@ import { useTrends } from "@/hooks/use-measurements"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
 import type { JointKey } from "@contracts/measurements"
 import { isEventMetricKey } from "@domain/event-metrics"
-import { ALL_JOINTS } from "@/routes/trends/lib/event-bars"
+import { ALL_JOINTS } from "@/lib/event-bars"
 import {
   TREND_PERIODS,
   getRecordedJoints,
@@ -15,7 +15,7 @@ import {
   type TrendSelection,
   type TrendPeriod,
   type TrendUnit,
-} from "@/routes/trends/lib/trend-metrics"
+} from "@/lib/trend-metrics"
 import { Card } from "@/components/ui/card"
 import {
   Select,
@@ -35,7 +35,7 @@ import {
 } from "@/lib/measurement-fields"
 import { Skeleton } from "@/components/skeleton"
 import { PageTitle } from "@/components/page-title"
-import { ChoiceControl } from "@/routes/trends/components/choice-control"
+import { ChoiceControl } from "@/components/choice-control"
 import { EventTrend } from "@/routes/trends/components/event-trend"
 import { LineTrend } from "@/routes/trends/components/line-trend"
 import { getTrendsState } from "@/routes/trends/lib/trends-state"

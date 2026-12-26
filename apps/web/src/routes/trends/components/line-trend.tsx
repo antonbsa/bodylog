@@ -8,7 +8,7 @@ import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
 import { cn } from "@/lib/utils"
 import { TrendChart } from "@/routes/trends/components/trend-chart"
 import { WeeklyAveragesTable } from "@/routes/trends/components/weekly-averages-table"
-import { getGoalLine } from "@/routes/trends/lib/goal-line"
+import { getGoalLine } from "@/lib/goal-line"
 import {
   MIN_TREND_POINTS,
   getMetricPoints,
@@ -20,7 +20,7 @@ import {
   type TrendMetricKey,
   type TrendPeriod,
   type TrendUnit,
-} from "@/routes/trends/lib/trend-metrics"
+} from "@/lib/trend-metrics"
 import type { Goal } from "@contracts/goals"
 
 /** A metric's values over the period: their average, the line chart and the weekly averages as a table. */

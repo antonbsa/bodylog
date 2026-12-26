@@ -15,10 +15,7 @@ import type { TrendPoint } from "@contracts/trends"
 import { filterShownMetrics } from "@/lib/measurement-fields"
 import { formatPastDate, getTodayIsoDate } from "@/lib/date-format"
 import { isEventMetricKey, type EventMetricKey } from "@domain/event-metrics"
-import {
-  EVENT_METRICS,
-  getLastOccurrence,
-} from "@/routes/trends/lib/event-bars"
+import { EVENT_METRICS, getLastOccurrence } from "@/lib/event-bars"
 import { formatFixed } from "@/lib/number-format"
 import { useUnits } from "@/hooks/use-units"
 import type { Units } from "@/lib/units"
@@ -29,7 +26,7 @@ import {
   type TrendMetricKey,
   type TrendSelection,
   type TrendUnit,
-} from "@/routes/trends/lib/trend-metrics"
+} from "@/lib/trend-metrics"
 
 type TrendMetricSheetProps = {
   enabledFields: readonly OptionalMeasurementField[]
