@@ -43,16 +43,17 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0049 — Empty CSV Cell Keeps the Stored Value](0049-empty-csv-cell-keeps-the-stored-value.md) · Accepted · amends 0043
 - [0050 — Daily Logging Reminder via Web Push](0050-daily-logging-reminder-via-web-push.md) · Accepted · amends 0046 · amended by 0063, 0064, 0072
 - [0052 — Hideable Optional Measurement Fields](0052-hideable-optional-measurement-fields.md) · Accepted
-- [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted · amended by 0058, 0064
+- [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted · amended by 0058, 0064, 0073
 - [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031 · amended by 0064, 0072
 - [0057 — Per-account Weight and Length Units](0057-per-account-weight-and-length-units.md) · Accepted
-- [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053
+- [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053 · amended by 0073
 - [0063 — Offline-first Logging with a Persisted Cache and an Outbox](0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md) · Accepted · amends 0050 · amended by 0064
 - [0064 — Water Intake with Pace Reminders](0064-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054, 0063 · amended by 0072
 - [0069 — Rename the App to Weekilo](0069-rename-the-app-to-weekilo.md) · Accepted · amended by 0070
 - [0070 — Use the Weekilo Name for Internal Identifiers](0070-use-the-weekilo-name-for-internal-identifiers.md) · Accepted · amends 0069
 - [0071 — Delete Accounts for Real](0071-delete-accounts-for-real.md) · Accepted
 - [0072 — Weekly Goal Summary via Web Push](0072-weekly-goal-summary-via-web-push.md) · Accepted · amends 0050, 0054, 0064
+- [0073 — Count Event Metrics in Days](0073-count-event-metrics-in-days.md) · Accepted · amends 0030, 0053, 0058
 
 ### Platform
 
@@ -76,7 +77,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0018 — Include Basic PWA in V1](0018-include-basic-pwa-v1.md) · Accepted
 - [0022 — Decide V1 UI Direction](0022-decide-v1-ui-direction.md) · Accepted · amends 0012 · amended by 0030, 0033, 0034, 0056
 - [0026 — Use Radix UI Components](0026-use-radix-ui-components.md) · Superseded · superseded by 0051
-- [0030 — Allow Charts in Trends](0030-allow-charts-in-trends.md) · Accepted · amends 0022 · amended by 0054
+- [0030 — Allow Charts in Trends](0030-allow-charts-in-trends.md) · Accepted · amends 0022 · amended by 0054, 0073
 - [0031 — Use Neutral Variation Color](0031-use-neutral-variation-color.md) · Accepted · amends 0012 · amended by 0054
 - [0033 — Use Bottom Navigation](0033-use-bottom-navigation.md) · Accepted · amends 0022
 - [0034 — Support Light, Dark and System Themes](0034-support-light-dark-and-system-themes.md) · Accepted · amends 0022 · amended by 0051

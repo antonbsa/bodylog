@@ -1,7 +1,7 @@
 ---
 status: Accepted
 area: product
-amended-by: ["0058", "0064"]
+amended-by: ["0058", "0064", "0073"]
 ---
 
 # 0053 — Body-state Measurement Fields
