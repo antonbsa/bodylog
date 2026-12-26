@@ -1,4 +1,4 @@
-import { toMinutes } from "../../../../../domain/water"
+import { toMinutes } from "@domain/water"
 import { resolveTimeZone } from "../../http/user-settings"
 
 /** The minute of the day `now` is on the user's local clock. */

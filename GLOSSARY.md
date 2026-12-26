@@ -116,6 +116,14 @@ _Avoid_: pain field, joint field
 
 _Avoid_: computed fields, metrics (when meaning only these)
 
+**Event metric**: A metric read by how many days it happened, not by its average: joint pain, alcohol, and the off-protocol and sick flags (ADR 0073).
+
+_Avoid_: flag metric, bar metric
+
+**Occurrence**: A date whose **Measurement** records an **Event metric** as having happened: the flag set, a joint with a level, or alcohol above none. A date counts once, however many joints hurt.
+
+_Avoid_: event (for the date), episode
+
 ## Weeks
 
 **Week**: Monday to Sunday in the user's time zone, which follows their device (`America/Sao_Paulo` until it first reports one). Its averages use only the days that have a Measurement, and each metric ignores days where it is missing.

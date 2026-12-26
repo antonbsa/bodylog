@@ -127,6 +127,11 @@ const NO_WEB_IMPORT = {
   group: ["**/web/src/**"],
   message: SHARED_CODE_MESSAGE,
 }
+const NO_RELATIVE_SHARED_IMPORT = {
+  group: ["../**/domain/**", "../**/contracts/**", "../**/infra/**"],
+  message:
+    "Import root shared code through @domain/*, @contracts/* or @errors, not relative paths.",
+}
 const NO_DRIZZLE_OUTSIDE_DB = {
   // Queries stay behind repositories so the planned move to Postgres touches only them.
   group: ["drizzle-orm", "drizzle-orm/**"],
@@ -290,7 +295,11 @@ export default [
       "no-restricted-imports": [
         "error",
         {
-          patterns: [NO_WEB_IMPORT, NO_DRIZZLE_OUTSIDE_DB],
+          patterns: [
+            NO_WEB_IMPORT,
+            NO_RELATIVE_SHARED_IMPORT,
+            NO_DRIZZLE_OUTSIDE_DB,
+          ],
         },
       ],
       "no-restricted-syntax": [
@@ -307,7 +316,10 @@ export default [
   {
     files: ["apps/api/src/db/**"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [NO_WEB_IMPORT] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [NO_WEB_IMPORT, NO_RELATIVE_SHARED_IMPORT] },
+      ],
     },
   },
   {

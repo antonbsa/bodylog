@@ -1,11 +1,8 @@
-import { addDays } from "../../../../../domain/date"
-import { sevenDayAverage } from "../../../../../domain/goal"
-import { goalProgress } from "../../../../../domain/goal-progress"
-import { WEEKLY_SUMMARY_TIME } from "../../../../../domain/reminder"
-import {
-  getPreviousWeekRange,
-  getWeekRange,
-} from "../../../../../domain/week-range"
+import { addDays } from "@domain/date"
+import { sevenDayAverage } from "@domain/goal"
+import { goalProgress } from "@domain/goal-progress"
+import { WEEKLY_SUMMARY_TIME } from "@domain/reminder"
+import { getPreviousWeekRange, getWeekRange } from "@domain/week-range"
 import { describeError } from "../../db/describe-error"
 import { GoalRepository } from "../../db/repositories/goals"
 import { MeasurementRepository } from "../../db/repositories/measurements"

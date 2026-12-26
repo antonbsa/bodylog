@@ -2,11 +2,11 @@ import {
   WaterLogInput,
   type WaterLog,
   type WaterTodayResponse,
-} from "../../../../../contracts/water"
+} from "@contracts/water"
 import {
   WATER_LOG_MAX_AGE_DAYS,
   WATER_LOG_MAX_AHEAD_MINUTES,
-} from "../../../../../domain/water"
+} from "@domain/water"
 import type { User } from "../../db/repositories/users"
 import type { WaterLogRepository } from "../../db/repositories/water-logs"
 import {

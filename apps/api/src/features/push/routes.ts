@@ -1,12 +1,12 @@
 import { Hono } from "hono"
 
-import type { OkResponse } from "../../../../../contracts/http"
+import type { OkResponse } from "@contracts/http"
 import {
   DeletePushSubscriptionRequest,
   PushSubscriptionRequest,
   type PushSubscriptionResponse,
   type VapidPublicKeyResponse,
-} from "../../../../../contracts/push"
+} from "@contracts/push"
 import { getVapidKeys } from "../../config"
 import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"

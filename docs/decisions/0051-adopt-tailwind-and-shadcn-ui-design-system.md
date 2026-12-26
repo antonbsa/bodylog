@@ -3,7 +3,7 @@ status: Accepted
 area: web
 supersedes: ["0026"]
 amends: ["0034"]
-amended-by: ["0065", "0066"]
+amended-by: ["0065", "0066", "0073"]
 ---
 
 # 0051 — Adopt Tailwind and shadcn/ui as the Design System

@@ -1,12 +1,12 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm"
 
-import type { Language } from "../../../../../domain/language"
-import type { LengthUnit, WeightUnit } from "../../../../../domain/units"
+import type { Language } from "@domain/language"
+import type { LengthUnit, WeightUnit } from "@domain/units"
 import type {
   PushDevice,
   PushSubscriptionRequest,
   PushSubscriptionResponse,
-} from "../../../../../contracts/push"
+} from "@contracts/push"
 import { createDb, type Db, excluded } from "../client"
 import { pushSubscriptions, users, waterContainers } from "../schema"
 

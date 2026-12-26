@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory"
 
-import { UnauthorizedError } from "../../../../infra/errors"
+import { UnauthorizedError } from "@errors"
 import { recordApiTokenUse } from "../db/repositories/api-tokens"
 import type { AppEnv } from "../types"
 import { hashSecret } from "./credentials"

@@ -1,10 +1,7 @@
 import { Hono, type Context } from "hono"
 
-import { ValidationError } from "../../../../../infra/errors"
-import type {
-  CsvImportPreview,
-  CsvImportResult,
-} from "../../../../../contracts/measurements"
+import { ValidationError } from "@errors"
+import type { CsvImportPreview, CsvImportResult } from "@contracts/measurements"
 import type { AppEnv } from "../../types"
 import { serializeMeasurementsCsv } from "./csv-export"
 import { importMeasurementsCsv, previewMeasurementsCsv } from "./csv-import"

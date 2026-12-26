@@ -1,9 +1,9 @@
 import { Hono } from "hono"
 import { csrf } from "hono/csrf"
 
-import type { OkResponse } from "../../../../../contracts/http"
-import type { SessionResponse } from "../../../../../contracts/auth"
-import { NotFoundError } from "../../../../../infra/errors"
+import type { OkResponse } from "@contracts/http"
+import type { SessionResponse } from "@contracts/auth"
+import { NotFoundError } from "@errors"
 import { isDevLoginEnabled } from "../../config"
 import { UserRepository } from "../../db/repositories/users"
 import { requireSession } from "../../http/require-session"

@@ -12,6 +12,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 ### Changed
 
 - The water reminder is easier to act on: it rounds how far behind you are and counts it in your own container, such as "about 1,650 ml behind on water (≈ 1½ × Bottle)".
+- The waist field stands out when a week has passed since your last waist measurement, and goes back to normal after two weeks or once you fill it in.
+- The waist field shows your last waist measurement and how many days ago you took it, even when the previous day has none.
 
 ### Fixed
 

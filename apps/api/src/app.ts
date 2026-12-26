@@ -2,11 +2,7 @@ import { type ErrorHandler, Hono, type NotFoundHandler } from "hono"
 import { csrf } from "hono/csrf"
 import { HTTPException } from "hono/http-exception"
 
-import {
-  AppError,
-  InternalServerError,
-  NotFoundError,
-} from "../../../infra/errors"
+import { AppError, InternalServerError, NotFoundError } from "@errors"
 import { apiTokenRoutes } from "./features/api-tokens/routes"
 import { authRoutes } from "./features/auth/routes"
 import { collectorRoutes } from "./features/collector/routes"
@@ -23,7 +19,7 @@ import { pushRoutes, pushSubscriptionRoutes } from "./features/push/routes"
 import { waterRoutes } from "./features/water/routes"
 import { describeError } from "./db/describe-error"
 import { requireSession } from "./http/require-session"
-import type { OkResponse, SerializedAppError } from "../../../contracts/http"
+import type { OkResponse, SerializedAppError } from "@contracts/http"
 import type { AppEnv } from "./types"
 
 export const app = new Hono<AppEnv>()

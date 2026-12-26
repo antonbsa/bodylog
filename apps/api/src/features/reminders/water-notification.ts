@@ -1,5 +1,5 @@
-import type { Language } from "../../../../../domain/language"
-import { translate } from "../../../../../domain/messages"
+import type { Language } from "@domain/language"
+import { translate } from "@domain/messages"
 
 const ML_STEP = 50
 

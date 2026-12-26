@@ -4,16 +4,16 @@ import type {
   GoalListResponse,
   GoalResponse,
   GoalSaveResponse,
-} from "../../../../../contracts/goals"
-import type { OkResponse } from "../../../../../contracts/http"
+} from "@contracts/goals"
+import type { OkResponse } from "@contracts/http"
 import {
   createGoalStartDateError,
   createNotFoundError,
 } from "../../http/request-validation"
 import { userToday } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
-import { addDays, isDateOnly } from "../../../../../domain/date"
-import { keptStartReference } from "../../../../../domain/goal"
+import { addDays, isDateOnly } from "@domain/date"
+import { keptStartReference } from "@domain/goal"
 import { listGoals } from "./list-goals"
 import { loadMinStart, loadStartReference, saveGoal } from "./save-goal"
 

@@ -1,10 +1,10 @@
-import { DEFAULT_REMINDER_TIME } from "../../../../../domain/reminder"
+import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import {
   isWaterCheckDue,
   toMinutes,
   WATER_CHECK_INTERVAL_MINUTES,
   waterPace,
-} from "../../../../../domain/water"
+} from "@domain/water"
 import {
   PushSubscriptionRepository,
   type WaterReminderCandidate,

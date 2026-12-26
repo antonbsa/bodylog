@@ -1,4 +1,4 @@
-import { addDays } from "../../../../../domain/date"
+import { addDays } from "@domain/date"
 import {
   hasSameTargets,
   keptStartReference,
@@ -6,12 +6,8 @@ import {
   validateGoalAgainstStart,
   validateGoalInput,
   type GoalMetricValues,
-} from "../../../../../domain/goal"
-import type {
-  Goal,
-  GoalInput,
-  GoalStartBound,
-} from "../../../../../contracts/goals"
+} from "@domain/goal"
+import type { Goal, GoalInput, GoalStartBound } from "@contracts/goals"
 import type { NewGoal } from "../../db/repositories/goals"
 import type { RequestRepositories } from "../../http/request-repositories"
 import { createGoalValidationError } from "../../http/request-validation"

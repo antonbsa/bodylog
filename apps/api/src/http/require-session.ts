@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory"
 
-import { UnauthorizedError } from "../../../../infra/errors"
+import { UnauthorizedError } from "@errors"
 import { resolveSession } from "../features/auth/session"
 import type { AppEnv } from "../types"
 import { createRequestRepositories } from "./request-repositories"

@@ -1,5 +1,5 @@
-import { calculateDerivedValues } from "../../../../../domain/measurement"
-import type { CollectorMeasurementsResponse } from "../../../../../contracts/measurements"
+import { calculateDerivedValues } from "@domain/measurement"
+import type { CollectorMeasurementsResponse } from "@contracts/measurements"
 import type { MeasurementRepository } from "../../db/repositories/measurements"
 import { assertDateBounds, type DateBounds } from "./date-bounds"
 
