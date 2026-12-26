@@ -261,11 +261,17 @@ async function openDayFromHistory(page: Page) {
   return scrollTop
 }
 
-/** Clears a filled masked field, which appends digits and ignores `fill`, before typing. */
+/** Replaces the value of a filled masked field, which appends digits and ignores `fill`. It deletes digit by digit, because the field moves the caret to the end a moment after a click and would drop a selection. */
 async function retype(field: Locator, digits: string) {
   await field.click()
-  await field.press("ControlOrMeta+a")
-  await field.press("Backspace")
+
+  const filled = (await field.inputValue()).replace(/\D/g, "")
+
+  for (let count = filled.length; count > 0; count -= 1) {
+    await field.press("Backspace")
+  }
+
+  await expect(field).toHaveValue("")
   await field.pressSequentially(digits)
 }
 
