@@ -40,7 +40,7 @@ type DatePickerSheetProps = {
   today: string
 }
 
-/** The date label as a button that opens a bottom-sheet calendar marking the days with a record. */
+/** The date label as a button that opens a calendar marking the days with a record. */
 export function DatePickerSheet({
   date,
   onDateChange,
@@ -77,11 +77,11 @@ type CalendarSheetProps = {
   onSelect: (date: string) => void
   range: CalendarRange
   today: string
-  /** A button; the sheet opens when it is tapped. */
+  /** A button; the calendar opens when it is tapped. */
   trigger: ReactNode
 }
 
-/** A bottom-sheet calendar that closes on choosing a day. */
+/** A calendar in a bottom sheet, or a popover on wide screens, that closes on choosing a day. */
 export function CalendarSheet({
   date,
   minDate = null,
@@ -94,7 +94,7 @@ export function CalendarSheet({
   const [open, setOpen] = useState(false)
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet onOpenChange={setOpen} open={open} wide="popover">
       <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent aria-describedby={undefined}>
         <SheetTitle className="sr-only">{t("calendar.choose")}</SheetTitle>

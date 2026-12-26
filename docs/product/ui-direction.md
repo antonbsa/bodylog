@@ -4,7 +4,7 @@
 
 Current-state description of the mobile UI. The approved interactive prototype is the visual reference: `docs/product/prototype/mobile-redesign.html` (open it in a browser; it has a "Protótipo" panel to jump between screens and states and to switch theme). This document records what the prototype does and the rules behind it; it does not repeat every pixel value. The reasoning behind the decisions lives in the ADRs linked below, and the history of the redesign in `docs/history.md`.
 
-Mobile is the target and must be fully functional as an installed iPhone PWA. Desktop only needs to stay consistent with mobile until the wide-screen layout of `0074-give-wide-screens-their-own-layout.md` is built; its visual reference is `docs/product/prototype/desktop.html`. Registration is the product: it must be fast, practical and accessible above everything else.
+Mobile is the target and must be fully functional as an installed iPhone PWA. Screens from 1024px wide get their own layout (`0074-give-wide-screens-their-own-layout.md`), whose visual reference is `docs/product/prototype/desktop.html`: the [sidebar](#wide-screens) is built, while History and Home still show the phone's column. Registration is the product: it must be fast, practical and accessible above everything else.
 
 Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see [Design system](design-system.md).
 
@@ -24,13 +24,24 @@ Bottom tab bar: Home, History, a central add button, Trends, Settings (`0033-use
 
 - The bar sits in the layout flow (full-height flex column, not `position: fixed`), with safe-area bottom padding, a solid background and a thin top border.
 - Each tab is an icon (Phosphor) above a 12px label. The active tab uses the accent color and `aria-current="page"`.
-- In the tab layout, switching tabs and opening or closing the Entry screen replace the history entry instead of pushing, because the iOS edge-swipe gesture follows browser history and native tab apps do not stack tabs. Cancelar returns to the origin tab (kept in location state), save and delete go to Home, and a future desktop layout without the bottom bar may use normal history.
+- In the tab layout, switching tabs and opening or closing the Entry screen replace the history entry instead of pushing, because the iOS edge-swipe gesture follows browser history and native tab apps do not stack tabs. Cancelar returns to the origin tab (kept in location state), and save and delete go to Home. [Wide screens](#wide-screens) push instead.
 - A screen in the tab layout opens at the top, wherever the previous one was scrolled to. Settings is the exception: coming back from a screen opened over it (a Settings subscreen, `/meta`, Entry) restores its position, until another tab is visited. Tapping the tab of the current screen scrolls it to the top, smoothly unless reduced motion is on.
 - Only the tab content area rubber-bands at its edges on iOS; the page itself does not, so the tab bar never moves. The Entry screen scrolls the page, so it has no rubber-band.
 - The central button is a 48px circle on the same plane as the bar, without a label. It opens today's Entry and signals the mode it opens: with no record for today it is an accent circle with a plus, `aria-label="Registrar medida"`; once today has a record it is a neutral circle (card fill, border) with a pencil, `aria-label="Editar medida de hoje"`. While the lookup is pending or failed it shows the plus. No floating action button and no gear menu.
 - A one-line sync strip is docked on top of the bar, inside it, so toasts rise above it and it shows on every tab. By precedence it reads Offline (with how many changes sit on the device), Syncing, Waiting to sync (online, a run stopped and the changes stay queued), or Synced for about 3 seconds after a run that sent changes and ended done; otherwise it is empty. Failed changes stay as cards above the tab content, since they need their buttons.
 - The bar is hidden on Login and on the Entry screen.
 - Each main screen starts with a large bold page title that takes focus on navigation.
+
+### Wide screens
+
+From 1024px of viewport width, by width alone, so a tablet in landscape gets this layout too. Crossing the limit keeps the current screen, open forms and unsaved edits.
+
+- A 208px sidebar on the left replaces the tab bar: the name, a 48px button that logs or edits today ("Registrar hoje" in the accent color, or a neutral "Editar hoje" once today has a record), then Home, History, Trends and Settings as 44px rows with an icon. The current one has a muted fill, the accent color and `aria-current="page"`; clicking it scrolls the screen to the top.
+- The sync status sits at the foot of the sidebar with the words of the sync strip, only when there is something to say.
+- The content is aligned to the left, beside the sidebar. Every screen keeps the phone's 520px column for now.
+- Entry and Goal stay full pages in the phone's centered column, without the sidebar.
+- Screens push history entries, so Back returns to the previous screen where it was scrolled to. Cancelar, saving and deleting in Entry or Goal go back to the screen the page was opened from; opened by its address, Entry leaves for Home and Goal for Settings. Changing the date in Entry replaces the entry, so Back leaves Entry instead of walking the dates.
+- The calendar, the container list and the single-choice sheets open in a popover on their button, and the joint picker and the lists of the import preview in a centered dialog. Escape or a click outside closes them, and focus returns to the button. The metric picker in Trends stays a bottom sheet.
 
 ## Screens
 
@@ -115,9 +126,9 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 #### Discard, date navigation and delete
 
 - Changing the date (arrows or date picker), tapping "Cancelar" or going back or forward to another screen of the app with unsaved changes opens a dialog: "Descartar alterações?" / "Os valores digitados nesta medida serão perdidos.", with "Continuar editando" (initial focus, also what Escape does) and a danger "Descartar". Without changes the date loads or the screen closes immediately. Cancel returns to the tab the user came from.
-- "Excluir medida" opens "Excluir medida de DD/MM?" / "Esta medida será removida do histórico.", with "Cancelar" (initial focus, also Escape) and a danger "Excluir". Confirming deletes, returns to Home and shows the toast "Medida de DD/MM excluída".
+- "Excluir medida" opens "Excluir medida de DD/MM?" / "Esta medida será removida do histórico.", with "Cancelar" (initial focus, also Escape) and a danger "Excluir". Confirming deletes, returns to Home (on [wide screens](#wide-screens), to the origin) and shows the toast "Medida de DD/MM excluída".
 - Dialogs are `alertdialog` with a scrim, trapped focus, the page behind marked inert, and focus returned to the opener.
-- Saving returns to Home and shows the toast "Medida de DD/MM salva"; the "Last 7 days" average reflects the new values.
+- Saving returns to Home (on [wide screens](#wide-screens), to the origin) and shows the toast "Medida de DD/MM salva"; the "Last 7 days" average reflects the new values.
 
 ### Meta
 
@@ -213,7 +224,7 @@ The dev server and the preview build are marked so neither is mistaken for produ
 
 ### Toasts
 
-A pill above the tab bar, inverted colors (foreground on background), about 2.6 seconds, `role="status"`. Used for save, delete, import and export feedback. A toast with an action, such as "Undo" after a water log, stays about 5 seconds and closes when the action is tapped.
+A pill above the tab bar (on wide screens, near the bottom of the content, clear of the sidebar), inverted colors (foreground on background), about 2.6 seconds, `role="status"`. Used for save, delete, import and export feedback. A toast with an action, such as "Undo" after a water log, stays about 5 seconds and closes when the action is tapped.
 
 Failures (save, delete, export, import, and a CSV import with row errors) use the same pill but stay until the user closes them with a "Fechar" (×) button, show the full error text and are announced with `role="alert"`. On Entry, which has no tab bar, the toast sits above the bottom action area; a failed save or delete stays on Entry. A new toast replaces the current one.
 

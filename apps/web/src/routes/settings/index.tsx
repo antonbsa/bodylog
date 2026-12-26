@@ -31,7 +31,7 @@ export function SettingsScreen() {
     usePendingProfileCount()
   const online = useOnlineStatus()
   const { language, t } = useLanguage()
-  const { navigate } = useTabNavigate()
+  const { openPage } = useTabNavigate()
   const units = useUnits()
   const goal = useGoal().data?.goal
   const tokenCount = useApiTokens().data?.length ?? 0
@@ -103,7 +103,7 @@ export function SettingsScreen() {
           caret
           disabled={!online}
           label={t("settings.goal.section")}
-          onClick={() => navigate("/meta")}
+          onClick={() => openPage("/meta")}
           value={goalValue()}
         />
         <SettingsRow

@@ -21,7 +21,8 @@ import { useSessionUser } from "@/hooks/use-session-user"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
-import { readOrigin, useTabNavigate } from "@/hooks/use-tab-navigate"
+import { readOrigin, useLeavePage } from "@/hooks/use-tab-navigate"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { Card } from "@/components/ui/card"
 import { ScreenFooter } from "@/components/screen-footer"
 import { screenEnterClass } from "@/components/shell/screen-enter-class"
@@ -115,7 +116,8 @@ export function RegistrationScreen() {
   const alcoholChoices = alcoholOptions(t)
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
-  const { navigate, replace } = useTabNavigate()
+  const leavePage = useLeavePage()
+  const isWide = useIsWideScreen()
   const today = getTodayIsoDate()
   const requestedDate = searchParams.get("date")
   const date = isPastOrTodayIsoDate(requestedDate) ? requestedDate : today
@@ -192,8 +194,18 @@ export function RegistrationScreen() {
   }
 
   function leave() {
-    // The origin entry was replaced, so history back can't reach it; a deep link has no origin and lands on Home.
-    navigate(readOrigin(location.state))
+    leavePage(readOrigin(location.state))
+  }
+
+  /** After a save or delete: wide screens return to the origin, narrow ones go to Home. */
+  function finish() {
+    discardGuard.release()
+
+    if (isWide) {
+      leave()
+    } else {
+      leavePage("/")
+    }
   }
 
   function changeDate(next: string) {
@@ -201,8 +213,8 @@ export function RegistrationScreen() {
       return
     }
 
-    // Keeps the origin state, which setSearchParams would otherwise drop, so Cancel still finds the tab.
-    setSearchParams({ date: next }, { replace, state: location.state })
+    // Replaces at every width, so Back leaves Entry instead of walking the dates; the origin state would otherwise be dropped.
+    setSearchParams({ date: next }, { replace: true, state: location.state })
   }
 
   function fieldProps(key: NumericFieldKey) {
@@ -277,8 +289,7 @@ export function RegistrationScreen() {
               date: formatDayMonth(language, date),
             }),
           )
-          discardGuard.release()
-          navigate("/")
+          finish()
         },
       },
     )
@@ -304,8 +315,7 @@ export function RegistrationScreen() {
               date: formatDayMonth(language, date),
             }),
           )
-          discardGuard.release()
-          navigate("/")
+          finish()
         },
       },
     )

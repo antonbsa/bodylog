@@ -379,6 +379,7 @@
   "nav.history": "History",
   "nav.trends": "Trends",
   "nav.settings": "Settings",
+  "nav.editToday": "Edit today",
   "nav.entry.create": "Log measurement",
   "nav.entry.edit": "Edit today's measurement",
   "week.recordedDays": "{count} of {total} days recorded",

@@ -1,6 +1,6 @@
 import { useLanguage } from "@/hooks/use-language"
 import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
-import { Link, useLocation } from "react-router"
+import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
 import { linkClass } from "@/components/shell/auth-shell"
@@ -253,8 +253,7 @@ export function OverviewCard({ today }: { today: string }) {
   const units = useUnits()
   const records = useSevenDayRecords(today)
   const goal = useGoal()
-  const { navigate, replace } = useTabNavigate()
-  const { pathname } = useLocation()
+  const { openPage, originState, replace } = useTabNavigate()
 
   function reload() {
     records.refetch()
@@ -320,9 +319,7 @@ export function OverviewCard({ today }: { today: string }) {
             </p>
             <Button
               className="w-full"
-              onClick={() =>
-                navigate(`/entry?date=${today}`, { from: pathname })
-              }
+              onClick={() => openPage(`/entry?date=${today}`)}
               type="button"
             >
               {t("common.logToday")}
@@ -333,6 +330,7 @@ export function OverviewCard({ today }: { today: string }) {
             <Link
               className={cn(linkClass, "flex min-h-tap items-center text-sm")}
               replace={replace}
+              state={originState}
               to="/meta"
             >
               {t("overview.setGoal")}

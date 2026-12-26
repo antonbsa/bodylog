@@ -41,7 +41,7 @@ import {
 import { useDiscardGuard } from "@/hooks/use-discard-guard"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useOnlineStatus } from "@/hooks/use-online-status"
-import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { useLeavePage } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
@@ -104,7 +104,7 @@ const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
 
 /** Full-screen route that defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
 export function GoalScreen() {
-  const { navigate } = useTabNavigate()
+  const leavePage = useLeavePage()
   const { language, t } = useLanguage()
   const goalQuery = useGoal()
 
@@ -122,7 +122,7 @@ export function GoalScreen() {
 
   return (
     <GoalPage
-      onCancel={() => navigate(SETTINGS_PATH)}
+      onCancel={() => leavePage(SETTINGS_PATH)}
       title={t("settings.goal.section")}
     >
       {goalQuery.isError ? (
@@ -152,7 +152,7 @@ function GoalEditor({
   const { language, t } = useLanguage()
   const units = useUnits()
   const toast = useToast()
-  const { navigate } = useTabNavigate()
+  const leavePage = useLeavePage()
   const today = getTodayIsoDate()
   const [initial] = useState<GoalFormState>(() =>
     goal ? goalToForm(goal, units) : emptyGoalForm(today),
@@ -203,7 +203,7 @@ function GoalEditor({
   useUnsavedEditsFlag(isDirty)
 
   function leave() {
-    navigate(SETTINGS_PATH)
+    leavePage(SETTINGS_PATH)
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {

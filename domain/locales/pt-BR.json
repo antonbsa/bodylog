@@ -379,6 +379,7 @@
   "nav.history": "Histórico",
   "nav.trends": "Tendências",
   "nav.settings": "Ajustes",
+  "nav.editToday": "Editar hoje",
   "nav.entry.create": "Registrar medida",
   "nav.entry.edit": "Editar medida de hoje",
   "week.recordedDays": "{count} de {total} dias registrados",

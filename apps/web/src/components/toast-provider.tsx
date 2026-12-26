@@ -94,7 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-above-bars z-30 flex flex-col items-center px-4"
+        className="pointer-events-none fixed right-0 bottom-above-bars left-beside-sidebar z-30 flex flex-col items-center px-4"
         data-slot="toast-region"
       >
         {/* The status region stays mounted so screen readers pick up its updates. */}
