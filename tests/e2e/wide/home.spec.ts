@@ -370,6 +370,10 @@ test("the day says when a metric has no value, and what happened", async ({
   await page.keyboard.press("ArrowLeft")
   await expect(pointedDay(page)).toHaveText("Thu, Nov 12")
   await expect(chart(page, "waistCm")).toContainText("no value")
+  await expect(rail(page)).toHaveAttribute(
+    "aria-valuetext",
+    /; Waist: no value; /,
+  )
   await expect(chart(page, "weightKg")).toContainText("76.1 kg")
   await page.keyboard.press("ArrowLeft")
   await expect(pointedDay(page)).toHaveText("Tue, Nov 10")

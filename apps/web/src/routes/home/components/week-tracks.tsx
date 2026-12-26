@@ -188,12 +188,12 @@ function WeekTracksCard({
     }
 
     return [
-      ...metrics.flatMap(({ key }) => {
+      ...metrics.map(({ key }) => {
         const metric = getTrendMetric(key, unit, units)
         const value = getMetricPoints([point], key, unit, units)[0]?.value
 
         return value === undefined
-          ? []
+          ? `${metric.label(t)}: ${t("home.tracks.noValue")}`
           : `${metric.label(t)} ${formatFixed(language, value, metric.decimals)} ${metric.unit}`
       }),
       ...events.map(
