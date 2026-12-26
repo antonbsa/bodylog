@@ -3,6 +3,7 @@ import {
   type Locator,
   type Page,
   type Route,
+  showMeasurementFields,
   signedInEnglishSession,
   test,
 } from "./fixtures"
@@ -98,6 +99,17 @@ async function mockApi(
         }),
       },
     }),
+  )
+  await page.route("**/api/water/containers", (route) =>
+    json(route, {
+      items: [
+        { capacityMl: 500, id: "c1", isDefault: true, name: "Bottle" },
+        { capacityMl: 250, id: "c2", isDefault: false, name: "Glass" },
+      ],
+    }),
+  )
+  await page.route("**/api/water/today", (route) =>
+    json(route, { date: TODAY, logs: [], totalMl: 0 }),
   )
   await page.route("**/api/history/weeks*", (route) =>
     json(route, { nextBefore: null, weeks: WEEKS }),
@@ -405,4 +417,117 @@ test("a failed save shows its toast above the Entry footer", async ({
 
   expect((toast?.y ?? 0) + (toast?.height ?? 0)).toBeLessThan(footer?.y ?? 0)
   await expect(page).toHaveURL(`/entry?date=${EDITED_DATE}`)
+})
+
+const layer = (page: Page, name: string) => page.getByRole("dialog", { name })
+
+const POPOVERS = [
+  {
+    name: "Entry's calendar",
+    path: `/entry?date=${TODAY}`,
+    title: "Choose a date",
+    trigger: (page: Page) => page.getByRole("button", { name: /calendar$/ }),
+  },
+  {
+    name: "a Settings choice",
+    path: "/settings/preferences",
+    title: "Theme",
+    trigger: (page: Page) => page.getByRole("button", { name: /^Theme/ }),
+  },
+  {
+    name: "the container list",
+    path: "/",
+    title: "Add water",
+    trigger: (page: Page) =>
+      page.getByRole("button", { name: "Other containers" }),
+  },
+]
+
+for (const size of [NARROW, WIDE, WIDER]) {
+  for (const { name, path, title, trigger } of POPOVERS) {
+    test(`${name} opens in a ${size === NARROW ? "sheet" : "popover"} at ${size.width}px and gives focus back`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size)
+      await mockApi(page, { waterEnabled: true })
+      await page.goto(path)
+
+      const popover = layer(page, title)
+
+      for (const close of [
+        () => page.keyboard.press("Escape"),
+        () => page.mouse.click(size.width - 5, 5),
+      ]) {
+        await trigger(page).click()
+        await expect(popover).toHaveAttribute(
+          "data-layout",
+          size === NARROW ? "sheet" : "popover",
+        )
+        await expect(popover).toBeInViewport({ ratio: 1 })
+        await close()
+        await expect(popover).toHaveCount(0)
+        await expect(trigger(page)).toBeFocused()
+      }
+    })
+  }
+}
+
+test("choosing in a popover applies the choice and closes it", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/settings/preferences")
+
+  const theme = page.getByRole("button", { name: /^Theme/ })
+
+  await theme.click()
+  await layer(page, "Theme").getByRole("radio", { name: "Dark" }).click()
+  await expect(layer(page, "Theme")).toHaveCount(0)
+  await expect(theme).toContainText("Dark")
+})
+
+test("the joint picker opens in a centered dialog", async ({ page }) => {
+  await mockApi(page)
+  await showMeasurementFields(page, ["jointPain"], "en")
+  await openEntry(page, TODAY)
+  await page.getByRole("button", { name: "Choose joints" }).click()
+
+  const picker = page.locator('[data-slot="sheet-content"]')
+
+  await expect(picker).toHaveAttribute("data-layout", "dialog")
+  await expect(picker).toBeInViewport({ ratio: 1 })
+  await picker.getByRole("button", { name: "Done" }).click()
+  await expect(picker).toHaveCount(0)
+})
+
+test("a list of the import preview opens in a centered dialog", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/import/csv/preview", (route) =>
+    json(route, {
+      counts: { created: 0, invalid: 0, noMeasurement: 0, updated: 1 },
+      ignoredColumns: [],
+      invalidRows: [],
+      period: { from: EDITED_DATE, to: EDITED_DATE },
+      updatedDates: [EDITED_DATE],
+    }),
+  )
+  await page.goto("/settings/data")
+  await page.locator('input[type="file"]').setInputFiles({
+    buffer: Buffer.from("Data,Peso\n22/10/2026,72.6\n"),
+    mimeType: "text/csv",
+    name: "history.csv",
+  })
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /1 date/ })
+    .click()
+
+  const list = page.locator('[data-slot="sheet-content"]')
+
+  await expect(list).toHaveAttribute("data-layout", "dialog")
+  await list.getByRole("button", { name: "Close" }).click()
+  await expect(list).toHaveCount(0)
+  await expect(page.getByRole("dialog")).toBeVisible()
 })

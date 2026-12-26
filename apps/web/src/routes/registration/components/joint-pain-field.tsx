@@ -60,7 +60,7 @@ export function JointPainField({
           </span>
           <FieldDescription>{t("entry.caption.jointPain")}</FieldDescription>
         </FieldHeading>
-        <Sheet onOpenChange={setOpen} open={open}>
+        <Sheet onOpenChange={setOpen} open={open} wide="dialog">
           <SheetTrigger asChild>
             <Button
               aria-haspopup="dialog"
