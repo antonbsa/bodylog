@@ -39,4 +39,4 @@ The service worker precaches the app shell from a build-generated, hashed manife
 - Queued changes sync only while the app is open: iOS has no Background Sync. An iOS app left unused for weeks can lose unsynced queues to storage eviction.
 - Weekly averages come from the server, so they lag a pending change and say so. CSV import and export, goal editing, container edits, turning Water on for the first time and sign-in need a connection.
 - On iOS, push works only in the installed app.
-- The interface is designed for a phone. Wide screens have their own navigation, while History, Home and Trends still show the phone's column ([ADR 0074](../decisions/0074-give-wide-screens-their-own-layout.md)).
+- The interface is designed for a phone. Wide screens have their own navigation and History table, while Home and Trends still show the phone's column ([ADR 0074](../decisions/0074-give-wide-screens-their-own-layout.md)).

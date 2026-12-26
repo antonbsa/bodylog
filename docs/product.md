@@ -52,6 +52,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 
 - History lists weekly cards, newest week first, loading older weeks on demand. Each card shows the week's period, its recorded days and its averages.
 - A row opens in edit mode. A "Simple / Detailed" switch changes every card between the short and the table view.
+- On wide screens all weeks share one table instead, with a column for each metric the account shows and the text of each note.
 
 ### Follow Trends
 
@@ -113,7 +114,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Variations are neutral in color unless an active goal targets the metric, when they turn green or amber on Home. Trends stays neutral. The app gives no health advice, diagnosis or motivational reading of a change, except the encouraging text of the weekly goal summary ([ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md), [ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 - The weekly target is a number of recorded days, shown as the count and the day dots ([weekly rules](reference/measurements.md#weekly-average-rules), [ADR 0035](decisions/0035-use-seven-day-weekly-target.md)).
 - Home shows the weekly averages of the metrics the account shows, and the days of the event metrics: alcohol always, and one row per joint with pain and per flag that occurred in either compared week. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
-- History shows the weight, body fat and muscle of each day, with "—" for a missing value, and a note, off-protocol or sick icon when the record has one, unless the account hid that field. A selected Trends metric that gets hidden falls back to weight.
+- History shows the weight, body fat and muscle of each day, with "—" for a missing value, and a note, off-protocol or sick icon when the record has one, unless the account hid that field. The detailed view and the wide table add waist, metabolism, sleep and mood. A selected Trends metric that gets hidden falls back to weight.
 - Empty states say so: History with no records shows "No measurements yet." and a "Log today" action, and Home shows "-" for averages the current week has no records for.
 
 ### Goals
@@ -214,7 +215,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes. Decided and not built yet: History as one table and Trends merged into Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)), in [#329](https://github.com/antonbsa/weekilo/issues/329) and [#330](https://github.com/antonbsa/weekilo/issues/330). Ideas under consideration:
+Current scope is what this page describes. Decided and not built yet: Trends merged into Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)), in [#330](https://github.com/antonbsa/weekilo/issues/330). Ideas under consideration:
 
 - [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.
