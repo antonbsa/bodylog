@@ -7,6 +7,7 @@ import { RouterProvider } from "react-router/dom"
 
 import { AuthGate } from "@/components/shell/auth-gate"
 import { TabLayout } from "@/components/shell/tab-layout"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { GoalScreen } from "@/routes/goal"
 import { HistoryScreen } from "@/routes/history"
 import { HomeScreen } from "@/routes/home"
@@ -24,6 +25,15 @@ import { RegistrationScreen } from "@/routes/registration"
 import { SettingsScreen } from "@/routes/settings"
 import { TrendsScreen } from "@/routes/trends"
 
+/** Wide screens read trends in Home, so the address opens it with weight expanded (ADR 0074). */
+function TrendsRoute() {
+  return useIsWideScreen() ? (
+    <HomeScreen initialMetric="weightKg" />
+  ) : (
+    <TrendsScreen />
+  )
+}
+
 // A data router, because `BrowserRouter` can't block a navigation.
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -32,7 +42,7 @@ const router = createBrowserRouter(
         <Route element={<TabLayout />}>
           <Route index element={<HomeScreen />} />
           <Route path="history" element={<HistoryScreen />} />
-          <Route path="trends" element={<TrendsScreen />} />
+          <Route path="trends" element={<TrendsRoute />} />
           <Route path="settings" element={<SettingsScreen />} />
           <Route path="settings/water" element={<WaterSettingsScreen />} />
           <Route path="settings/reminders" element={<RemindersScreen />} />

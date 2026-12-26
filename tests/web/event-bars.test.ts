@@ -4,6 +4,7 @@ import type { MarkedTrendPoint } from "../../apps/web/src/lib/outbox-overlay"
 import {
   getDaysAxis,
   getEventBars,
+  getEventBarsFrom,
   getEventMetric,
   getEventSeriesKey,
   getLastOccurrence,
@@ -296,5 +297,28 @@ describe("Home's weekly card", () => {
       offProtocol: 1,
       sick: 1,
     })
+  })
+})
+
+describe("getEventBarsFrom", () => {
+  it("starts where it is told, so series share an axis, with the same bars as the period alone", () => {
+    const points = [
+      point("2026-10-01"),
+      point("2026-11-03", { sick: true }),
+      point("2026-11-10", { sick: true }),
+    ]
+    const own = barsOf(points, "all")
+    const shared = getEventBarsFrom(
+      points,
+      getEventMetric("sick"),
+      "sick",
+      "2026-10-01",
+      TODAY,
+    )
+
+    expect(own.bars[0].start).toBe("2026-11-02")
+    expect(shared.bars[0].start).toBe("2026-09-28")
+    expect(shared.bars.slice(-own.bars.length)).toEqual(own.bars)
+    expect(shared.days).toBe(own.days)
   })
 })

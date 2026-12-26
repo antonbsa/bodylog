@@ -256,6 +256,11 @@
   --spacing-history-list-detailed: 322px;
   /* The wide table without its header: a week's 44px averages and seven days of 45px. */
   --spacing-history-table: 359px;
+  /* The wide weekly card: the column of names and averages, the period choice, a row, and the expanded one. While one is expanded the others are as tall as a control. */
+  --container-track-label: 256px;
+  --container-periods: 300px;
+  --spacing-track: 72px;
+  --spacing-track-open: 264px;
   --spacing-trend: 424px;
   --spacing-chart: 240px;
 

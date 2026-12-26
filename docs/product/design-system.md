@@ -7,7 +7,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 - **Stack.** Tailwind CSS 4 and shadcn/ui on Radix primitives, `vega` style, `neutral` base color, Phosphor icons. Colors and themes are in [UI direction](ui-direction.md#themes-and-tokens).
 - **Components.** Each control is built once from shadcn's components, which follow shadcn's look and are overridden only where a mobile touch UI requires it. The component holds its own spacing, so a screen doesn't repeat it.
 - **Spacing.** 4, 8, 12, 16, 24, 32.
-- **Text.** `xs` 12 (notes and helper text, metadata, chart axes), `sm` 14 (secondary values, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title).
+- **Text.** `xs` 12 (notes and helper text, metadata, chart axes), `sm` 14 (secondary values, section titles), `base` 16 (row labels, values, inputs, buttons), `xl` 20 (dialog and sheet titles), `3xl` 30 (page title, and the week's number of an expanded metric on wide Home).
 - **Numeric display exceptions.** The only text sizes outside the subset: the Home hero (today's weight) `5xl` 48px, the Trends stats `2xl` 24px and the calendar day cells `lg` 18px.
 - **Radii.** From the `vega` style.
 - **Touch.** One button size, 48px tall with 16px text. Any tap target is at least 44px and body text is 16px.
@@ -62,7 +62,7 @@ Motion confirms a tap or shows where something came from; it never makes the use
 - **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.
 - **Loaded content.** `useLoadedFade` fades a card in when it replaces its skeleton. Data that was already there shows at once.
 - **Screens.** On a touch screen, `screenEnterClass` fades a screen in for 150ms while the tab bar, the header and the footer stay put. There is no slide: tabs have no order to swipe through.
-- **Values.** When the metric, unit or period changes, the marks of the Trends chart move to their new places in 400ms (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades; the event bars, and a switch between them and a line, only fade in. The Home goal bar and the water glass glide to a new value. Numbers never count up.
+- **Values.** When the metric, unit or period changes, the marks of the Trends chart move to their new places in 400ms (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades; the event bars, and a switch between them and a line, only fade in. On wide Home, an expanding row grows for 200ms and its chart changes at once. The Home goal bar and the water glass glide to a new value. Numbers never count up.
 - **Sheets.** The overlay darkens in the 200ms the sheet takes to slide; a dialog and its overlay take 100ms.
 - **Toasts.** They slide in and fade out; one that is leaving can't be tapped.
 - **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`, and JavaScript motion checks the preference itself.

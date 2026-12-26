@@ -171,7 +171,7 @@ test("the sidebar replaces the tab bar from 1024px", async ({ page }) => {
       page
         .getByRole("navigation", { name: "Main navigation" })
         .getByRole("link"),
-    ).toHaveText(["Home", "History", "Trends", "Settings"])
+    ).toHaveText(["Home", "History", "Settings"])
   }
 })
 

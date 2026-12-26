@@ -12,6 +12,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 ### Changed
 
 - On a computer or a tablet in landscape, a sidebar replaces the bottom tab bar, the browser's Back button returns to the previous screen, and saving a day opened from History brings you back to the same place in the list. Calendars and lists of options open next to their button.
+- On a computer or a tablet in landscape, Home shows every metric's week next to its chart, 90 days by default, so Trends is no longer a separate screen there. Point at a day to read it in all the charts at once, or open a metric for a larger chart, its change over the period and its weekly averages.
 - On a computer or a tablet in landscape, History is one table with weight, body fat, muscle, waist, metabolism, sleep and mood side by side, each week's averages and the text of your notes, without switching between Simple and Detailed.
 - The water reminder is easier to act on: it rounds how far behind you are and counts it in your own container, such as "about 1,650 ml behind on water (≈ 1½ × Bottle)".
 - Trends shows joint pain and alcohol as bars of how many days they happened in each week or month, instead of an average, and now also shows off-protocol weigh-ins and days you were sick. Joint pain opens on all joints together, and a single record is enough to see the chart.

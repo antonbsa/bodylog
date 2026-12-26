@@ -3,19 +3,14 @@ import { VariationBadge } from "@/components/variation-badge"
 import { useLanguage } from "@/hooks/use-language"
 import { useUnits } from "@/hooks/use-units"
 import { formatDayMonth, getTodayIsoDate } from "@/lib/date-format"
+import { getMetricTrend } from "@/lib/metric-trend"
 import { formatFixed } from "@/lib/number-format"
 import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
 import { cn } from "@/lib/utils"
 import { TrendChart } from "@/routes/trends/components/trend-chart"
 import { WeeklyAveragesTable } from "@/routes/trends/components/weekly-averages-table"
-import { getGoalLine } from "@/lib/goal-line"
 import {
-  MIN_TREND_POINTS,
-  getMetricPoints,
   getPeriodAverage,
-  getTrendMetric,
-  getTrendWindow,
-  getWeeklyAverages,
   getWindowChip,
   type TrendMetricKey,
   type TrendPeriod,
@@ -41,14 +36,17 @@ export function LineTrend({
 }) {
   const { language, t } = useLanguage()
   const units = useUnits()
-  const metric = getTrendMetric(metricKey, unit, units)
-  const window = getTrendWindow(
-    getMetricPoints(points, metricKey, unit, units),
+  const { goalLine, hasEnough, metric, weeks, window } = getMetricTrend({
+    goals,
+    metricKey,
     period,
-    getTodayIsoDate(),
-  )
+    points,
+    today: getTodayIsoDate(),
+    unit,
+    units,
+  })
 
-  if (window.points.length < MIN_TREND_POINTS) {
+  if (!hasEnough) {
     return (
       <Card aria-label={t("trends.card.notEnough")} asChild className="py-4">
         <section>
@@ -73,16 +71,7 @@ export function LineTrend({
     )
   }
 
-  const weeks = getWeeklyAverages(window.points, window.start)
   const chip = getWindowChip(language, weeks, metric)
-  const goalLine = getGoalLine(
-    goals,
-    metricKey,
-    unit,
-    window.start,
-    window.end,
-    units,
-  )
 
   return (
     <>
