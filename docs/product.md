@@ -8,7 +8,7 @@ Daily bioimpedance readings were kept in a Google Sheets spreadsheet. A spreadsh
 
 ## Who It's For
 
-People who weigh themselves on a bioimpedance scale most days and want a private history of those readings on their phone. The app was built for its owner, and anyone can sign in with a GitHub or Google account and keep a history of their own. The phone, installed as an app, is the primary platform and the one the design serves; desktop only has to stay consistent with it.
+People who weigh themselves on a bioimpedance scale most days and want a private history of those readings on their phone. The app was built for its owner, and anyone can sign in with a GitHub or Google account and keep a history of their own. The phone, installed as an app, is the primary platform and the one the design serves first; a computer is where they read, with a layout of its own from 1024px of width ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 
 ## Alternatives
 
@@ -22,7 +22,7 @@ Logging a day takes one screen and one required value, and Home shows this week'
 
 ## Core Flows
 
-The signed-in app has four screens behind a bottom tab bar (Home, History, Trends, Settings) and a full-screen Entry route ([ADR 0033](decisions/0033-use-bottom-navigation.md)).
+The signed-in app has four screens (Home, History, Trends, Settings) behind a bottom tab bar, or a sidebar on wide screens, and a full-screen Entry route ([ADR 0033](decisions/0033-use-bottom-navigation.md), [ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
 
 ### Sign In
 
@@ -41,12 +41,12 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 
 - The user taps the central add button, and Entry opens on today.
 - The user enters at least the weight, and any of the optional fields the account shows.
-- On saving, the app returns to Home and confirms with a toast; Home and History reflect the record.
+- On saving, the app returns to Home (on wide screens, to the screen Entry was opened from) and confirms with a toast; Home and History reflect the record.
 
 ### Edit or Delete a Measurement
 
 - The user opens Entry from a History row, from "Edit" on Home, or by changing the date on Entry. A date with a record loads its values.
-- Saving updates that day's record. "Delete measurement" asks for confirmation, then deletes the record and returns to Home.
+- Saving updates that day's record. "Delete measurement" asks for confirmation, then deletes the record and returns as saving does.
 
 ### Browse the History
 
@@ -214,7 +214,7 @@ If the app is shut down, each user can export every record as CSV from Settings 
 
 ### Scope And Roadmap
 
-Current scope is what this page describes. Decided and not built yet: a layout for wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)), in [#327](https://github.com/antonbsa/weekilo/issues/327), [#328](https://github.com/antonbsa/weekilo/issues/328), [#329](https://github.com/antonbsa/weekilo/issues/329) and [#330](https://github.com/antonbsa/weekilo/issues/330). Ideas under consideration:
+Current scope is what this page describes. Decided and not built yet: History as one table and Trends merged into Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)), in [#329](https://github.com/antonbsa/weekilo/issues/329) and [#330](https://github.com/antonbsa/weekilo/issues/330). Ideas under consideration:
 
 - [#226](https://github.com/antonbsa/weekilo/issues/226): sign in with an email link or one-time code.
 - [#227](https://github.com/antonbsa/weekilo/issues/227): 7-, 14- and 30-day moving averages.

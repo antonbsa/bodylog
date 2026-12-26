@@ -15,28 +15,29 @@ Which component to use for each case and which gap goes between which blocks. Re
 
 ## Which component
 
-| Case                                      | Component                                                     |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| A short form                              | `FormSheet`: a sheet on a touch screen, a dialog with a mouse |
-| A long form                               | A page, as Entry and Goal                                     |
-| A header with Cancel                      | `ScreenHeader`                                                |
-| The submit button of a full-screen page   | `ScreenFooter`                                                |
-| The way back from a Settings subscreen    | `BackLink`                                                    |
-| Confirming an action                      | `ConfirmationDialog`                                          |
-| Reading something, such as instructions   | `Dialog`                                                      |
-| Picking from a list                       | `Sheet`, as `ChoiceRow` and the calendar                      |
-| A row of a list in a sheet                | `OptionRow`                                                   |
-| The icon of a metric                      | `MetricIcon`                                                  |
-| The title of a group or of a Home card    | `SectionTitle`                                                |
-| A button holding only an icon             | `IconButton`                                                  |
-| A failed load that can be retried         | `LoadError`                                                   |
-| Choosing among a few exclusive options    | `SegmentedControl`                                            |
-| Turning something on or off               | A row with a `Switch`                                         |
-| A group of settings                       | `SettingsSection` with rows                                   |
-| A settings row that acts or opens         | `SettingsRow`                                                 |
-| A field in a card row (Entry, Goal)       | `FieldRow`, as `NumberField` and `ScaleField`                 |
-| A label with helper text beside a control | `FieldHeading`, or `SettingsRowText` in a settings row        |
-| A millilitre or time value in a form      | `MlField` or `TimePicker`                                     |
+| Case                                      | Component                                                       |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| A short form                              | `FormSheet`: a sheet on a touch screen, a dialog with a mouse   |
+| A long form                               | A page, as Entry and Goal                                       |
+| A header with Cancel                      | `ScreenHeader`                                                  |
+| The submit button of a full-screen page   | `ScreenFooter`                                                  |
+| The way back from a Settings subscreen    | `BackLink`                                                      |
+| Confirming an action                      | `ConfirmationDialog`                                            |
+| Reading something, such as instructions   | `Dialog`                                                        |
+| Picking from a list                       | `Sheet`, as `ChoiceRow` and the calendar, with `wide="popover"` |
+| Picking several, or reading a long list   | `Sheet` with `wide="dialog"`, as the joint picker               |
+| A row of a list in a sheet                | `OptionRow`                                                     |
+| The icon of a metric                      | `MetricIcon`                                                    |
+| The title of a group or of a Home card    | `SectionTitle`                                                  |
+| A button holding only an icon             | `IconButton`                                                    |
+| A failed load that can be retried         | `LoadError`                                                     |
+| Choosing among a few exclusive options    | `SegmentedControl`                                              |
+| Turning something on or off               | A row with a `Switch`                                           |
+| A group of settings                       | `SettingsSection` with rows                                     |
+| A settings row that acts or opens         | `SettingsRow`                                                   |
+| A field in a card row (Entry, Goal)       | `FieldRow`, as `NumberField` and `ScaleField`                   |
+| A label with helper text beside a control | `FieldHeading`, or `SettingsRowText` in a settings row          |
+| A millilitre or time value in a form      | `MlField` or `TimePicker`                                       |
 
 **Buttons.** `primary`, `secondary` and `danger`, plus the text-only `plain` (a header dismiss such as Entry's "Cancel", or a header's action) and `plain-danger` (a destructive text action such as "Delete record"), with no larger page-level size.
 
@@ -98,6 +99,7 @@ A form sheet's title shows once: when the form has one field and the title alrea
 ## Dialogs and sheets
 
 - **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs. Dialogs are 340px wide at most; the "How to connect" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`), as is the Home card's "How to read the card". A dialog is at most 5/6 of the screen tall, like the bottom sheet, so the page behind always shows; past that a long-read dialog scrolls its body while the title and actions stay in place. The scrolling body clips anything drawn past its edges, so marks centred on a bar's ends sit inside an inset of half their width.
+- **Sheets on wide screens.** From 1024px of width a `Sheet` becomes what its `wide` prop says: a `popover` on its trigger, 340px wide with a 12px inset and no overlay, for a pick that closes it, or a centered `dialog`, for content that stays open until it is dismissed. A popover needs a `SheetTrigger`, which it is placed on and returns focus to. The width decides this, while a form sheet follows the pointer.
 - **Form sheets.** On a touch screen a form is a sheet that slides up to 12px below the safe area, at most the sheet width, with the [shared header](#headers), whose action is the submit (a semibold `plain` button, whose label a spinner replaces while busy), and the fields below from the top; an extra action such as Delete comes last, below the fields. Nothing in it follows the keyboard; it opens with its first text field focused (a time or date field, which brings up a picker instead, isn't), focused while briefly moved above the screen since iOS ignores `preventScroll` inside the sliding sheet, and with the caret hidden until the slide ends. With a mouse (a fine pointer) the same form is a regular dialog: title on top, then the fields, then Cancel, the submit action and the extra action stacked.
 
 ## Exceptions
