@@ -38,6 +38,7 @@ import {
   useGoalAtStart,
   useSaveGoal,
 } from "@/hooks/use-goal"
+import { useDiscardGuard } from "@/hooks/use-discard-guard"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
@@ -178,7 +179,6 @@ function GoalEditor({
       todayReference,
     })
   const [showErrors, setShowErrors] = useState(false)
-  const [isDiscardOpen, setIsDiscardOpen] = useState(false)
   const [isEndOpen, setIsEndOpen] = useState(false)
   const currentWeightKg = startReference?.weightKg ?? null
   const result = validateGoalForm(
@@ -199,6 +199,7 @@ function GoalEditor({
   const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
 
+  const discardGuard = useDiscardGuard(isDirty && !isSaving && !isEnding)
   useUnsavedEditsFlag(isDirty)
 
   function leave() {
@@ -227,6 +228,7 @@ function GoalEditor({
         toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
         toast.showSuccess(t("goal.saved"))
+        discardGuard.release()
         leave()
       },
     })
@@ -240,6 +242,7 @@ function GoalEditor({
       },
       onSuccess: () => {
         toast.showSuccess(t("settings.goal.ended"))
+        discardGuard.release()
         leave()
       },
     })
@@ -267,7 +270,7 @@ function GoalEditor({
           </Button>
         </ScreenFooter>
       }
-      onCancel={() => (isDirty ? setIsDiscardOpen(true) : leave())}
+      onCancel={leave}
       title={goal ? t("goal.title.edit") : t("settings.goal.set")}
     >
       <form id="goal-form" noValidate onSubmit={handleSubmit}>
@@ -483,13 +486,8 @@ function GoalEditor({
         cancelLabel={t("common.keepEditing")}
         confirmLabel={t("common.discard")}
         description={t("goal.discard.description")}
-        onConfirm={() => {
-          setIsDiscardOpen(false)
-          leave()
-        }}
-        onOpenChange={setIsDiscardOpen}
-        open={isDiscardOpen}
         title={t("common.discardTitle")}
+        {...discardGuard.dialogProps}
       />
       <ConfirmationDialog
         cancelLabel={t("common.cancel")}

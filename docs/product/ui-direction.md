@@ -113,7 +113,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 
 #### Discard, date navigation and delete
 
-- Changing the date (arrows or date picker) or tapping "Cancelar" with unsaved changes opens a dialog: "Descartar alterações?" / "Os valores digitados nesta medida serão perdidos.", with "Continuar editando" (initial focus, also what Escape does) and a danger "Descartar". Without changes the date loads or the screen closes immediately. Cancel returns to the tab the user came from.
+- Changing the date (arrows or date picker), tapping "Cancelar" or going back or forward to another screen of the app with unsaved changes opens a dialog: "Descartar alterações?" / "Os valores digitados nesta medida serão perdidos.", with "Continuar editando" (initial focus, also what Escape does) and a danger "Descartar". Without changes the date loads or the screen closes immediately. Cancel returns to the tab the user came from.
 - "Excluir medida" opens "Excluir medida de DD/MM?" / "Esta medida será removida do histórico.", with "Cancelar" (initial focus, also Escape) and a danger "Excluir". Confirming deletes, returns to Home and shows the toast "Medida de DD/MM excluída".
 - Dialogs are `alertdialog` with a scrim, trapped focus, the page behind marked inert, and focus returned to the opener.
 - Saving returns to Home and shows the toast "Medida de DD/MM salva"; the "Last 7 days" average reflects the new values.
@@ -129,7 +129,7 @@ Full-screen route `/meta`, outside the tab layout, opened by the "Meta" row in S
 - Outros alvos ("Opcionais, com o mesmo prazo do peso."): Gordura corporal, Músculo and Cintura as Entry number rows with the current value as the hint ("atual: 22,0"); an empty field is no target.
 - Errors follow Entry: once Salvar is tapped, the error takes the hint's place and focus moves to the field. A Manter band that leaves out the current weight replaces the target's hint with a suggestion to use Perder or Ganhar. A save failure from the API is a toast and keeps the page.
 - Editing an existing goal ends with a text "Encerrar meta" in danger below the cards, disabled offline, which asks for confirmation, ends the goal and returns to Settings.
-- "Cancelar" with unsaved changes asks "Descartar alterações?" like Entry, and both Cancelar and a successful save return to Settings.
+- "Cancelar", or going back or forward, with unsaved changes asks "Descartar alterações?" like Entry, and both Cancelar and a successful save return to Settings.
 
 ### Trends
 

@@ -15,6 +15,7 @@ import {
   useSaveMeasurement,
   type RegistrationData,
 } from "@/hooks/use-measurements"
+import { useDiscardGuard } from "@/hooks/use-discard-guard"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
@@ -77,8 +78,6 @@ function badgeClass(neutral: boolean) {
   )
 }
 
-type Dialog = { kind: "delete" } | { kind: "discard"; proceed: () => void }
-
 const numberOptions = (values: number[]): ScaleOption[] =>
   values.map((value) => ({ label: String(value), value }))
 
@@ -135,7 +134,7 @@ export function RegistrationScreen() {
   const deleteMutation = useDeleteMeasurement()
   const isSubmitting = saveMutation.isPending
   const isDeleting = deleteMutation.isPending
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const inputRefs = useRef<
     Partial<Record<NumericFieldKey, HTMLInputElement | null>>
   >({})
@@ -150,7 +149,9 @@ export function RegistrationScreen() {
   const isDirty = data !== null && isDraftDirty(draft, units)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
-  useUnsavedEditsFlag(isDirty && !isSubmitting && !isDeleting)
+  const hasUnsavedEdits = isDirty && !isSubmitting && !isDeleting
+  const discardGuard = useDiscardGuard(hasUnsavedEdits)
+  useUnsavedEditsFlag(hasUnsavedEdits)
   const isUnchangedEdit = isEditing && !isDirty
   const isBusy = isLoading || isSubmitting || isDeleting
   const errors = visibleErrors(draft, units)
@@ -195,25 +196,13 @@ export function RegistrationScreen() {
     navigate(readOrigin(location.state))
   }
 
-  /** Runs `action` now, or after the user confirms discarding unsaved changes. */
-  function afterDiscardCheck(action: () => void) {
-    if (isDirty) {
-      setDialog({ kind: "discard", proceed: action })
-      return
-    }
-
-    action()
-  }
-
   function changeDate(next: string) {
     if (next === date || !isPastOrTodayIsoDate(next)) {
       return
     }
 
     // Keeps the origin state, which setSearchParams would otherwise drop, so Cancel still finds the tab.
-    afterDiscardCheck(() =>
-      setSearchParams({ date: next }, { replace, state: location.state }),
-    )
+    setSearchParams({ date: next }, { replace, state: location.state })
   }
 
   function fieldProps(key: NumericFieldKey) {
@@ -288,6 +277,7 @@ export function RegistrationScreen() {
               date: formatDayMonth(language, date),
             }),
           )
+          discardGuard.release()
           navigate("/")
         },
       },
@@ -306,7 +296,7 @@ export function RegistrationScreen() {
         onError: (error) => {
           toast.showError(formatApiErrorMessage(language, error))
           setWriteSnapshot(null)
-          setDialog(null)
+          setIsDeleteOpen(false)
         },
         onSuccess: (result) => {
           toast.showSuccess(
@@ -314,6 +304,7 @@ export function RegistrationScreen() {
               date: formatDayMonth(language, date),
             }),
           )
+          discardGuard.release()
           navigate("/")
         },
       },
@@ -354,7 +345,7 @@ export function RegistrationScreen() {
         cancel={
           <Button
             disabled={isSubmitting || isDeleting}
-            onClick={() => afterDiscardCheck(leave)}
+            onClick={leave}
             type="button"
             variant="plain"
           >
@@ -632,7 +623,7 @@ export function RegistrationScreen() {
             {isEditing ? (
               <div className="mt-4 flex justify-center">
                 <Button
-                  onClick={() => setDialog({ kind: "delete" })}
+                  onClick={() => setIsDeleteOpen(true)}
                   type="button"
                   variant="plain-danger"
                 >
@@ -662,20 +653,8 @@ export function RegistrationScreen() {
         cancelLabel={t("common.keepEditing")}
         confirmLabel={t("common.discard")}
         description={t("entry.discard.description")}
-        onConfirm={() => {
-          if (dialog?.kind === "discard") {
-            dialog.proceed()
-          }
-
-          setDialog(null)
-        }}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDialog(null)
-          }
-        }}
-        open={dialog?.kind === "discard"}
         title={t("common.discardTitle")}
+        {...discardGuard.dialogProps}
       />
       <ConfirmationDialog
         confirmLabel={t("common.delete")}
@@ -685,10 +664,10 @@ export function RegistrationScreen() {
         onConfirm={handleDelete}
         onOpenChange={(open) => {
           if (!open && !isDeleting) {
-            setDialog(null)
+            setIsDeleteOpen(false)
           }
         }}
-        open={dialog?.kind === "delete"}
+        open={isDeleteOpen}
         title={t("entry.delete.title", {
           date: formatDayMonth(language, date),
         })}
