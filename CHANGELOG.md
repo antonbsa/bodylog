@@ -13,6 +13,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 - The water reminder is easier to act on: it rounds how far behind you are and counts it in your own container, such as "about 1,650 ml behind on water (≈ 1½ × Bottle)".
 - Trends shows joint pain and alcohol as bars of how many days they happened in each week or month, instead of an average, and now also shows off-protocol weigh-ins and days you were sick. Joint pain opens on all joints together, and a single record is enough to see the chart.
+- Home's "This week" card counts the days you had alcohol or pain in each joint, with the joint's highest level, instead of averaging them, and shows last week's count beside them. It also shows off-protocol weigh-ins and days you were sick when there was one in either week.
 - The waist field stands out when a week has passed since your last waist measurement, and goes back to normal after two weeks or once you fill it in.
 - The waist field shows your last waist measurement and how many days ago you took it, even when the previous day has none.
 

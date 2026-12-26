@@ -5,11 +5,11 @@ import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { filterShownMetrics } from "../../apps/web/src/lib/measurement-fields"
 import {
   WEEKLY_METRICS,
-  getJointWeeklyMetrics,
   getVariationChip,
   getWeekDays,
+  getWeeklyEventRows,
 } from "../../apps/web/src/lib/dashboard-summary"
-import type { WeekSummary, WeeklyAverages } from "../../contracts/dashboard"
+import type { WeekEventDays, WeekSummary } from "../../contracts/dashboard"
 
 describe("getVariationChip", () => {
   it("shows the direction word and the magnitude with the unit", () => {
@@ -29,7 +29,6 @@ describe("getVariationChip", () => {
     )
 
     expect(units).toEqual({
-      alcohol: "pts",
       bodyFatPercentage: "p.p.",
       disposition: "pts",
       energy: "pts",
@@ -76,41 +75,27 @@ describe("getVariationChip", () => {
 })
 
 describe("weekly metrics for the body-state fields", () => {
-  it("lists energy and alcohol after disposition, with no flag", () => {
+  it("lists energy after disposition, with no event metric", () => {
     const keys = WEEKLY_METRICS.map((metric) => metric.key)
 
     expect(keys.slice(keys.indexOf("disposition"))).toEqual([
       "disposition",
       "energy",
-      "alcohol",
     ])
+    expect(keys).not.toContain("alcohol")
     expect(keys).not.toContain("offProtocol")
     expect(keys).not.toContain("sick")
-    expect(
-      WEEKLY_METRICS.filter((metric) =>
-        ["energy", "alcohol"].includes(metric.key),
-      ).map((metric) => [metric.label(translatorFor("pt-BR")), metric.unit]),
-    ).toEqual([
-      ["Energia", "/5"],
-      ["Álcool", "/3"],
-    ])
   })
 
-  it("hides them for the default fields and shows them once enabled", () => {
+  it("hides it for the default fields and shows it once enabled", () => {
     const shown = (enabled: readonly string[]) =>
       filterShownMetrics(WEEKLY_METRICS, enabled as never).map(
         (metric) => metric.key,
       )
 
     expect(shown(DEFAULT_MEASUREMENT_FIELDS)).not.toContain("energy")
-    expect(shown([...DEFAULT_MEASUREMENT_FIELDS, "alcohol"])).toContain(
-      "alcohol",
-    )
-    expect(shown(["energy", "alcohol"])).toEqual([
-      "weightKg",
-      "energy",
-      "alcohol",
-    ])
+    expect(shown([...DEFAULT_MEASUREMENT_FIELDS, "energy"])).toContain("energy")
+    expect(shown(["energy"])).toEqual(["weightKg", "energy"])
   })
 })
 
@@ -150,30 +135,84 @@ describe("getWeekDays", () => {
   })
 })
 
-describe("getJointWeeklyMetrics", () => {
-  const week = (jointPain: WeeklyAverages["jointPain"]) =>
-    ({ averages: { jointPain } }) as WeekSummary
+describe("getWeeklyEventRows", () => {
+  const week = (eventDays: Partial<WeekEventDays> = {}) =>
+    ({
+      eventDays: {
+        alcohol: 0,
+        jointPain: {},
+        offProtocol: 0,
+        sick: 0,
+        ...eventDays,
+      },
+    }) as WeekSummary
+  const rowsOf = (current: WeekSummary, previous: WeekSummary) =>
+    getWeeklyEventRows({ current, previous }).map(
+      ({ days, highestLevel, label, previousDays }) => [
+        label(translatorFor("en")),
+        days,
+        highestLevel,
+        previousDays,
+      ],
+    )
 
-  it("lists a row for each joint with a level in either week, in catalog order", () => {
-    const rows = getJointWeeklyMetrics({
-      current: week({ kneeRight: 2, neck: 3 }),
-      previous: week({ kneeRight: 1, shoulderLeft: 4 }),
-    })
-
+  it("lists alcohol, then joints in catalog order, then the flags", () => {
     expect(
-      rows.map((row) => [row.key, row.label(translatorFor("pt-BR")), row.unit]),
+      rowsOf(
+        week({
+          alcohol: 2,
+          jointPain: {
+            kneeRight: { days: 3, highestLevel: 4 },
+            neck: { days: 1, highestLevel: 2 },
+          },
+          offProtocol: 1,
+          sick: 2,
+        }),
+        week({
+          alcohol: 4,
+          jointPain: { kneeRight: { days: 1, highestLevel: 5 } },
+        }),
+      ),
     ).toEqual([
-      ["jointPain:neck", "Dor · Pescoço", "/5"],
-      ["jointPain:shoulderLeft", "Dor · Ombro esquerdo", "/5"],
-      ["jointPain:kneeRight", "Dor · Joelho direito", "/5"],
+      ["Alcohol", 2, null, 4],
+      ["Pain · Neck", 1, 2, 0],
+      ["Pain · Right knee", 3, 4, 1],
+      ["Off-protocol weigh-in", 1, null, 0],
+      ["Sick / with symptoms", 2, null, 0],
     ])
-    expect(rows.every((row) => row.changeUnit === "pts")).toBe(true)
   })
 
-  it("lists nothing when no joint has a level, or while loading", () => {
+  it("keeps a joint or a flag that occurred only in the previous week, at 0 days and without a level", () => {
     expect(
-      getJointWeeklyMetrics({ current: week({}), previous: week({}) }),
-    ).toEqual([])
-    expect(getJointWeeklyMetrics(null)).toEqual([])
+      rowsOf(
+        week(),
+        week({ jointPain: { neck: { days: 2, highestLevel: 3 } }, sick: 1 }),
+      ),
+    ).toEqual([
+      ["Alcohol", 0, null, 0],
+      ["Pain · Neck", 0, null, 2],
+      ["Sick / with symptoms", 0, null, 1],
+    ])
+  })
+
+  it("lists only alcohol without any occurrence, or while loading", () => {
+    expect(rowsOf(week(), week())).toEqual([["Alcohol", 0, null, 0]])
+    expect(getWeeklyEventRows(null).map((row) => row.key)).toEqual(["alcohol"])
+  })
+
+  it("leaves out the rows of hidden fields", () => {
+    const rows = getWeeklyEventRows({
+      current: week({
+        jointPain: { neck: { days: 1, highestLevel: 1 } },
+        offProtocol: 1,
+        sick: 1,
+      }),
+      previous: week(),
+    })
+    const shown = (enabled: readonly string[]) =>
+      filterShownMetrics(rows, enabled as never).map((row) => row.key)
+
+    expect(shown([])).toEqual([])
+    expect(shown(["jointPain", "sick"])).toEqual(["jointPain:neck", "sick"])
   })
 })

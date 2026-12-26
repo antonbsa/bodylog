@@ -29,6 +29,60 @@ describe("WeekSummary", () => {
     expect(summary.averages.jointPain).toEqual({ kneeRight: 2.5, neck: 4 })
   })
 
+  it("counts the days of each event metric in the week, with each joint's highest level", () => {
+    const summary = WeekSummary.forRange(
+      [
+        measurement({ date: "2026-06-07", weightKg: 70, alcohol: 3 }),
+        measurement({
+          date: "2026-06-08",
+          weightKg: 70,
+          alcohol: 2,
+          jointPain: { kneeRight: 2, neck: 4 },
+          sick: true,
+        }),
+        measurement({
+          date: "2026-06-09",
+          weightKg: 70,
+          alcohol: 0,
+          jointPain: { kneeRight: 3 },
+          offProtocol: true,
+          sick: true,
+        }),
+        measurement({ date: "2026-06-10", weightKg: 70, alcohol: 1 }),
+      ],
+      getWeekRange("2026-06-10"),
+      { currentDate: "2026-06-10", heightCm: HEIGHT_CM, isCurrentWeek: true },
+    )
+
+    expect(summary.eventDays).toEqual({
+      alcohol: 2,
+      jointPain: {
+        kneeRight: { days: 2, highestLevel: 3 },
+        neck: { days: 1, highestLevel: 4 },
+      },
+      offProtocol: 1,
+      sick: 2,
+    })
+  })
+
+  it('counts 0 alcohol days when every day says "none"', () => {
+    const summary = WeekSummary.forRange(
+      [
+        measurement({ date: "2026-06-08", weightKg: 70, alcohol: 0 }),
+        measurement({ date: "2026-06-09", weightKg: 70, alcohol: 0 }),
+      ],
+      getWeekRange("2026-06-10"),
+      { currentDate: "2026-06-10", heightCm: HEIGHT_CM, isCurrentWeek: true },
+    )
+
+    expect(summary.eventDays).toEqual({
+      alcohol: 0,
+      jointPain: {},
+      offProtocol: 0,
+      sick: 0,
+    })
+  })
+
   it("has no joint averages when no day holds joint pain", () => {
     const summary = WeekSummary.forRange(
       [measurement({ date: "2026-06-08", weightKg: 70 })],

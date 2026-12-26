@@ -10,6 +10,7 @@ import {
   type Route,
   signedInSession,
   test,
+  noEventDays,
 } from "./fixtures"
 import { expectEntryLoaded, openEntry } from "./open-entry"
 
@@ -133,6 +134,7 @@ async function mockApi(
         jointPain: {},
         weightKg: null,
       },
+      eventDays: noEventDays,
       isCurrentWeek: true,
       isPartialWeek: true,
       measurementCount: 0,

@@ -6,6 +6,7 @@ import {
   signedInEnglishSession,
   signedInSession,
   test,
+  noEventDays,
 } from "./fixtures"
 import type { Language } from "../../contracts/auth"
 
@@ -36,6 +37,7 @@ async function mockApi(page: Page, session = signedInEnglishSession) {
   await page.route("**/api/dashboard/weekly", (route) => {
     const week = {
       averages: { jointPain: {} },
+      eventDays: noEventDays,
       isCurrentWeek: true,
       isPartialWeek: true,
       measurementCount: 0,

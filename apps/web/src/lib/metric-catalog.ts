@@ -1,4 +1,3 @@
-import type { JointKey } from "@contracts/measurements"
 import { DISPLAYED_DECIMALS } from "@domain/week-comparison"
 import type { MessageKey, Translate } from "@domain/messages"
 import { unitOfMetric, type Units } from "@/lib/units"
@@ -42,12 +41,11 @@ const SPECS = {
     unit: "/5",
   },
   energy: { changeUnit: "pts", labelKey: "metric.energy", unit: "/5" },
-  alcohol: { changeUnit: "pts", labelKey: "metric.alcohol", unit: "/3" },
 } satisfies Record<string, CatalogSpec>
 
 export type CatalogMetricKey = keyof typeof SPECS
 
-/** Label, units and displayed precision of every metric the screens show. */
+/** Label, units and displayed precision of every metric the screens show as a value; event metrics are counted in days instead (ADR 0073). */
 export const METRIC_CATALOG = Object.fromEntries(
   Object.entries(SPECS).map(([key, { labelKey, ...spec }]) => [
     key,
@@ -58,17 +56,6 @@ export const METRIC_CATALOG = Object.fromEntries(
     },
   ]),
 ) as Record<CatalogMetricKey, CatalogEntry>
-
-/** The catalog entry of a joint's pain level. */
-export function jointCatalogEntry(joint: JointKey): CatalogEntry {
-  return {
-    changeUnit: "pts",
-    decimals: 1,
-    label: (t) =>
-      t("metric.jointPainOf", { joint: t(`joint.${joint}` as const) }),
-    unit: "/5",
-  }
-}
 
 /** The entry with the units of the account for a weight or a length metric; any other entry is returned as it is. */
 export function withAccountUnits<T extends { unit: string }>(

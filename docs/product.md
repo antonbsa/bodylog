@@ -34,7 +34,7 @@ The signed-in app has four screens behind a bottom tab bar (Home, History, Trend
 ### Read the Week on Home
 
 - The "Last 7 days" card shows the 7-day weight average. With an active goal it adds the remaining distance (with the days left to the deadline), the status and a progress track from the start to the target with today's pace window, secondary targets as tiles with a pace gauge, and an info button that explains the card with the user's own numbers, including each targeted metric's accepted variation; without a goal it offers "Set goal", and an account with no record offers "Log today".
-- The "This week" block shows the current week's averages and how they moved against the previous full week.
+- The "This week" block shows the current week's averages and how they moved against the previous full week. Alcohol, joint pain and the off-protocol and sick flags show how many days they happened instead, with the previous week's count beside them ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
 - Its header shows the recorded days as day dots, the count against the weekly target and the count of the comparison week.
 
 ### Log a Daily Measurement
@@ -112,7 +112,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - The current week is compared while it is still partial against the previous full week, and the interface marks it as partial. A metric is stable when its change rounds to zero at the displayed precision ([ADR 0039](decisions/0039-compute-weekly-variation-in-the-ui.md)).
 - Variations are neutral in color unless an active goal targets the metric, when they turn green or amber on Home. Trends stays neutral. The app gives no health advice, diagnosis or motivational reading of a change, except the encouraging text of the weekly goal summary ([ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md), [ADR 0072](decisions/0072-weekly-goal-summary-via-web-push.md)).
 - The weekly target is a number of recorded days, shown as the count and the day dots ([weekly rules](reference/measurements.md#weekly-average-rules), [ADR 0035](decisions/0035-use-seven-day-weekly-target.md)).
-- Home shows the weekly averages of the metrics the account shows, plus one row per joint with a pain level in either compared week. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
+- Home shows the weekly averages of the metrics the account shows, and the days of the event metrics: alcohol always, and one row per joint with pain and per flag that occurred in either compared week. Charts exist only in Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)).
 - History shows the weight, body fat and muscle of each day, with "—" for a missing value, and a note, off-protocol or sick icon when the record has one, unless the account hid that field. A selected Trends metric that gets hidden falls back to weight.
 - Empty states say so: History with no records shows "No measurements yet." and a "Log today" action, and Home shows "-" for averages the current week has no records for.
 
